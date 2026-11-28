@@ -8,7 +8,7 @@ package mistral
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"iter"
@@ -150,7 +150,7 @@ func (s *realtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeE
 }
 
 func (s *realtimeSession) send(ctx context.Context, m *RealtimeClientMessage) error {
-	data, err := json.Marshal(m)
+	data, err := json.Marshal(m, internal.JSONMarshalOptions)
 	if err != nil {
 		return err
 	}

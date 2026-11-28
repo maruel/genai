@@ -7,13 +7,17 @@
 // It provides a generic interface to interact with various LLM providers, while allowing full access to each
 // provider's full capabilities.
 //
+// JSON types can be encoded and decoded with either encoding/json or encoding/json/v2.
+//
 // Check out the examples for a quick start.
 package genai
 
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -220,7 +224,7 @@ func (l *Logprob) Validate() error {
 
 // GoString returns a JSON representation of the reply for debugging purposes.
 func (l *Logprob) GoString() string {
-	b, err := json.Marshal(l)
+	b, err := json.Marshal(l, internal.JSONMarshalOptions)
 	if err != nil {
 		return fmt.Sprintf("<JSON marshal error: %v>", err)
 	}
@@ -494,6 +498,13 @@ func (m Messages) Validate() error {
 	return errors.Join(errs...)
 }
 
+// Retain encoding/json field matching when loading stored messages.
+var messageDecodeOptions = json.JoinOptions(
+	json.MatchCaseInsensitiveNames(true),
+	jsonv1.MatchCaseSensitiveDelimiter(true),
+	json.RejectUnknownMembers(true),
+)
+
 // Message is a part of an exchange with a LLM.
 //
 // It is effectively a union, with the exception of the User field that can be set with In.
@@ -604,6 +615,8 @@ func (m *Message) Reasoning() string {
 // Decode decodes the JSON message into the struct.
 //
 // For generation replies, request JSON with ReplyAsJSON or DecodeAs in GenOptionText.
+// Destination types use encoding/json field matching and numbers decoded into any
+// are preserved as encoding/json.Number.
 //
 // Note: this doesn't verify the type is the same as specified in
 // GenOptionText.DecodeAs.
@@ -612,10 +625,7 @@ func (m *Message) Decode(x any) error {
 	if s == "" {
 		return fmt.Errorf("only text messages can be decoded as JSON, can't decode %#v", m)
 	}
-	d := json.NewDecoder(strings.NewReader(s))
-	d.DisallowUnknownFields()
-	d.UseNumber()
-	if err := d.Decode(x); err != nil {
+	if err := json.Unmarshal([]byte(s), x, jsonv1.DefaultOptionsV1(), json.RejectUnknownMembers(true), internal.UseNumber); err != nil {
 		return fmt.Errorf("failed to decode message text as JSON: %w; reply: %q", err, s)
 	}
 	return nil
@@ -643,23 +653,21 @@ func (m *Message) DoToolCalls(ctx context.Context, tools []ToolDef) (Message, er
 	return out, nil
 }
 
-// UnmarshalJSON adds validation during decoding.
-func (m *Message) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom adds validation during decoding.
+func (m *Message) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias Message
-	a := struct{ *Alias }{Alias: (*Alias)(m)}
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&a); err != nil {
+	a := (*Alias)(m)
+	if err := json.UnmarshalDecode(dec, a, messageDecodeOptions); err != nil {
 		return fmt.Errorf("failed to decode message: %w", err)
 	}
-	// We do not need to check each individual fields since they each implement json.Unmarshaler that explicitly
+	// We do not need to check each individual fields since they each implement json.UnmarshalerFrom that explicitly
 	// call their own Validate() method.
 	return errors.Join(m.validateShallow()...)
 }
 
 // GoString returns a JSON representation of the reply for debugging purposes.
 func (m *Message) GoString() string {
-	b, err := json.Marshal(m)
+	b, err := json.Marshal(m, internal.JSONMarshalOptions)
 	if err != nil {
 		return fmt.Sprintf("<JSON marshal error: %v>", err)
 	}
@@ -805,13 +813,11 @@ func (r *Request) Validate() error {
 	return nil
 }
 
-// UnmarshalJSON implements the json.Unmarshaler interface.
-func (r *Request) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements the json.UnmarshalerFrom interface.
+func (r *Request) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias Request
-	a := struct{ *Alias }{Alias: (*Alias)(r)}
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&a); err != nil {
+	a := (*Alias)(r)
+	if err := json.UnmarshalDecode(dec, a, messageDecodeOptions); err != nil {
 		return err
 	}
 	return r.Validate()
@@ -862,7 +868,7 @@ func (r *Reply) IsZero() bool {
 
 // GoString returns a JSON representation of the reply for debugging purposes.
 func (r *Reply) GoString() string {
-	b, err := json.Marshal(r)
+	b, err := json.Marshal(r, internal.JSONMarshalOptions)
 	if err != nil {
 		return fmt.Sprintf("<JSON marshal error: %v>", err)
 	}
@@ -938,13 +944,11 @@ func (r *Reply) Validate() error {
 	return nil
 }
 
-// UnmarshalJSON implements the json.Unmarshaler interface.
-func (r *Reply) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements the json.UnmarshalerFrom interface.
+func (r *Reply) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias Reply
-	a := struct{ *Alias }{Alias: (*Alias)(r)}
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&a); err != nil {
+	a := (*Alias)(r)
+	if err := json.UnmarshalDecode(dec, a, messageDecodeOptions); err != nil {
 		return err
 	}
 	return r.Validate()
@@ -1042,15 +1046,13 @@ func (d *Doc) MarshalJSON() ([]byte, error) {
 			}
 		}
 	}
-	return json.Marshal(&dd)
+	return json.Marshal(&dd, internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements the json.Unmarshaler interface.
-func (d *Doc) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements the json.UnmarshalerFrom interface.
+func (d *Doc) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	dd := serializedDoc{}
-	de := json.NewDecoder(bytes.NewReader(b))
-	de.DisallowUnknownFields()
-	if err := de.Decode(&dd); err != nil {
+	if err := json.UnmarshalDecode(dec, &dd, messageDecodeOptions); err != nil {
 		return err
 	}
 	d.Filename = dd.Filename
@@ -1137,11 +1139,8 @@ func (t *ToolCall) Validate() error {
 		return errors.New("at least one of field ID or Name is required")
 	}
 	// Excessive?
-	d := json.NewDecoder(strings.NewReader(t.Arguments))
-	d.DisallowUnknownFields()
-	d.UseNumber()
 	var x any
-	if err := d.Decode(&x); err != nil {
+	if err := json.Unmarshal([]byte(t.Arguments), &x, jsonv1.DefaultOptionsV1(), internal.UseNumber); err != nil {
 		return fmt.Errorf("failed to decode tool call arguments %q: %w", t.Arguments, err)
 	}
 	return nil
@@ -1149,7 +1148,8 @@ func (t *ToolCall) Validate() error {
 
 // Call invokes the ToolDef.Callback with arguments from the ToolCall, returning the result string.
 //
-// It decodes the ToolCall.Arguments and passes it to the ToolDef.Callback.
+// It decodes ToolCall.Arguments using the callback input type and the same
+// JSON field matching and number handling as Message.Decode.
 func (t *ToolCall) Call(ctx context.Context, tools []ToolDef) (string, error) {
 	i := 0
 	for ; i < len(tools); i++ {
@@ -1163,10 +1163,7 @@ func (t *ToolCall) Call(ctx context.Context, tools []ToolDef) (string, error) {
 	// This function assumes Validate() was called on both object and that they match. Otherwise this will
 	// panic.
 	input := reflect.New(reflect.TypeOf(tools[i].Callback).In(1).Elem())
-	d := json.NewDecoder(strings.NewReader(t.Arguments))
-	d.DisallowUnknownFields()
-	d.UseNumber()
-	if err := d.Decode(input.Interface()); err != nil {
+	if err := json.Unmarshal([]byte(t.Arguments), input.Interface(), jsonv1.DefaultOptionsV1(), json.RejectUnknownMembers(true), internal.UseNumber); err != nil {
 		return "", fmt.Errorf("failed to decode tool call arguments: %w; arguments: %q", err, t.Arguments)
 	}
 	res := reflect.ValueOf(tools[i].Callback).Call([]reflect.Value{reflect.ValueOf(ctx), input})
@@ -1177,13 +1174,11 @@ func (t *ToolCall) Call(ctx context.Context, tools []ToolDef) (string, error) {
 	return s, nil
 }
 
-// UnmarshalJSON implements the json.Unmarshaler interface.
-func (t *ToolCall) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements the json.UnmarshalerFrom interface.
+func (t *ToolCall) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias ToolCall
-	a := struct{ *Alias }{Alias: (*Alias)(t)}
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&a); err != nil {
+	a := (*Alias)(t)
+	if err := json.UnmarshalDecode(dec, a, messageDecodeOptions); err != nil {
 		return err
 	}
 	return t.Validate()
@@ -1210,13 +1205,11 @@ func (t *ToolCallResult) Validate() error {
 	return nil
 }
 
-// UnmarshalJSON implements the json.Unmarshaler interface.
-func (t *ToolCallResult) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements the json.UnmarshalerFrom interface.
+func (t *ToolCallResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias ToolCallResult
-	a := struct{ *Alias }{Alias: (*Alias)(t)}
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&a); err != nil {
+	a := (*Alias)(t)
+	if err := json.UnmarshalDecode(dec, a, messageDecodeOptions); err != nil {
 		return err
 	}
 	return t.Validate()

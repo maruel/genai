@@ -8,7 +8,8 @@ package genai
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"reflect"
@@ -17,12 +18,13 @@ import (
 	"time"
 
 	"github.com/invopop/jsonschema"
+
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/scoreboard"
 )
 
 // JSONSchema is a JSON Schema document encoded as raw JSON bytes.
-type JSONSchema = json.RawMessage
+type JSONSchema = jsontext.Value
 
 // GenOption is options that can be provided to Provider.GenSync and Provider.GenStream.
 //
@@ -473,7 +475,7 @@ func validateReflectedToJSON(r any) error {
 func jsonSchemaFor(t reflect.Type) (JSONSchema, error) {
 	r := jsonschema.Reflector{Anonymous: true, DoNotReference: true}
 	schema := r.ReflectFromType(t)
-	b, err := json.Marshal(schema)
+	b, err := json.Marshal(schema, internal.JSONMarshalOptions)
 	return b, err
 }
 

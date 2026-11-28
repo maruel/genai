@@ -8,7 +8,7 @@ package gemini
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 
 	"github.com/maruel/genai/internal"
@@ -32,7 +32,7 @@ func (c *LiveConn) Send(ctx context.Context, in *LiveClientMessage) error {
 	if in == nil {
 		return errors.New("native client message is required")
 	}
-	data, err := json.Marshal(in)
+	data, err := json.Marshal(in, internal.JSONMarshalOptions)
 	if err != nil {
 		return err
 	}

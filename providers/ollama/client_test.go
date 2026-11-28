@@ -9,7 +9,7 @@ package ollama_test
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"io"
 	"iter"
@@ -207,7 +207,7 @@ func TestClient(t *testing.T) {
 					t.Errorf("request %s %s", r.Method, r.URL.Path)
 				}
 				var req embeddingWireRequest
-				if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				if err := json.UnmarshalRead(r.Body, &req); err != nil {
 					t.Error(err)
 				}
 				if req.Model != "explicit-model" || req.Dimensions != 2 || req.EncodingFormat != "base64" || !slices.Equal(req.Input, []string{"a", "b"}) {

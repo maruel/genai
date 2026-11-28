@@ -11,9 +11,10 @@
 package gemini
 
 import (
-	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"mime"
@@ -91,7 +92,7 @@ type Schema struct {
 	// in the list.
 	AnyOf []*Schema `json:"anyOf,omitzero"`
 	// Optional. Default value of the data.
-	Default json.RawMessage `json:"default,omitzero"`
+	Default jsontext.Value `json:"default,omitzero"`
 	// Optional. The description of the data.
 	Description string `json:"description,omitzero"`
 	// Optional. Possible values of the element of primitive type with enum format. Examples:
@@ -100,7 +101,7 @@ type Schema struct {
 	// enum:["101", "201", "301"]}
 	Enum []string `json:"enum,omitzero"`
 	// Optional. Example of the object. Will only populated when the object is the root.
-	Example json.RawMessage `json:"example,omitzero"`
+	Example jsontext.Value `json:"example,omitzero"`
 	// Optional. The format of the data. Supported formats: for NUMBER type: "float", "double"
 	// for INTEGER type: "int32", "int64" for STRING type: "email", "byte", etc
 	Format Format `json:"format,omitzero"`
@@ -185,17 +186,15 @@ func (s *Schema) fromNode(n *jsonSchemaNode) error {
 			// Gemini's Schema.Enum is []string, but integer enums in JSON Schema are
 			// encoded as numbers. Convert numbers to their string representation so that
 			// e.g. {"type":"integer","enum":[101,201]} becomes Enum:["101","201"].
-			// Use json.Decoder with UseNumber so large integers are not rounded via float64.
-			dec := json.NewDecoder(bytes.NewReader(raw))
-			dec.UseNumber()
+			// Preserve number literals so large integers are not rounded via float64.
 			var v any
-			if err := dec.Decode(&v); err != nil {
+			if err := json.Unmarshal(raw, &v, internal.UseNumber); err != nil {
 				return fmt.Errorf("enum[%d]: %w", i, err)
 			}
 			switch tv := v.(type) {
 			case string:
 				s.Enum[i] = tv
-			case json.Number:
+			case jsonv1.Number:
 				s.Enum[i] = tv.String()
 			default:
 				return fmt.Errorf("enum[%d]: unsupported type %T, must be string or number", i, v)
@@ -258,10 +257,10 @@ func (s *Schema) fromNode(n *jsonSchemaNode) error {
 // jsonSchemaNode is a minimal subset of JSON Schema used for conversion to Gemini's Schema.
 type jsonSchemaNode struct {
 	AnyOf       []jsonSchemaNode          `json:"anyOf"`
-	Default     json.RawMessage           `json:"default"`
+	Default     jsontext.Value            `json:"default"`
 	Description string                    `json:"description"`
-	Enum        []json.RawMessage         `json:"enum"`
-	Example     json.RawMessage           `json:"example"`
+	Enum        []jsontext.Value          `json:"enum"`
+	Example     jsontext.Value            `json:"example"`
 	Format      string                    `json:"format"`
 	Items       *jsonSchemaNode           `json:"items"`
 	MaxItems    int64                     `json:"maxItems"`
@@ -286,10 +285,14 @@ type jsonSchemaType struct {
 	nullable bool
 }
 
-func (t *jsonSchemaType) UnmarshalJSON(b []byte) error {
+func (t *jsonSchemaType) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if len(b) > 0 && b[0] == '[' {
 		var arr []string
-		if err := json.Unmarshal(b, &arr); err != nil {
+		if err := json.Unmarshal(b, &arr, dec.Options()); err != nil {
 			return err
 		}
 		for _, v := range arr {
@@ -301,7 +304,7 @@ func (t *jsonSchemaType) UnmarshalJSON(b []byte) error {
 		}
 		return nil
 	}
-	return json.Unmarshal(b, &t.value)
+	return json.Unmarshal(b, &t.value, dec.Options())
 }
 
 // nullableFrom returns the non-null node when anyOf encodes a nullable type as [T, null] or [null, T].
@@ -335,7 +338,7 @@ type FileData struct {
 }
 
 // StructValue is documented at https://protobuf.dev/reference/protobuf/google.protobuf/#struct
-type StructValue map[string]json.RawMessage
+type StructValue map[string]jsontext.Value
 
 // Value is documented at https://protobuf.dev/reference/protobuf/google.protobuf/#value
 type Value struct {
@@ -478,7 +481,7 @@ type ChatRequest struct {
 		// See https://ai.google.dev/gemini-api/docs/thinking#rest
 		// This is frustrating: it must be present for thinking models to make it possible to disable thinking. It
 		// must NOT be present for non-thinking models.
-		ThinkingConfig  *ThinkingConfig `json:"thinkingConfig,omitempty"`
+		ThinkingConfig  *ThinkingConfig `json:"thinkingConfig,omitzero"`
 		MediaResolution MediaResolution `json:"mediaResolution,omitzero"`
 	} `json:"generationConfig,omitzero"`
 	CachedContent string `json:"cachedContent,omitzero"` // Name of the cached content with "cachedContents/" prefix.
@@ -931,7 +934,7 @@ func (f *FunctionCall) From(in *genai.ToolCall) error {
 func (f *FunctionCall) To(out *genai.ToolCall) error {
 	out.ID = f.ID
 	out.Name = f.Name
-	raw, err := json.Marshal(f.Args)
+	raw, err := json.Marshal(f.Args, internal.JSONMarshalOptions)
 	if err != nil {
 		return &internal.BadError{Err: fmt.Errorf("failed to marshal arguments: %w", err)}
 	}
@@ -951,7 +954,7 @@ func (f *FunctionResponse) From(in *genai.ToolCallResult) {
 	f.ID = in.ID
 	f.Name = in.Name
 	// Must match functionResponse
-	f.Response = StructValue{"response": json.RawMessage(strconv.AppendQuote(nil, in.Result))}
+	f.Response = StructValue{"response": jsontext.Value(strconv.AppendQuote(nil, in.Result))}
 }
 
 // ExecutableCode is documented at https://ai.google.dev/api/caching?hl=en#ExecutableCode
@@ -977,7 +980,7 @@ type VideoMetadata struct {
 // See https://ai.google.dev/gemini-api/docs/thinking#rest
 type ThinkingConfig struct {
 	ThinkingLevel   ThinkingLevel `json:"thinkingLevel,omitzero"`
-	ThinkingBudget  *int64        `json:"thinkingBudget,omitempty"`
+	ThinkingBudget  *int64        `json:"thinkingBudget,omitzero"`
 	IncludeThoughts bool          `json:"includeThoughts,omitzero"`
 }
 
@@ -1513,9 +1516,9 @@ type ImageResponse struct {
 //
 // See generateVideosResponseFromMldev in js-genai for more details.
 type Operation struct {
-	Name     string                     `json:"name"`
-	Metadata map[string]json.RawMessage `json:"metadata"`
-	Done     bool                       `json:"done"`
+	Name     string                    `json:"name"`
+	Metadata map[string]jsontext.Value `json:"metadata"`
+	Done     bool                      `json:"done"`
 	// One of the following:
 	Error    Status `json:"error"`
 	Response struct {
@@ -1542,9 +1545,9 @@ type Operation struct {
 
 // Status is documented at https://ai.google.dev/api/files#v1beta.Status
 type Status struct {
-	Code    int64                      `json:"code"`
-	Message string                     `json:"message"`
-	Details map[string]json.RawMessage `json:"details"`
+	Code    int64                     `json:"code"`
+	Message string                    `json:"message"`
+	Details map[string]jsontext.Value `json:"details"`
 }
 
 // File types.
@@ -1735,13 +1738,17 @@ func (d *Duration) IsZero() bool {
 // MarshalJSON implements json.Marshaler.
 func (d *Duration) MarshalJSON() ([]byte, error) {
 	v := time.Duration(*d)
-	return json.Marshal(fmt.Sprintf("%1.fs", v.Seconds()))
+	return json.Marshal(fmt.Sprintf("%1.fs", v.Seconds()), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (d *Duration) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (d *Duration) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	s := ""
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.Unmarshal(b, &s, dec.Options()); err != nil {
 		return fmt.Errorf("invalid duration %q: %w", string(b), err)
 	}
 	v, err := time.ParseDuration(s)

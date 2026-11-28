@@ -55,10 +55,9 @@
 package llamacpp
 
 import (
-	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -91,9 +90,7 @@ var scoreboardJSON []byte
 // Scoreboard for llama.cpp.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -628,7 +625,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			want.Audio.Input = AudioInput{Format: in}
 			want.Audio.Output.Format = got.Audio.Output.Format
 			info = genai.RealtimeSessionInfo{ID: got.ID, InputFormat: genai.AudioFormat{SampleRate: in.Rate}, OutputFormat: out, InputModalities: []genai.Modality{genai.ModalityAudio, genai.ModalityText}, TurnDetection: genai.RealtimeTurnManual}
-			data, err := json.Marshal(ClientMessage{Type: EventSessionUpdate, Session: want})
+			data, err := json.Marshal(ClientMessage{Type: EventSessionUpdate, Session: want}, internal.JSONMarshalOptions)
 			if err != nil {
 				return nil, errors.Join(err, ws.Close())
 			}

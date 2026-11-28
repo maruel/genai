@@ -1124,7 +1124,7 @@ func isBadError(ctx context.Context, err error) bool {
 		internal.Logger(ctx).ErrorContext(ctx, "isBadError", "type", "cassette", "err", err)
 		return true
 	}
-	if _, ok := errors.AsType[*httpjson.UnknownFieldError](err); errors.Is(err, cassette.ErrInteractionNotFound) || ok {
+	if internal.IsUnknownJSONField(err) {
 		internal.Logger(ctx).ErrorContext(ctx, "isBadError", "type", "UnknownFieldError", "err", err)
 		return true
 	}

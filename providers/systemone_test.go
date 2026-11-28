@@ -9,7 +9,8 @@ package providers
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -41,11 +42,11 @@ func TestSystemOne(t *testing.T) {
 					srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 						calls++
 						var body struct {
-							Model     string                     `json:"model"`
-							State     json.RawMessage            `json:"state"`
-							Questions map[string]json.RawMessage `json:"questions"`
+							Model     string                    `json:"model"`
+							State     jsontext.Value            `json:"state"`
+							Questions map[string]jsontext.Value `json:"questions"`
 						}
-						if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+						if err := json.UnmarshalRead(r.Body, &body); err != nil {
 							t.Error(err)
 						}
 						if body.Model != want || string(body.State) != wantState || len(body.Questions) != 1 || body.Questions[id] == nil {
@@ -169,10 +170,10 @@ func testSystemOneDocs(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				calls++
 				var body struct {
-					Images []string        `json:"images"`
-					Docs   json.RawMessage `json:"docs"`
+					Images []string       `json:"images"`
+					Docs   jsontext.Value `json:"docs"`
 				}
-				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				if err := json.UnmarshalRead(r.Body, &body); err != nil {
 					t.Error(err)
 				}
 				if len(body.Images) != 3 || body.Docs != nil {

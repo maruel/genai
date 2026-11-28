@@ -11,12 +11,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"sync"
+
+	"github.com/maruel/genai/internal"
 )
 
 const speechEndpoint = "https://generativelanguage.googleapis.com/v1beta/interactions"
@@ -49,7 +51,7 @@ func spoolInteractionRequest(ctx context.Context, in *InteractionRequest) (_ *in
 	w := &interactionWriter{w: f}
 	header := *in
 	header.Input = nil
-	data, err := json.Marshal(&header)
+	data, err := json.Marshal(&header, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +69,7 @@ func spoolInteractionRequest(ctx context.Context, in *InteractionRequest) (_ *in
 			}
 		}
 		content := in.Input[i]
-		data, err = json.Marshal(&content)
+		data, err = json.Marshal(&content, internal.JSONMarshalOptions)
 		if err != nil {
 			return nil, err
 		}

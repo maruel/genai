@@ -19,7 +19,7 @@
 package gemini
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"strings"
 	"time"
 
@@ -28,10 +28,10 @@ import (
 
 // LiveClientMessage is documented at https://ai.google.dev/api/live#BidiGenerateContentClientMessage
 type LiveClientMessage struct {
-	Setup         *LiveSetup         `json:"setup,omitempty"`
-	ClientContent *LiveClientContent `json:"clientContent,omitempty"`
-	RealtimeInput *LiveRealtimeInput `json:"realtimeInput,omitempty"`
-	ToolResponse  *LiveToolResponse  `json:"toolResponse,omitempty"`
+	Setup         *LiveSetup         `json:"setup,omitzero"`
+	ClientContent *LiveClientContent `json:"clientContent,omitzero"`
+	RealtimeInput *LiveRealtimeInput `json:"realtimeInput,omitzero"`
+	ToolResponse  *LiveToolResponse  `json:"toolResponse,omitzero"`
 	ContextUpdate LiveContextUpdate  `json:"contextUpdate,omitzero"`
 }
 
@@ -42,7 +42,7 @@ type LiveClientMessage struct {
 // preamble, so changing either invalidates the prefix cache.
 type LiveContextUpdate struct {
 	SystemInstruction LiveContent             `json:"systemInstruction,omitzero"`
-	Tools             *LiveContextUpdateTools `json:"tools,omitempty"`
+	Tools             *LiveContextUpdateTools `json:"tools,omitzero"`
 }
 
 // LiveContextUpdateTools replaces the current tool declarations. The wrapper
@@ -55,17 +55,17 @@ type LiveContextUpdateTools struct {
 type LiveSetup struct {
 	Model                    string                   `json:"model"`
 	GenerationConfig         LiveGenerationConfig     `json:"generationConfig"`
-	SystemInstruction        *LiveContent             `json:"systemInstruction,omitempty"`
+	SystemInstruction        *LiveContent             `json:"systemInstruction,omitzero"`
 	Tools                    LiveTools                `json:"tools,omitempty"`
 	SafetySettings           []SafetySetting          `json:"safetySettings,omitempty"`
 	RealtimeInputConfig      LiveRealtimeInputConfig  `json:"realtimeInputConfig"`
-	SessionResumption        *LiveSessionResumption   `json:"sessionResumption,omitempty"`
-	ContextWindowCompression *LiveCompression         `json:"contextWindowCompression,omitempty"`
-	InputAudioTranscription  *LiveTranscriptionConfig `json:"inputAudioTranscription,omitempty"`
-	OutputAudioTranscription *LiveTranscriptionConfig `json:"outputAudioTranscription,omitempty"`
-	Proactivity              *LiveProactivityConfig   `json:"proactivity,omitempty"`
-	AvatarConfig             *LiveAvatarConfig        `json:"avatarConfig,omitempty"`
-	HistoryConfig            *LiveHistoryConfig       `json:"historyConfig,omitempty"`
+	SessionResumption        *LiveSessionResumption   `json:"sessionResumption,omitzero"`
+	ContextWindowCompression *LiveCompression         `json:"contextWindowCompression,omitzero"`
+	InputAudioTranscription  *LiveTranscriptionConfig `json:"inputAudioTranscription,omitzero"`
+	OutputAudioTranscription *LiveTranscriptionConfig `json:"outputAudioTranscription,omitzero"`
+	Proactivity              *LiveProactivityConfig   `json:"proactivity,omitzero"`
+	AvatarConfig             *LiveAvatarConfig        `json:"avatarConfig,omitzero"`
+	HistoryConfig            *LiveHistoryConfig       `json:"historyConfig,omitzero"`
 	Labels                   map[string]string        `json:"labels,omitempty"`
 }
 
@@ -73,9 +73,9 @@ type LiveSetup struct {
 // types.go; the Developer API conversion forwards it unchanged.
 type LiveAvatarConfig struct {
 	AvatarName       string                `json:"avatarName,omitempty"`
-	CustomizedAvatar *LiveCustomizedAvatar `json:"customizedAvatar,omitempty"`
-	AudioBitrateBPS  *int32                `json:"audioBitrateBps,omitempty"`
-	VideoBitrateBPS  *int32                `json:"videoBitrateBps,omitempty"`
+	CustomizedAvatar *LiveCustomizedAvatar `json:"customizedAvatar,omitzero"`
+	AudioBitrateBPS  *int32                `json:"audioBitrateBps,omitzero"`
+	VideoBitrateBPS  *int32                `json:"videoBitrateBps,omitzero"`
 }
 
 // LiveCustomizedAvatar is a reference image for a custom avatar.
@@ -90,18 +90,18 @@ type LiveCustomizedAvatar struct {
 // responseSchema, responseJsonSchema, stopSequence, skipResponseCache,
 // routingConfig and audioTimestamp, so they are not modeled.
 type LiveGenerationConfig struct {
-	CandidateCount     int64                  `json:"candidateCount,omitempty"`
-	MaxOutputTokens    int64                  `json:"maxOutputTokens,omitempty"`
-	Temperature        float64                `json:"temperature,omitempty"`
-	TopP               float64                `json:"topP,omitempty"`
-	TopK               int64                  `json:"topK,omitempty"`
-	PresencePenalty    float64                `json:"presencePenalty,omitempty"`
-	FrequencyPenalty   float64                `json:"frequencyPenalty,omitempty"`
+	CandidateCount     int64                  `json:"candidateCount,omitzero"`
+	MaxOutputTokens    int64                  `json:"maxOutputTokens,omitzero"`
+	Temperature        float64                `json:"temperature,omitzero"`
+	TopP               float64                `json:"topP,omitzero"`
+	TopK               int64                  `json:"topK,omitzero"`
+	PresencePenalty    float64                `json:"presencePenalty,omitzero"`
+	FrequencyPenalty   float64                `json:"frequencyPenalty,omitzero"`
 	ResponseModalities []Modality             `json:"responseModalities,omitempty"`
-	SpeechConfig       *LiveSpeechConfig      `json:"speechConfig,omitempty"`
+	SpeechConfig       *LiveSpeechConfig      `json:"speechConfig,omitzero"`
 	MediaResolution    MediaResolution        `json:"mediaResolution,omitempty"`
-	ThinkingConfig     *ThinkingConfig        `json:"thinkingConfig,omitempty"`
-	TranslationConfig  *LiveTranslationConfig `json:"translationConfig,omitempty"`
+	ThinkingConfig     *ThinkingConfig        `json:"thinkingConfig,omitzero"`
+	TranslationConfig  *LiveTranslationConfig `json:"translationConfig,omitzero"`
 }
 
 // LiveTranslationConfig configures a Live translation session.
@@ -112,7 +112,7 @@ type LiveTranslationConfig struct {
 	// TargetLanguageCode is a BCP-47 language code, e.g. "fr".
 	TargetLanguageCode string `json:"targetLanguageCode,omitempty"`
 	// EchoTargetLanguage also generates audio when the input already is the target language.
-	EchoTargetLanguage *bool `json:"echoTargetLanguage,omitempty"`
+	EchoTargetLanguage *bool `json:"echoTargetLanguage,omitzero"`
 }
 
 // LiveSpeechConfig is documented at https://ai.google.dev/api/generate-content#SpeechConfig
@@ -120,7 +120,7 @@ type LiveSpeechConfig struct {
 	VoiceConfig  LiveVoiceConfig `json:"voiceConfig,omitzero"`
 	LanguageCode string          `json:"languageCode,omitempty"`
 	// MultiSpeakerVoiceConfig is mutually exclusive with VoiceConfig.
-	MultiSpeakerVoiceConfig *LiveMultiSpeakerVoiceConfig `json:"multiSpeakerVoiceConfig,omitempty"`
+	MultiSpeakerVoiceConfig *LiveMultiSpeakerVoiceConfig `json:"multiSpeakerVoiceConfig,omitzero"`
 }
 
 // LiveMultiSpeakerVoiceConfig configures a two-speaker session.
@@ -148,7 +148,7 @@ type LiveVoiceConfig struct {
 	// Voice is the speaker identifier for synthesis.
 	Voice                 string                     `json:"voice,omitempty"`
 	PrebuiltVoiceConfig   LivePrebuiltVoiceConfig    `json:"prebuiltVoiceConfig,omitzero"`
-	ReplicatedVoiceConfig *LiveReplicatedVoiceConfig `json:"replicatedVoiceConfig,omitempty"`
+	ReplicatedVoiceConfig *LiveReplicatedVoiceConfig `json:"replicatedVoiceConfig,omitzero"`
 }
 
 // LivePrebuiltVoiceConfig is documented at https://ai.google.dev/api/generate-content#PrebuiltVoiceConfig
@@ -168,7 +168,7 @@ type LiveReplicatedVoiceConfig struct {
 	ConsentAudio []byte `json:"consentAudio,omitempty"`
 	// VoiceConsentSignature is a server signature for an earlier ConsentAudio.
 	// When set, the server verifies it instead of ConsentAudio.
-	VoiceConsentSignature *LiveVoiceConsentSignature `json:"voiceConsentSignature,omitempty"`
+	VoiceConsentSignature *LiveVoiceConsentSignature `json:"voiceConsentSignature,omitzero"`
 }
 
 // LiveContent is documented at https://ai.google.dev/api/generate-content#v1beta.Content
@@ -183,11 +183,11 @@ type LiveContent struct {
 // text and inline audio, optionally tagged as thoughts. Server-side tool calls
 // arrive in LiveToolCall instead of a functionCall part.
 type LivePart struct {
-	Thought          bool              `json:"thought,omitempty"`
+	Thought          bool              `json:"thought,omitzero"`
 	ThoughtSignature []byte            `json:"thoughtSignature,omitempty"`
 	Text             string            `json:"text,omitempty"`
-	InlineData       *LiveBlob         `json:"inlineData,omitempty"`
-	FunctionCall     *LiveFunctionCall `json:"functionCall,omitempty"`
+	InlineData       *LiveBlob         `json:"inlineData,omitzero"`
+	FunctionCall     *LiveFunctionCall `json:"functionCall,omitzero"`
 }
 
 // LiveBlob is documented at https://ai.google.dev/api/generate-content#Blob
@@ -240,7 +240,7 @@ func (t *LiveTools) From(tools []genai.ToolDef, behavior LiveFunctionBehavior) e
 type LiveFunctionDeclaration struct {
 	Name                 string               `json:"name"`
 	Description          string               `json:"description"`
-	ParametersJSONSchema json.RawMessage      `json:"parametersJsonSchema"`
+	ParametersJSONSchema jsontext.Value       `json:"parametersJsonSchema"`
 	Behavior             LiveFunctionBehavior `json:"behavior"`
 }
 
@@ -255,10 +255,10 @@ const (
 
 // LiveRealtimeInputConfig is documented at https://ai.google.dev/api/live#RealtimeInputConfig
 type LiveRealtimeInputConfig struct {
-	AutomaticActivityDetection        *LiveAutomaticActivityDetection `json:"automaticActivityDetection,omitempty"`
+	AutomaticActivityDetection        *LiveAutomaticActivityDetection `json:"automaticActivityDetection,omitzero"`
 	ActivityHandling                  LiveActivityHandling            `json:"activityHandling"`
 	TurnCoverage                      LiveTurnCoverage                `json:"turnCoverage"`
-	InterimTranscriptTimestampEnabled bool                            `json:"interimTranscriptTimestampEnabled,omitempty"`
+	InterimTranscriptTimestampEnabled bool                            `json:"interimTranscriptTimestampEnabled,omitzero"`
 }
 
 // LiveActivityHandling is documented at https://ai.google.dev/api/live#RealtimeInputConfig.ActivityHandling
@@ -286,9 +286,9 @@ const (
 type LiveAutomaticActivityDetection struct {
 	Disabled                 bool                 `json:"disabled"`
 	StartOfSpeechSensitivity LiveStartSensitivity `json:"startOfSpeechSensitivity,omitempty"`
-	PrefixPaddingMs          int64                `json:"prefixPaddingMs,omitempty"`
+	PrefixPaddingMs          int64                `json:"prefixPaddingMs,omitzero"`
 	EndOfSpeechSensitivity   LiveEndSensitivity   `json:"endOfSpeechSensitivity,omitempty"`
-	SilenceDurationMs        int64                `json:"silenceDurationMs,omitempty"`
+	SilenceDurationMs        int64                `json:"silenceDurationMs,omitzero"`
 }
 
 // LiveStartSensitivity is documented at https://ai.google.dev/api/live#StartSensitivity
@@ -331,8 +331,8 @@ type LiveSlidingWindow struct {
 type LiveTranscriptionConfig struct {
 	LanguageCodes    []string              `json:"languageCodes,omitempty"`
 	CustomVocabulary []string              `json:"customVocabulary,omitempty"`
-	WordTimestamp    bool                  `json:"wordTimestamp,omitempty"`
-	Diarization      bool                  `json:"diarization,omitempty"`
+	WordTimestamp    bool                  `json:"wordTimestamp,omitzero"`
+	Diarization      bool                  `json:"diarization,omitzero"`
 	Mode             LiveTranscriptionMode `json:"mode,omitempty"`
 }
 
@@ -348,12 +348,12 @@ const (
 
 // LiveProactivityConfig is documented at https://ai.google.dev/api/live#ProactivityConfig
 type LiveProactivityConfig struct {
-	ProactiveAudio bool `json:"proactiveAudio,omitempty"`
+	ProactiveAudio bool `json:"proactiveAudio,omitzero"`
 }
 
 // LiveHistoryConfig is documented at https://ai.google.dev/api/live#HistoryConfig
 type LiveHistoryConfig struct {
-	InitialHistoryInClientContent bool `json:"initialHistoryInClientContent,omitempty"`
+	InitialHistoryInClientContent bool `json:"initialHistoryInClientContent,omitzero"`
 }
 
 // LiveClientContent is documented at https://ai.google.dev/api/live#BidiGenerateContentClientContent
@@ -366,13 +366,13 @@ type LiveClientContent struct {
 type LiveRealtimeInput struct {
 	// MediaChunks is deprecated by the API in favor of Audio, Video and Text.
 	MediaChunks     []LiveBlob      `json:"mediaChunks,omitempty"`
-	Audio           *LiveBlob       `json:"audio,omitempty"`
-	Video           *LiveBlob       `json:"video,omitempty"`
+	Audio           *LiveBlob       `json:"audio,omitzero"`
+	Video           *LiveBlob       `json:"video,omitzero"`
 	Text            string          `json:"text,omitempty"`
-	AudioStreamEnd  bool            `json:"audioStreamEnd,omitempty"`
+	AudioStreamEnd  bool            `json:"audioStreamEnd,omitzero"`
 	MediaResolution MediaResolution `json:"mediaResolution,omitempty"`
-	ActivityStart   *LiveActivity   `json:"activityStart,omitempty"`
-	ActivityEnd     *LiveActivity   `json:"activityEnd,omitempty"`
+	ActivityStart   *LiveActivity   `json:"activityStart,omitzero"`
+	ActivityEnd     *LiveActivity   `json:"activityEnd,omitzero"`
 }
 
 // LiveActivity is the empty payload of activityStart and activityEnd.
@@ -390,8 +390,8 @@ type LiveToolResponse struct {
 type LiveFunctionResponse struct {
 	ID           string                         `json:"id,omitempty"`
 	Name         string                         `json:"name"`
-	Response     json.RawMessage                `json:"response,omitempty"`
-	WillContinue bool                           `json:"willContinue,omitempty"`
+	Response     jsontext.Value                 `json:"response,omitzero"`
+	WillContinue bool                           `json:"willContinue,omitzero"`
 	Scheduling   LiveFunctionResponseScheduling `json:"scheduling,omitempty"`
 	// Parts carries a media function response instead of Response.
 	Parts []LiveFunctionResponsePart `json:"parts,omitempty"`
@@ -401,8 +401,8 @@ type LiveFunctionResponse struct {
 //
 // Documented at https://ai.google.dev/api/generate-content#FunctionResponsePart
 type LiveFunctionResponsePart struct {
-	InlineData *LiveBlob                     `json:"inlineData,omitempty"`
-	FileData   *LiveFunctionResponseFileData `json:"fileData,omitempty"`
+	InlineData *LiveBlob                     `json:"inlineData,omitzero"`
+	FileData   *LiveFunctionResponseFileData `json:"fileData,omitzero"`
 }
 
 // LiveFunctionResponseFileData is URI based function response media.
@@ -436,16 +436,16 @@ type LiveTextResult struct {
 // Error is not part of the declared message but the Live endpoint sends it as a
 // terminal frame; the SDK handles it the same way in live.go Receive.
 type LiveServerMessage struct {
-	SetupComplete                *LiveSetupComplete        `json:"setupComplete,omitempty"`
-	ServerContent                *LiveServerContent        `json:"serverContent,omitempty"`
-	ToolCall                     *LiveToolCall             `json:"toolCall,omitempty"`
-	ToolCallCancellation         *LiveToolCallCancellation `json:"toolCallCancellation,omitempty"`
-	UsageMetadata                *LiveUsage                `json:"usageMetadata,omitempty"`
-	GoAway                       *LiveGoAway               `json:"goAway,omitempty"`
-	SessionResumptionUpdate      *LiveResumptionUpdate     `json:"sessionResumptionUpdate,omitempty"`
-	VoiceActivityDetectionSignal *LiveVADSignal            `json:"voiceActivityDetectionSignal,omitempty"`
-	VoiceActivity                *LiveVoiceActivity        `json:"voiceActivity,omitempty"`
-	Error                        *LiveError                `json:"error,omitempty"`
+	SetupComplete                *LiveSetupComplete        `json:"setupComplete,omitzero"`
+	ServerContent                *LiveServerContent        `json:"serverContent,omitzero"`
+	ToolCall                     *LiveToolCall             `json:"toolCall,omitzero"`
+	ToolCallCancellation         *LiveToolCallCancellation `json:"toolCallCancellation,omitzero"`
+	UsageMetadata                *LiveUsage                `json:"usageMetadata,omitzero"`
+	GoAway                       *LiveGoAway               `json:"goAway,omitzero"`
+	SessionResumptionUpdate      *LiveResumptionUpdate     `json:"sessionResumptionUpdate,omitzero"`
+	VoiceActivityDetectionSignal *LiveVADSignal            `json:"voiceActivityDetectionSignal,omitzero"`
+	VoiceActivity                *LiveVoiceActivity        `json:"voiceActivity,omitzero"`
+	Error                        *LiveError                `json:"error,omitzero"`
 }
 
 // GoAway warns that Gemini Live will close the connection. TimeLeft is zero when
@@ -513,7 +513,7 @@ const (
 // LiveSetupComplete is documented at https://ai.google.dev/api/live#BidiGenerateContentSetupComplete
 type LiveSetupComplete struct {
 	SessionID             string                     `json:"sessionId,omitempty"`
-	VoiceConsentSignature *LiveVoiceConsentSignature `json:"voiceConsentSignature,omitempty"`
+	VoiceConsentSignature *LiveVoiceConsentSignature `json:"voiceConsentSignature,omitzero"`
 }
 
 // LiveVoiceConsentSignature is the signature of a verified consent audio.
@@ -525,20 +525,20 @@ type LiveVoiceConsentSignature struct {
 
 // LiveServerContent is documented at https://ai.google.dev/api/live#BidiGenerateContentServerContent
 type LiveServerContent struct {
-	ModelTurn          LiveContent            `json:"modelTurn,omitempty"` //nolint:modernize // Preserve the existing JSON wire shape.
-	TurnComplete       bool                   `json:"turnComplete,omitempty"`
-	Interrupted        bool                   `json:"interrupted,omitempty"`
-	GenerationComplete bool                   `json:"generationComplete,omitempty"`
-	WaitingForInput    bool                   `json:"waitingForInput,omitempty"`
+	ModelTurn          LiveContent            `json:"modelTurn"`
+	TurnComplete       bool                   `json:"turnComplete,omitzero"`
+	Interrupted        bool                   `json:"interrupted,omitzero"`
+	GenerationComplete bool                   `json:"generationComplete,omitzero"`
+	WaitingForInput    bool                   `json:"waitingForInput,omitzero"`
 	InteractionStatus  InteractionStatusKind  `json:"interactionStatus,omitempty"`
 	TurnCompleteReason LiveTurnCompleteReason `json:"turnCompleteReason,omitempty"`
-	InputTranscription *LiveTranscription     `json:"inputTranscription,omitempty"`
+	InputTranscription *LiveTranscription     `json:"inputTranscription,omitzero"`
 	// InterimInputTranscription is updated while the user is still speaking.
-	InterimInputTranscription *LiveTranscription `json:"interimInputTranscription,omitempty"`
-	OutputTranscription       *LiveTranscription `json:"outputTranscription,omitempty"`
+	InterimInputTranscription *LiveTranscription `json:"interimInputTranscription,omitzero"`
+	OutputTranscription       *LiveTranscription `json:"outputTranscription,omitzero"`
 	// GroundingMetadata is populated when a server-side grounding tool is enabled.
-	GroundingMetadata  *GroundingMetadata  `json:"groundingMetadata,omitempty"`
-	UrlContextMetadata *UrlContextMetadata `json:"urlContextMetadata,omitempty"`
+	GroundingMetadata  *GroundingMetadata  `json:"groundingMetadata,omitzero"`
+	UrlContextMetadata *UrlContextMetadata `json:"urlContextMetadata,omitzero"`
 }
 
 // LiveTranscription is documented at https://ai.google.dev/api/live#BidiGenerateContentTranscription
@@ -548,7 +548,7 @@ type LiveServerContent struct {
 // reference page only lists the text and the offsets.
 type LiveTranscription struct {
 	Text         string         `json:"text,omitempty"`
-	Finished     bool           `json:"finished,omitempty"`
+	Finished     bool           `json:"finished,omitzero"`
 	LanguageCode string         `json:"languageCode,omitempty"`
 	SpeakerLabel string         `json:"speakerLabel,omitempty"`
 	StartOffset  string         `json:"startOffset,omitempty"`
@@ -572,10 +572,10 @@ type LiveToolCall struct {
 
 // LiveFunctionCall is documented at https://ai.google.dev/api/generate-content#FunctionCall
 type LiveFunctionCall struct {
-	ID               string          `json:"id,omitempty"`
-	Name             string          `json:"name"`
-	Args             json.RawMessage `json:"args,omitempty"`
-	ThoughtSignature []byte          `json:"thoughtSignature,omitempty"`
+	ID               string         `json:"id,omitempty"`
+	Name             string         `json:"name"`
+	Args             jsontext.Value `json:"args,omitzero"`
+	ThoughtSignature []byte         `json:"thoughtSignature,omitempty"`
 }
 
 // LiveToolCallCancellation is documented at https://ai.google.dev/api/live#BidiGenerateContentToolCallCancellation
@@ -597,16 +597,16 @@ func (*ToolCallCancellation) RealtimeEventName() string { return "toolCallCancel
 
 // LiveUsage is documented at https://ai.google.dev/api/live#UsageMetadata
 type LiveUsage struct {
-	PromptTokenCount           int64                    `json:"promptTokenCount,omitempty"`
-	CachedContentTokenCount    int64                    `json:"cachedContentTokenCount,omitempty"`
-	ResponseTokenCount         int64                    `json:"responseTokenCount,omitempty"`
-	ThoughtsTokenCount         int64                    `json:"thoughtsTokenCount,omitempty"`
-	TotalTokenCount            int64                    `json:"totalTokenCount,omitempty"`
+	PromptTokenCount           int64                    `json:"promptTokenCount,omitzero"`
+	CachedContentTokenCount    int64                    `json:"cachedContentTokenCount,omitzero"`
+	ResponseTokenCount         int64                    `json:"responseTokenCount,omitzero"`
+	ThoughtsTokenCount         int64                    `json:"thoughtsTokenCount,omitzero"`
+	TotalTokenCount            int64                    `json:"totalTokenCount,omitzero"`
 	ServiceTier                LiveServiceTier          `json:"serviceTier,omitempty"`
 	PromptTokensDetails        []LiveModalityTokenCount `json:"promptTokensDetails,omitempty"`
 	CacheTokensDetails         []LiveModalityTokenCount `json:"cacheTokensDetails,omitempty"`
 	ResponseTokensDetails      []LiveModalityTokenCount `json:"responseTokensDetails,omitempty"`
-	ToolUsePromptTokenCount    int64                    `json:"toolUsePromptTokenCount,omitempty"`
+	ToolUsePromptTokenCount    int64                    `json:"toolUsePromptTokenCount,omitzero"`
 	ToolUsePromptTokensDetails []LiveModalityTokenCount `json:"toolUsePromptTokensDetails,omitempty"`
 	TrafficType                LiveTrafficType          `json:"trafficType,omitempty"`
 }
@@ -657,7 +657,7 @@ const (
 // LiveModalityTokenCount is token accounting for one modality.
 type LiveModalityTokenCount struct {
 	Modality   Modality `json:"modality,omitempty"`
-	TokenCount int64    `json:"tokenCount,omitempty"`
+	TokenCount int64    `json:"tokenCount,omitzero"`
 }
 
 // LiveGoAway is documented at https://ai.google.dev/api/live#GoAway
@@ -670,9 +670,9 @@ type LiveGoAway struct {
 // LiveResumptionUpdate is documented at https://ai.google.dev/api/live#SessionResumptionUpdate
 type LiveResumptionUpdate struct {
 	NewHandle string `json:"newHandle,omitempty"`
-	Resumable bool   `json:"resumable,omitempty"`
+	Resumable bool   `json:"resumable,omitzero"`
 	// LastConsumedClientMessageIndex is only sent when the session was resumed transparently.
-	LastConsumedClientMessageIndex int64 `json:"lastConsumedClientMessageIndex,omitempty,string"`
+	LastConsumedClientMessageIndex int64 `json:"lastConsumedClientMessageIndex,omitzero,string"`
 }
 
 // LiveVADSignal is documented at https://ai.google.dev/api/live#BidiGenerateContentServerMessage
@@ -712,8 +712,8 @@ const (
 //
 // Documented at https://github.com/googleapis/googleapis/blob/master/google/rpc/status.proto
 type LiveError struct {
-	Code    int               `json:"code,omitempty"`
-	Message string            `json:"message,omitempty"`
-	Status  string            `json:"status,omitempty"`
-	Details []json.RawMessage `json:"details,omitempty"`
+	Code    int              `json:"code,omitzero"`
+	Message string           `json:"message,omitempty"`
+	Status  string           `json:"status,omitempty"`
+	Details []jsontext.Value `json:"details,omitempty"`
 }

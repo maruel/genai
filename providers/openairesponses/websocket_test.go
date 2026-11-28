@@ -7,7 +7,7 @@
 package openairesponses
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -33,7 +33,7 @@ func TestWebSocketConn(t *testing.T) {
 				t.Errorf("request %s %s", r.Method, r.URL.Path)
 			}
 			var in embeddingWireRequest
-			if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			if err := json.UnmarshalRead(r.Body, &in); err != nil {
 				t.Error(err)
 			}
 			if in.Model != "text-embedding-3-small" || !slices.Equal(in.Input, []string{"hello"}) {

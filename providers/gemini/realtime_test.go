@@ -8,7 +8,8 @@ package gemini_test
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"net/http"
 	"strings"
 	"testing"
@@ -109,7 +110,7 @@ func TestRealtimeContextUpdate(t *testing.T) {
 		}
 		close(sent)
 	})
-	tool := genai.ToolDef{Name: "lookup", Description: "Lookup", InputSchemaOverride: json.RawMessage(`{"type":"object"}`)}
+	tool := genai.ToolDef{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}
 	s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{tool}}, &gemini.RealtimeOption{Endpoint: endpoint})
 	if err != nil {
 		t.Fatal(err)
@@ -118,7 +119,7 @@ func TestRealtimeContextUpdate(t *testing.T) {
 	instr := "be terse"
 	none := genai.ToolCallNone
 	auto := genai.ToolCallAny
-	second := genai.ToolDef{Name: "second", Description: "Second", InputSchemaOverride: json.RawMessage(`{"type":"object"}`)}
+	second := genai.ToolDef{Name: "second", Description: "Second", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}
 	for _, in := range []genai.RealtimeInput{
 		genai.RealtimeUpdate{Instructions: &instr},
 		genai.RealtimeUpdate{ToolChoice: &none},

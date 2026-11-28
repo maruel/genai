@@ -11,7 +11,8 @@ package cerebras
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"slices"
@@ -156,7 +157,7 @@ func (t ToolChoice) Validate() error {
 // MarshalJSON implements json.Marshaler.
 func (t ToolChoice) MarshalJSON() ([]byte, error) {
 	if t.Function == "" {
-		return json.Marshal(t.Mode)
+		return json.Marshal(t.Mode, internal.JSONMarshalOptions)
 	}
 	return json.Marshal(struct {
 		Type     string `json:"type"`
@@ -168,7 +169,7 @@ func (t ToolChoice) MarshalJSON() ([]byte, error) {
 		Function: struct {
 			Name string `json:"name"`
 		}{Name: t.Function},
-	})
+	}, internal.JSONMarshalOptions)
 }
 
 // PredictionContent is one predicted output content block.
@@ -225,12 +226,12 @@ func (p Prediction) MarshalJSON() ([]byte, error) {
 		return json.Marshal(struct {
 			Type    string `json:"type"`
 			Content string `json:"content"`
-		}{Type: "content", Content: p.Text})
+		}{Type: "content", Content: p.Text}, internal.JSONMarshalOptions)
 	}
 	return json.Marshal(struct {
 		Type    string              `json:"type"`
 		Content []PredictionContent `json:"content"`
-	}{Type: "content", Content: p.Content})
+	}{Type: "content", Content: p.Content}, internal.JSONMarshalOptions)
 }
 
 // ChatRequest is documented at https://inference-docs.cerebras.ai/api-reference/chat-completions
@@ -650,35 +651,36 @@ type Contents []Content
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	// If there's only one content and it's a string, marshal as a string.
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
-		return json.Marshal((*c)[0].Text)
+		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
 	}
 	// If there's many contents, marshal as an array of Content.
-	return json.Marshal([]Content(*c))
+	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements custom unmarshalling for Contents type
+// UnmarshalJSONFrom implements custom unmarshalling for Contents type
 // to handle cases where content could be a string or Content struct.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode((*[]Content)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Content)(c), opts); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	v := Content{}
-	d = json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode(&v); err == nil {
+	if err := json.Unmarshal(b, &v, opts); err == nil {
 		*c = Contents{v}
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	s := ""

@@ -54,11 +54,10 @@ package pi
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	_ "embed"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -84,9 +83,7 @@ var scoreboardJSON []byte
 // Scoreboard returns the Pi provider's known capabilities.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s

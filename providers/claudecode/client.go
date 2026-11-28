@@ -42,11 +42,11 @@ package claudecode
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	_ "embed"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -74,9 +74,7 @@ var scoreboardJSON []byte
 // Scoreboard for the Claude Code CLI provider.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -500,7 +498,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 }
 
 // GenSyncRaw returns the raw Claude Code stdout records for one synchronous turn.
-func (c *Client) GenSyncRaw(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (records []json.RawMessage, err error) {
+func (c *Client) GenSyncRaw(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (records []jsontext.Value, err error) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return nil, err
 	}
@@ -546,7 +544,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, msgs genai.Messages, opts ...ge
 	sc := newScanner(stdout)
 	for sc.Scan() {
 		line := sc.Bytes()
-		records = append(records, append(json.RawMessage(nil), line...))
+		records = append(records, append(jsontext.Value(nil), line...))
 		var b OutputTypeProbe
 		if e := json.Unmarshal(line, &b); e != nil {
 			return records, fmt.Errorf("parse output envelope: %w", e)
@@ -876,10 +874,10 @@ func fillControlSuccessResponse(res *InputControlResponseMsg, req *OutputControl
 		return fmt.Errorf("decode can_use_tool control request: %w", err)
 	}
 	if can.Input == nil {
-		res.Response.Response.UpdatedInput = json.RawMessage(`{}`)
+		res.Response.Response.UpdatedInput = jsontext.Value(`{}`)
 		return nil
 	}
-	updatedInput, err := json.Marshal(can.Input)
+	updatedInput, err := json.Marshal(can.Input, internal.JSONMarshalOptions)
 	if err != nil {
 		return fmt.Errorf("marshal control updatedInput: %w", err)
 	}
@@ -888,7 +886,7 @@ func fillControlSuccessResponse(res *InputControlResponseMsg, req *OutputControl
 }
 
 func writeControlResponse(w io.Writer, m *InputControlResponseMsg) error {
-	data, err := json.Marshal(m)
+	data, err := json.Marshal(m, internal.JSONMarshalOptions)
 	if err != nil {
 		return fmt.Errorf("marshal control response: %w", err)
 	}
@@ -918,7 +916,7 @@ func writeUserMsg(w io.Writer, msg *genai.Message) error {
 		Type:    InputUser,
 		Message: InputUserContent{Role: RoleUser, Content: blocks},
 	}
-	data, err := json.Marshal(m)
+	data, err := json.Marshal(m, internal.JSONMarshalOptions)
 	if err != nil {
 		return fmt.Errorf("marshal user message: %w", err)
 	}
@@ -933,16 +931,16 @@ func writeInitialize(w io.Writer, co *callOpts) error {
 	req, err := json.Marshal(ControlReqInitialize{
 		Subtype:                ControlInitialize,
 		AgentProgressSummaries: true,
-	})
+	}, internal.JSONMarshalOptions)
 	if err != nil {
 		return fmt.Errorf("marshal initialize request body: %w", err)
 	}
 	m := InputControlRequestMsg{
 		Type:      InputControlRequest,
 		RequestID: "genai-init",
-		Request:   json.RawMessage(req),
+		Request:   jsontext.Value(req),
 	}
-	data, err := json.Marshal(m)
+	data, err := json.Marshal(m, internal.JSONMarshalOptions)
 	if err != nil {
 		return fmt.Errorf("marshal initialize request: %w", err)
 	}
@@ -1086,7 +1084,7 @@ func mapFinishReason(r string) genai.FinishReason {
 
 // claudeConfig is the subset of ~/.claude/claude.json we inspect.
 type claudeConfig struct {
-	OAuthAccount *json.RawMessage `json:"oauthAccount"`
+	OAuthAccount *jsontext.Value `json:"oauthAccount"`
 }
 
 // hasOAuth reports whether Claude Code has an OAuth session configured in
@@ -1104,7 +1102,7 @@ func hasOAuth() bool {
 	}
 	defer func() { _ = f.Close() }()
 	var cfg claudeConfig
-	if json.NewDecoder(f).Decode(&cfg) != nil {
+	if json.UnmarshalRead(f, &cfg) != nil {
 		return false
 	}
 	return cfg.OAuthAccount != nil

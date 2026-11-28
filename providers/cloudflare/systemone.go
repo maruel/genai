@@ -9,7 +9,8 @@ package cloudflare
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -37,10 +38,10 @@ func (i *DecisionImage) MarshalJSON() ([]byte, error) {
 		if i.ContentType != "" || i.Base64 != "" {
 			return nil, errors.New("image must use only one inline representation")
 		}
-		return json.Marshal(i.DataURL)
+		return json.Marshal(i.DataURL, internal.JSONMarshalOptions)
 	}
 	type plain DecisionImage
-	return json.Marshal((*plain)(i))
+	return json.Marshal((*plain)(i), internal.JSONMarshalOptions)
 }
 
 // Validate checks the image representation, its base64 encoding and its size.
@@ -217,23 +218,28 @@ func (r *SystemOneRequest) Validate() error {
 // SystemOneResponse is the Workers AI envelope around a hosted decision result.
 // See https://developers.cloudflare.com/workers-ai/models/clef/schema-output.json.
 type SystemOneResponse struct {
-	Result   DecisionResult    `json:"result"`
-	Success  bool              `json:"success"`
-	Errors   []ErrorDetail     `json:"errors"`
-	Messages []json.RawMessage `json:"messages"`
+	Result   DecisionResult   `json:"result"`
+	Success  bool             `json:"success"`
+	Errors   []ErrorDetail    `json:"errors"`
+	Messages []jsontext.Value `json:"messages"`
 }
 
-// UnmarshalJSON checks required fields and answer shapes before decoding the shared representation.
-func (r *SystemOneResponse) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom checks required fields and answer shapes before decoding the shared representation.
+func (r *SystemOneResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	raw := decisionEnvelope{}
-	if err := internal.UnmarshalJSON(b, &raw); err != nil {
+	if err := internal.DecodeJSON(b, &raw, opts); err != nil {
 		return err
 	}
 	v := SystemOneResponse{Success: raw.Success, Errors: raw.Errors, Messages: raw.Messages}
 	if err := v.apiError(); err != nil {
 		return err
 	}
-	if err := internal.UnmarshalJSON(raw.Result, &v.Result); err != nil {
+	if err := internal.DecodeJSON(raw.Result, &v.Result, opts); err != nil {
 		return err
 	}
 	required := requiredDecisionResult{}
@@ -312,17 +318,17 @@ func (r *SystemOneResponse) To(out *genai.SystemOneResponse) error {
 
 // decisionEnvelope preserves API errors without decoding a potentially invalid result.
 type decisionEnvelope struct {
-	Result   json.RawMessage   `json:"result"`
-	Success  bool              `json:"success"`
-	Errors   []ErrorDetail     `json:"errors"`
-	Messages []json.RawMessage `json:"messages"`
+	Result   jsontext.Value   `json:"result"`
+	Success  bool             `json:"success"`
+	Errors   []ErrorDetail    `json:"errors"`
+	Messages []jsontext.Value `json:"messages"`
 }
 
 // requiredDecisionResult tracks presence separately from the shared representation.
 type requiredDecisionResult struct {
-	Model   *string                               `json:"model"`
-	Answers map[string]map[string]json.RawMessage `json:"answers"`
-	Usage   requiredDecisionUsage                 `json:"usage"`
+	Model   *string                              `json:"model"`
+	Answers map[string]map[string]jsontext.Value `json:"answers"`
+	Usage   requiredDecisionUsage                `json:"usage"`
 }
 
 type requiredDecisionUsage struct {

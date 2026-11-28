@@ -77,7 +77,7 @@ func TestProcess(t *testing.T) {
 			{
 				name:  "invalid json",
 				input: "data: {invalid json}\n\n",
-				want:  "sse: failed to decode server response \"data: {invalid json}\": invalid character 'i' looking for beginning of object key string",
+				want:  "sse: failed to decode server response \"data: {invalid json}\": jsontext: invalid character 'i' at start of value after offset 1",
 			},
 			{
 				name:  "unexpected format",

@@ -29,7 +29,7 @@
 package openaibase
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strings"
@@ -553,13 +553,13 @@ func (i EmbeddingInput) MarshalJSON() ([]byte, error) { //nolint:gocritic // hug
 	}
 	switch {
 	case i.Text != "":
-		return json.Marshal(i.Text)
+		return json.Marshal(i.Text, internal.JSONMarshalOptions)
 	case i.Texts != nil:
-		return json.Marshal(i.Texts)
+		return json.Marshal(i.Texts, internal.JSONMarshalOptions)
 	case i.Tokens != nil:
-		return json.Marshal(i.Tokens)
+		return json.Marshal(i.Tokens, internal.JSONMarshalOptions)
 	default:
-		return json.Marshal(i.TokenSequences)
+		return json.Marshal(i.TokenSequences, internal.JSONMarshalOptions)
 	}
 }
 

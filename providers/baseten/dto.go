@@ -12,7 +12,9 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/base64"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"slices"
@@ -364,33 +366,34 @@ type Contents []Content
 // MarshalJSON implements json.Marshaler.
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
-		return json.Marshal((*c)[0].Text)
+		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal([]Content(*c))
+	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements custom unmarshalling for Contents type.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements custom unmarshalling for Contents type.
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode((*[]Content)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Content)(c), opts); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	v := Content{}
-	d = json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode(&v); err == nil {
+	if err := json.Unmarshal(b, &v, opts); err == nil {
 		*c = Contents{v}
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	var s string
@@ -449,11 +452,11 @@ type ChatResponse struct {
 	SystemFingerprint string     `json:"system_fingerprint"`
 	Created           base.TimeS `json:"created"`
 	Choices           []struct {
-		Index        int64        `json:"index"`
-		FinishReason FinishReason `json:"finish_reason"`
-		StopReason   json.Number  `json:"stop_reason,omitzero"`
-		Message      Message      `json:"message"`
-		Logprobs     Logprobs     `json:"logprobs"`
+		Index        int64         `json:"index"`
+		FinishReason FinishReason  `json:"finish_reason"`
+		StopReason   jsonv1.Number `json:"stop_reason,omitzero"`
+		Message      Message       `json:"message"`
+		Logprobs     Logprobs      `json:"logprobs"`
 	} `json:"choices"`
 	Usage Usage `json:"usage"`
 }
@@ -639,24 +642,24 @@ type ErrorResponse struct {
 	ErrorString string
 	// ErrorVal is set when "error" is an object or top-level message/type/code fields.
 	ErrorVal struct {
-		Message string      `json:"message"`
-		Type    string      `json:"type"`
-		Param   string      `json:"param"`
-		Code    json.Number `json:"code"`
+		Message string        `json:"message"`
+		Type    string        `json:"type"`
+		Param   string        `json:"param"`
+		Code    jsonv1.Number `json:"code"`
 	}
 	Detail string `json:"detail"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (er *ErrorResponse) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (er *ErrorResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var raw struct {
-		Error   json.RawMessage `json:"error"`
-		Detail  string          `json:"detail"`
-		Message string          `json:"message"`
-		Type    string          `json:"type"`
-		Code    json.Number     `json:"code"`
+		Error   jsontext.Value `json:"error"`
+		Detail  string         `json:"detail"`
+		Message string         `json:"message"`
+		Type    string         `json:"type"`
+		Code    jsonv1.Number  `json:"code"`
 	}
-	if err := json.Unmarshal(b, &raw); err != nil {
+	if err := json.UnmarshalDecode(dec, &raw); err != nil {
 		return err
 	}
 	er.Detail = raw.Detail

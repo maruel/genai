@@ -7,8 +7,7 @@
 package scoreboard
 
 import (
-	"bytes"
-	"encoding/json"
+	"encoding/json/v2"
 	"testing"
 )
 
@@ -202,9 +201,7 @@ func TestScoreJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out Score
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.DisallowUnknownFields()
-	if err = d.Decode(&out); err != nil {
+	if err = json.Unmarshal(raw, &out, json.RejectUnknownMembers(true)); err != nil {
 		t.Fatal(err)
 	}
 	if len(out.Chat) != 1 || out.Chat[0].ReasoningTokenStart != "<think>" || !out.Chat[0].Reason {
@@ -268,7 +265,7 @@ func TestReason(t *testing.T) {
 			t.Errorf("got %s, want %s", got, c.want)
 		}
 		var back Reason
-		if err = back.UnmarshalJSON(got); err != nil {
+		if err = json.Unmarshal(got, &back); err != nil {
 			t.Fatal(err)
 		}
 		if back != c.in {
@@ -276,7 +273,7 @@ func TestReason(t *testing.T) {
 		}
 	}
 	var r Reason
-	if err := r.UnmarshalJSON([]byte(`"bogus"`)); err == nil {
+	if err := json.Unmarshal([]byte(`"bogus"`), &r); err == nil {
 		t.Fatal("expected an error")
 	}
 }

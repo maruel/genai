@@ -9,7 +9,8 @@ package genai
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -316,11 +317,42 @@ func TestMessage(t *testing.T) {
 			}
 		})
 	})
+	t.Run("JSON interoperability", func(t *testing.T) {
+		const data = `{"request":[{"doc":{"filename":"note.txt","bytes":"aGVsbG8="}}]}`
+		for _, name := range []string{"v1 to v2", "v2 to v1"} {
+			t.Run(name, func(t *testing.T) {
+				var m Message
+				var b []byte
+				var err error
+				if name == "v1 to v2" {
+					if err = jsonv1.Unmarshal([]byte(data), &m); err != nil {
+						t.Fatal(err)
+					}
+					b, err = json.Marshal(&m)
+				} else {
+					if err = json.Unmarshal([]byte(data), &m); err != nil {
+						t.Fatal(err)
+					}
+					b, err = jsonv1.Marshal(&m)
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				if string(b) != data {
+					t.Fatalf("got %s, want %s", b, data)
+				}
+			})
+		}
+	})
 	t.Run("Decode", func(t *testing.T) {
 		t.Run("valid", func(t *testing.T) {
 			m := Message{Replies: []Reply{{Text: "{\"key\": \"value\"}"}}}
-			if err := m.Decode(&struct{ Key string }{}); err != nil {
-				t.Fatalf("unexpected error: %q", err)
+			var got struct{ Key string }
+			if err := m.Decode(&got); err != nil {
+				t.Fatal(err)
+			}
+			if got.Key != "value" {
+				t.Fatalf("got %q, want value", got.Key)
 			}
 		})
 		t.Run("error", func(t *testing.T) {
@@ -332,7 +364,7 @@ func TestMessage(t *testing.T) {
 				{
 					name:   "Invalid JSON message",
 					in:     Message{Replies: []Reply{{Text: "invalid"}}},
-					errMsg: "failed to decode message text as JSON: invalid character 'i' looking for beginning of value; reply: \"invalid\"",
+					errMsg: "invalid character 'i' looking for beginning of value",
 				},
 				{
 					name: "Invalid DecodeAs",
@@ -344,14 +376,14 @@ func TestMessage(t *testing.T) {
 			}
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
-					if err := tt.in.Decode("invalid"); err == nil || err.Error() != tt.errMsg {
+					if err := tt.in.Decode(new(string)); err == nil || !strings.Contains(err.Error(), tt.errMsg) {
 						t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 					}
 				})
 			}
 		})
 	})
-	t.Run("UnmarshalJSON", func(t *testing.T) {
+	t.Run("UnmarshalJSONFrom", func(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
 			tests := []struct {
 				name   string
@@ -361,7 +393,7 @@ func TestMessage(t *testing.T) {
 				{
 					name:   "Unknown field",
 					in:     `{"request": [{"text": "Hi"}], "unknown_field": "value"}`,
-					errMsg: "failed to decode message: json: unknown field \"unknown_field\"",
+					errMsg: "unknown object member name \"unknown_field\"",
 				},
 				{
 					name:   "User with User field",
@@ -372,9 +404,7 @@ func TestMessage(t *testing.T) {
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
 					var got Message
-					d := json.NewDecoder(strings.NewReader(tt.in))
-					d.DisallowUnknownFields()
-					if err := d.Decode(&got); err == nil || err.Error() != tt.errMsg {
+					if err := json.Unmarshal([]byte(tt.in), &got, json.RejectUnknownMembers(true)); err == nil || !strings.Contains(err.Error(), tt.errMsg) {
 						t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 					}
 				})
@@ -555,7 +585,7 @@ func TestMessage(t *testing.T) {
 }
 
 func TestRequest(t *testing.T) {
-	t.Run("UnmarshalJSON", func(t *testing.T) {
+	t.Run("UnmarshalJSONFrom", func(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
 			tests := []struct {
 				name   string
@@ -571,9 +601,7 @@ func TestRequest(t *testing.T) {
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
 					var got Request
-					d := json.NewDecoder(strings.NewReader(tt.in))
-					d.DisallowUnknownFields()
-					if err := d.Decode(&got); err == nil || err.Error() != tt.errMsg {
+					if err := json.Unmarshal([]byte(tt.in), &got, json.RejectUnknownMembers(true)); err == nil || !strings.Contains(err.Error(), tt.errMsg) {
 						t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 					}
 				})
@@ -644,7 +672,7 @@ func TestReply(t *testing.T) {
 			}
 		})
 	})
-	t.Run("UnmarshalJSON", func(t *testing.T) {
+	t.Run("UnmarshalJSONFrom", func(t *testing.T) {
 		t.Run("valid", func(t *testing.T) {
 			tests := []struct {
 				name string
@@ -660,9 +688,7 @@ func TestReply(t *testing.T) {
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
 					var got Reply
-					d := json.NewDecoder(strings.NewReader(tt.in))
-					d.DisallowUnknownFields()
-					if err := d.Decode(&got); err != nil {
+					if err := json.Unmarshal([]byte(tt.in), &got, json.RejectUnknownMembers(true)); err != nil {
 						t.Fatalf("unexpected error: %v", err)
 					}
 					// For Document comparison, read the content since we can't directly compare io.ReadSeeker
@@ -708,9 +734,7 @@ func TestReply(t *testing.T) {
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
 					var got Reply
-					d := json.NewDecoder(strings.NewReader(tt.in))
-					d.DisallowUnknownFields()
-					if err := d.Decode(&got); err == nil || err.Error() != tt.errMsg {
+					if err := json.Unmarshal([]byte(tt.in), &got, json.RejectUnknownMembers(true)); err == nil || !strings.Contains(err.Error(), tt.errMsg) {
 						t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 					}
 				})
@@ -734,6 +758,37 @@ func TestToolCall(t *testing.T) {
 			A int `json:"a"`
 			B int `json:"b"`
 		}
+
+		t.Run("preserves legacy callback argument types", func(t *testing.T) {
+			type input struct {
+				Value    any
+				Duration time.Duration
+				Raw      jsonv1.RawMessage
+			}
+			tc := ToolCall{Name: "inspect", Arguments: `{"value":null,"value":[9007199254740993],"duration":1000,"raw":{"ok":true}}`}
+			if err := tc.Validate(); err != nil {
+				t.Fatal(err)
+			}
+			tool := ToolDef{
+				Name:        "inspect",
+				Description: "Inspect the callback arguments",
+				Callback: func(_ context.Context, in *input) (string, error) {
+					if diff := cmp.Diff([]any{jsonv1.Number("9007199254740993")}, in.Value); diff != "" {
+						t.Errorf("value mismatch (-want +got):\n%s", diff)
+					}
+					if in.Duration != time.Microsecond || string(in.Raw) != `{"ok":true}` {
+						t.Errorf("got duration %s and raw value %s", in.Duration, in.Raw)
+					}
+					return "ok", nil
+				},
+			}
+			if err := tool.Validate(); err != nil {
+				t.Fatal(err)
+			}
+			if got, err := tc.Call(t.Context(), []ToolDef{tool}); err != nil || got != "ok" {
+				t.Fatalf("Call() = %q, %v", got, err)
+			}
+		})
 
 		t.Run("with callback returning error", func(t *testing.T) {
 			ctx := t.Context()
@@ -801,7 +856,7 @@ func TestToolCall(t *testing.T) {
 			}
 		})
 	})
-	t.Run("UnmarshalJSON", func(t *testing.T) {
+	t.Run("UnmarshalJSONFrom", func(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
 			tests := []struct {
 				name   string
@@ -822,9 +877,7 @@ func TestToolCall(t *testing.T) {
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
 					var got ToolCall
-					d := json.NewDecoder(strings.NewReader(tt.in))
-					d.DisallowUnknownFields()
-					if err := d.Decode(&got); err == nil || err.Error() != tt.errMsg {
+					if err := json.Unmarshal([]byte(tt.in), &got, json.RejectUnknownMembers(true)); err == nil || !strings.Contains(err.Error(), tt.errMsg) {
 						t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 					}
 				})
@@ -834,7 +887,7 @@ func TestToolCall(t *testing.T) {
 }
 
 func TestToolCallResult(t *testing.T) {
-	t.Run("UnmarshalJSON", func(t *testing.T) {
+	t.Run("UnmarshalJSONFrom", func(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
 			tests := []struct {
 				name   string
@@ -844,7 +897,7 @@ func TestToolCallResult(t *testing.T) {
 				{
 					name:   "Unknown field",
 					in:     `{"name": "tool", "result": "success", "unknown_field": "value"}`,
-					errMsg: "json: unknown field \"unknown_field\"",
+					errMsg: "unknown object member name \"unknown_field\"",
 				},
 				{
 					name:   "Missing both ID and name",
@@ -860,9 +913,7 @@ func TestToolCallResult(t *testing.T) {
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
 					var got ToolCallResult
-					d := json.NewDecoder(strings.NewReader(tt.in))
-					d.DisallowUnknownFields()
-					if err := d.Decode(&got); err == nil || err.Error() != tt.errMsg {
+					if err := json.Unmarshal([]byte(tt.in), &got, json.RejectUnknownMembers(true)); err == nil || !strings.Contains(err.Error(), tt.errMsg) {
 						t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 					}
 				})

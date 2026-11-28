@@ -9,7 +9,7 @@ package codex
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"io"
 	"io/fs"
 	"os"
@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/scoreboard"
 	"github.com/maruel/genai/smoke"
@@ -57,10 +58,8 @@ func newOutputClient(t *testing.T, lines ...string) *Client {
 }
 
 func sanitizeCodexFixtureLine(line []byte) ([]byte, error) {
-	d := json.NewDecoder(bytes.NewReader(line))
-	d.UseNumber()
 	var value any
-	if err := d.Decode(&value); err != nil {
+	if err := json.Unmarshal(line, &value, internal.UseNumber); err != nil {
 		return nil, err
 	}
 	sanitizeCodexFixtureValue(value)

@@ -7,7 +7,7 @@
 package msgutil
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/internal"
 )
 
 // ExtractOpaqueID extracts a string value from Reply.Opaque by walking messages
@@ -56,7 +57,7 @@ func LastUserMsg(msgs genai.Messages) (genai.Message, error) {
 // It is used by subprocess-based providers that communicate via NDJSON over
 // stdin/stdout.
 func WriteNDJSON(w io.Writer, v any) error {
-	data, err := json.Marshal(v)
+	data, err := json.Marshal(v, internal.JSONMarshalOptions)
 	if err != nil {
 		return err
 	}

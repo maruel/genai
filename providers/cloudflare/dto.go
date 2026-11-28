@@ -13,7 +13,8 @@ package cloudflare
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"slices"
@@ -475,8 +476,8 @@ type ChoiceMessage struct {
 // MessageResponse is a message in a provider-specific response.
 type MessageResponse struct {
 	// Normally a string, or an object if response_format.type == "json_schema".
-	Response  json.RawMessage `json:"response"`
-	ToolCalls []ToolCall      `json:"tool_calls"`
+	Response  jsontext.Value `json:"response"`
+	ToolCalls []ToolCall     `json:"tool_calls"`
 }
 
 // To converts to the genai equivalent.
@@ -543,14 +544,18 @@ type StreamChoiceDelta struct {
 // Response is normally the response but it can be true (bool) sometimes?
 type Response string
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (r *Response) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (r *Response) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	v := false
-	if err := json.Unmarshal(b, &v); err == nil {
+	if err := json.Unmarshal(b, &v, dec.Options()); err == nil {
 		*r = Response(strconv.FormatBool(v))
 		return nil
 	}
-	return json.Unmarshal(b, (*string)(r))
+	return json.Unmarshal(b, (*string)(r), dec.Options())
 }
 
 // Usage is the provider-specific token usage.
@@ -584,8 +589,8 @@ type ToolCall struct {
 		Arguments string `json:"arguments"`
 	} `json:"function,omitzero"`
 
-	Arguments json.RawMessage `json:"arguments"`
-	Name      string          `json:"name"`
+	Arguments jsontext.Value `json:"arguments"`
+	Name      string         `json:"name"`
 }
 
 // To converts to the genai equivalent.
@@ -599,7 +604,7 @@ func (c *ToolCall) To(out *genai.ToolCall) error {
 	} else {
 		raw := c.Arguments
 		if len(raw) == 0 {
-			raw = json.RawMessage("null")
+			raw = jsontext.Value("null")
 		}
 		out.Arguments = string(raw)
 	}
@@ -609,10 +614,10 @@ func (c *ToolCall) To(out *genai.ToolCall) error {
 // Time is a wrapper around time.Time to support unmarshalling for cloudflare non-standard encoding.
 type Time time.Time
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (t *Time) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (t *Time) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	s := ""
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.UnmarshalDecode(dec, &s); err != nil {
 		return err
 	}
 	t2, err := time.Parse("2006-01-02 15:04:05.999999999", s)
@@ -637,8 +642,8 @@ type Model struct {
 	} `json:"task"`
 	Tags       []string `json:"tags"`
 	Properties []struct {
-		PropertyID string          `json:"property_id"`
-		Value      json.RawMessage `json:"value"` // sometimes a string, sometimes an array
+		PropertyID string         `json:"property_id"`
+		Value      jsontext.Value `json:"value"` // sometimes a string, sometimes an array
 	} `json:"properties"`
 }
 
@@ -660,10 +665,8 @@ func (m *Model) String() string {
 		if v, ok := rawScalarString(p.Value); ok {
 			suffixes = append(suffixes, fmt.Sprintf("%s=%s", p.PropertyID, v))
 		} else {
-			d := json.NewDecoder(bytes.NewReader(p.Value))
-			d.DisallowUnknownFields()
 			var mp []ModelPricing
-			if err := d.Decode(&mp); err == nil {
+			if err := json.Unmarshal(p.Value, &mp, json.RejectUnknownMembers(true)); err == nil {
 				s := make([]string, 0, len(mp))
 				for _, l := range mp {
 					// Try to simplify the unit.
@@ -719,9 +722,7 @@ func (m *Model) Price() (float64, float64) {
 		if p.PropertyID != "price" {
 			continue
 		}
-		d := json.NewDecoder(bytes.NewReader(p.Value))
-		d.DisallowUnknownFields()
-		if err := d.Decode(&mp); err != nil {
+		if err := json.Unmarshal(p.Value, &mp, json.RejectUnknownMembers(true)); err != nil {
 			return in, out
 		}
 		for _, l := range mp {
@@ -744,7 +745,7 @@ type ModelPricing struct {
 	Unit     string  `json:"unit"` // "per M input tokens", "per M output tokens"
 }
 
-func rawScalarString(v json.RawMessage) (string, bool) {
+func rawScalarString(v jsontext.Value) (string, bool) {
 	if s, ok := rawString(v); ok {
 		return s, true
 	}
@@ -755,7 +756,7 @@ func rawScalarString(v json.RawMessage) (string, bool) {
 	return string(v), true
 }
 
-func rawString(v json.RawMessage) (string, bool) {
+func rawString(v jsontext.Value) (string, bool) {
 	var s string
 	if err := json.Unmarshal(v, &s); err != nil {
 		return "", false

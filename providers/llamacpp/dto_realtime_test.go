@@ -7,17 +7,14 @@
 package llamacpp
 
 import (
-	"encoding/json"
-	"strings"
+	"encoding/json/v2"
 	"testing"
 
 	"github.com/maruel/genai"
 )
 
 func decodeRealtimeStrict(data string, out any) error {
-	d := json.NewDecoder(strings.NewReader(data))
-	d.DisallowUnknownFields()
-	return d.Decode(out)
+	return json.Unmarshal([]byte(data), out, json.RejectUnknownMembers(true))
 }
 
 func TestServerMessage(t *testing.T) {

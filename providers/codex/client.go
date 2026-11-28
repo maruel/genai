@@ -45,11 +45,11 @@ package codex
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	_ "embed"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -75,9 +75,7 @@ var scoreboardJSON []byte
 // Scoreboard for the Codex CLI provider.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -206,12 +204,12 @@ var optOutMethods = []Method{
 	MethodThreadNameUpdated,
 }
 
-func marshalJSONRaw(v any) (json.RawMessage, error) {
-	b, err := json.Marshal(v)
+func marshalJSONRaw(v any) (jsontext.Value, error) {
+	b, err := json.Marshal(v, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
-	return json.RawMessage(b), nil
+	return jsontext.Value(b), nil
 }
 
 // cmdExecutor is the production executor backed by exec.Cmd.
@@ -672,35 +670,35 @@ func initAndListModels(stdin io.Writer, sc *bufio.Scanner) ([]ModelInfo, int64, 
 
 // bareConfig holds the config overrides that strip codex's agent harness. Keys
 // are dotted paths, as with `codex -c`.
-var bareConfig = map[string]json.RawMessage{
-	"agents.enabled":                                json.RawMessage("false"),
-	"features.apply_patch_freeform":                 json.RawMessage("false"),
-	"features.apps":                                 json.RawMessage("false"),
-	"features.code_mode":                            json.RawMessage("false"),
-	"features.default_mode_request_user_input":      json.RawMessage("false"),
-	"features.goals":                                json.RawMessage("false"),
-	"features.image_generation":                     json.RawMessage("false"),
-	"features.js_repl":                              json.RawMessage("false"),
-	"features.memories":                             json.RawMessage("false"),
-	"features.multi_agent":                          json.RawMessage("false"),
-	"features.multi_agent_v2":                       json.RawMessage("false"),
-	"features.plugins":                              json.RawMessage("false"),
-	"features.request_permissions_tool":             json.RawMessage("false"),
-	"features.shell_tool":                           json.RawMessage("false"),
-	"features.sleep_tool":                           json.RawMessage("false"),
-	"features.tool_search":                          json.RawMessage("false"),
-	"features.unified_exec":                         json.RawMessage("false"),
-	"features.view_image":                           json.RawMessage("false"),
-	"include_apps_instructions":                     json.RawMessage("false"),
-	"include_collaboration_mode_instructions":       json.RawMessage("false"),
-	"include_environment_context":                   json.RawMessage("false"),
-	"include_permissions_instructions":              json.RawMessage("false"),
-	"mcp_servers":                                   json.RawMessage("{}"),
-	"project_doc_max_bytes":                         json.RawMessage("0"),
-	"skills.bundled.enabled":                        json.RawMessage("false"),
-	"skills.include_instructions":                   json.RawMessage("false"),
-	"tools.experimental_request_user_input.enabled": json.RawMessage("false"),
-	"web_search":                                    json.RawMessage(`"disabled"`),
+var bareConfig = map[string]jsontext.Value{
+	"agents.enabled":                                jsontext.Value("false"),
+	"features.apply_patch_freeform":                 jsontext.Value("false"),
+	"features.apps":                                 jsontext.Value("false"),
+	"features.code_mode":                            jsontext.Value("false"),
+	"features.default_mode_request_user_input":      jsontext.Value("false"),
+	"features.goals":                                jsontext.Value("false"),
+	"features.image_generation":                     jsontext.Value("false"),
+	"features.js_repl":                              jsontext.Value("false"),
+	"features.memories":                             jsontext.Value("false"),
+	"features.multi_agent":                          jsontext.Value("false"),
+	"features.multi_agent_v2":                       jsontext.Value("false"),
+	"features.plugins":                              jsontext.Value("false"),
+	"features.request_permissions_tool":             jsontext.Value("false"),
+	"features.shell_tool":                           jsontext.Value("false"),
+	"features.sleep_tool":                           jsontext.Value("false"),
+	"features.tool_search":                          jsontext.Value("false"),
+	"features.unified_exec":                         jsontext.Value("false"),
+	"features.view_image":                           jsontext.Value("false"),
+	"include_apps_instructions":                     jsontext.Value("false"),
+	"include_collaboration_mode_instructions":       jsontext.Value("false"),
+	"include_environment_context":                   jsontext.Value("false"),
+	"include_permissions_instructions":              jsontext.Value("false"),
+	"mcp_servers":                                   jsontext.Value("{}"),
+	"project_doc_max_bytes":                         jsontext.Value("0"),
+	"skills.bundled.enabled":                        jsontext.Value("false"),
+	"skills.include_instructions":                   jsontext.Value("false"),
+	"tools.experimental_request_user_input.enabled": jsontext.Value("false"),
+	"web_search":                                    jsontext.Value(`"disabled"`),
 }
 
 // handshake performs the JSON-RPC initialize → initialized → model/list →
@@ -710,21 +708,21 @@ func handshake(stdin io.Writer, sc *bufio.Scanner, mdl, resumeThreadID string, c
 	if err != nil {
 		return "", err
 	}
-	var approval json.RawMessage
+	var approval jsontext.Value
 	var sandbox SandboxMode
 	if co.skipPermissions {
-		approval, sandbox = json.RawMessage(`"never"`), SandboxModeDangerFullAccess
+		approval, sandbox = jsontext.Value(`"never"`), SandboxModeDangerFullAccess
 	}
 	developer := co.systemPrompt
-	var config map[string]json.RawMessage
+	var config map[string]jsontext.Value
 	if co.bare {
 		// The system prompt replaces the base instructions instead.
 		developer = ""
-		instructions, err := json.Marshal(co.systemPrompt)
+		instructions, err := json.Marshal(co.systemPrompt, internal.JSONMarshalOptions)
 		if err != nil {
 			return "", err
 		}
-		config = make(map[string]json.RawMessage, len(bareConfig)+1)
+		config = make(map[string]jsontext.Value, len(bareConfig)+1)
 		maps.Copy(config, bareConfig)
 		config["instructions"] = instructions
 	}
@@ -799,7 +797,7 @@ func handshake(stdin io.Writer, sc *bufio.Scanner, mdl, resumeThreadID string, c
 
 // readResponse reads lines from the scanner until a JSON-RPC response (has
 // "id" field) is found. Notifications are skipped.
-func readResponse(sc *bufio.Scanner, expectedID int64) (json.RawMessage, error) {
+func readResponse(sc *bufio.Scanner, expectedID int64) (jsontext.Value, error) {
 	for sc.Scan() {
 		var msg JSONRPCMessage
 		if err := json.Unmarshal(sc.Bytes(), &msg); err != nil {
@@ -968,7 +966,7 @@ func readTurnSync(sc *bufio.Scanner, threadID string) (genai.Result, error) {
 
 // parseCompletedItem extracts a Reply from an item/completed notification if
 // the item is an agentMessage or reasoning. Returns nil for other item types.
-func parseCompletedItem(params json.RawMessage) (genai.Reply, bool, error) {
+func parseCompletedItem(params jsontext.Value) (genai.Reply, bool, error) {
 	var p ItemCompletedNotification
 	if err := internal.UnmarshalJSON(params, &p); err != nil {
 		return genai.Reply{}, false, err

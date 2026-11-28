@@ -62,10 +62,9 @@
 package opencode
 
 import (
-	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -91,9 +90,7 @@ var scoreboardJSON []byte
 // Scoreboard for the OpenCode CLI provider.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -497,7 +494,7 @@ func configContent(existing string, mode Mode, systemPrompt string, bare bool) (
 	}
 	agents[string(mode)] = agent
 	cfg["agent"] = agents
-	b, err := json.Marshal(cfg)
+	b, err := json.Marshal(cfg, internal.JSONMarshalOptions)
 	return string(b), err
 }
 

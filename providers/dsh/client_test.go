@@ -9,7 +9,8 @@ package dsh
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"io"
 	"os"
@@ -317,7 +318,7 @@ func TestClient(t *testing.T) {
 							Name:         "Model",
 							Category:     acp.ConfigOptionCategoryModel,
 							Type:         acp.ConfigOptionTypeSelect,
-							CurrentValue: json.RawMessage(route),
+							CurrentValue: jsontext.Value(route),
 							Options: []acp.ConfigOptionValue{{
 								Group:   "deepseek-official",
 								Name:    "DeepSeek",
@@ -329,7 +330,7 @@ func TestClient(t *testing.T) {
 							Name:         "Reasoning effort",
 							Category:     acp.ConfigOptionCategoryThoughtLevel,
 							Type:         acp.ConfigOptionTypeSelect,
-							CurrentValue: json.RawMessage(`"` + effort + `"`),
+							CurrentValue: jsontext.Value(`"` + effort + `"`),
 							Options:      []acp.ConfigOptionValue{{Value: "low", Name: "Low"}, {Value: "high", Name: "High"}},
 						},
 					}
@@ -340,7 +341,7 @@ func TestClient(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					line, err := json.Marshal(acp.JSONRPCResponse{JSONRPC: "2.0", ID: json.RawMessage(strconv.FormatInt(id, 10)), Result: raw})
+					line, err := json.Marshal(acp.JSONRPCResponse{JSONRPC: "2.0", ID: jsontext.Value(strconv.FormatInt(id, 10)), Result: raw})
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -520,7 +521,7 @@ func TestClient(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				out, err := json.Marshal(acp.JSONRPCResponse{JSONRPC: "2.0", ID: json.RawMessage(strconv.FormatInt(id, 10)), Result: raw})
+				out, err := json.Marshal(acp.JSONRPCResponse{JSONRPC: "2.0", ID: jsontext.Value(strconv.FormatInt(id, 10)), Result: raw})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -605,7 +606,7 @@ func TestGenOption(t *testing.T) {
 func responseOutcome(t *testing.T, b *bytes.Buffer, id string) (string, string) {
 	for line := range strings.SplitSeq(strings.TrimSpace(b.String()), "\n") {
 		var got struct {
-			ID     json.RawMessage              `json:"id"`
+			ID     jsontext.Value               `json:"id"`
 			Result acp.PermissionResponseResult `json:"result"`
 		}
 		if err := json.Unmarshal([]byte(line), &got); err != nil {

@@ -18,7 +18,8 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strconv"
@@ -93,7 +94,7 @@ func (c *ChatRequest) initOptionsText(v *genai.GenOptionText) ([]string, error) 
 	} else if v.ReplyAsJSON {
 		c.OutputConfig.Format = OutputFormat{
 			Type:   "json_schema",
-			Schema: json.RawMessage(`{"type":"object"}`),
+			Schema: jsontext.Value(`{"type":"object"}`),
 		}
 	}
 	return unsupported, nil
@@ -439,17 +440,21 @@ func (m *Message) validate(strict bool) error {
 // returns "content": [...] (array).
 type Contents []Content
 
-// UnmarshalJSON handles both single object and array JSON content.
-func (c *Contents) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom handles both single object and array JSON content.
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	data = bytes.TrimSpace(data)
 	if len(data) == 0 {
 		return nil
 	}
 	if data[0] == '[' {
-		return json.Unmarshal(data, (*[]Content)(c))
+		return json.Unmarshal(data, (*[]Content)(c), dec.Options())
 	}
 	var single Content
-	if err := json.Unmarshal(data, &single); err != nil {
+	if err := json.Unmarshal(data, &single, dec.Options()); err != nil {
 		return err
 	}
 	*c = []Content{single}
@@ -486,7 +491,7 @@ type Content struct {
 	ID string `json:"id,omitzero"`
 	// For ContentServerToolUse, it will be {"query": "..."}. For ContentMCPToolUse, it depends on the MCP
 	// server.
-	Input map[string]json.RawMessage `json:"input,omitzero"`
+	Input map[string]jsontext.Value `json:"input,omitzero"`
 	// Type == ContentToolUse, ContentServerToolUse, ContentMCPToolUse
 	Name string `json:"name,omitzero"`
 	// Type == ContentToolUse; indicates what invoked the tool call.
@@ -631,7 +636,7 @@ func (c *Content) FromReply(in *genai.Reply) (bool, error) {
 			if !ok {
 				return false, errors.New("field Opaque.mcp_tool_use.input not found")
 			}
-			b, err := json.Marshal(input)
+			b, err := json.Marshal(input, internal.JSONMarshalOptions)
 			if err != nil {
 				return false, fmt.Errorf("failed to marshal Opaque.mcp_tool_use.input: %w", err)
 			}
@@ -761,7 +766,7 @@ func (c *Content) To() ([]genai.Reply, error) {
 	case ContentRedactedThinking:
 		out = append(out, genai.Reply{Opaque: map[string]any{"redacted_thinking": c.Data}})
 	case ContentToolUse:
-		raw, err := json.Marshal(c.Input)
+		raw, err := json.Marshal(c.Input, internal.JSONMarshalOptions)
 		if err != nil {
 			return out, &internal.BadError{Err: fmt.Errorf("failed to marshal input: %w; for tool call: %#v", err, c)}
 		}
@@ -786,15 +791,11 @@ func (c *Content) To() ([]genai.Reply, error) {
 		case "web_search":
 			q := WebSearch{}
 			// We marshal then unmarshal to normalize the input.
-			b, err := json.Marshal(c.Input)
+			b, err := json.Marshal(c.Input, internal.JSONMarshalOptions)
 			if err != nil {
 				return out, &internal.BadError{Err: fmt.Errorf("failed to marshal server tool call %s: %w", c.Name, err)}
 			}
-			d := json.NewDecoder(bytes.NewReader(b))
-			if !internal.BeLenient {
-				d.DisallowUnknownFields()
-			}
-			if err := d.Decode(&q); err != nil {
+			if err := json.Unmarshal(b, &q, json.RejectUnknownMembers(!internal.BeLenient)); err != nil {
 				return out, &internal.BadError{Err: fmt.Errorf("failed to decode server tool call %s: %w", c.Name, err)}
 			}
 			out = append(out, genai.Reply{
@@ -802,15 +803,11 @@ func (c *Content) To() ([]genai.Reply, error) {
 			})
 		case "web_fetch":
 			q := WebFetch{}
-			b, err := json.Marshal(c.Input)
+			b, err := json.Marshal(c.Input, internal.JSONMarshalOptions)
 			if err != nil {
 				return out, &internal.BadError{Err: fmt.Errorf("failed to marshal server tool call %s: %w", c.Name, err)}
 			}
-			d := json.NewDecoder(bytes.NewReader(b))
-			if !internal.BeLenient {
-				d.DisallowUnknownFields()
-			}
-			if err := d.Decode(&q); err != nil {
+			if err := json.Unmarshal(b, &q, json.RejectUnknownMembers(!internal.BeLenient)); err != nil {
 				return out, &internal.BadError{Err: fmt.Errorf("failed to decode server tool call %s: %w", c.Name, err)}
 			}
 			out = append(out, genai.Reply{
@@ -1079,36 +1076,37 @@ func (s *Source) IsZero() bool {
 // https://docs.anthropic.com/en/api/messages#body-messages-content-citations
 //
 // https://docs.anthropic.com/en/docs/build-with-claude/citations
+//
+//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Citations struct {
 	Citations []Citation
 	Enabled   bool
 }
 
-// UnmarshalJSON implements json.Unmarshaler for Citations.
+// UnmarshalJSONFrom implements json.UnmarshalerFrom for Citations.
 // It attempts to unmarshal the input as either a slice of Citations or a struct with an Enabled field.
-func (c *Citations) UnmarshalJSON(b []byte) error {
+func (c *Citations) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	if bytes.Equal(b, []byte("null")) {
 		c.Citations = nil
 		c.Enabled = false
 		return nil
 	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
 	var cc []Citation
-	if err := d.Decode(&cc); err == nil {
+	if err := json.Unmarshal(b, &cc, opts); err == nil {
 		c.Citations = cc
 		c.Enabled = false
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	o := citationsObject{}
-	d = json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode(&o); err != nil {
+	if err := json.Unmarshal(b, &o, opts); err != nil {
 		return err
 	}
 	c.Enabled = o.Enabled
@@ -1120,11 +1118,11 @@ func (c *Citations) UnmarshalJSON(b []byte) error {
 // It marshals the struct as a slice if Citations field is not empty, otherwise as a struct with the Enabled field.
 func (c Citations) MarshalJSON() ([]byte, error) {
 	if len(c.Citations) > 0 {
-		return json.Marshal(c.Citations)
+		return json.Marshal(c.Citations, internal.JSONMarshalOptions)
 	}
 	if c.Enabled {
 		objectCitations := citationsObject{Enabled: c.Enabled}
-		return json.Marshal(objectCitations)
+		return json.Marshal(objectCitations, internal.JSONMarshalOptions)
 	}
 	return []byte("null"), nil
 }
@@ -1433,18 +1431,24 @@ const (
 
 // RefusalStopDetails is documented at https://docs.anthropic.com/en/docs/build-with-claude/handling-stop-reasons
 type RefusalStopDetails struct {
-	Type        string `json:"type"`        // Always "refusal"
-	Category    string `json:"category"`    // "cyber", "bio", or null
-	Explanation string `json:"explanation"` // Human-readable or null
+	Type                    string `json:"type"`        // Always "refusal"
+	Category                string `json:"category"`    // "cyber", "bio", or null
+	Explanation             string `json:"explanation"` // Human-readable or null
+	FallbackHasPrefillClaim *bool  `json:"fallback_has_prefill_claim,omitzero"`
+	RecommendedModel        string `json:"recommended_model,omitzero"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler to handle null stop_details.
-func (r *RefusalStopDetails) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom to handle null stop_details.
+func (r *RefusalStopDetails) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if string(b) == "null" {
 		return nil
 	}
 	type alias RefusalStopDetails
-	return json.Unmarshal(b, (*alias)(r))
+	return json.Unmarshal(b, (*alias)(r), dec.Options())
 }
 
 // ChatStreamChunkResponse is documented at https://docs.anthropic.com/en/api/messages-streaming
@@ -1506,10 +1510,10 @@ type StreamContentBlock struct {
 	Signature []byte `json:"signature"`
 
 	// Type == ContentToolUse, ContentMCPToolUse
-	ID     string                     `json:"id"`
-	Name   string                     `json:"name"`
-	Input  map[string]json.RawMessage `json:"input"`
-	Caller Caller                     `json:"caller"`
+	ID     string                    `json:"id"`
+	Name   string                    `json:"name"`
+	Input  map[string]jsontext.Value `json:"input"`
+	Caller Caller                    `json:"caller"`
 
 	// Always empty on content_block_start; actual citations arrive as citations_delta in subsequent deltas.
 	Citations Citations `json:"citations"`
@@ -1677,14 +1681,15 @@ type BatchQueryResponse struct {
 		// Type == "succeeded"
 		// Message is not a standard message, it's closer to streaming's version.
 		Message struct {
-			Type         string     `json:"type"` // "message"
-			Role         string     `json:"role"` // "assistant"
-			Content      []Content  `json:"content"`
-			ID           string     `json:"id"`
-			Model        string     `json:"model"`
-			StopReason   StopReason `json:"stop_reason"`
-			StopSequence string     `json:"stop_sequence"`
-			Usage        Usage      `json:"usage"`
+			Type         string             `json:"type"` // "message"
+			Role         string             `json:"role"` // "assistant"
+			Content      []Content          `json:"content"`
+			ID           string             `json:"id"`
+			Model        string             `json:"model"`
+			StopReason   StopReason         `json:"stop_reason"`
+			StopSequence string             `json:"stop_sequence"`
+			StopDetails  RefusalStopDetails `json:"stop_details"`
+			Usage        Usage              `json:"usage"`
 		} `json:"message"`
 
 		// Type == "errored"

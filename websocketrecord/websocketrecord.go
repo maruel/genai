@@ -27,7 +27,8 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -41,6 +42,8 @@ import (
 	"sync"
 
 	"github.com/coder/websocket"
+
+	"github.com/maruel/genai/internal"
 )
 
 // NormalizeFunc rewrites a WebSocket payload before recording and comparison.
@@ -60,7 +63,7 @@ type message struct {
 	Type    string      `json:"type,omitempty"`
 	Msg     string      `json:"msg,omitempty"`
 	Data    []byte      `json:"data,omitempty"`
-	Status  int         `json:"status,omitempty"`
+	Status  int         `json:"status,omitzero"`
 	Headers http.Header `json:"headers,omitempty"`
 }
 
@@ -123,7 +126,7 @@ type Recorder struct {
 	srv       *httptest.Server
 	lines     []message
 	f         io.WriteCloser
-	enc       *json.Encoder
+	enc       *jsontext.Encoder
 }
 
 // New creates a Recorder for the given path.
@@ -186,7 +189,7 @@ func (r *Recorder) Start(target string) error {
 			return fmt.Errorf("websocketrecord: failed to create fixture: %w", err)
 		}
 		r.f = f
-		r.enc = json.NewEncoder(f)
+		r.enc = jsontext.NewEncoder(f, internal.JSONMarshalOptions)
 	}
 	r.srv = httptest.NewServer(http.HandlerFunc(r.handle))
 	return nil
@@ -356,7 +359,7 @@ func (r *Recorder) recordHandshake(resp *http.Response) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.enc != nil {
-		return r.enc.Encode(&m)
+		return json.MarshalEncode(r.enc, &m)
 	}
 	return errors.New("websocketrecord: not recording")
 }
@@ -454,7 +457,7 @@ func (r *Recorder) record(dir string, typ websocket.MessageType, data []byte) er
 	if r.enc == nil {
 		return errors.New("websocketrecord: not recording")
 	}
-	return r.enc.Encode(&m)
+	return json.MarshalEncode(r.enc, &m)
 }
 
 func (r *Recorder) upstreamURL(req *http.Request) (string, error) {

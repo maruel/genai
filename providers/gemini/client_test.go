@@ -11,7 +11,8 @@ import (
 	"context"
 	_ "embed"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"io"
 	"iter"
@@ -193,7 +194,7 @@ func TestClient(t *testing.T) {
 				}
 				_, _, _ = ws.Read(ctx)
 			})
-			s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 48000}, InputLanguage: "en-US", InputTranscription: true, OutputTranscription: true}, &gemini.RealtimeOption{Endpoint: endpoint, SessionResumption: true, Compression: &gemini.RealtimeCompression{}}, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: json.RawMessage(`{"type":"object"}`)}}})
+			s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 48000}, InputLanguage: "en-US", InputTranscription: true, OutputTranscription: true}, &gemini.RealtimeOption{Endpoint: endpoint, SessionResumption: true, Compression: &gemini.RealtimeCompression{}}, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -383,7 +384,7 @@ func TestClient(t *testing.T) {
 					}
 					realtimetest.Write(t, ctx, ws, `{"serverContent":{"generationComplete":true,"turnComplete":true,"interactionStatus":"IDLE"}}`)
 				})
-				s, err := liveClientForModel(t, "gemini-3.8-live-extended-thinking").ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint}, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: json.RawMessage(`{"type":"object"}`)}}})
+				s, err := liveClientForModel(t, "gemini-3.8-live-extended-thinking").ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint}, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -435,7 +436,7 @@ func TestClient(t *testing.T) {
 				result <- realtimetest.Read(t, ctx, ws)
 				_, _, _ = ws.Read(ctx)
 			})
-			cfg := []genai.RealtimeOption{&genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: json.RawMessage(`{"type":"object"}`)}}}}
+			cfg := []genai.RealtimeOption{&genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}}
 			s, err := liveClient(t).ConnectRealtime(t.Context(), append([]genai.RealtimeOption{&gemini.RealtimeOption{Endpoint: endpoint}}, cfg...)...)
 			if err != nil {
 				t.Fatal(err)
@@ -534,7 +535,7 @@ func TestClient(t *testing.T) {
 						realtimetest.Write(t, ctx, ws, `{"toolCall":{"functionCalls":[{"id":"`+reusedID+`","name":"lookup","args":{}}]}}`)
 						_, _, _ = ws.Read(ctx)
 					})
-					s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: json.RawMessage(`{"type":"object"}`)}}}, &gemini.RealtimeOption{Endpoint: endpoint})
+					s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &gemini.RealtimeOption{Endpoint: endpoint})
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -904,7 +905,7 @@ func TestClient(t *testing.T) {
 				got <- realtimetest.Read(t, ctx, ws)
 				_, _, _ = ws.Read(ctx)
 			})
-			s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: json.RawMessage(`{"type":"object"}`)}}}, &gemini.RealtimeOption{Endpoint: endpoint})
+			s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &gemini.RealtimeOption{Endpoint: endpoint})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1193,7 +1194,7 @@ func TestClient(t *testing.T) {
 			closed := false
 			c := speechClient(t, in.Model, func(r *http.Request) (*http.Response, error) {
 				var got map[string]any
-				if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+				if err := json.UnmarshalRead(r.Body, &got); err != nil {
 					return nil, err
 				}
 				var want map[string]any

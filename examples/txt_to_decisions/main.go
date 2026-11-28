@@ -7,7 +7,8 @@ package main
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"log"
@@ -56,7 +57,7 @@ func mainImpl() (err error) {
 			genai.Text("right now"),
 		}},
 	}
-	pretty, err := json.MarshalIndent(ticket, "", "  ")
+	pretty, err := json.Marshal(ticket, jsontext.Multiline(true), jsontext.WithIndent("  "), json.Deterministic(true))
 	if err != nil {
 		return err
 	}

@@ -9,7 +9,8 @@ package openairesponses
 import (
 	"context"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -99,7 +100,7 @@ func TestCredentialStore(t *testing.T) {
 					t.Errorf("refresh URL %s", r.URL)
 				}
 				var in refreshRequest
-				if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+				if err := json.UnmarshalRead(r.Body, &in); err != nil {
 					t.Error(err)
 				}
 				if in.ClientID != clientID || in.RefreshToken != "test-refresh" || in.GrantType != "refresh_token" {
@@ -127,7 +128,7 @@ func TestCredentialStore(t *testing.T) {
 			if d.tokens.RefreshToken != "rotated-refresh" || d.tokens.IDToken != fakeToken(4102444800) || string(d.fields["future_field"]) != `"preserved"` {
 				t.Fatal("renewal failed to preserve or update credential data")
 			}
-			var fields map[string]json.RawMessage
+			var fields map[string]jsontext.Value
 			if err := json.Unmarshal(d.fields["tokens"], &fields); err != nil {
 				t.Fatal(err)
 			}
@@ -204,7 +205,7 @@ func TestCodexCredentialIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 	internaltest.CleanupCloser(t, c)
-	var d map[string]json.RawMessage
+	var d map[string]jsontext.Value
 	raw, err := os.ReadFile(filepath.Join(dir, "auth.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -298,7 +299,7 @@ func TestCodexPingIgnoresModelCache(t *testing.T) {
 }
 
 func userToken(exp int64, account, user string) string {
-	b, err := json.Marshal(map[string]any{"exp": exp, "https://api.openai.com/auth": map[string]string{"chatgpt_account_id": account, "chatgpt_user_id": user}})
+	b, err := json.Marshal(map[string]any{"exp": exp, "https://api.openai.com/auth": map[string]string{"chatgpt_account_id": account, "chatgpt_user_id": user}}, json.Deterministic(true))
 	if err != nil {
 		panic(err)
 	}

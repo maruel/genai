@@ -14,10 +14,9 @@
 package alibaba
 
 import (
-	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"iter"
@@ -53,9 +52,7 @@ func ScoreboardForBackend(b ProviderOptionBackend) scoreboard.Score {
 		name = "scoreboard_intl.json"
 	}
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(raw, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal %s: %w", name, err))
 	}
 	return s

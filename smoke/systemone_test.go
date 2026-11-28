@@ -7,7 +7,7 @@
 package smoke_test
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -39,7 +39,7 @@ func TestRunSystemOne(t *testing.T) {
 					} `json:"questions"`
 					Images []string `json:"images"`
 				}
-				if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+				if err := json.UnmarshalRead(r.Body, &raw); err != nil {
 					t.Error(err)
 				}
 				if len(raw.Images) > 0 {
@@ -68,7 +68,7 @@ func TestRunSystemOne(t *testing.T) {
 					answers[id] = a
 				}
 				out := ollama.SystemOneResponse{Model: "model", Answers: answers, Usage: genai.DecisionUsage{InputTokens: 10}}
-				if err := json.NewEncoder(w).Encode(&out); err != nil {
+				if err := json.MarshalWrite(w, &out); err != nil {
 					t.Error(err)
 				}
 			}))

@@ -12,9 +12,10 @@
 package huggingface
 
 import (
-	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"slices"
@@ -141,7 +142,7 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 				if err != nil {
 					errs = append(errs, err)
 				} else {
-					c.ResponseFormat.JSONSchema, err = json.Marshal(JSONSchemaFormat{Name: "response", Schema: s})
+					c.ResponseFormat.JSONSchema, err = json.Marshal(JSONSchemaFormat{Name: "response", Schema: s}, internal.JSONMarshalOptions)
 					if err != nil {
 						errs = append(errs, err)
 					}
@@ -371,9 +372,9 @@ type Contents []Content
 // MarshalJSON implements json.Marshaler.
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
-		return json.Marshal((*c)[0].Text)
+		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal([]Content(*c))
+	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
 // ContentType is a provider-specific content type.
@@ -451,9 +452,9 @@ type ChatResponse struct {
 	PromptLogprobs base.Unknown `json:"prompt_logprobs"`
 	ServiceTier    string       `json:"service_tier,omitzero"`
 	// ECTransferParams contains backend-specific encoder-cache transfer metadata.
-	ECTransferParams map[string]json.RawMessage `json:"ec_transfer_params,omitzero"`
-	Metrics          *RequestMetrics            `json:"metrics,omitzero"`
-	NVExt            NVExt                      `json:"nvext,omitzero"`
+	ECTransferParams map[string]jsontext.Value `json:"ec_transfer_params,omitzero"`
+	Metrics          *RequestMetrics           `json:"metrics,omitzero"`
+	NVExt            NVExt                     `json:"nvext,omitzero"`
 }
 
 // ToResult converts the response to a genai.Result.
@@ -482,7 +483,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 type NVExt struct {
 	// MatchedStop is the stop condition that ended generation: the stop string
 	// in recordings ("is"); a token ID for an EOS stop (hypothesis, from SGLang).
-	MatchedStop json.RawMessage `json:"matched_stop,omitzero"`
+	MatchedStop jsontext.Value `json:"matched_stop,omitzero"`
 }
 
 // RequestMetrics reports vLLM per-request timing and throughput measurements.
@@ -511,22 +512,22 @@ type SpeculativeDecodingMetrics struct {
 // Logprobs is the provider-specific log probabilities.
 type Logprobs struct {
 	Content []struct {
-		Token                 string       `json:"token"`
-		Bytes                 []byte       `json:"bytes"`
-		Logprob               float64      `json:"logprob"`
-		TokenID               json.Number  `json:"token_id,omitzero"`
-		TextOffset            json.Number  `json:"text_offset,omitzero"`
-		SamplingLogprob       float64      `json:"sampling_logprob,omitzero"`
-		LastActivation        base.Unknown `json:"last_activation,omitzero"`
-		RoutingMatrix         base.Unknown `json:"routing_matrix,omitzero"`
-		ExtraTokens           base.Unknown `json:"extra_tokens,omitzero"`
-		ExtraLogprobs         base.Unknown `json:"extra_logprobs,omitzero"`
-		ExtraSamplingLogprobs base.Unknown `json:"extra_sampling_logprobs,omitzero"`
+		Token                 string        `json:"token"`
+		Bytes                 []byte        `json:"bytes"`
+		Logprob               float64       `json:"logprob"`
+		TokenID               jsonv1.Number `json:"token_id,omitzero"`
+		TextOffset            jsonv1.Number `json:"text_offset,omitzero"`
+		SamplingLogprob       float64       `json:"sampling_logprob,omitzero"`
+		LastActivation        base.Unknown  `json:"last_activation,omitzero"`
+		RoutingMatrix         base.Unknown  `json:"routing_matrix,omitzero"`
+		ExtraTokens           base.Unknown  `json:"extra_tokens,omitzero"`
+		ExtraLogprobs         base.Unknown  `json:"extra_logprobs,omitzero"`
+		ExtraSamplingLogprobs base.Unknown  `json:"extra_sampling_logprobs,omitzero"`
 		TopLogprobs           []struct {
-			Token   string      `json:"token"`
-			Bytes   []byte      `json:"bytes"`
-			Logprob float64     `json:"logprob"`
-			TokenID json.Number `json:"token_id,omitzero"`
+			Token   string        `json:"token"`
+			Bytes   []byte        `json:"bytes"`
+			Logprob float64       `json:"logprob"`
+			TokenID jsonv1.Number `json:"token_id,omitzero"`
 		} `json:"top_logprobs"`
 	} `json:"content"`
 	// Alternative format used by some models
@@ -595,10 +596,10 @@ const (
 
 // Usage is the provider-specific token usage.
 type Usage struct {
-	PromptTokens        int64       `json:"prompt_tokens"`
-	CompletionTokens    int64       `json:"completion_tokens"`
-	TotalTokens         int64       `json:"total_tokens"`
-	EstimatedCost       json.Number `json:"estimated_cost,omitzero"`
+	PromptTokens        int64         `json:"prompt_tokens"`
+	CompletionTokens    int64         `json:"completion_tokens"`
+	TotalTokens         int64         `json:"total_tokens"`
+	EstimatedCost       jsonv1.Number `json:"estimated_cost,omitzero"`
 	PromptTokensDetails struct {
 		AudioTokens              int64            `json:"audio_tokens"`
 		CachedTokens             int64            `json:"cached_tokens"`
@@ -817,8 +818,13 @@ type ErrorError struct {
 	Object         string `json:"object,omitzero"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (ee *ErrorError) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom decodes a value using the enclosing decoder's options.
+func (ee *ErrorError) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	s := ""
 	if err := json.Unmarshal(b, &s); err == nil {
 		ee.Message = s
@@ -826,11 +832,7 @@ func (ee *ErrorError) UnmarshalJSON(b []byte) error {
 	}
 	type Alias ErrorError
 	a := struct{ *Alias }{Alias: (*Alias)(ee)}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode(&a); err != nil {
+	if err := json.Unmarshal(b, &a, opts); err != nil {
 		return err
 	}
 	return nil

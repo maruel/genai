@@ -9,7 +9,8 @@
 package typesafe
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"maps"
@@ -147,18 +148,22 @@ type ErrorDetail struct {
 	ValidationErrors []ValidationError
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (d *ErrorDetail) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (d *ErrorDetail) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if len(b) != 0 {
 		switch b[0] {
 		case '"':
-			return json.Unmarshal(b, &d.Message)
+			return json.Unmarshal(b, &d.Message, dec.Options())
 		case '[':
-			return json.Unmarshal(b, &d.ValidationErrors)
+			return json.Unmarshal(b, &d.ValidationErrors, dec.Options())
 		}
 	}
 	o := errorDetailObjectJSON{}
-	if err := json.Unmarshal(b, &o); err != nil {
+	if err := json.Unmarshal(b, &o, dec.Options()); err != nil {
 		return err
 	}
 	if o.ErrorType != "" {

@@ -9,7 +9,8 @@ package acp
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"slices"
 	"strings"
@@ -114,7 +115,7 @@ func TestSession(t *testing.T) {
 				o.Cwd = "/work"
 				responses := `{"jsonrpc":"2.0","id":1,"result":{}}` + "\n" + sessionResponse
 				_, written := newSession(t, responses, o, SessionRequest{})
-				var got map[string]json.RawMessage
+				var got map[string]jsontext.Value
 				for line := range strings.SplitSeq(strings.TrimSpace(written.String()), "\n") {
 					var req JSONRPCRequest
 					if err := json.Unmarshal([]byte(line), &req); err != nil {
@@ -138,7 +139,7 @@ func TestSession(t *testing.T) {
 				o.ResumeMethod = MethodSessionLoad
 				responses := `{"jsonrpc":"2.0","id":1,"result":{}}` + "\n" + `{"jsonrpc":"2.0","id":2,"result":{}}`
 				_, written := newSession(t, responses, o, SessionRequest{ResumeSessionID: "prev"})
-				var got map[string]json.RawMessage
+				var got map[string]jsontext.Value
 				for line := range strings.SplitSeq(strings.TrimSpace(written.String()), "\n") {
 					var req JSONRPCRequest
 					if err := json.Unmarshal([]byte(line), &req); err != nil {

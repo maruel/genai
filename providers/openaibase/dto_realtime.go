@@ -14,8 +14,10 @@ package openaibase
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
+	"fmt"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/internal"
@@ -324,6 +326,8 @@ const (
 )
 
 // MaxOutputTokens bounds one response: a token count or the "inf" sentinel.
+//
+//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type MaxOutputTokens struct {
 	// Infinite reports the "inf" sentinel.
 	Infinite bool
@@ -331,18 +335,22 @@ type MaxOutputTokens struct {
 	Value int64
 }
 
-// UnmarshalJSON accepts an integer or "inf".
-func (m *MaxOutputTokens) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom accepts an integer or "inf".
+func (m *MaxOutputTokens) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	*m = MaxOutputTokens{}
 	if bytes.Equal(b, []byte("null")) {
 		return nil
 	}
-	if err := json.Unmarshal(b, &m.Value); err == nil {
+	if err := json.Unmarshal(b, &m.Value, dec.Options()); err == nil {
 		return nil
 	}
 	m.Value = 0
 	var s string
-	if err := json.Unmarshal(b, &s); err != nil || s != "inf" {
+	if err := json.Unmarshal(b, &s, dec.Options()); err != nil || s != "inf" {
 		return errors.New("realtime max_output_tokens must be an integer or \"inf\"")
 	}
 	m.Infinite = true
@@ -354,11 +362,13 @@ func (m MaxOutputTokens) MarshalJSON() ([]byte, error) {
 	if m.Infinite {
 		return []byte(`"inf"`), nil
 	}
-	return json.Marshal(m.Value)
+	return json.Marshal(m.Value, internal.JSONMarshalOptions)
 }
 
 // Voice names an output voice: a built-in voice name or a custom voice
 // identifier.
+//
+//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Voice struct {
 	// Name is a built-in voice name such as "marin".
 	Name string
@@ -366,8 +376,13 @@ type Voice struct {
 	ID string
 }
 
-// UnmarshalJSON accepts a built-in name or a custom voice object.
-func (v *Voice) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom accepts a built-in name or a custom voice object.
+func (v *Voice) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	*v = Voice{}
 	if bytes.Equal(b, []byte("null")) {
 		return nil
@@ -379,7 +394,10 @@ func (v *Voice) UnmarshalJSON(b []byte) error {
 	var o struct {
 		ID string `json:"id"`
 	}
-	if err := internal.UnmarshalJSON(b, &o); err != nil || o.ID == "" {
+	if err := internal.DecodeJSON(b, &o, opts); err != nil {
+		return fmt.Errorf("realtime voice must be a voice name or a voice id object: %w", err)
+	}
+	if o.ID == "" {
 		return errors.New("realtime voice must be a voice name or a voice id object")
 	}
 	*v = Voice{ID: o.ID}
@@ -391,13 +409,15 @@ func (v Voice) MarshalJSON() ([]byte, error) {
 	if v.ID != "" {
 		return json.Marshal(struct {
 			ID string `json:"id"`
-		}{v.ID})
+		}{v.ID}, internal.JSONMarshalOptions)
 	}
-	return json.Marshal(v.Name)
+	return json.Marshal(v.Name, internal.JSONMarshalOptions)
 }
 
 // ToolChoice selects how the model chooses tools: a mode string, a forced
 // function tool, or a forced MCP tool.
+//
+//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type ToolChoice struct {
 	// Mode is set for the string forms.
 	Mode ToolChoiceMode
@@ -409,8 +429,13 @@ type ToolChoice struct {
 	ServerLabel string
 }
 
-// UnmarshalJSON accepts a mode string or a forced tool object.
-func (t *ToolChoice) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom accepts a mode string or a forced tool object.
+func (t *ToolChoice) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	*t = ToolChoice{}
 	if bytes.Equal(b, []byte("null")) {
 		return nil
@@ -424,8 +449,8 @@ func (t *ToolChoice) UnmarshalJSON(b []byte) error {
 		Name        string   `json:"name"`
 		ServerLabel string   `json:"server_label"`
 	}
-	if err := internal.UnmarshalJSON(b, &o); err != nil {
-		return errors.New("realtime tool_choice must be a mode or a forced tool object")
+	if err := internal.DecodeJSON(b, &o, opts); err != nil {
+		return fmt.Errorf("realtime tool_choice must be a mode or a forced tool object: %w", err)
 	}
 	t.Kind = o.Type
 	t.Name = o.Name
@@ -436,17 +461,19 @@ func (t *ToolChoice) UnmarshalJSON(b []byte) error {
 // MarshalJSON emits a mode string or a forced tool object.
 func (t ToolChoice) MarshalJSON() ([]byte, error) {
 	if t.Mode != "" {
-		return json.Marshal(t.Mode)
+		return json.Marshal(t.Mode, internal.JSONMarshalOptions)
 	}
 	return json.Marshal(struct {
 		Type        ToolKind `json:"type"`
 		Name        string   `json:"name,omitzero"`
 		ServerLabel string   `json:"server_label,omitzero"`
-	}{t.Kind, t.Name, t.ServerLabel})
+	}{t.Kind, t.Name, t.ServerLabel}, internal.JSONMarshalOptions)
 }
 
 // Truncation configures conversation truncation: a strategy string or the
 // retention ratio object.
+//
+//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Truncation struct {
 	// Strategy is the truncation strategy.
 	Strategy TruncationStrategy
@@ -456,8 +483,13 @@ type Truncation struct {
 	PostInstructionsTokens int64
 }
 
-// UnmarshalJSON accepts a strategy string or the retention ratio object.
-func (t *Truncation) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom accepts a strategy string or the retention ratio object.
+func (t *Truncation) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	*t = Truncation{}
 	if bytes.Equal(b, []byte("null")) {
 		return nil
@@ -473,8 +505,8 @@ func (t *Truncation) UnmarshalJSON(b []byte) error {
 			PostInstructions int64 `json:"post_instructions"`
 		} `json:"token_limits"`
 	}
-	if err := internal.UnmarshalJSON(b, &o); err != nil {
-		return errors.New("realtime truncation must be a strategy or a retention ratio object")
+	if err := internal.DecodeJSON(b, &o, opts); err != nil {
+		return fmt.Errorf("realtime truncation must be a strategy or a retention ratio object: %w", err)
 	}
 	*t = Truncation{Strategy: o.Type, Ratio: o.RetentionRatio, PostInstructionsTokens: o.TokenLimits.PostInstructions}
 	return nil
@@ -488,7 +520,7 @@ func (t Truncation) MarshalJSON() ([]byte, error) {
 	// Only the retention ratio object can carry a ratio or a token limit.
 	object := t.Strategy == "" || t.Strategy == TruncationRetentionRatio
 	if !object || (t.Ratio == 0 && t.PostInstructionsTokens == 0) {
-		return json.Marshal(t.Strategy)
+		return json.Marshal(t.Strategy, internal.JSONMarshalOptions)
 	}
 	strategy := t.Strategy
 	if strategy == "" {
@@ -498,7 +530,7 @@ func (t Truncation) MarshalJSON() ([]byte, error) {
 		Type           TruncationStrategy `json:"type"`
 		RetentionRatio float64            `json:"retention_ratio"`
 		TokenLimits    *tokenLimits       `json:"token_limits,omitzero"`
-	}{strategy, t.Ratio, tokenLimitsFor(t.PostInstructionsTokens)})
+	}{strategy, t.Ratio, tokenLimitsFor(t.PostInstructionsTokens)}, internal.JSONMarshalOptions)
 }
 
 type tokenLimits struct {
@@ -514,6 +546,8 @@ func tokenLimitsFor(postInstructions int64) *tokenLimits {
 
 // Tracing configures session traces: the "auto" sentinel or a granular
 // configuration. A nil *Tracing disables tracing.
+//
+//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Tracing struct {
 	// Auto requests the default trace.
 	Auto bool
@@ -522,11 +556,16 @@ type Tracing struct {
 	// GroupID groups traces in the Traces Dashboard.
 	GroupID string
 	// Metadata is arbitrary trace metadata.
-	Metadata json.RawMessage
+	Metadata jsontext.Value
 }
 
-// UnmarshalJSON accepts "auto" or a tracing configuration object.
-func (t *Tracing) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom accepts "auto" or a tracing configuration object.
+func (t *Tracing) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	*t = Tracing{}
 	if bytes.Equal(b, []byte("null")) {
 		return nil
@@ -540,12 +579,12 @@ func (t *Tracing) UnmarshalJSON(b []byte) error {
 		return nil
 	}
 	var o struct {
-		WorkflowName string          `json:"workflow_name"`
-		GroupID      string          `json:"group_id"`
-		Metadata     json.RawMessage `json:"metadata"`
+		WorkflowName string         `json:"workflow_name"`
+		GroupID      string         `json:"group_id"`
+		Metadata     jsontext.Value `json:"metadata"`
 	}
-	if err := internal.UnmarshalJSON(b, &o); err != nil {
-		return errors.New("realtime tracing must be \"auto\" or a tracing configuration")
+	if err := internal.DecodeJSON(b, &o, opts); err != nil {
+		return fmt.Errorf("realtime tracing must be \"auto\" or a tracing configuration: %w", err)
 	}
 	*t = Tracing{WorkflowName: o.WorkflowName, GroupID: o.GroupID, Metadata: o.Metadata}
 	return nil
@@ -557,10 +596,10 @@ func (t Tracing) MarshalJSON() ([]byte, error) {
 		return []byte(`"auto"`), nil
 	}
 	return json.Marshal(struct {
-		WorkflowName string          `json:"workflow_name,omitzero"`
-		GroupID      string          `json:"group_id,omitzero"`
-		Metadata     json.RawMessage `json:"metadata,omitzero"`
-	}{t.WorkflowName, t.GroupID, t.Metadata})
+		WorkflowName string         `json:"workflow_name,omitzero"`
+		GroupID      string         `json:"group_id,omitzero"`
+		Metadata     jsontext.Value `json:"metadata,omitzero"`
+	}{t.WorkflowName, t.GroupID, t.Metadata}, internal.JSONMarshalOptions)
 }
 
 // Prompt references a prompt template and its variables.
@@ -571,7 +610,7 @@ type Prompt struct {
 	Version string `json:"version,omitzero"`
 	// Variables are open-ended substitution values: strings or response input
 	// objects such as images and files.
-	Variables map[string]json.RawMessage `json:"variables,omitzero"`
+	Variables map[string]jsontext.Value `json:"variables,omitzero"`
 }
 
 // McpToolFilter restricts MCP tools by name or by read-only annotation.
@@ -584,6 +623,8 @@ type McpToolFilter struct {
 
 // McpAllowedTools lists the permitted tools of an MCP server: a name list or a
 // filter object.
+//
+//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type McpAllowedTools struct {
 	// Names is set for the name list form.
 	Names []string
@@ -591,8 +632,13 @@ type McpAllowedTools struct {
 	Filter *McpToolFilter
 }
 
-// UnmarshalJSON accepts a name list or a filter object.
-func (m *McpAllowedTools) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom accepts a name list or a filter object.
+func (m *McpAllowedTools) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	*m = McpAllowedTools{}
 	if bytes.Equal(b, []byte("null")) {
 		return nil
@@ -603,8 +649,8 @@ func (m *McpAllowedTools) UnmarshalJSON(b []byte) error {
 		return nil
 	}
 	var f McpToolFilter
-	if err := internal.UnmarshalJSON(b, &f); err != nil {
-		return errors.New("realtime allowed_tools must be a name list or a filter object")
+	if err := internal.DecodeJSON(b, &f, opts); err != nil {
+		return fmt.Errorf("realtime allowed_tools must be a name list or a filter object: %w", err)
 	}
 	m.Filter = &f
 	return nil
@@ -613,13 +659,15 @@ func (m *McpAllowedTools) UnmarshalJSON(b []byte) error {
 // MarshalJSON emits a name list or a filter object.
 func (m McpAllowedTools) MarshalJSON() ([]byte, error) {
 	if m.Filter != nil {
-		return json.Marshal(m.Filter)
+		return json.Marshal(m.Filter, internal.JSONMarshalOptions)
 	}
-	return json.Marshal(m.Names)
+	return json.Marshal(m.Names, internal.JSONMarshalOptions)
 }
 
 // McpRequireApproval declares which MCP tools require approval: a setting
 // string or a filter pair.
+//
+//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type McpRequireApproval struct {
 	// Setting is set for the "always" and "never" string forms.
 	Setting McpApprovalSetting
@@ -627,8 +675,13 @@ type McpRequireApproval struct {
 	Filter *McpApprovalFilter
 }
 
-// UnmarshalJSON accepts a setting string or a filter pair.
-func (m *McpRequireApproval) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom accepts a setting string or a filter pair.
+func (m *McpRequireApproval) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	*m = McpRequireApproval{}
 	if bytes.Equal(b, []byte("null")) {
 		return nil
@@ -638,8 +691,8 @@ func (m *McpRequireApproval) UnmarshalJSON(b []byte) error {
 	}
 	m.Setting = ""
 	var f McpApprovalFilter
-	if err := internal.UnmarshalJSON(b, &f); err != nil {
-		return errors.New("realtime require_approval must be a setting or a filter object")
+	if err := internal.DecodeJSON(b, &f, opts); err != nil {
+		return fmt.Errorf("realtime require_approval must be a setting or a filter object: %w", err)
 	}
 	m.Filter = &f
 	return nil
@@ -648,9 +701,9 @@ func (m *McpRequireApproval) UnmarshalJSON(b []byte) error {
 // MarshalJSON emits a setting string or a filter pair.
 func (m McpRequireApproval) MarshalJSON() ([]byte, error) {
 	if m.Filter != nil {
-		return json.Marshal(m.Filter)
+		return json.Marshal(m.Filter, internal.JSONMarshalOptions)
 	}
-	return json.Marshal(m.Setting)
+	return json.Marshal(m.Setting, internal.JSONMarshalOptions)
 }
 
 // McpApprovalSetting is a single approval policy for all MCP tools.
@@ -700,7 +753,7 @@ type SessionUpdateMessage struct {
 // https://developers.openai.com/api/reference/resources/realtime/client-events#session.update
 type SessionUpdate struct {
 	Type              SessionKind        `json:"type,omitzero"`
-	Instructions      *string            `json:"instructions,omitempty"`
+	Instructions      *string            `json:"instructions,omitzero"`
 	ParallelToolCalls *bool              `json:"parallel_tool_calls,omitzero"`
 	Prompt            *Prompt            `json:"prompt,omitzero"`
 	Tracing           Nullable[Tracing]  `json:"tracing,omitzero"`
@@ -752,7 +805,7 @@ func (n Nullable[T]) MarshalJSON() ([]byte, error) {
 	if n.Value == nil {
 		return []byte("null"), nil
 	}
-	return json.Marshal(n.Value)
+	return json.Marshal(n.Value, internal.JSONMarshalOptions)
 }
 
 // ResponseConfig is the response.create command payload.
@@ -859,10 +912,10 @@ type Transcription struct {
 
 // Tool is a function or MCP tool declaration.
 type Tool struct {
-	Type        ToolKind        `json:"type"`
-	Name        string          `json:"name,omitzero"`
-	Description string          `json:"description,omitzero"`
-	Parameters  json.RawMessage `json:"parameters,omitzero"`
+	Type        ToolKind       `json:"type"`
+	Name        string         `json:"name,omitzero"`
+	Description string         `json:"description,omitzero"`
+	Parameters  jsontext.Value `json:"parameters,omitzero"`
 	// MCP tool fields, set when Type is ToolMCP.
 	ServerLabel       string              `json:"server_label,omitzero"`
 	ServerURL         string              `json:"server_url,omitzero"`
@@ -929,9 +982,9 @@ type McpTool struct {
 	Name        string `json:"name"`
 	Description string `json:"description,omitzero"`
 	// InputSchema is the JSON schema of the tool input.
-	InputSchema json.RawMessage `json:"input_schema,omitzero"`
+	InputSchema jsontext.Value `json:"input_schema,omitzero"`
 	// Annotations are open-ended MCP tool annotations.
-	Annotations json.RawMessage `json:"annotations,omitzero"`
+	Annotations jsontext.Value `json:"annotations,omitzero"`
 }
 
 // McpCallError is an MCP tool call failure.
@@ -1149,9 +1202,9 @@ func (*FunctionCallArgsDone) RealtimeEventName() string {
 // Each provider rejects combinations it does not implement.
 type Modalities []genai.Modality
 
-// UnmarshalJSON bounds the negotiated output modalities.
-func (m *Modalities) UnmarshalJSON(b []byte) error {
-	v, err := parseList[genai.Modality](b, 2)
+// UnmarshalJSONFrom bounds the negotiated output modalities.
+func (m *Modalities) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	v, err := parseList[genai.Modality](dec, 2)
 	*m = v
 	return err
 }
@@ -1188,9 +1241,9 @@ func (l ToolList) Names() []string {
 	return names
 }
 
-// UnmarshalJSON bounds peer-supplied tool declarations.
-func (l *ToolList) UnmarshalJSON(b []byte) error {
-	v, err := parseList[Tool](b, maxTools)
+// UnmarshalJSONFrom bounds tool declarations and passes the decoder's options to each tool.
+func (l *ToolList) UnmarshalJSONFrom(d *jsontext.Decoder) error {
+	v, err := parseList[Tool](d, maxTools)
 	*l = v
 	return err
 }
@@ -1199,36 +1252,35 @@ func (l *ToolList) UnmarshalJSON(b []byte) error {
 // decoding each next element. Both output items and declarations have 1024 slots.
 type boundedList[T any] []T
 
-func (l *boundedList[T]) UnmarshalJSON(b []byte) error {
-	v, err := parseList[T](b, maxTools)
+func (l *boundedList[T]) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	v, err := parseList[T](dec, maxTools)
 	*l = v
 	return err
 }
 
-func parseList[T any](b []byte, limit int) ([]T, error) {
-	if bytes.Equal(b, []byte("null")) {
-		return nil, nil
-	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	tok, err := d.Token()
+func parseList[T any](d *jsontext.Decoder, limit int) ([]T, error) {
+	tok, err := d.ReadToken()
 	if err != nil {
 		return nil, err
 	}
-	if tok != json.Delim('[') {
+	if tok.Kind() == jsontext.KindNull {
+		return nil, nil
+	}
+	if tok.Kind() != jsontext.KindBeginArray {
 		return nil, errors.New("realtime list must be an array")
 	}
 	var values []T
-	for d.More() {
+	for d.PeekKind() != jsontext.KindEndArray {
 		if len(values) >= limit {
 			return nil, errors.New("realtime list exceeds item limit")
 		}
 		var v T
-		if err := d.Decode(&v); err != nil {
+		if err := json.UnmarshalDecode(d, &v); err != nil {
 			return nil, err
 		}
 		values = append(values, v)
 	}
-	if _, err := d.Token(); err != nil {
+	if _, err := d.ReadToken(); err != nil {
 		return nil, err
 	}
 	return values, nil

@@ -13,7 +13,9 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/binary"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -119,7 +121,7 @@ func TestClient(t *testing.T) {
 					}
 				})
 				modalities := genai.Modalities{genai.ModalityAudio, genai.ModalityText}
-				s, err := realtimeClient(t, remote).ConnectRealtime(t.Context(), modalities, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: json.RawMessage(`{"type":"object"}`)}}}, &llamacpp.RealtimeOption{MaxOutputTokens: 128, RequireToolCall: true, PingInterval: time.Hour})
+				s, err := realtimeClient(t, remote).ConnectRealtime(t.Context(), modalities, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &llamacpp.RealtimeOption{MaxOutputTokens: 128, RequireToolCall: true, PingInterval: time.Hour})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -557,7 +559,7 @@ func TestClient(t *testing.T) {
 							v["id"] = "local"
 							switch field {
 							case "rate":
-								internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["output"])["format"])["rate"] = json.Number("16000")
+								internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["output"])["format"])["rate"] = jsonv1.Number("16000")
 							case "modality":
 								v["output_modalities"] = []string{"audio", "text", "audio"}
 							case "tools":
@@ -836,7 +838,7 @@ func TestClient(t *testing.T) {
 					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 				}
 				var req embeddingCompactWireRequest
-				if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				if err := json.UnmarshalRead(r.Body, &req); err != nil {
 					t.Error(err)
 				}
 				if req.Model != "alias" || req.EncodingFormat != "base64" || req.Normalize != -1 || len(req.Input) != 2 || string(req.Input[0]) != `[1,2]` || string(req.Input[1]) != `{"content":[{"type":"text","text":"caption"},{"type":"image_url","image_url":{"url":"data:image/png;base64,aW1hZ2U="}}]}` {
@@ -1415,15 +1417,15 @@ func TestClientSystemOne(t *testing.T) {
 		})
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			var req struct {
-				Model     string                     `json:"model"`
-				State     map[string]int             `json:"state"`
-				Images    []string                   `json:"images"`
-				Questions map[string]json.RawMessage `json:"questions"`
+				Model     string                    `json:"model"`
+				State     map[string]int            `json:"state"`
+				Images    []string                  `json:"images"`
+				Questions map[string]jsontext.Value `json:"questions"`
 			}
 			if r.URL.Path != "/v1/systemone" {
 				t.Errorf("unexpected path %s", r.URL.Path)
 			}
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			if err := json.UnmarshalRead(r.Body, &req); err != nil {
 				t.Error(err)
 			}
 			if req.Model != "kev" || req.State["ticket"] != 42 || len(req.Images) != 1 || len(req.Questions) != 3 {
@@ -1492,7 +1494,7 @@ func TestClientChronologicalTemplate(t *testing.T) {
 		{ToolCallResults: []genai.ToolCallResult{{ID: "B", Name: "status", Result: "waiting"}}},
 		{ToolCallResults: []genai.ToolCallResult{{ID: "A", Name: "status", Result: "running"}}},
 	}
-	before, err := json.Marshal(msgs)
+	before, err := json.Marshal(msgs, json.Deterministic(true))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1504,7 +1506,7 @@ func TestClientChronologicalTemplate(t *testing.T) {
 			var req struct {
 				Messages []llamacpp.Message `json:"messages"`
 			}
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			if err := json.UnmarshalRead(r.Body, &req); err != nil {
 				t.Error(err)
 				w.WriteHeader(http.StatusBadRequest)
 				return
@@ -1515,7 +1517,7 @@ func TestClientChronologicalTemplate(t *testing.T) {
 			}
 		case "/completions":
 			var req llamacpp.CompletionRequest
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			if err := json.UnmarshalRead(r.Body, &req); err != nil {
 				t.Error(err)
 				w.WriteHeader(http.StatusBadRequest)
 				return
@@ -1544,7 +1546,7 @@ func TestClientChronologicalTemplate(t *testing.T) {
 	if len(template) != 7 || template[0].Role != "user" || template[1].Role != "user" || template[2].ToolCalls[0].ID != "A" || template[3].Content[0].Text != "intervening" || template[4].ToolCalls[0].ID != "B" || template[5].ToolCallID != "B" || template[5].Content[0].Text != "waiting" || template[6].ToolCallID != "A" || template[6].Content[0].Text != "running" {
 		t.Fatalf("template history changed: %+v", template)
 	}
-	after, err := json.Marshal(msgs)
+	after, err := json.Marshal(msgs, json.Deterministic(true))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1562,10 +1564,10 @@ func (c compactNoTransport) RoundTrip(*http.Request) (*http.Response, error) {
 }
 
 type embeddingCompactWireRequest struct {
-	Model          string            `json:"model"`
-	Input          []json.RawMessage `json:"input"`
-	EncodingFormat string            `json:"encoding_format"`
-	Normalize      int               `json:"embd_normalize"`
+	Model          string           `json:"model"`
+	Input          []jsontext.Value `json:"input"`
+	EncodingFormat string           `json:"encoding_format"`
+	Normalize      int              `json:"embd_normalize"`
 }
 
 type embeddingVectorErrorCase struct {

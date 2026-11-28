@@ -8,7 +8,8 @@ package genai
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"maps"
@@ -63,7 +64,7 @@ func (o Object) Validate() error {
 	var errs []error
 	for _, k := range slices.Sorted(maps.Keys(o)) {
 		// The values are any, so encoding/json is the authority on what they may be.
-		if _, err := json.Marshal(o[k]); err != nil {
+		if _, err := json.Marshal(o[k], internal.JSONMarshalOptions); err != nil {
 			errs = append(errs, fmt.Errorf("key %q: %w", k, err))
 		}
 	}
@@ -88,7 +89,7 @@ func (a Array) Validate() error {
 	var errs []error
 	for i := range a {
 		// The values are any, so encoding/json is the authority on what they may be.
-		if _, err := json.Marshal(a[i]); err != nil {
+		if _, err := json.Marshal(a[i], internal.JSONMarshalOptions); err != nil {
 			errs = append(errs, fmt.Errorf("index %d: %w", i, err))
 		}
 	}
@@ -203,24 +204,24 @@ func (q *Question) Validate() error {
 // MarshalJSON implements json.Marshaler.
 func (q *Question) MarshalJSON() ([]byte, error) {
 	// Criteria stays nil, and so is omitted, for a noul question without criteria.
-	var criteria json.RawMessage
+	var criteria jsontext.Value
 	var err error
 	switch q.Type {
 	case QuestionNoul:
 		if q.Noul != nil {
-			criteria, err = json.Marshal(q.Noul)
+			criteria, err = json.Marshal(q.Noul, internal.JSONMarshalOptions)
 		}
 	case QuestionChoice:
-		criteria, err = json.Marshal(q.Choice)
+		criteria, err = json.Marshal(q.Choice, internal.JSONMarshalOptions)
 	case QuestionScore:
-		criteria, err = json.Marshal(q.Score)
+		criteria, err = json.Marshal(q.Score, internal.JSONMarshalOptions)
 	default:
 		return nil, fmt.Errorf("unknown question type %q", q.Type)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(questionJSON{Type: q.Type, Instructions: q.Instructions, Criteria: criteria})
+	return json.Marshal(questionJSON{Type: q.Type, Instructions: q.Instructions, Criteria: criteria}, internal.JSONMarshalOptions)
 }
 
 // Questions is a set of questions to ask about one state, keyed by the name to report each answer under.
@@ -309,11 +310,16 @@ type Answer struct {
 
 	// raw is the answer as returned by the API. It is only set when Type is not one of the known types, so
 	// that a new answer type does not make the whole reply unusable.
-	raw json.RawMessage
+	raw jsontext.Value
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (a *Answer) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom decodes a value using the enclosing decoder's options.
+func (a *Answer) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	t := answerTypeJSON{}
 	if err := json.Unmarshal(b, &t); err != nil {
 		return err
@@ -324,12 +330,12 @@ func (a *Answer) UnmarshalJSON(b []byte) error {
 		// Answer type added by the server after this client was written. Keep it as-is instead of
 		// making the whole reply unusable.
 		a.Type = t.Type
-		a.raw = append(json.RawMessage(nil), b...)
+		a.raw = append(jsontext.Value(nil), b...)
 		return nil
 	}
 	type alias Answer
 	v := alias{}
-	if err := internal.UnmarshalJSON(b, &v); err != nil {
+	if err := internal.DecodeJSON(b, &v, opts); err != nil {
 		return err
 	}
 	*a = Answer(v)
@@ -343,15 +349,15 @@ func (a *Answer) UnmarshalJSON(b []byte) error {
 func (a *Answer) MarshalJSON() ([]byte, error) {
 	switch a.Type {
 	case QuestionNoul:
-		return json.Marshal(noulAnswerJSON{Type: a.Type, Noul: a.Noul})
+		return json.Marshal(noulAnswerJSON{Type: a.Type, Noul: a.Noul}, internal.JSONMarshalOptions)
 	case QuestionChoice:
 		return json.Marshal(choiceAnswerJSON{
 			Type: a.Type, Choice: a.Choice, Confidence: a.Confidence, Probabilities: a.Probabilities,
-		})
+		}, internal.JSONMarshalOptions)
 	case QuestionScore:
 		return json.Marshal(scoreAnswerJSON{
 			Type: a.Type, Score: a.Score, Confidence: a.Confidence, Legend: a.Legend, Probabilities: a.Probabilities,
-		})
+		}, internal.JSONMarshalOptions)
 	default:
 		if len(a.raw) != 0 {
 			// Answer type added by the server after this client was written.
@@ -367,13 +373,18 @@ func (a *Answer) MarshalJSON() ([]byte, error) {
 // Text, Object or Array; a nil value is a level the caller left undescribed.
 type ScoreLegend map[string]DecisionContent
 
-// UnmarshalJSON implements json.Unmarshaler.
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
 //
 // DecisionContent is an interface, so encoding/json cannot decode it on its own; each level is decoded into the
 // variant matching its JSON token here.
-func (l *ScoreLegend) UnmarshalJSON(b []byte) error {
-	raw := map[string]json.RawMessage{}
-	if err := internal.UnmarshalJSON(b, &raw); err != nil {
+func (l *ScoreLegend) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
+	raw := map[string]jsontext.Value{}
+	if err := internal.DecodeJSON(b, &raw, opts); err != nil {
 		return err
 	}
 	if raw == nil {
@@ -492,12 +503,12 @@ func (r *SystemOneRequest) ReadState(maxDocBytes int64) (DecisionContent, []Doc,
 }
 
 // documentState retains JSON document content without rebuilding its values.
-type documentState json.RawMessage
+type documentState jsontext.Value
 
 // Validate checks the state document's JSON shape.
 func (s documentState) Validate() error {
 	b := bytes.TrimSpace(s)
-	if len(b) == 0 || (b[0] != '{' && b[0] != '[' && b[0] != '"') || !json.Valid(b) {
+	if len(b) == 0 || (b[0] != '{' && b[0] != '[' && b[0] != '"') || !jsontext.Value(b).IsValid() {
 		return errors.New("must be a JSON string, object or array")
 	}
 	return nil
@@ -574,7 +585,7 @@ func (u *DecisionUsage) Validate() error {
 type questionJSON struct {
 	Type         QuestionType    `json:"type"`
 	Instructions DecisionContent `json:"instructions,omitzero"`
-	Criteria     json.RawMessage `json:"criteria,omitzero"`
+	Criteria     jsontext.Value  `json:"criteria,omitzero"`
 }
 
 // answerTypeJSON is the wire representation of an answer read for its type only.

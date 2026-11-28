@@ -8,7 +8,7 @@ package llamacpp
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"iter"
@@ -328,7 +328,7 @@ func TestRealtimeSessionUpdate(t *testing.T) {
 		close(sent)
 	})
 	instr := "be terse"
-	tools := []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: json.RawMessage(`{"type":"object"}`)}}
+	tools := []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}
 	if err := s.Send(t.Context(), genai.RealtimeUpdate{Instructions: &instr, Tools: &tools}); err != nil {
 		t.Fatal(err)
 	}

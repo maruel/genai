@@ -8,7 +8,7 @@ package openairesponses
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/v2"
 	"iter"
 	"strings"
 	"testing"

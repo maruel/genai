@@ -8,15 +8,17 @@ package mistral_test
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/v2"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/providers/mistral"
 )
 
@@ -97,10 +99,32 @@ func TestUsageDurationS(t *testing.T) {
 
 func TestMessageResponse(t *testing.T) {
 	t.Run("MarshalJSON", testMessageContentRoundTrip[mistral.MessageResponse])
+	t.Run("UnmarshalJSONFrom", testContentDecodePolicy[mistral.MessageResponse])
 }
 
 func TestMessageDelta(t *testing.T) {
 	t.Run("MarshalJSON", testMessageContentRoundTrip[mistral.MessageDelta])
+	t.Run("UnmarshalJSONFrom", testContentDecodePolicy[mistral.MessageDelta])
+}
+
+func testContentDecodePolicy[T any](t *testing.T) {
+	old := internal.BeLenient
+	t.Cleanup(func() { internal.BeLenient = old })
+	const body = `{"content":[{"type":"text","text":"hi","unknown":true}]}`
+	t.Run("valid", func(t *testing.T) {
+		internal.BeLenient = false
+		var out T
+		if err := json.Unmarshal([]byte(body), &out, json.RejectUnknownMembers(false)); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("error", func(t *testing.T) {
+		internal.BeLenient = true
+		var out T
+		if err := json.Unmarshal([]byte(body), &out, json.RejectUnknownMembers(true)); !internal.IsUnknownJSONField(err) {
+			t.Fatalf("want unknown field error, got %v", err)
+		}
+	})
 }
 
 func testMessageContentRoundTrip[T any](t *testing.T) {

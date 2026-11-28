@@ -7,9 +7,8 @@
 package internaltest
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -23,6 +22,7 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/websocketrecord"
 )
 
@@ -147,7 +147,7 @@ func MaskRealtimeAudio(typ websocket.MessageType, data []byte) []byte {
 	if !maskRealtimeAudio(v) {
 		return data
 	}
-	out, err := json.Marshal(v)
+	out, err := json.Marshal(v, internal.JSONMarshalOptions)
 	if err != nil {
 		return data
 	}
@@ -155,10 +155,8 @@ func MaskRealtimeAudio(typ websocket.MessageType, data []byte) []byte {
 }
 
 func decodeJSONObject(data []byte) (any, error) {
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.UseNumber()
 	var v any
-	if err := d.Decode(&v); err != nil {
+	if err := json.Unmarshal(data, &v, internal.UseNumber); err != nil {
 		return nil, err
 	}
 	return v, nil

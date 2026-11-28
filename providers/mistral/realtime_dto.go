@@ -11,7 +11,10 @@
 
 package mistral
 
-import "encoding/json"
+import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+)
 
 // RealtimeClientEvent is a client message type.
 type RealtimeClientEvent string
@@ -118,8 +121,8 @@ type RealtimeSegment struct {
 // RealtimeErrorDetail is a server error.
 type RealtimeErrorDetail struct {
 	// Message is a string or an object.
-	Message json.RawMessage `json:"message"`
-	Code    int             `json:"code"`
+	Message jsontext.Value `json:"message"`
+	Code    int            `json:"code"`
 }
 
 // Text returns the message, unquoted when it is a JSON string.

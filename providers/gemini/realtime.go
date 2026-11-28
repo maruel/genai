@@ -8,7 +8,8 @@ package gemini
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"iter"
@@ -195,7 +196,7 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 		if err != nil {
 			return err
 		}
-		data, err := json.Marshal(LiveClientMessage{ContextUpdate: update})
+		data, err := json.Marshal(LiveClientMessage{ContextUpdate: update}, internal.JSONMarshalOptions)
 		if err != nil {
 			return fmt.Errorf("encode Gemini Live context update: %w", err)
 		}
@@ -261,11 +262,11 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 			for i := range v.ToolResults {
 				r := &v.ToolResults[i]
 				p := s.tools[r.ID]
-				var obj map[string]json.RawMessage
-				response := json.RawMessage(r.Result)
+				var obj map[string]jsontext.Value
+				response := jsontext.Value(r.Result)
 				if json.Unmarshal(response, &obj) != nil || obj == nil {
 					// Gemini requires an object; preserve opaque text as a response value.
-					wrapped, err := json.Marshal(LiveTextResult{Response: r.Result})
+					wrapped, err := json.Marshal(LiveTextResult{Response: r.Result}, internal.JSONMarshalOptions)
 					if err != nil {
 						return err
 					}
@@ -298,7 +299,7 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 	}
 	frames := make([][]byte, len(msgs))
 	for i := range msgs {
-		data, err := json.Marshal(&msgs[i])
+		data, err := json.Marshal(&msgs[i], internal.JSONMarshalOptions)
 		if err != nil {
 			return fmt.Errorf("encode Gemini Live input: %w", err)
 		}
@@ -580,9 +581,9 @@ func (s *RealtimeSession) registerCalls(wire []LiveFunctionCall) ([]genai.ToolCa
 		c := &wire[i]
 		args := c.Args
 		if len(args) == 0 {
-			args = json.RawMessage(`{}`)
+			args = jsontext.Value(`{}`)
 		}
-		var obj map[string]json.RawMessage
+		var obj map[string]jsontext.Value
 		if c.Name == "" || json.Unmarshal(args, &obj) != nil || obj == nil {
 			return nil, errors.New("gemini live returned invalid tool call")
 		}

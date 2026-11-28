@@ -12,7 +12,8 @@ package alibaba
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strings"
@@ -274,27 +275,35 @@ func (c *Contents) MarshalJSON() ([]byte, error) {
 		return []byte("null"), nil
 	}
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
-		return json.Marshal((*c)[0].Text)
+		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal([]Content(*c))
+	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
-	if err := json.Unmarshal(b, (*[]Content)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Content)(c), dec.Options()); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 	v := Content{}
-	if err := json.Unmarshal(b, &v); err == nil {
+	if err := json.Unmarshal(b, &v, dec.Options()); err == nil {
 		*c = Contents{v}
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 	s := ""
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.Unmarshal(b, &s, dec.Options()); err != nil {
 		return err
 	}
 	if s != "" {

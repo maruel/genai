@@ -20,7 +20,8 @@ package acp
 import (
 	"bufio"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -141,7 +142,7 @@ func Handshake(stdin io.Writer, stdout io.Reader, o *Options, req SessionRequest
 	s.nextID++
 	var sessionReq JSONRPCRequest
 	if req.ResumeSessionID != "" {
-		var params json.RawMessage
+		var params jsontext.Value
 		var err error
 		if o.ResumeMethod == MethodSessionLoad {
 			params, err = marshalJSONRaw(SessionLoadParams{SessionID: req.ResumeSessionID, Cwd: o.Cwd, McpServers: []MCPServer{}})
@@ -484,7 +485,7 @@ func docToPromptContent(doc genai.Doc, supportsImage, supportsAudio bool) (Promp
 
 // readResponse reads lines from the session scanner until the expected JSON-RPC
 // response is found. Notifications are skipped and agent requests are answered.
-func (s *Session) readResponse(expectedID int64) (json.RawMessage, error) {
+func (s *Session) readResponse(expectedID int64) (jsontext.Value, error) {
 	for s.sc.Scan() {
 		line := s.sc.Bytes()
 		var msg JSONRPCMessage
@@ -530,7 +531,7 @@ type sessionDelta struct {
 
 // parseSessionUpdateDelta extracts text, reasoning, and context usage from a
 // session/update notification's params.
-func parseSessionUpdateDelta(params json.RawMessage) (sessionDelta, error) {
+func parseSessionUpdateDelta(params jsontext.Value) (sessionDelta, error) {
 	var sup SessionUpdateParams
 	if err := internal.UnmarshalJSON(params, &sup); err != nil {
 		return sessionDelta{}, fmt.Errorf("unmarshal session/update params: %w", err)
@@ -677,10 +678,10 @@ func stopReasonToFinishReason(reason StopReason) genai.FinishReason {
 	}
 }
 
-func marshalJSONRaw(v any) (json.RawMessage, error) {
-	b, err := json.Marshal(v)
+func marshalJSONRaw(v any) (jsontext.Value, error) {
+	b, err := json.Marshal(v, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
-	return json.RawMessage(b), nil
+	return jsontext.Value(b), nil
 }

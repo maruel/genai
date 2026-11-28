@@ -16,7 +16,8 @@ package openrouter
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strconv"
@@ -371,14 +372,12 @@ func (m *Message) From(in *genai.Message) error {
 				if !ok || len(r.Opaque) != 1 {
 					return fmt.Errorf("reply #%d: field Reply.Opaque not supported", i)
 				}
-				b, err := json.Marshal(v)
+				b, err := json.Marshal(v, internal.JSONMarshalOptions)
 				if err != nil {
 					return fmt.Errorf("reply #%d: reasoning_details: %w", i, err)
 				}
 				var details []ReasoningDetail
-				d := json.NewDecoder(bytes.NewReader(b))
-				d.DisallowUnknownFields()
-				if err := d.Decode(&details); err != nil {
+				if err := json.Unmarshal(b, &details, json.RejectUnknownMembers(true)); err != nil {
 					return fmt.Errorf("reply #%d: reasoning_details: %w", i, err)
 				}
 				m.ReasoningDetails = append(m.ReasoningDetails, details...)
@@ -455,27 +454,35 @@ func (c *Contents) MarshalJSON() ([]byte, error) {
 		return []byte("null"), nil
 	}
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
-		return json.Marshal((*c)[0].Text)
+		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal([]Content(*c))
+	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
-	if err := json.Unmarshal(b, (*[]Content)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Content)(c), dec.Options()); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 	v := Content{}
-	if err := json.Unmarshal(b, &v); err == nil {
+	if err := json.Unmarshal(b, &v, dec.Options()); err == nil {
 		*c = Contents{v}
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 	s := ""
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.Unmarshal(b, &s, dec.Options()); err != nil {
 		return err
 	}
 	if s != "" {
@@ -713,9 +720,9 @@ type TopLogprob struct {
 
 // InlineError is an upstream error embedded in an otherwise successful response.
 type InlineError struct {
-	Message  string                     `json:"message,omitzero"`
-	Code     json.RawMessage            `json:"code,omitzero"` // Can be string or number.
-	Metadata map[string]json.RawMessage `json:"metadata,omitzero"`
+	Message  string                    `json:"message,omitzero"`
+	Code     jsontext.Value            `json:"code,omitzero"` // Can be string or number.
+	Metadata map[string]jsontext.Value `json:"metadata,omitzero"`
 }
 
 // ChatResponse is the provider-specific chat completion response.
@@ -1022,10 +1029,10 @@ func (r *ModelsResponse) ToModels() []genai.Model {
 //nolint:errname // Preserve the exported provider wire type name.
 type ErrorResponse struct {
 	ErrorVal struct {
-		Message  string                     `json:"message"`
-		Type     string                     `json:"type"`
-		Code     json.RawMessage            `json:"code"` // Can be string or number.
-		Metadata map[string]json.RawMessage `json:"metadata,omitzero"`
+		Message  string                    `json:"message"`
+		Type     string                    `json:"type"`
+		Code     jsontext.Value            `json:"code"` // Can be string or number.
+		Metadata map[string]jsontext.Value `json:"metadata,omitzero"`
 	} `json:"error"`
 	UserID string `json:"user_id,omitzero"`
 }
@@ -1050,7 +1057,7 @@ func formatModelPrice(s string) string {
 	return fmt.Sprintf("%.2f$/Mt", p*1_000_000)
 }
 
-func rawMessageString(v json.RawMessage) string {
+func rawMessageString(v jsontext.Value) string {
 	v = bytes.TrimSpace(v)
 	if len(v) == 0 || bytes.Equal(v, []byte("null")) {
 		return "<nil>"

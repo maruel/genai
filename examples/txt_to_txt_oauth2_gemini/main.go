@@ -47,7 +47,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"flag"
 	"fmt"
@@ -231,7 +231,7 @@ func (t *cachedTokens) exchangeCode(ctx context.Context, clientID, clientSecret,
 		b, _ := io.ReadAll(resp.Body)
 		return fmt.Errorf("token exchange returned %s: %s", resp.Status, b)
 	}
-	return json.NewDecoder(resp.Body).Decode(t)
+	return json.UnmarshalRead(resp.Body, t)
 }
 
 // refresh uses a refresh token to obtain a new access token.
@@ -257,7 +257,7 @@ func (t *cachedTokens) refresh(ctx context.Context, clientID, clientSecret strin
 		return fmt.Errorf("refresh returned %s: %s", resp.Status, b)
 	}
 	old := t.RefreshToken
-	if err := json.NewDecoder(resp.Body).Decode(t); err != nil {
+	if err := json.UnmarshalRead(resp.Body, t); err != nil {
 		return fmt.Errorf("decoding refresh response: %w", err)
 	}
 	// Keep old refresh token if the server didn't rotate it.

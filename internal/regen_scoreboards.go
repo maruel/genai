@@ -9,11 +9,13 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"os"
 	"path/filepath"
 
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/scoreboard"
 )
 
@@ -22,13 +24,11 @@ func regenScoreboard(jsonFile string) error {
 	if err != nil {
 		return fmt.Errorf("failed to read %s: %w", jsonFile, err)
 	}
-	d := json.NewDecoder(bytes.NewReader(rawOld))
-	d.DisallowUnknownFields()
 	s := scoreboard.Score{}
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(rawOld, &s, json.RejectUnknownMembers(true)); err != nil {
 		return fmt.Errorf("failed to decode %s: %w", jsonFile, err)
 	}
-	rawNew, err := json.MarshalIndent(s, "", "  ")
+	rawNew, err := json.Marshal(s, internal.JSONMarshalOptions, jsontext.Multiline(true), jsontext.WithIndent("  "), jsontext.EscapeForHTML(true), jsontext.EscapeForJS(true))
 	if err != nil {
 		return fmt.Errorf("failed to encode %s: %w", jsonFile, err)
 	}

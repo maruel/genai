@@ -36,7 +36,8 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -76,9 +77,7 @@ var scoreboardJSON []byte
 // https://ai.google.dev/gemini-api/docs/document-processing?hl=en&lang=rest#technical-details
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -497,7 +496,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	if o.Compression != nil {
 		setup.ContextWindowCompression = &LiveCompression{TriggerTokens: o.Compression.TriggerTokens, SlidingWindow: LiveSlidingWindow{TargetTokens: o.Compression.TargetTokens}}
 	}
-	data, err := json.Marshal(LiveClientMessage{Setup: setup})
+	data, err := json.Marshal(LiveClientMessage{Setup: setup}, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, fmt.Errorf("encode Gemini Live setup: %w", err)
 	}
@@ -1050,7 +1049,7 @@ func (c *Client) FileUpload(ctx context.Context, displayName, mimeType string, r
 		} `json:"file"`
 	}{}
 	meta.File.DisplayName = displayName
-	body, err := json.Marshal(&meta)
+	body, err := json.Marshal(&meta, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -1225,7 +1224,7 @@ func (c *Client) FileSearchStoreUploadDocument(ctx context.Context, store, displ
 	meta := struct {
 		DisplayName string `json:"displayName,omitzero"`
 	}{DisplayName: displayName}
-	body, err := json.Marshal(&meta)
+	body, err := json.Marshal(&meta, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -1658,12 +1657,11 @@ func (c *Client) InteractionRaw(ctx context.Context, in *InteractionRequest, out
 	if limit == 0 {
 		limit = 1024 * 1024
 	}
-	decoder := json.NewDecoder(http.MaxBytesReader(nil, resp.Body, limit))
-	if err := decoder.Decode(out); err != nil {
+	decoder := jsontext.NewDecoder(http.MaxBytesReader(nil, resp.Body, limit))
+	if err := json.UnmarshalDecode(decoder, out); err != nil {
 		return err
 	}
-	var extra any
-	if err = decoder.Decode(&extra); !errors.Is(err, io.EOF) {
+	if _, err = decoder.ReadValue(); !errors.Is(err, io.EOF) {
 		if err == nil {
 			err = errors.New("multiple speech response values")
 		}
@@ -1709,7 +1707,7 @@ func (c *Client) ConnectLiveRaw(ctx context.Context, setup *LiveSetup) (*LiveCon
 	if setup == nil || setup.Model == "" {
 		return nil, errors.New("gemini live setup and model are required")
 	}
-	data, err := json.Marshal(LiveClientMessage{Setup: setup})
+	data, err := json.Marshal(LiveClientMessage{Setup: setup}, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -2059,7 +2057,7 @@ func (c *Client) interactionRequest(ctx context.Context, in *InteractionRequest,
 	}
 	var req *http.Request
 	if !hasSource {
-		data, e := json.Marshal(&reqBody)
+		data, e := json.Marshal(&reqBody, internal.JSONMarshalOptions)
 		err = e
 		if err != nil {
 			return nil, err

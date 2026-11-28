@@ -12,12 +12,15 @@ package llamacpp
 
 import (
 	"bytes"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"math/big"
 	"strings"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/internal"
 )
 
 // EventType identifies a llama.cpp realtime wire event.
@@ -184,7 +187,7 @@ type SessionUpdateMessage struct {
 // Source: llama.cpp tools/server/server-realtime.cpp.
 type SessionUpdate struct {
 	Type             SessionKind        `json:"type,omitzero"`
-	Instructions     *string            `json:"instructions,omitempty"`
+	Instructions     *string            `json:"instructions,omitzero"`
 	Tools            ToolList           `json:"tools,omitzero"`
 	Audio            SessionUpdateAudio `json:"audio,omitzero"`
 	ToolChoice       ToolChoice         `json:"tool_choice,omitzero"`
@@ -244,19 +247,25 @@ const (
 )
 
 // MaxOutputTokens is an integer token limit or "inf".
+//
+//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type MaxOutputTokens struct {
 	Value    int64
 	Infinite bool
 }
 
-// UnmarshalJSON accepts an integer or "inf".
-func (m *MaxOutputTokens) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom accepts an integer or "inf".
+func (m *MaxOutputTokens) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	*m = MaxOutputTokens{}
 	if bytes.Equal(b, []byte(`"inf"`)) {
 		m.Infinite = true
 		return nil
 	}
-	if err := json.Unmarshal(b, &m.Value); err != nil {
+	if err := json.Unmarshal(b, &m.Value, dec.Options()); err != nil {
 		return errors.New("realtime max_output_tokens must be an integer or \"inf\"")
 	}
 	return nil
@@ -267,7 +276,7 @@ func (m MaxOutputTokens) MarshalJSON() ([]byte, error) {
 	if m.Infinite {
 		return []byte(`"inf"`), nil
 	}
-	return json.Marshal(m.Value)
+	return json.Marshal(m.Value, internal.JSONMarshalOptions)
 }
 
 // SessionConfig is the session setup and acknowledgement payload.
@@ -298,7 +307,7 @@ type AudioInput struct {
 	Transcription *Transcription `json:"transcription"`
 	// NoiseReduction retains the null metadata emitted by native transcription
 	// sessions. The pinned server does not support configuring noise reduction.
-	NoiseReduction json.RawMessage `json:"noise_reduction,omitzero"`
+	NoiseReduction jsontext.Value `json:"noise_reduction,omitzero"`
 }
 
 // AudioOutput configures generated audio. The server reports Voice and
@@ -330,10 +339,10 @@ type Transcription struct {
 
 // RealtimeTool is a function tool declaration.
 type RealtimeTool struct {
-	Type        ToolKind        `json:"type"`
-	Name        string          `json:"name"`
-	Description string          `json:"description,omitzero"`
-	Parameters  json.RawMessage `json:"parameters"`
+	Type        ToolKind       `json:"type"`
+	Name        string         `json:"name"`
+	Description string         `json:"description,omitzero"`
+	Parameters  jsontext.Value `json:"parameters"`
 }
 
 // From converts a portable tool declaration to a llama.cpp wire tool.
@@ -465,9 +474,9 @@ type WireError struct {
 // Each provider rejects combinations it does not implement.
 type Modalities []genai.Modality
 
-// UnmarshalJSON bounds the negotiated output modalities.
-func (m *Modalities) UnmarshalJSON(b []byte) error {
-	v, err := parseList[genai.Modality](b, 2)
+// UnmarshalJSONFrom bounds the negotiated output modalities.
+func (m *Modalities) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	v, err := parseList[genai.Modality](dec, 2)
 	*m = v
 	return err
 }
@@ -503,9 +512,9 @@ func (l ToolList) Names() []string {
 	return names
 }
 
-// UnmarshalJSON bounds peer-supplied tool declarations.
-func (l *ToolList) UnmarshalJSON(b []byte) error {
-	v, err := parseList[RealtimeTool](b, maxRealtimeTools)
+// UnmarshalJSONFrom bounds peer-supplied tool declarations.
+func (l *ToolList) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	v, err := parseList[RealtimeTool](dec, maxRealtimeTools)
 	*l = v
 	return err
 }
@@ -514,36 +523,35 @@ func (l *ToolList) UnmarshalJSON(b []byte) error {
 // decoding each next element. Both output items and declarations have 1024 slots.
 type boundedList[T any] []T
 
-func (l *boundedList[T]) UnmarshalJSON(b []byte) error {
-	v, err := parseList[T](b, maxRealtimeTools)
+func (l *boundedList[T]) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	v, err := parseList[T](dec, maxRealtimeTools)
 	*l = v
 	return err
 }
 
-func parseList[T any](b []byte, limit int) ([]T, error) {
-	if bytes.Equal(b, []byte("null")) {
-		return nil, nil
-	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	tok, err := d.Token()
+func parseList[T any](d *jsontext.Decoder, limit int) ([]T, error) {
+	tok, err := d.ReadToken()
 	if err != nil {
 		return nil, err
 	}
-	if tok != json.Delim('[') {
+	if tok.Kind() == jsontext.KindNull {
+		return nil, nil
+	}
+	if tok.Kind() != jsontext.KindBeginArray {
 		return nil, errors.New("realtime list must be an array")
 	}
 	var values []T
-	for d.More() {
+	for d.PeekKind() != jsontext.KindEndArray {
 		if len(values) >= limit {
 			return nil, errors.New("realtime list exceeds item limit")
 		}
 		var v T
-		if err := d.Decode(&v); err != nil {
+		if err := json.UnmarshalDecode(d, &v); err != nil {
 			return nil, err
 		}
 		values = append(values, v)
 	}
-	if _, err := d.Token(); err != nil {
+	if _, err := d.ReadToken(); err != nil {
 		return nil, err
 	}
 	return values, nil
@@ -558,10 +566,8 @@ type decimalNumber struct {
 }
 
 func parseSchema(b []byte) (any, error) {
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.UseNumber()
 	var v any
-	if err := d.Decode(&v); err != nil {
+	if err := json.Unmarshal(b, &v, internal.UseNumber); err != nil {
 		return nil, err
 	}
 	return normalizeSchema(v)
@@ -569,7 +575,7 @@ func parseSchema(b []byte) (any, error) {
 
 func normalizeSchema(v any) (any, error) {
 	switch x := v.(type) {
-	case json.Number:
+	case jsonv1.Number:
 		s := string(x)
 		negative := strings.HasPrefix(s, "-")
 		s = strings.TrimPrefix(s, "-")

@@ -7,11 +7,13 @@
 package openaicompatible_test
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"slices"
 	"testing"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/providers/openaicompatible"
 )
 
@@ -40,15 +42,15 @@ func TestChatRequest(t *testing.T) {
 					var wire struct {
 						ToolChoice string `json:"tool_choice"`
 						Tools      []struct {
-							Type     string                     `json:"type"`
-							Function map[string]json.RawMessage `json:"function"`
+							Type     string                    `json:"type"`
+							Function map[string]jsontext.Value `json:"function"`
 						} `json:"tools"`
 						Messages []struct {
 							Role    string `json:"role"`
 							Content string `json:"content"`
 						} `json:"messages"`
 					}
-					var raw map[string]json.RawMessage
+					var raw map[string]jsontext.Value
 					if err := json.Unmarshal(b, &raw); err != nil {
 						t.Fatal(err)
 					}
@@ -89,6 +91,17 @@ func TestChatRequest(t *testing.T) {
 }
 
 func TestChatResponse(t *testing.T) {
+	t.Run("nested content decode policy", func(t *testing.T) {
+		const wire = `{"choices":[{"message":{"content":[{"type":"text","text":"hello","extension":true}]}}]}`
+		var resp openaicompatible.ChatResponse
+		if err := json.Unmarshal([]byte(wire), &resp, json.RejectUnknownMembers(false)); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal([]byte(wire), &resp, json.RejectUnknownMembers(true)); !internal.IsUnknownJSONField(err) {
+			t.Fatalf("want unknown field error, got %v", err)
+		}
+	})
+
 	t.Run("ToResult", func(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
 			for name, body := range map[string]string{

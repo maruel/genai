@@ -8,7 +8,7 @@ package openaicompatible_test
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -136,7 +136,7 @@ func testClientTools(t *testing.T) {
 			calls := 0
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				var req openaicompatible.ChatRequest
-				if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				if err := json.UnmarshalRead(r.Body, &req); err != nil {
 					t.Error(err)
 					w.WriteHeader(http.StatusBadRequest)
 					return

@@ -8,18 +8,19 @@ package openairesponses_test
 import (
 	"context"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
+	"gopkg.in/dnaeon/go-vcr.v4/pkg/recorder"
+
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/providers/openairesponses"
-	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
-	"gopkg.in/dnaeon/go-vcr.v4/pkg/recorder"
 )
 
 func testCodexAuth(t *testing.T, records *internaltest.Records) {

@@ -7,16 +7,35 @@
 package anthropic_test
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/providers/anthropic"
 )
 
 func TestContent(t *testing.T) {
+	t.Run("To", func(t *testing.T) {
+		var c anthropic.Content
+		const raw = `{"type":"tool_use","id":"call","name":"inspect","input":{"z":1,"c":2,"a":3,"m":4}}`
+		if err := json.Unmarshal([]byte(raw), &c); err != nil {
+			t.Fatal(err)
+		}
+		const want = `{"a":3,"c":2,"m":4,"z":1}`
+		for range 20 {
+			replies, err := c.To()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(replies) != 1 || replies[0].ToolCall.Arguments != want {
+				t.Fatalf("tool arguments do not match %s: %v", want, replies)
+			}
+		}
+	})
+
 	t.Run("FromReply", func(t *testing.T) {
 		t.Run("thinking_replay", func(t *testing.T) {
 			native := anthropic.Content{Type: anthropic.ContentThinking, Thinking: "signed reasoning", Signature: []byte("signed")}

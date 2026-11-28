@@ -7,7 +7,8 @@
 package openaibase_test
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"testing"
 
 	"github.com/maruel/genai"
@@ -91,7 +92,7 @@ type embeddingInputWireCase struct {
 }
 
 type embeddingInputEnvelope struct {
-	Input json.RawMessage `json:"input"`
+	Input jsontext.Value `json:"input"`
 }
 
 type embeddingInputErrorCase struct {

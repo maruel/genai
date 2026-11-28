@@ -14,7 +14,9 @@ package togetherai
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
@@ -386,20 +388,23 @@ func (m *Message) To(out *genai.Message) error {
 // Contents is a collection of content blocks.
 type Contents []Content
 
-// UnmarshalJSON implements json.Unmarshaler.
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
 //
 // Together.AI replies with content as a string.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode((*[]Content)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Content)(c), opts); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	s := ""
@@ -415,9 +420,9 @@ func (c *Contents) UnmarshalJSON(b []byte) error {
 // Together.AI really prefer simple strings.
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
-		return json.Marshal((*c)[0].Text)
+		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal([]Content(*c))
+	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
 // Content is a provider-specific content block.
@@ -679,9 +684,9 @@ const (
 )
 
 // TokenIDs is a slice of token IDs returned by the API. Values are nullable and
-// can be int or float, so we use *json.Number to handle both nulls and varying
+// can be int or float, so we use *jsonv1.Number to handle both nulls and varying
 // numeric types.
-type TokenIDs []*json.Number
+type TokenIDs []*jsonv1.Number
 
 // Logprobs is the provider-specific log probabilities.
 type Logprobs struct {
@@ -730,10 +735,15 @@ type LogprobsChunk struct {
 	Content base.Unknown `json:"content,omitzero"` // Undocumented model-specific field, not in Together.AI's OpenAPI LogprobsPart spec.
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
 //
 // For some models, the logprobs are returned as a float with no context.
-func (l *LogprobsChunk) UnmarshalJSON(b []byte) error {
+func (l *LogprobsChunk) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	// Sometimes it's a 0. Yo.
 	v := 0.
 	if err := json.Unmarshal(b, &v); err == nil {
@@ -743,13 +753,7 @@ func (l *LogprobsChunk) UnmarshalJSON(b []byte) error {
 
 	type Alias LogprobsChunk
 	a := struct{ *Alias }{Alias: (*Alias)(l)}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if internal.BeLenient {
-		// Allow unknown fields when lenient mode is on
-	} else {
-		d.DisallowUnknownFields()
-	}
-	return d.Decode(&a)
+	return json.Unmarshal(b, &a, opts)
 }
 
 // To converts to the genai equivalent.
@@ -855,18 +859,22 @@ type ChatStreamChunkResponse struct {
 // StopReason is sometimes a string, sometimes a number, maybe it is a token number?
 type StopReason string
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (s *StopReason) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (s *StopReason) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if bytes.Equal(bytes.TrimSpace(b), []byte("null")) {
 		*s = ""
 		return nil
 	}
 	v := 0
-	if err := json.Unmarshal(b, &v); err == nil {
+	if err := json.Unmarshal(b, &v, dec.Options()); err == nil {
 		*s = StopReason(strconv.Itoa(v))
 		return nil
 	}
-	return json.Unmarshal(b, (*string)(s))
+	return json.Unmarshal(b, (*string)(s), dec.Options())
 }
 
 // Model is the provider-specific model metadata.
@@ -939,14 +947,18 @@ type PricingImagePixel struct {
 	MinSteps          int     `json:"min_steps,omitzero"`
 }
 
-// UnmarshalJSON handles the polymorphic API response (number or object).
-func (p *PricingImagePixel) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom handles the polymorphic API response (number or object).
+func (p *PricingImagePixel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if len(b) > 0 && b[0] != '{' {
 		*p = PricingImagePixel{}
-		return json.Unmarshal(b, &p.PricePerMegapixel)
+		return json.Unmarshal(b, &p.PricePerMegapixel, dec.Options())
 	}
 	type alias PricingImagePixel
-	return json.Unmarshal(b, (*alias)(p))
+	return json.Unmarshal(b, (*alias)(p), dec.Options())
 }
 
 // PricingTranscribe is the per-minute pricing for audio transcription.
@@ -956,14 +968,18 @@ type PricingTranscribe struct {
 	PricePerMinute float64 `json:"price_per_minute,omitzero"`
 }
 
-// UnmarshalJSON handles the polymorphic API response (number or object).
-func (p *PricingTranscribe) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom handles the polymorphic API response (number or object).
+func (p *PricingTranscribe) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if len(b) > 0 && b[0] != '{' {
 		*p = PricingTranscribe{}
-		return json.Unmarshal(b, &p.PricePerMinute)
+		return json.Unmarshal(b, &p.PricePerMinute, dec.Options())
 	}
 	type alias PricingTranscribe
-	return json.Unmarshal(b, (*alias)(p))
+	return json.Unmarshal(b, (*alias)(p), dec.Options())
 }
 
 // PricingMedia is the example-based pricing for image or video generation.
@@ -974,14 +990,18 @@ type PricingMedia struct {
 	ExampleDescription string  `json:"example_description,omitzero"`
 }
 
-// UnmarshalJSON handles the polymorphic API response (number or object).
-func (p *PricingMedia) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom handles the polymorphic API response (number or object).
+func (p *PricingMedia) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if len(b) > 0 && b[0] != '{' {
 		*p = PricingMedia{}
-		return json.Unmarshal(b, &p.ExamplePrice)
+		return json.Unmarshal(b, &p.ExamplePrice, dec.Options())
 	}
 	type alias PricingMedia
-	return json.Unmarshal(b, (*alias)(p))
+	return json.Unmarshal(b, (*alias)(p), dec.Options())
 }
 
 // ModelsResponse represents the response structure for TogetherAI models listing.

@@ -12,10 +12,11 @@
 package openaibase
 
 import (
-	"bytes"
 	"context"
 	"encoding/base64"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"iter"
@@ -114,7 +115,7 @@ func ConnectRealtime(ctx context.Context, hc *http.Client, endpoint string, ping
 	if setup == nil {
 		return nil, errors.New("realtime setup is required")
 	}
-	data, err := json.Marshal(ClientMessage{Type: EventSessionUpdate, Session: setup})
+	data, err := json.Marshal(ClientMessage{Type: EventSessionUpdate, Session: setup}, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, fmt.Errorf("encode realtime setup: %w", err)
 	}
@@ -214,7 +215,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 		if err != nil {
 			return err
 		}
-		data, err := json.Marshal(upd)
+		data, err := json.Marshal(upd, internal.JSONMarshalOptions)
 		if err != nil {
 			return fmt.Errorf("encode realtime session update: %w", err)
 		}
@@ -330,7 +331,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 	// frames remain ordered; a partial write failure is terminal and never retried.
 	frames := make([][]byte, len(msgs))
 	for i := range msgs {
-		b, err := json.Marshal(&msgs[i])
+		b, err := json.Marshal(&msgs[i], internal.JSONMarshalOptions)
 		if err != nil {
 			return err
 		}
@@ -658,7 +659,7 @@ func (s *Session) toolsLocked(r *Response) error {
 		if len(calls) >= maxTools || len(s.tools)+len(calls) >= maxTools || len(s.history)+len(calls) >= maxToolHistory {
 			return errors.New("realtime tool correlation limit reached")
 		}
-		if (v.CallID == "" || len(v.CallID) > 256) || v.Name == "" || !json.Valid([]byte(v.Arguments)) {
+		if (v.CallID == "" || len(v.CallID) > 256) || v.Name == "" || !jsontext.Value(v.Arguments).IsValid() {
 			return errors.New("invalid realtime function call")
 		}
 		if _, ok := s.names[v.Name]; !ok {
@@ -786,10 +787,8 @@ type decimalNumber struct {
 }
 
 func parseSchema(b []byte) (any, error) {
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.UseNumber()
 	var v any
-	if err := d.Decode(&v); err != nil {
+	if err := json.Unmarshal(b, &v, internal.UseNumber); err != nil {
 		return nil, err
 	}
 	return normalizeSchema(v)
@@ -797,7 +796,7 @@ func parseSchema(b []byte) (any, error) {
 
 func normalizeSchema(v any) (any, error) {
 	switch x := v.(type) {
-	case json.Number:
+	case jsonv1.Number:
 		s := string(x)
 		negative := strings.HasPrefix(s, "-")
 		s = strings.TrimPrefix(s, "-")

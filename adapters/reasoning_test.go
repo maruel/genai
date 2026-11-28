@@ -9,7 +9,7 @@ package adapters_test
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"iter"
 	"net/http"

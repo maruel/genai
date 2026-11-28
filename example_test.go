@@ -9,7 +9,8 @@ package genai_test
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"log"
 	"net/http"
@@ -402,7 +403,7 @@ func ExampleQuestions() {
 		"tone":    {Type: genai.QuestionChoice, Instructions: genai.Text("What is the tone of the customer?"), Choice: map[string]genai.DecisionContent{"calm": nil, "angry": nil}},
 	}
 
-	raw, err := json.MarshalIndent(questions, "", "  ")
+	raw, err := json.Marshal(questions, jsontext.Multiline(true), jsontext.WithIndent("  "), json.Deterministic(true))
 	if err != nil {
 		log.Print(err)
 		return

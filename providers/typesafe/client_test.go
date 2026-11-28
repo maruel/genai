@@ -7,11 +7,12 @@
 package typesafe_test
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -643,25 +644,34 @@ func TestAnswerMarshal(t *testing.T) {
 
 func TestContentValidate(t *testing.T) {
 	data := []struct {
-		name    string
-		in      genai.DecisionContent
-		wantErr string
+		name     string
+		in       genai.DecisionContent
+		contexts []string
+		goType   reflect.Type
 	}{
 		{
 			"several bad keys",
 			genai.Object{"b": make(chan int), "a": make(chan int)},
-			"key \"a\": json: unsupported type: chan int\nkey \"b\": json: unsupported type: chan int",
+			[]string{`key "a": `, `key "b": `},
+			reflect.TypeFor[chan int](),
 		},
-		{"array with NaN", genai.Array{math.NaN()}, "index 0: json: unsupported value: NaN"},
+		{"array with NaN", genai.Array{math.NaN()}, []string{"index 0: "}, reflect.TypeFor[float64]()},
 	}
 	for _, line := range data {
 		t.Run(line.name, func(t *testing.T) {
 			err := line.in.Validate()
-			if err == nil {
-				t.Fatal("expected error")
+			joined, ok := errors.AsType[interface {
+				error
+				Unwrap() []error
+			}](err)
+			if !ok || len(joined.Unwrap()) != len(line.contexts) {
+				t.Fatalf("want %d validation errors, got %v", len(line.contexts), err)
 			}
-			if got := err.Error(); got != line.wantErr {
-				t.Fatalf("want %q, got %q", line.wantErr, got)
+			for i, e := range joined.Unwrap() {
+				semantic, ok := errors.AsType[*json.SemanticError](e)
+				if !ok || semantic.GoType != line.goType || !strings.HasPrefix(e.Error(), line.contexts[i]) {
+					t.Errorf("want %q with type %v, got %v", line.contexts[i], line.goType, e)
+				}
 			}
 		})
 	}
@@ -696,7 +706,7 @@ func TestScoreLegend(t *testing.T) {
 		t.Errorf("unexpected level 3: %#v", v)
 	}
 	// What was decoded can be encoded back as is.
-	raw, err := json.Marshal(l)
+	raw, err := json.Marshal(l, json.Deterministic(true))
 	if err != nil {
 		t.Fatal(err)
 	}

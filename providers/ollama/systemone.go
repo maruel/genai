@@ -8,6 +8,7 @@ package ollama
 
 import (
 	"encoding/base64"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"io"
@@ -92,14 +93,19 @@ type SystemOneResponse struct {
 	genai.SystemOneResponse        //nolint:embeddedstructfieldcheck // Preserve the JSON field order.
 }
 
-// UnmarshalJSON checks the required native response fields.
-func (r *SystemOneResponse) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom checks the required native response fields.
+func (r *SystemOneResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	var v struct {
 		Model   string               `json:"model"`
 		Answers *genai.Answers       `json:"answers"`
 		Usage   *genai.DecisionUsage `json:"usage"`
 	}
-	if err := internal.UnmarshalJSON(b, &v); err != nil {
+	if err := internal.DecodeJSON(b, &v, opts); err != nil {
 		return err
 	}
 	if v.Model == "" || v.Answers == nil || v.Usage == nil {

@@ -8,7 +8,7 @@ package openaibase
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"iter"
@@ -118,7 +118,7 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 			// Manual turns: Commit ends the utterance.
 			TurnDetection: Nullable[TurnDetection]{Set: true},
 		}},
-	}})
+	}}, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -273,7 +273,7 @@ func (s *transcriptionSession) setup(ctx context.Context, update []byte, format 
 }
 
 func (s *transcriptionSession) send(ctx context.Context, m *ClientMessage) error {
-	data, err := json.Marshal(m)
+	data, err := json.Marshal(m, internal.JSONMarshalOptions)
 	if err != nil {
 		return err
 	}

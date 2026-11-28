@@ -25,10 +25,10 @@ package cloudflare
 // See official client at https://github.com/cloudflare/cloudflare-go
 
 import (
-	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"iter"
@@ -65,9 +65,7 @@ func (a AccountID) Validate() error {
 // Scoreboard for Cloudflare.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -252,7 +250,7 @@ func (c *Client) SystemOneRaw(ctx context.Context, in *SystemOneRequest, out *Sy
 	}
 	// Decode the decision envelope ourselves: the chat error fallback cannot
 	// interpret a populated decision result when schema validation fails.
-	var raw json.RawMessage
+	var raw jsontext.Value
 	if err := c.impl.DoRequest(ctx, "POST", u, &req, &raw); err != nil {
 		return err
 	}

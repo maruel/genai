@@ -8,7 +8,8 @@ package openaicompatible
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strings"
@@ -168,7 +169,7 @@ func (t *ToolCall) To(out *genai.ToolCall) error {
 	if args == "" {
 		args = "{}"
 	}
-	if !json.Valid([]byte(args)) {
+	if !jsontext.Value(args).IsValid() {
 		return fmt.Errorf("invalid tool call arguments %q", args)
 	}
 	*out = genai.ToolCall{ID: t.ID, Name: t.Function.Name, Arguments: args}
@@ -316,30 +317,38 @@ type Contents []Content
 // MarshalJSON implements json.Marshaler.
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
-		return json.Marshal((*c)[0].Text)
+		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal([]Content(*c))
+	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements custom unmarshalling for Contents type
+// UnmarshalJSONFrom implements custom unmarshalling for Contents type
 // to handle cases where content could be a string or Content struct.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
-	if err := json.Unmarshal(b, (*[]Content)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Content)(c), dec.Options()); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	v := Content{}
-	if err := json.Unmarshal(b, &v); err == nil {
+	if err := json.Unmarshal(b, &v, dec.Options()); err == nil {
 		*c = Contents{v}
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	s := ""
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.Unmarshal(b, &s, dec.Options()); err != nil {
 		return err
 	}
 	*c = Contents{{Type: ContentText, Text: s}}
@@ -456,7 +465,7 @@ func (u *Usage) To(out *genai.Usage) {
 // ErrorResponse is as generic as possible since error responses are highly non-standard.
 //
 //nolint:errname // Preserve the exported provider wire type name.
-type ErrorResponse map[string]json.RawMessage
+type ErrorResponse map[string]jsontext.Value
 
 func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("%s", *er)

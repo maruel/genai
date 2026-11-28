@@ -15,7 +15,8 @@ package openairesponses
 
 import (
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"mime"
@@ -346,9 +347,9 @@ func (r *Response) ToResult() (genai.Result, error) {
 // MarshalJSON includes the subscription's mandatory instructions field even if empty.
 func (r *Response) MarshalJSON() ([]byte, error) {
 	if !r.codex {
-		return json.Marshal((*responseEncoding)(r))
+		return json.Marshal((*responseEncoding)(r), internal.JSONMarshalOptions)
 	}
-	return json.Marshal(codexRequestEncoding{(*responseEncoding)(r), r.Instructions})
+	return json.Marshal(codexRequestEncoding{(*responseEncoding)(r), r.Instructions}, internal.JSONMarshalOptions)
 }
 
 type responseEncoding Response
@@ -1130,8 +1131,8 @@ type ResponseStreamChunkResponse struct {
 	// ChatGPT subscription streams attach advisory moderation metadata.
 	// Source: openai/codex 49f0c6022596c361fe676a5c4738fb2be34e3a93,
 	// codex-rs/codex-api/src/sse/responses.rs.
-	ResponseID string          `json:"response_id,omitzero"`
-	Metadata   json.RawMessage `json:"metadata,omitzero"`
+	ResponseID string         `json:"response_id,omitzero"`
+	Metadata   jsontext.Value `json:"metadata,omitzero"`
 
 	// Type == ResponseCreated, ResponseInProgress, ResponseCompleted, ResponseFailed, ResponseIncomplete,
 	// ResponseQueued
@@ -1243,7 +1244,7 @@ func (r *WSRequest) MarshalJSON() ([]byte, error) {
 	}{
 		Type:  r.Type,
 		alias: alias(r.Response),
-	})
+	}, internal.JSONMarshalOptions)
 }
 
 //

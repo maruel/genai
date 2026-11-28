@@ -114,10 +114,10 @@ type Chat struct {
 
 	// GenSync declares features supported when using Provider.GenSync.
 	// An empty value requests smoke-test qualification before modalities are known.
-	GenSync *Functionality `json:"GenSync,omitzero,omitempty"`
+	GenSync *Functionality `json:"GenSync,omitzero"`
 	// GenStream declares features supported when using Provider.GenStream.
 	// An empty value requests smoke-test qualification before modalities are known.
-	GenStream *Functionality `json:"GenStream,omitzero,omitempty"`
+	GenStream *Functionality `json:"GenStream,omitzero"`
 
 	_ struct{}
 }
@@ -183,7 +183,7 @@ type Embed struct {
 	Row
 
 	// Embed declares embedding support. An empty value requests qualification.
-	Embed *EmbeddingFunctionality `json:"Embed,omitzero,omitempty"`
+	Embed *EmbeddingFunctionality `json:"Embed,omitzero"`
 
 	_ struct{}
 }
@@ -247,7 +247,7 @@ type SystemOne struct {
 	Out map[Modality]ModalCapability `json:"out,omitzero,omitempty"`
 	// SystemOne declares typed decision features. An empty value requests
 	// qualification.
-	SystemOne *DecisionFunctionality `json:"SystemOne,omitzero,omitempty"`
+	SystemOne *DecisionFunctionality `json:"SystemOne,omitzero"`
 
 	_ struct{}
 }
@@ -305,7 +305,7 @@ type Realtime struct {
 	Out map[Modality]ModalCapability `json:"out,omitzero,omitempty"`
 	// Realtime declares bidirectional realtime session support. An empty value
 	// requests qualification through genai.Provider.ConnectRealtime.
-	Realtime *RealtimeFunctionality `json:"Realtime,omitzero,omitempty"`
+	Realtime *RealtimeFunctionality `json:"Realtime,omitzero"`
 
 	_ struct{}
 }

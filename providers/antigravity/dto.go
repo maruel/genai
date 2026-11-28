@@ -17,7 +17,8 @@ package antigravity
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/maruel/genai"
@@ -84,11 +85,11 @@ type StreamInputUserMessage struct {
 	Content []StreamInputContentBlock `json:"content,omitzero"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler to accept Content as either a
+// UnmarshalJSONFrom implements json.UnmarshalerFrom to accept Content as either a
 // plain string or an array of StreamInputContentBlock.
-func (m *StreamInputUserMessage) UnmarshalJSON(b []byte) error {
+func (m *StreamInputUserMessage) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var raw rawStreamInputUserMessage
-	if err := json.Unmarshal(b, &raw); err != nil {
+	if err := json.UnmarshalDecode(dec, &raw); err != nil {
 		return err
 	}
 	if len(raw.Content) == 0 || bytes.Equal(raw.Content, []byte("null")) {
@@ -107,7 +108,7 @@ func (m *StreamInputUserMessage) UnmarshalJSON(b []byte) error {
 }
 
 type rawStreamInputUserMessage struct {
-	Content json.RawMessage `json:"content"`
+	Content jsontext.Value `json:"content"`
 }
 
 // StreamInputContentBlock is one content block. agy 1.5.9 rejects any type
@@ -139,7 +140,7 @@ type InitPayload struct {
 	Agent            string            `json:"agent,omitzero"`
 	Tools            []string          `json:"tools,omitzero"`
 	PermissionMode   string            `json:"permission_mode,omitzero"`
-	JSONSchema       json.RawMessage   `json:"json_schema,omitzero"`
+	JSONSchema       jsontext.Value    `json:"json_schema,omitzero"`
 	ExpandedCommands []ExpandedCommand `json:"expanded_commands,omitzero"`
 }
 
@@ -203,10 +204,10 @@ type StepUpdatePayload struct {
 
 // ToolInfo describes a tool call.
 type ToolInfo struct {
-	Name       string          `json:"name,omitzero"`
-	Parameters json.RawMessage `json:"parameters,omitzero"`
-	Output     string          `json:"output,omitzero"`
-	Error      ToolError       `json:"error,omitzero"`
+	Name       string         `json:"name,omitzero"`
+	Parameters jsontext.Value `json:"parameters,omitzero"`
+	Output     string         `json:"output,omitzero"`
+	Error      ToolError      `json:"error,omitzero"`
 }
 
 // ToolError is a failed tool call.
@@ -289,8 +290,8 @@ type JSONOutput struct {
 	Error            string             `json:"error,omitzero"`
 	DurationSeconds  float64            `json:"duration_seconds"`
 	NumTurns         int64              `json:"num_turns"`
-	StructuredOutput json.RawMessage    `json:"structured_output,omitzero"`
-	JSONSchema       json.RawMessage    `json:"json_schema,omitzero"`
+	StructuredOutput jsontext.Value     `json:"structured_output,omitzero"`
+	JSONSchema       jsontext.Value     `json:"json_schema,omitzero"`
 	Usage            JSONUsage          `json:"usage"`
 	Command          JSONCommand        `json:"command,omitzero"`
 	DeniedActions    []JSONDeniedAction `json:"denied_actions,omitzero"`
@@ -332,8 +333,8 @@ type JSONDeniedAction struct {
 
 // JSONCommand is the payload of a print-mode command. Data depends on Name.
 type JSONCommand struct {
-	Name string          `json:"name"`
-	Data json.RawMessage `json:"data,omitzero"`
+	Name string         `json:"name"`
+	Data jsontext.Value `json:"data,omitzero"`
 }
 
 // UsageData is the JSONCommand.Data of the `usage` command (upstream printmode.quotaJSON).

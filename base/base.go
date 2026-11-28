@@ -11,7 +11,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -42,16 +43,22 @@ import (
 // When internal.BeLenient is false, decoding panics unless the value is null or
 // an empty object. This makes populated placeholder fields visible in tests.
 // JSON null resets the value to nil without allocating.
-// Fields that intentionally accept arbitrary JSON should use json.RawMessage instead.
-type Unknown json.RawMessage
+// Fields that intentionally accept arbitrary JSON should use jsontext.Value instead.
+//
+//nolint:recvcheck // Preserve marshaling for non-addressable values.
+type Unknown jsontext.Value
 
 // MarshalJSON implements json.Marshaler, preserving the raw JSON value.
 func (u Unknown) MarshalJSON() ([]byte, error) {
-	return json.RawMessage(u).MarshalJSON()
+	return jsontext.Value(u).MarshalJSON()
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (u *Unknown) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (u *Unknown) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	v := bytes.TrimSpace(b)
 	if bytes.Equal(v, []byte("null")) {
 		*u = nil
@@ -62,26 +69,26 @@ func (u *Unknown) UnmarshalJSON(b []byte) error {
 			panic(fmt.Sprintf("base.Unknown: unimplemented JSON value: %s", b))
 		}
 	}
-	return (*json.RawMessage)(u).UnmarshalJSON(b)
+	*u = append((*u)[:0], b...)
+	return nil
 }
 
 // EmbeddingVector decodes numeric arrays or packed float32 JSON strings into vector values.
 type EmbeddingVector []float32
 
-// UnmarshalJSON decodes a vector without changing its numeric values.
+// UnmarshalJSONFrom decodes a vector without changing its numeric values.
 //
 //nolint:gosec // The view stays within checked, aligned storage and retains the backing allocation.
-func (v *EmbeddingVector) UnmarshalJSON(b []byte) error {
+func (v *EmbeddingVector) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	*v = nil
-	b = bytes.TrimSpace(b)
 	var out []float32
-	if len(b) != 0 && b[0] == '[' {
-		if err := json.Unmarshal(b, &out); err != nil {
+	if dec.PeekKind() == jsontext.KindBeginArray {
+		if err := json.UnmarshalDecode(dec, &out); err != nil {
 			return err
 		}
 	} else {
 		var data []byte
-		if err := json.Unmarshal(b, &data); err != nil {
+		if err := json.UnmarshalDecode(dec, &data); err != nil {
 			return err
 		}
 		if len(data) == 0 || len(data)%4 != 0 {
@@ -258,9 +265,6 @@ type ProviderBase[PErrorResponse ErrAPI] struct {
 	Client http.Client
 	// Lenient allows unknown fields in the response.
 	//
-	// This inhibits from calling DisallowUnknownFields() on the JSON decoder, which will generally return a
-	// *UnknownFieldError.
-	//
 	// Use this in production so that your client doesn't break when the server
 	// add new fields.
 	Lenient bool
@@ -290,14 +294,11 @@ type ProviderBase[PErrorResponse ErrAPI] struct {
 func (c *ProviderBase[PErrorResponse]) JSONRequest(ctx context.Context, method, url string, in any) (*http.Response, error) {
 	var b io.Reader
 	if in != nil {
-		buf := &bytes.Buffer{}
-		e := json.NewEncoder(buf)
-		// OMG this took me a while to figure this out. This affects LLM token encoding.
-		e.SetEscapeHTML(false)
-		if err := e.Encode(in); err != nil {
+		data, err := json.Marshal(in, internal.JSONMarshalOptions)
+		if err != nil {
 			return nil, fmt.Errorf("internal error: %w", err)
 		}
-		b = buf
+		b = bytes.NewReader(append(data, '\n'))
 	}
 	req, err := http.NewRequestWithContext(ctx, method, url, b)
 	if err != nil {
@@ -356,28 +357,14 @@ func (c *ProviderBase[PErrorResponse]) DecodeResponse(resp *http.Response, url s
 		return err
 	}
 	// It's an HTTP 200, it generally should be a success.
-	r := bytes.NewReader(b)
-	var r2 io.ReadSeeker
-	d := json.NewDecoder(r)
-	if !c.Lenient {
-		d.DisallowUnknownFields()
-		r2 = r
-	}
-	_, errJSON := internal.DecodeJSON(d, out, r2)
+	opts := json.RejectUnknownMembers(!c.Lenient)
+	errJSON := internal.DecodeJSON(b, out, opts)
 	v := reflect.ValueOf(out)
 	if errJSON == nil && v.Kind() == reflect.Pointer && !v.IsNil() && !v.Elem().IsZero() {
 		return nil
 	}
-	if _, err = r.Seek(0, 0); err != nil {
-		return err
-	}
-	d = json.NewDecoder(r)
-	if !c.Lenient {
-		d.DisallowUnknownFields()
-		r2 = r
-	}
 	er := reflect.New(c.errorResponse).Interface().(PErrorResponse) //nolint:forcetypeassert // The reflected type comes from the corresponding generic parameter.
-	_, errAPI := internal.DecodeJSON(d, er, r2)
+	errAPI := internal.DecodeJSON(b, er, opts)
 	if errAPI == nil && !reflect.ValueOf(er).Elem().IsZero() {
 		return er
 	}
@@ -408,23 +395,16 @@ func (c *ProviderBase[PErrorResponse]) DecodeError(url string, resp *http.Respon
 	if len(b) > maxErrorBody {
 		return errors.Join(&httpjson.Error{StatusCode: resp.StatusCode, ResponseBody: b[:maxErrorBody]}, errors.New("HTTP error response exceeds 1 MiB"))
 	}
-	r := bytes.NewReader(b)
-	d := json.NewDecoder(r)
-	var r2 io.ReadSeeker
-	if !c.Lenient {
-		d.DisallowUnknownFields()
-		r2 = r
-	}
 	var errs []error
 	herr := &httpjson.Error{StatusCode: resp.StatusCode, ResponseBody: b}
 	er := reflect.New(c.errorResponse).Interface().(PErrorResponse) //nolint:forcetypeassert // The reflected type comes from the corresponding generic parameter.
-	if foundExtraKeys, err := internal.DecodeJSON(d, er, r2); err == nil {
+	if err := internal.DecodeJSON(b, er, json.RejectUnknownMembers(!c.Lenient)); err == nil {
 		errs = append(errs, herr)
 		// It may have succeeded but not decoded anything.
 		if v := reflect.ValueOf(er); !reflect.DeepEqual(v, reflect.Zero(c.errorResponse).Interface()) {
 			errs = append(errs, er)
 		}
-	} else if foundExtraKeys {
+	} else if internal.IsUnknownJSONField(err) {
 		// In strict mode, return the decoding error instead.
 		errs = append(errs, err)
 	} else {
@@ -770,15 +750,19 @@ func (d *DurationS) AsDuration() time.Duration {
 // Float64 is a float64 that can be unmarshalled from both JSON numbers and strings.
 type Float64 float64
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (f *Float64) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (f *Float64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	var v float64
-	if err := json.Unmarshal(b, &v); err == nil {
+	if err := json.Unmarshal(b, &v, dec.Options()); err == nil {
 		*f = Float64(v)
 		return nil
 	}
 	var s string
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.Unmarshal(b, &s, dec.Options()); err != nil {
 		return err
 	}
 	n, err := strconv.ParseFloat(s, 64)

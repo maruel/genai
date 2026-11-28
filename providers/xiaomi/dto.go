@@ -11,7 +11,8 @@ package xiaomi
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strings"
@@ -232,30 +233,35 @@ func (c *ChatRequest) SetStream(stream bool) {
 //
 // When marshaling, if the contents is a single text block, it's marshaled as a string.
 // When unmarshaling, it handles both string and array formats.
+//
+//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Contents []Content
 
 // MarshalJSON implements json.Marshaler.
 func (c Contents) MarshalJSON() ([]byte, error) {
 	if len(c) == 1 && c[0].Type == ContentText {
-		return json.Marshal(c[0].Text)
+		return json.Marshal(c[0].Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal([]Content(c))
+	return json.Marshal([]Content(c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
 //
 // OpenAI replies with content as a string.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode((*[]Content)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Content)(c), opts); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	s := ""
@@ -553,9 +559,9 @@ type ToolOrSearch struct {
 // MarshalJSON implements json.Marshaler.
 func (t ToolOrSearch) MarshalJSON() ([]byte, error) {
 	if t.WebSearch != nil {
-		return json.Marshal(t.WebSearch)
+		return json.Marshal(t.WebSearch, internal.JSONMarshalOptions)
 	}
-	return json.Marshal(t.Tool)
+	return json.Marshal(t.Tool, internal.JSONMarshalOptions)
 }
 
 // ChatResponse is the provider-specific chat completion response.

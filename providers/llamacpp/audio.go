@@ -11,7 +11,7 @@
 package llamacpp
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"math"
 )
@@ -100,7 +100,7 @@ type PropsResponse struct {
 	EndpointMetrics           bool                      `json:"endpoint_metrics"`
 	UI                        bool                      `json:"ui"`
 	// UISettings is arbitrary server UI configuration.
-	UISettings          json.RawMessage  `json:"ui_settings"`
+	UISettings          jsontext.Value   `json:"ui_settings"`
 	ChatTemplate        string           `json:"chat_template"`
 	ChatTemplateToolUse string           `json:"chat_template_tool_use"`
 	ChatTemplateCaps    ChatTemplateCaps `json:"chat_template_caps"`

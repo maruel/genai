@@ -13,7 +13,9 @@ package pollinations
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"sort"
@@ -281,30 +283,34 @@ func (c *Contents) IsZero() bool {
 // MarshalJSON implements json.Marshaler.
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
-		return json.Marshal((*c)[0].Text)
+		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal([]Content(*c))
+	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements custom unmarshalling for Contents type
+// UnmarshalJSONFrom implements custom unmarshalling for Contents type
 // to handle cases where content could be a string or a raw JSON object.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
 	s := ""
-	if err := json.Unmarshal(b, &s); err == nil {
+	if err := json.Unmarshal(b, &s, dec.Options()); err == nil {
 		*c = Contents{{Type: ContentText, Text: s}}
 		return nil
 	}
 
 	// Otherwise, it's likely a raw JSON object. Convert it back to a string.
-	data := map[string]json.RawMessage{}
-	if err := json.Unmarshal(b, &data); err != nil {
+	data := map[string]jsontext.Value{}
+	if err := json.Unmarshal(b, &data, dec.Options()); err != nil {
 		return err
 	}
-	raw, err := json.Marshal(data)
+	raw, err := json.Marshal(data, internal.JSONMarshalOptions)
 	if err != nil {
 		return err
 	}
@@ -609,12 +615,12 @@ func (u *Usage) To(out *genai.Usage) {
 
 // MessageResponse is a message in a provider-specific response.
 type MessageResponse struct {
-	Role             string          `json:"role"`
-	ReasoningContent string          `json:"reasoning_content"`
-	Content          json.RawMessage `json:"content"`
-	ToolCalls        []ToolCall      `json:"tool_calls"`
-	Annotations      []base.Unknown  `json:"annotations"`
-	Refusal          base.Unknown    `json:"refusal"`
+	Role             string         `json:"role"`
+	ReasoningContent string         `json:"reasoning_content"`
+	Content          jsontext.Value `json:"content"`
+	ToolCalls        []ToolCall     `json:"tool_calls"`
+	Annotations      []base.Unknown `json:"annotations"`
+	Refusal          base.Unknown   `json:"refusal"`
 	Audio            struct {
 		Data []byte `json:"data"`
 	} `json:"audio"`
@@ -1061,14 +1067,18 @@ func (r *TextModelsResponse) ToModels() []genai.Model {
 // Strings is generally a list of strings but can be a single string.
 type Strings []string
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (s *Strings) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (s *Strings) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	var ss string
-	if err := json.Unmarshal(b, &ss); err == nil {
+	if err := json.Unmarshal(b, &ss, dec.Options()); err == nil {
 		*s = Strings{ss}
 		return nil
 	}
-	return json.Unmarshal(b, (*[]string)(s))
+	return json.Unmarshal(b, (*[]string)(s), dec.Options())
 }
 
 //
@@ -1112,8 +1122,8 @@ type ErrorResponse struct {
 		Step      string `json:"step"`
 		Timestamp int64  `json:"timestamp"`
 	} `json:"timingInfo"`
-	RequestID         string                     `json:"requestId"`
-	RequestParameters map[string]json.RawMessage `json:"requestParameters"`
+	RequestID         string                    `json:"requestId"`
+	RequestParameters map[string]jsontext.Value `json:"requestParameters"`
 }
 
 func (er *ErrorResponse) Error() string {
@@ -1163,22 +1173,27 @@ type UnionError struct {
 
 // ErrorValue handles the "error" field which can be either a string or an object.
 type ErrorValue struct {
-	Message   string    `json:"message"`
-	Code      CodeValue `json:"code"`
-	Timestamp string    `json:"timestamp"`
+	Message   string        `json:"message"`
+	Code      CodeValue     `json:"code"`
+	Timestamp string        `json:"timestamp"`
+	Details   *ErrorDetails `json:"details,omitzero"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (e *ErrorValue) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (e *ErrorValue) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	// Try as a string first.
 	var s string
-	if err := json.Unmarshal(b, &s); err == nil {
+	if err := json.Unmarshal(b, &s, dec.Options()); err == nil {
 		e.Message = s
 		return nil
 	}
 	// Otherwise, try as an object.
 	type ev ErrorValue
-	return json.Unmarshal(b, (*ev)(e))
+	return json.Unmarshal(b, (*ev)(e), dec.Options())
 }
 
 func (e *ErrorValue) String() string {
@@ -1188,20 +1203,32 @@ func (e *ErrorValue) String() string {
 	return e.Message
 }
 
+// ErrorDetails describes an error relayed from the upstream provider.
+type ErrorDetails struct {
+	Name           string `json:"name"`
+	UpstreamHost   string `json:"upstreamHost,omitzero"`
+	UpstreamStatus int    `json:"upstreamStatus,omitzero"`
+	UpstreamBody   string `json:"upstreamBody,omitzero"`
+}
+
 // CodeValue handles fields that can be either a string or a number.
 type CodeValue string
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (c *CodeValue) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (c *CodeValue) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	// Try as a string first.
 	var s string
-	if err := json.Unmarshal(b, &s); err == nil {
+	if err := json.Unmarshal(b, &s, dec.Options()); err == nil {
 		*c = CodeValue(s)
 		return nil
 	}
 	// Otherwise, try as a number.
-	var n json.Number
-	if err := json.Unmarshal(b, &n); err == nil {
+	var n jsonv1.Number
+	if err := json.Unmarshal(b, &n, dec.Options()); err == nil {
 		*c = CodeValue(n.String())
 		return nil
 	}

@@ -19,7 +19,8 @@ package ollama
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"slices"
@@ -207,15 +208,17 @@ type ChatRequestFormat struct {
 // MarshalJSON implements json.Marshaler.
 func (c *ChatRequestFormat) MarshalJSON() ([]byte, error) {
 	if c.Type != "" {
-		return json.Marshal(c.Type)
+		return json.Marshal(c.Type, internal.JSONMarshalOptions)
 	}
-	return json.Marshal(c.Schema)
+	return json.Marshal(c.Schema, internal.JSONMarshalOptions)
 }
 
 // ReasoningEffort controls the amount of thinking effort.
 //
 // It maps to the "think" field in the Ollama API, which accepts boolean
 // (true/false) or string ("low", "medium", "high") values.
+//
+//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type ReasoningEffort string
 
 // MarshalJSON implements json.Marshaler.
@@ -228,11 +231,15 @@ func (r ReasoningEffort) MarshalJSON() ([]byte, error) {
 	if r == ReasoningEffortOff {
 		return []byte("false"), nil
 	}
-	return json.Marshal(string(r))
+	return json.Marshal(string(r), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (r *ReasoningEffort) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (r *ReasoningEffort) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if string(b) == "false" {
 		*r = ReasoningEffortOff
 		return nil
@@ -242,7 +249,7 @@ func (r *ReasoningEffort) UnmarshalJSON(b []byte) error {
 		return nil
 	}
 	var s string
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.Unmarshal(b, &s, dec.Options()); err != nil {
 		return err
 	}
 	*r = ReasoningEffort(s)
@@ -439,9 +446,9 @@ func (m *Message) To(out *genai.Message) error {
 type ToolCall struct {
 	ID       string `json:"id,omitzero"`
 	Function struct {
-		Index     int64           `json:"index,omitzero"`
-		Name      string          `json:"name"`
-		Arguments json.RawMessage `json:"arguments"`
+		Index     int64          `json:"index,omitzero"`
+		Name      string         `json:"name"`
+		Arguments jsontext.Value `json:"arguments"`
 	} `json:"function"`
 }
 
@@ -459,7 +466,7 @@ func (t *ToolCall) From(in *genai.ToolCall) error {
 func (t *ToolCall) To(out *genai.ToolCall) error {
 	out.ID = t.ID
 	out.Name = t.Function.Name
-	b, err := json.Marshal(t.Function.Arguments)
+	b, err := json.Marshal(t.Function.Arguments, internal.JSONMarshalOptions)
 	out.Arguments = string(b)
 	return err
 }
@@ -686,11 +693,16 @@ type ErrorResponse struct {
 	Details *ErrorDetails `json:"-"`
 }
 
-// UnmarshalJSON accepts native string errors and structured compatible errors.
-func (er *ErrorResponse) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom accepts native string errors and structured compatible errors.
+func (er *ErrorResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	*er = ErrorResponse{}
 	var raw errorResponseWire
-	if err := internal.UnmarshalJSON(b, &raw); err != nil {
+	if err := internal.DecodeJSON(b, &raw, opts); err != nil {
 		return err
 	}
 	data := bytes.TrimSpace(raw.Error)
@@ -701,7 +713,7 @@ func (er *ErrorResponse) UnmarshalJSON(b []byte) error {
 		return json.Unmarshal(data, &er.ErrorVal)
 	}
 	var detail ErrorDetails
-	if err := internal.UnmarshalJSON(data, &detail); err != nil {
+	if err := internal.DecodeJSON(data, &detail, opts); err != nil {
 		return err
 	}
 	er.ErrorVal = detail.Message
@@ -720,14 +732,14 @@ func (er *ErrorResponse) IsAPIError() bool {
 
 // ErrorDetails is a structured API error returned by compatible endpoints.
 type ErrorDetails struct {
-	Message string          `json:"message"`
-	Type    string          `json:"type"`
-	Param   json.RawMessage `json:"param"`
-	Code    *string         `json:"code"`
+	Message string         `json:"message"`
+	Type    string         `json:"type"`
+	Param   jsontext.Value `json:"param"`
+	Code    *string        `json:"code"`
 }
 
 type errorResponseWire struct {
-	Error json.RawMessage `json:"error"`
+	Error jsontext.Value `json:"error"`
 }
 
 // EmbeddingRequest is the /v1/embeddings request.

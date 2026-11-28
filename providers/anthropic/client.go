@@ -14,7 +14,7 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -44,9 +44,7 @@ var scoreboardJSON []byte
 // Scoreboard for Anthropic.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -222,9 +220,12 @@ func (c *Client) GenAsyncRaw(ctx context.Context, b BatchRequest) (BatchResponse
 func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, error) {
 	res := genai.Result{}
 	resp, err := c.PokeResultRaw(ctx, id)
-	if err != nil && resp.Result.Type == "not_found_error" {
-		res.Usage.FinishReason = genai.Pending
-		return res, nil
+	if err != nil {
+		if resp.Result.Type == "not_found_error" {
+			res.Usage.FinishReason = genai.Pending
+			return res, nil
+		}
+		return res, err
 	}
 	if resp.Result.Type == "errored" {
 		return res, fmt.Errorf("error %s: %s", resp.Result.Error.Error.Type, resp.Result.Error.Error.Message)
@@ -777,11 +778,7 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Rep
 					switch pendingServerCall {
 					case "web_search":
 						q := WebSearch{}
-						d := json.NewDecoder(strings.NewReader(pendingJSON))
-						if !internal.BeLenient {
-							d.DisallowUnknownFields()
-						}
-						if err := d.Decode(&q); err != nil {
+						if err := json.Unmarshal([]byte(pendingJSON), &q, json.RejectUnknownMembers(!internal.BeLenient)); err != nil {
 							finalErr = &internal.BadError{Err: fmt.Errorf("failed to decode pending server tool call %s: %w", pendingServerCall, err)}
 							return
 						}
@@ -792,11 +789,7 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Rep
 						pendingServerCall = ""
 					case "web_fetch":
 						q := WebFetch{}
-						d := json.NewDecoder(strings.NewReader(pendingJSON))
-						if !internal.BeLenient {
-							d.DisallowUnknownFields()
-						}
-						if err := d.Decode(&q); err != nil {
+						if err := json.Unmarshal([]byte(pendingJSON), &q, json.RejectUnknownMembers(!internal.BeLenient)); err != nil {
 							finalErr = &internal.BadError{Err: fmt.Errorf("failed to decode pending server tool call %s: %w", pendingServerCall, err)}
 							return
 						}

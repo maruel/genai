@@ -8,7 +8,8 @@ package claudecode
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"slices"
 	"strings"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/providers/anthropic"
 )
 
@@ -71,14 +73,14 @@ type InputUserMsg struct {
 	UUID            string           `json:"uuid,omitempty"`
 	SessionID       string           `json:"session_id,omitempty"`
 	ParentToolUseID string           `json:"parent_tool_use_id,omitempty"`
-	IsSynthetic     bool             `json:"isSynthetic,omitempty"`
-	ToolUseResult   json.RawMessage  `json:"tool_use_result,omitempty"`
+	IsSynthetic     bool             `json:"isSynthetic,omitzero"`
+	ToolUseResult   jsontext.Value   `json:"tool_use_result,omitzero"`
 	Priority        string           `json:"priority,omitempty"` // "now", "next", "later"
 	Timestamp       string           `json:"timestamp,omitempty"`
 	Origin          MessageOrigin    `json:"origin,omitzero"`
-	ShouldQuery     *bool            `json:"shouldQuery,omitempty"`
+	ShouldQuery     *bool            `json:"shouldQuery,omitzero"`
 	// ClientComposed sends text without file-mention or slash-command expansion.
-	ClientComposed bool                 `json:"client_composed,omitempty"`
+	ClientComposed bool                 `json:"client_composed,omitzero"`
 	PastedContent  []UserMessageContent `json:"pasted_content,omitempty"`
 	InlinePastes   []string             `json:"inline_pastes,omitempty"`
 }
@@ -111,9 +113,9 @@ type InputContentBlock struct {
 // The Request field is a JSON object whose "subtype" discriminator determines
 // its schema. Use one of the ControlReq* structs below as the Request value.
 type InputControlRequestMsg struct {
-	Type      InputType       `json:"type"` // InputControlRequest
-	RequestID string          `json:"request_id"`
-	Request   json.RawMessage `json:"request"`
+	Type      InputType      `json:"type"` // InputControlRequest
+	RequestID string         `json:"request_id"`
+	Request   jsontext.Value `json:"request"`
 }
 
 // ControlSubtype is the "subtype" discriminator for control requests.
@@ -169,42 +171,42 @@ type ControlReqInitialize struct {
 	Subtype                     ControlSubtype             `json:"subtype"` // ControlInitialize
 	Hooks                       HooksConfig                `json:"hooks,omitempty"`
 	SDKMcpServers               []string                   `json:"sdkMcpServers,omitempty"`
-	SDKMcpServerConfigs         map[string]json.RawMessage `json:"sdkMcpServerConfigs,omitempty"`
-	SDKMcpServerManifests       map[string]json.RawMessage `json:"sdkMcpServerManifests,omitempty"`
+	SDKMcpServerConfigs         map[string]jsontext.Value  `json:"sdkMcpServerConfigs,omitempty"`
+	SDKMcpServerManifests       map[string]jsontext.Value  `json:"sdkMcpServerManifests,omitempty"`
 	SDKMcpServerManifestsOrigin string                     `json:"sdkMcpServerManifestsOrigin,omitempty"`
 	JSONSchema                  JSONSchema                 `json:"jsonSchema,omitempty"`
 	SystemPrompt                []string                   `json:"systemPrompt,omitempty"`
 	AppendSystemPrompt          string                     `json:"appendSystemPrompt,omitempty"`
 	Agents                      map[string]AgentDefinition `json:"agents,omitempty"`
-	PromptSuggestions           bool                       `json:"promptSuggestions,omitempty"`
-	AgentProgressSummaries      bool                       `json:"agentProgressSummaries,omitempty"`
-	SystemPromptSnapshot        bool                       `json:"systemPromptSnapshot,omitempty"`
+	PromptSuggestions           bool                       `json:"promptSuggestions,omitzero"`
+	AgentProgressSummaries      bool                       `json:"agentProgressSummaries,omitzero"`
+	SystemPromptSnapshot        bool                       `json:"systemPromptSnapshot,omitzero"`
 	PlanModeInstructions        string                     `json:"planModeInstructions,omitempty"`
 	ToolAliases                 map[string]string          `json:"toolAliases,omitempty"`
-	ExcludeDynamicSections      bool                       `json:"excludeDynamicSections,omitempty"`
+	ExcludeDynamicSections      bool                       `json:"excludeDynamicSections,omitzero"`
 	Title                       string                     `json:"title,omitempty"`
 	Skills                      []string                   `json:"skills,omitempty"`
-	ForwardSubagentText         bool                       `json:"forwardSubagentText,omitempty"`
+	ForwardSubagentText         bool                       `json:"forwardSubagentText,omitzero"`
 	SupportedDialogKinds        []string                   `json:"supportedDialogKinds,omitempty"`
-	PerTaskStopAffordance       bool                       `json:"perTaskStopAffordance,omitempty"`
-	Plugins                     []json.RawMessage          `json:"plugins,omitempty"`
+	PerTaskStopAffordance       bool                       `json:"perTaskStopAffordance,omitzero"`
+	Plugins                     []jsontext.Value           `json:"plugins,omitempty"`
 }
 
 // ControlReqInterrupt interrupts the currently running conversation turn.
 type ControlReqInterrupt struct {
 	Subtype      ControlSubtype `json:"subtype"` // ControlInterrupt
-	CancelQueued bool           `json:"cancel_queued,omitempty"`
+	CancelQueued bool           `json:"cancel_queued,omitzero"`
 }
 
 // ControlReqCanUseTool requests permission to use a tool.
 type ControlReqCanUseTool struct {
-	Subtype   ControlSubtype             `json:"subtype"` // ControlCanUseTool
-	ToolName  string                     `json:"tool_name"`
-	MCPServer *MCPServerProvenance       `json:"mcp_server,omitempty"`
-	Input     map[string]json.RawMessage `json:"input"`
+	Subtype   ControlSubtype            `json:"subtype"` // ControlCanUseTool
+	ToolName  string                    `json:"tool_name"`
+	MCPServer *MCPServerProvenance      `json:"mcp_server,omitzero"`
+	Input     map[string]jsontext.Value `json:"input"`
 	// RequiresUserInteraction is true when the tool needs an interactive user
 	// response (e.g. AskUserQuestion).
-	RequiresUserInteraction bool                         `json:"requires_user_interaction,omitempty"`
+	RequiresUserInteraction bool                         `json:"requires_user_interaction,omitzero"`
 	PermissionSuggestions   []PermissionUpdate           `json:"permission_suggestions,omitempty"`
 	BlockedPath             string                       `json:"blocked_path,omitempty"`
 	DecisionReason          string                       `json:"decision_reason,omitempty"`
@@ -214,9 +216,9 @@ type ControlReqCanUseTool struct {
 	ToolUseID               string                       `json:"tool_use_id"`
 	AgentID                 string                       `json:"agent_id,omitempty"`
 	Description             string                       `json:"description,omitempty"`
-	ClassifierApprovable    bool                         `json:"classifier_approvable,omitempty"`
-	SuppressAlwaysAllowRule bool                         `json:"suppress_always_allow_rule,omitempty"`
-	DefaultToNo             bool                         `json:"default_to_no,omitempty"`
+	ClassifierApprovable    bool                         `json:"classifier_approvable,omitzero"`
+	SuppressAlwaysAllowRule bool                         `json:"suppress_always_allow_rule,omitzero"`
+	DefaultToNo             bool                         `json:"default_to_no,omitzero"`
 	MatchedAskRule          base.Unknown                 `json:"matched_ask_rule,omitempty"`
 }
 
@@ -257,10 +259,10 @@ const (
 // ControlResponsePayload is the can_use_tool permission decision payload.
 type ControlResponsePayload struct {
 	Behavior           ControlCanUseToolBehavior `json:"behavior"`
-	UpdatedInput       json.RawMessage           `json:"updatedInput,omitempty"`       // Required for allow: original or modified tool input.
+	UpdatedInput       jsontext.Value            `json:"updatedInput,omitzero"`        // Required for allow: original or modified tool input.
 	UpdatedPermissions []PermissionUpdate        `json:"updatedPermissions,omitempty"` // Optional for allow.
 	Message            string                    `json:"message,omitempty"`            // Required for deny.
-	Interrupt          bool                      `json:"interrupt,omitempty"`          // Optional for deny.
+	Interrupt          bool                      `json:"interrupt,omitzero"`           // Optional for deny.
 	ToolUseID          string                    `json:"toolUseID,omitempty"`
 }
 
@@ -268,7 +270,7 @@ type ControlResponsePayload struct {
 type ControlReqSetPermissionMode struct {
 	Subtype   ControlSubtype `json:"subtype"` // ControlSetPermissionMode
 	Mode      string         `json:"mode"`
-	Ultraplan bool           `json:"ultraplan,omitempty"`
+	Ultraplan bool           `json:"ultraplan,omitzero"`
 }
 
 // ControlReqSetModel switches the model for subsequent turns.
@@ -281,13 +283,13 @@ type ControlReqSetModel struct {
 type ControlReqSetMaxThinkingTokens struct {
 	Subtype           ControlSubtype `json:"subtype"`             // ControlSetMaxThinking
 	MaxThinkingTokens *int           `json:"max_thinking_tokens"` // null resets to the session default.
-	ThinkingDisplay   *string        `json:"thinking_display,omitempty"`
+	ThinkingDisplay   *string        `json:"thinking_display,omitzero"`
 }
 
 // ControlReqMcpStatus queries status of all MCP server connections.
 type ControlReqMcpStatus struct {
 	Subtype   ControlSubtype `json:"subtype"` // ControlMcpStatus
-	LiveReply bool           `json:"liveReply,omitempty"`
+	LiveReply bool           `json:"liveReply,omitzero"`
 }
 
 // ControlReqGetContextUsage returns a context window usage breakdown.
@@ -309,7 +311,7 @@ type ControlReqListModels struct {
 // ControlReqGetUsage requests subscription usage information.
 type ControlReqGetUsage struct {
 	Subtype       ControlSubtype `json:"subtype"`
-	SkipBehaviors bool           `json:"skip_behaviors,omitempty"`
+	SkipBehaviors bool           `json:"skip_behaviors,omitzero"`
 }
 
 // ControlReqGetBinaryVersion requests the running CLI version.
@@ -319,15 +321,15 @@ type ControlReqGetBinaryVersion struct {
 
 // ControlReqMcpCall invokes an MCP tool through Claude Code.
 type ControlReqMcpCall struct {
-	Subtype           ControlSubtype             `json:"subtype"`
-	Tool              string                     `json:"tool"`
-	Arguments         map[string]json.RawMessage `json:"arguments,omitempty"`
-	ExpiresAt         string                     `json:"expires_at,omitempty"`
-	TimeoutMS         base.DurationMS            `json:"timeout_ms,omitempty"`
-	InputFiles        []base.Unknown             `json:"input_files,omitempty"`
-	OutputFiles       []base.Unknown             `json:"output_files,omitempty"`
-	ResultNotForModel bool                       `json:"result_not_for_model,omitempty"`
-	CheckPermissions  bool                       `json:"check_permissions,omitempty"`
+	Subtype           ControlSubtype            `json:"subtype"`
+	Tool              string                    `json:"tool"`
+	Arguments         map[string]jsontext.Value `json:"arguments,omitempty"`
+	ExpiresAt         string                    `json:"expires_at,omitempty"`
+	TimeoutMS         base.DurationMS           `json:"timeout_ms,omitzero"`
+	InputFiles        []base.Unknown            `json:"input_files,omitempty"`
+	OutputFiles       []base.Unknown            `json:"output_files,omitempty"`
+	ResultNotForModel bool                      `json:"result_not_for_model,omitzero"`
+	CheckPermissions  bool                      `json:"check_permissions,omitzero"`
 }
 
 // ControlReqFileSuggestions requests file-path completions.
@@ -340,7 +342,7 @@ type ControlReqFileSuggestions struct {
 type ControlReqReadFile struct {
 	Subtype  ControlSubtype `json:"subtype"`
 	Path     string         `json:"path"`
-	MaxBytes int            `json:"max_bytes,omitempty"`
+	MaxBytes int            `json:"max_bytes,omitzero"`
 	Encoding string         `json:"encoding,omitempty"`
 }
 
@@ -348,9 +350,9 @@ type ControlReqReadFile struct {
 type ControlReqRegisterRepoRoot struct {
 	Subtype        ControlSubtype `json:"subtype"`
 	Directory      string         `json:"directory"`
-	ReloadClaudeMD bool           `json:"reload_claude_md,omitempty"`
-	ReloadPlugins  bool           `json:"reload_plugins,omitempty"`
-	ReloadSkills   bool           `json:"reload_skills,omitempty"`
+	ReloadClaudeMD bool           `json:"reload_claude_md,omitzero"`
+	ReloadPlugins  bool           `json:"reload_plugins,omitzero"`
+	ReloadSkills   bool           `json:"reload_skills,omitzero"`
 }
 
 // ControlReqHookCallback delivers a hook callback with its input data.
@@ -372,7 +374,7 @@ type ControlReqMcpMessage struct {
 type ControlReqRewindFiles struct {
 	Subtype       ControlSubtype `json:"subtype"` // ControlRewindFiles
 	UserMessageID string         `json:"user_message_id"`
-	DryRun        bool           `json:"dry_run,omitempty"`
+	DryRun        bool           `json:"dry_run,omitzero"`
 }
 
 // ControlReqCancelAsyncMessage drops a pending async user message from
@@ -392,25 +394,25 @@ type ControlReqSeedReadState struct {
 
 // ControlReqMcpSetServers replaces the set of dynamically managed MCP servers.
 type ControlReqMcpSetServers struct {
-	Subtype ControlSubtype             `json:"subtype"` // ControlMcpSetServers
-	Servers map[string]json.RawMessage `json:"servers"`
+	Subtype ControlSubtype            `json:"subtype"` // ControlMcpSetServers
+	Servers map[string]jsontext.Value `json:"servers"`
 }
 
 // ControlReqReloadPlugins reloads plugins from disk.
 type ControlReqReloadPlugins struct {
 	Subtype           ControlSubtype `json:"subtype"` // ControlReloadPlugins
-	HoldOnCacheImpact bool           `json:"hold_on_cache_impact,omitempty"`
+	HoldOnCacheImpact bool           `json:"hold_on_cache_impact,omitzero"`
 	AddPlugins        []PluginConfig `json:"add_plugins,omitempty"`
 	// RefuseIfBusy fails the request with error_code reload_plugins_busy
 	// instead of reloading under a running turn.
-	RefuseIfBusy bool `json:"refuse_if_busy,omitempty"`
+	RefuseIfBusy bool `json:"refuse_if_busy,omitzero"`
 }
 
 // PluginConfig identifies a local plugin to load into the session.
 type PluginConfig struct {
 	Type             string `json:"type"` // "local"
 	Path             string `json:"path"`
-	SkipMcpDiscovery bool   `json:"skipMcpDiscovery,omitempty"`
+	SkipMcpDiscovery bool   `json:"skipMcpDiscovery,omitzero"`
 }
 
 // ControlReqReloadSkills refreshes skills from disk.
@@ -464,8 +466,8 @@ type ControlReqBackgroundTasks struct {
 
 // ControlReqApplyFlagSettings merges settings into the flag settings layer.
 type ControlReqApplyFlagSettings struct {
-	Subtype  ControlSubtype             `json:"subtype"` // ControlApplyFlagSettings
-	Settings map[string]json.RawMessage `json:"settings"`
+	Subtype  ControlSubtype            `json:"subtype"` // ControlApplyFlagSettings
+	Settings map[string]jsontext.Value `json:"settings"`
 }
 
 // ControlReqGetSettings returns the effective and per-source settings.
@@ -480,9 +482,9 @@ type ControlReqGetHooksListing struct {
 
 // ControlReqUpdateSettings writes and applies local settings.
 type ControlReqUpdateSettings struct {
-	Subtype  ControlSubtype             `json:"subtype"`
-	Source   string                     `json:"source"`
-	Settings map[string]json.RawMessage `json:"settings"`
+	Subtype  ControlSubtype            `json:"subtype"`
+	Source   string                    `json:"source"`
+	Settings map[string]jsontext.Value `json:"settings"`
 }
 
 // ControlReqElicitation requests the SDK consumer to handle an MCP elicitation.
@@ -502,10 +504,10 @@ type ControlReqElicitation struct {
 
 // ControlReqRequestUserDialog asks the host to render a blocking dialog.
 type ControlReqRequestUserDialog struct {
-	Subtype    ControlSubtype             `json:"subtype"`
-	DialogKind string                     `json:"dialog_kind"`
-	Payload    map[string]json.RawMessage `json:"payload"`
-	ToolUseID  string                     `json:"tool_use_id,omitempty"`
+	Subtype    ControlSubtype            `json:"subtype"`
+	DialogKind string                    `json:"dialog_kind"`
+	Payload    map[string]jsontext.Value `json:"payload"`
+	ToolUseID  string                    `json:"tool_use_id,omitempty"`
 }
 
 // ControlReqRenameSession changes the current session title.
@@ -536,7 +538,7 @@ type ControlReqSetHasSubscribers struct {
 }
 
 // JSONSchema is an open JSON Schema object.
-type JSONSchema map[string]json.RawMessage
+type JSONSchema map[string]jsontext.Value
 
 // HookEvent identifies a Claude Code hook event.
 type HookEvent string
@@ -585,7 +587,7 @@ type HooksConfig map[HookEvent][]HookMatcherConfig
 type HookMatcherConfig struct {
 	Matcher         string   `json:"matcher,omitempty"`
 	HookCallbackIDs []string `json:"hookCallbackIds,omitempty"`
-	Timeout         float64  `json:"timeout,omitempty"`
+	Timeout         float64  `json:"timeout,omitzero"`
 	// OnFailure is "continue" or "block": what happens when a callback fails.
 	OnFailure string `json:"onFailure,omitempty"`
 }
@@ -598,47 +600,47 @@ type AgentDefinition struct {
 	DisallowedTools []string `json:"disallowedTools,omitempty"`
 	Model           string   `json:"model,omitempty"`
 	// MCPServers holds server names or name-to-config objects.
-	MCPServers                       []json.RawMessage `json:"mcpServers,omitempty"`
-	CriticalSystemReminderExperiment string            `json:"criticalSystemReminder_EXPERIMENTAL,omitempty"`
-	Skills                           []string          `json:"skills,omitempty"`
-	InitialPrompt                    string            `json:"initialPrompt,omitempty"`
-	MaxTurns                         int               `json:"maxTurns,omitempty"`
-	AutoCompactWindow                int64             `json:"autoCompactWindow,omitempty"`
-	Background                       bool              `json:"background,omitempty"`
-	OmitClaudeMd                     bool              `json:"omitClaudeMd,omitempty"`
+	MCPServers                       []jsontext.Value `json:"mcpServers,omitempty"`
+	CriticalSystemReminderExperiment string           `json:"criticalSystemReminder_EXPERIMENTAL,omitempty"`
+	Skills                           []string         `json:"skills,omitempty"`
+	InitialPrompt                    string           `json:"initialPrompt,omitempty"`
+	MaxTurns                         int              `json:"maxTurns,omitzero"`
+	AutoCompactWindow                int64            `json:"autoCompactWindow,omitzero"`
+	Background                       bool             `json:"background,omitzero"`
+	OmitClaudeMd                     bool             `json:"omitClaudeMd,omitzero"`
 	// Memory is "user", "project" or "local".
 	Memory string `json:"memory,omitempty"`
 	// Effort is an effort level name or a thinking token budget.
-	Effort          json.RawMessage `json:"effort,omitempty"`
-	PermissionMode  string          `json:"permissionMode,omitempty"`
-	Observer        string          `json:"observer,omitempty"`
-	ObserverMessage string          `json:"observerMessage,omitempty"`
+	Effort          jsontext.Value `json:"effort,omitzero"`
+	PermissionMode  string         `json:"permissionMode,omitempty"`
+	Observer        string         `json:"observer,omitempty"`
+	ObserverMessage string         `json:"observerMessage,omitempty"`
 }
 
 // HookCallbackInput carries a hook callback payload from Claude Code.
 type HookCallbackInput struct {
-	HookEventName         string                     `json:"hook_event_name,omitempty"`
-	SessionID             string                     `json:"session_id,omitempty"`
-	TranscriptPath        string                     `json:"transcript_path,omitempty"`
-	Cwd                   string                     `json:"cwd,omitempty"`
-	PermissionMode        string                     `json:"permission_mode,omitempty"`
-	AgentID               string                     `json:"agent_id,omitempty"`
-	AgentType             string                     `json:"agent_type,omitempty"`
-	ToolName              string                     `json:"tool_name,omitempty"`
-	ToolInput             map[string]json.RawMessage `json:"tool_input,omitempty"`
-	ToolResponse          json.RawMessage            `json:"tool_response,omitempty"`
-	ToolUseID             string                     `json:"tool_use_id,omitempty"`
-	Error                 string                     `json:"error,omitempty"`
-	IsInterrupt           bool                       `json:"is_interrupt,omitempty"`
-	Prompt                string                     `json:"prompt,omitempty"`
-	StopHookActive        bool                       `json:"stop_hook_active,omitempty"`
-	AgentTranscriptPath   string                     `json:"agent_transcript_path,omitempty"`
-	Trigger               string                     `json:"trigger,omitempty"`
-	CustomInstructions    string                     `json:"custom_instructions,omitempty"`
-	Message               string                     `json:"message,omitempty"`
-	Title                 string                     `json:"title,omitempty"`
-	NotificationType      string                     `json:"notification_type,omitempty"`
-	PermissionSuggestions []PermissionUpdate         `json:"permission_suggestions,omitempty"`
+	HookEventName         string                    `json:"hook_event_name,omitempty"`
+	SessionID             string                    `json:"session_id,omitempty"`
+	TranscriptPath        string                    `json:"transcript_path,omitempty"`
+	Cwd                   string                    `json:"cwd,omitempty"`
+	PermissionMode        string                    `json:"permission_mode,omitempty"`
+	AgentID               string                    `json:"agent_id,omitempty"`
+	AgentType             string                    `json:"agent_type,omitempty"`
+	ToolName              string                    `json:"tool_name,omitempty"`
+	ToolInput             map[string]jsontext.Value `json:"tool_input,omitempty"`
+	ToolResponse          jsontext.Value            `json:"tool_response,omitzero"`
+	ToolUseID             string                    `json:"tool_use_id,omitempty"`
+	Error                 string                    `json:"error,omitempty"`
+	IsInterrupt           bool                      `json:"is_interrupt,omitzero"`
+	Prompt                string                    `json:"prompt,omitempty"`
+	StopHookActive        bool                      `json:"stop_hook_active,omitzero"`
+	AgentTranscriptPath   string                    `json:"agent_transcript_path,omitempty"`
+	Trigger               string                    `json:"trigger,omitempty"`
+	CustomInstructions    string                    `json:"custom_instructions,omitempty"`
+	Message               string                    `json:"message,omitempty"`
+	Title                 string                    `json:"title,omitempty"`
+	NotificationType      string                    `json:"notification_type,omitempty"`
+	PermissionSuggestions []PermissionUpdate        `json:"permission_suggestions,omitempty"`
 
 	PromptID string     `json:"prompt_id,omitempty"`
 	Effort   HookEffort `json:"effort,omitzero"`
@@ -647,17 +649,17 @@ type HookCallbackInput struct {
 	// "resume".
 	Source     string               `json:"source,omitempty"`
 	Reason     string               `json:"reason,omitempty"`
-	DurationMS base.DurationMS      `json:"duration_ms,omitempty"`
-	MCPServer  *MCPServerProvenance `json:"mcp_server,omitempty"`
+	DurationMS base.DurationMS      `json:"duration_ms,omitzero"`
+	MCPServer  *MCPServerProvenance `json:"mcp_server,omitzero"`
 
 	// Elicitation and ElicitationResult fields.
-	MCPServerName   string                     `json:"mcp_server_name,omitempty"`
-	Mode            string                     `json:"mode,omitempty"`
-	URL             string                     `json:"url,omitempty"`
-	ElicitationID   string                     `json:"elicitation_id,omitempty"`
-	RequestedSchema map[string]json.RawMessage `json:"requested_schema,omitempty"`
-	Action          string                     `json:"action,omitempty"`
-	Content         map[string]json.RawMessage `json:"content,omitempty"`
+	MCPServerName   string                    `json:"mcp_server_name,omitempty"`
+	Mode            string                    `json:"mode,omitempty"`
+	URL             string                    `json:"url,omitempty"`
+	ElicitationID   string                    `json:"elicitation_id,omitempty"`
+	RequestedSchema map[string]jsontext.Value `json:"requested_schema,omitempty"`
+	Action          string                    `json:"action,omitempty"`
+	Content         map[string]jsontext.Value `json:"content,omitempty"`
 
 	// File, directory and worktree event fields.
 	Directory       string   `json:"directory,omitempty"`
@@ -676,8 +678,8 @@ type HookCallbackInput struct {
 	// MessageDisplay fields.
 	TurnID    string `json:"turn_id,omitempty"`
 	MessageID string `json:"message_id,omitempty"`
-	Index     int    `json:"index,omitempty"`
-	Final     bool   `json:"final,omitempty"`
+	Index     int    `json:"index,omitzero"`
+	Final     bool   `json:"final,omitzero"`
 	Delta     string `json:"delta,omitempty"`
 
 	CompactSummary string `json:"compact_summary,omitempty"`
@@ -685,15 +687,15 @@ type HookCallbackInput struct {
 	// PreModelSwitch, PostModelSwitch and SessionStart fields.
 	FromModel                string  `json:"from_model,omitempty"`
 	ToModel                  string  `json:"to_model,omitempty"`
-	RequestedModel           *string `json:"requested_model,omitempty"`
-	ContextTokens            int64   `json:"context_tokens,omitempty"`
-	PromptCacheWarm          bool    `json:"prompt_cache_warm,omitempty"`
-	PromptCacheLikelyExpired bool    `json:"prompt_cache_likely_expired,omitempty"`
+	RequestedModel           *string `json:"requested_model,omitzero"`
+	ContextTokens            int64   `json:"context_tokens,omitzero"`
+	PromptCacheWarm          bool    `json:"prompt_cache_warm,omitzero"`
+	PromptCacheLikelyExpired bool    `json:"prompt_cache_likely_expired,omitzero"`
 	CacheTTL                 string  `json:"cache_ttl,omitempty"`
-	EstimatedCacheWriteUSD   float64 `json:"estimated_cache_write_usd,omitempty"`
+	EstimatedCacheWriteUSD   float64 `json:"estimated_cache_write_usd,omitzero"`
 	Pricing                  string  `json:"pricing,omitempty"`
 	SessionTitle             string  `json:"session_title,omitempty"`
-	SecondsSinceLastResponse float64 `json:"seconds_since_last_response,omitempty"`
+	SecondsSinceLastResponse float64 `json:"seconds_since_last_response,omitzero"`
 
 	// Stop, SubagentStop and StopFailure fields.
 	ErrorDetails         string               `json:"error_details,omitempty"`
@@ -748,10 +750,10 @@ type HookSessionCron struct {
 
 // HookToolCall is one tool call in a PostToolBatch hook.
 type HookToolCall struct {
-	ToolName     string          `json:"tool_name"`
-	ToolInput    json.RawMessage `json:"tool_input"`
-	ToolUseID    string          `json:"tool_use_id"`
-	ToolResponse json.RawMessage `json:"tool_response,omitempty"`
+	ToolName     string         `json:"tool_name"`
+	ToolInput    jsontext.Value `json:"tool_input"`
+	ToolUseID    string         `json:"tool_use_id"`
+	ToolResponse jsontext.Value `json:"tool_response,omitzero"`
 }
 
 // PermissionUpdate is a permission update suggestion.
@@ -807,19 +809,19 @@ const (
 
 // JSONRPCMessage is a JSON-RPC 2.0 MCP envelope.
 type JSONRPCMessage struct {
-	JSONRPC string          `json:"jsonrpc"`
-	ID      json.RawMessage `json:"id,omitempty"`
-	Method  string          `json:"method,omitempty"`
-	Params  json.RawMessage `json:"params,omitempty"`
-	Result  json.RawMessage `json:"result,omitempty"`
-	Error   *JSONRPCError   `json:"error,omitempty"`
+	JSONRPC string         `json:"jsonrpc"`
+	ID      jsontext.Value `json:"id,omitzero"`
+	Method  string         `json:"method,omitempty"`
+	Params  jsontext.Value `json:"params,omitzero"`
+	Result  jsontext.Value `json:"result,omitzero"`
+	Error   *JSONRPCError  `json:"error,omitzero"`
 }
 
 // JSONRPCError is a JSON-RPC 2.0 error object.
 type JSONRPCError struct {
-	Code    int             `json:"code"`
-	Message string          `json:"message"`
-	Data    json.RawMessage `json:"data,omitempty"`
+	Code    int            `json:"code"`
+	Message string         `json:"message"`
+	Data    jsontext.Value `json:"data,omitzero"`
 }
 
 // ---------- control response ----------
@@ -1129,9 +1131,9 @@ func newSystemMsg(s SystemSubtype) any {
 
 // OutputControlRequestMsg is a host control request emitted by Claude Code.
 type OutputControlRequestMsg struct {
-	Type      OutputType      `json:"type"` // OutputControlRequest
-	RequestID string          `json:"request_id"`
-	Request   json.RawMessage `json:"request"`
+	Type      OutputType     `json:"type"` // OutputControlRequest
+	RequestID string         `json:"request_id"`
+	Request   jsontext.Value `json:"request"`
 }
 
 // DecodeCanUseTool decodes a can_use_tool control request.
@@ -1181,8 +1183,8 @@ type OutputInitMsg struct {
 	MemoryPaths           InitMemPaths    `json:"memory_paths,omitzero"`
 	Effort                string          `json:"effort,omitempty"`
 
-	AnalyticsDisabled       bool `json:"analytics_disabled,omitempty"`
-	ProductFeedbackDisabled bool `json:"product_feedback_disabled,omitempty"`
+	AnalyticsDisabled       bool `json:"analytics_disabled,omitzero"`
+	ProductFeedbackDisabled bool `json:"product_feedback_disabled,omitzero"`
 
 	// ServedByAnthropic reports whether model requests go directly to
 	// Anthropic's API. Nil means the CLI could not determine the route.
@@ -1190,7 +1192,7 @@ type OutputInitMsg struct {
 	ServedByAnthropic *bool `json:"served_by_anthropic,omitzero"`
 
 	// Runtime CLI init metadata not declared by SDK 0.3.287.
-	PerTurnEffortActive bool   `json:"per_turn_effort_active,omitempty"`
+	PerTurnEffortActive bool   `json:"per_turn_effort_active,omitzero"`
 	ViewMode            string `json:"view_mode,omitempty"`
 	// Runtime CLI init metadata not declared by SDK 0.3.325.
 
@@ -1201,10 +1203,10 @@ type OutputInitMsg struct {
 	ScratchpadPath        string               `json:"scratchpad_path,omitempty"`
 	SyncedSkillsPath      string               `json:"synced_skills_path,omitempty"`
 	PowerShellPath        string               `json:"powershell_path,omitempty"`
-	WorkerEpoch           int                  `json:"worker_epoch,omitempty"`
-	UltrathinkAvailable   bool                 `json:"ultrathink_available,omitempty"`
-	UltrathinkTypedRaises bool                 `json:"ultrathink_typed_raises,omitempty"`
-	FlagRestateNoop       bool                 `json:"flag_restate_noop,omitempty"`
+	WorkerEpoch           int                  `json:"worker_epoch,omitzero"`
+	UltrathinkAvailable   bool                 `json:"ultrathink_available,omitzero"`
+	UltrathinkTypedRaises bool                 `json:"ultrathink_typed_raises,omitzero"`
+	FlagRestateNoop       bool                 `json:"flag_restate_noop,omitzero"`
 	MCPServerErrors       []InitMCPServerError `json:"mcp_server_errors,omitempty"`
 	ClientThinking        *InitClientThinking  `json:"client_thinking,omitzero"`
 }
@@ -1293,31 +1295,31 @@ type OutputSystemMsg struct {
 	TaskType       string            `json:"task_type,omitempty"`
 	ToolUseID      string            `json:"tool_use_id,omitempty"`
 	ToolName       string            `json:"tool_name,omitempty"`
-	IsBackgrounded bool              `json:"is_backgrounded,omitempty"`
+	IsBackgrounded bool              `json:"is_backgrounded,omitzero"`
 	LastToolName   string            `json:"last_tool_name,omitempty"`
 	Status         string            `json:"status,omitempty"`
 	UsageExtra     TaskUsageWire     `json:"usage,omitzero"`
 	OutputFile     string            `json:"output_file,omitempty"`
 	Summary        string            `json:"summary,omitempty"`
 	Tasks          []TaskWire        `json:"tasks,omitempty"`
-	SpawnDepth     int               `json:"spawn_depth,omitempty"`
+	SpawnDepth     int               `json:"spawn_depth,omitzero"`
 	WorkflowName   string            `json:"workflow_name,omitempty"`
-	SkipTranscript bool              `json:"skip_transcript,omitempty"`
-	Ambient        bool              `json:"ambient,omitempty"`
+	SkipTranscript bool              `json:"skip_transcript,omitzero"`
+	Ambient        bool              `json:"ambient,omitzero"`
 	ResourceLinks  []MCPResourceLink `json:"resource_links,omitempty"`
 	// SummaryIsReport marks a task summary delivered as the subagent's report.
 	// Runtime CLI field not declared by SDK 0.3.330.
 	SummaryIsReport bool `json:"summary_is_report,omitzero"`
 	// OwnedBySubagent reports a task_started task launched by a subagent.
 	// Runtime CLI field not declared by SDK 0.3.325.
-	OwnedBySubagent bool `json:"owned_by_subagent,omitempty"`
+	OwnedBySubagent bool `json:"owned_by_subagent,omitzero"`
 
 	// api_retry fields.
-	Attempt     int             `json:"attempt,omitempty"`
-	MaxRetries  int             `json:"max_retries,omitempty"`
-	RetryDelay  base.DurationMS `json:"retry_delay_ms,omitempty"`
-	ErrorStatus int             `json:"error_status,omitempty"`
-	Error       json.RawMessage `json:"error,omitempty"`
+	Attempt     int             `json:"attempt,omitzero"`
+	MaxRetries  int             `json:"max_retries,omitzero"`
+	RetryDelay  base.DurationMS `json:"retry_delay_ms,omitzero"`
+	ErrorStatus int             `json:"error_status,omitzero"`
+	Error       jsontext.Value  `json:"error,omitzero"`
 
 	// Patch carries task completion state.
 	Patch PatchWire `json:"patch,omitzero"`
@@ -1344,19 +1346,19 @@ type OutputSystemMsg struct {
 	CompactOutputChars  int64               `json:"compact_output_chars,omitzero"`
 	LogicalParentUUID   string              `json:"logical_parent_uuid,omitempty"`
 	NoResponse          RetryNoResponse     `json:"no_response,omitzero"`
-	Prompt              json.RawMessage     `json:"prompt,omitempty"`
+	Prompt              jsontext.Value      `json:"prompt,omitzero"`
 	Reason              string              `json:"reason,omitempty"`
-	Key                 json.RawMessage     `json:"key,omitempty"`
+	Key                 jsontext.Value      `json:"key,omitzero"`
 	Text                string              `json:"text,omitempty"`
 	Priority            string              `json:"priority,omitempty"`
 	Color               string              `json:"color,omitempty"`
-	TimeoutMS           base.DurationMS     `json:"timeout_ms,omitempty"`
+	TimeoutMS           base.DurationMS     `json:"timeout_ms,omitzero"`
 	Message             string              `json:"message,omitempty"`
 	AgentID             string              `json:"agent_id,omitempty"`
 	DecisionReasonType  string              `json:"decision_reason_type,omitempty"`
 	DecisionReason      string              `json:"decision_reason,omitempty"`
 	Level               string              `json:"level,omitempty"`
-	PreventContinuation bool                `json:"prevent_continuation,omitempty"`
+	PreventContinuation bool                `json:"prevent_continuation,omitzero"`
 	Tag                 string              `json:"tag,omitempty"`
 	Name                string              `json:"name,omitempty"`
 	Mode                string              `json:"mode,omitempty"`
@@ -1508,10 +1510,10 @@ const (
 type PatchWire struct {
 	Status         TaskPatchStatus `json:"status,omitempty"`
 	Description    string          `json:"description,omitempty"`
-	EndTime        base.TimeMS     `json:"end_time,omitempty"`
-	TotalPausedMS  base.DurationMS `json:"total_paused_ms,omitempty"`
+	EndTime        base.TimeMS     `json:"end_time,omitzero"`
+	TotalPausedMS  base.DurationMS `json:"total_paused_ms,omitzero"`
 	Error          string          `json:"error,omitempty"`
-	IsBackgrounded bool            `json:"is_backgrounded,omitempty"`
+	IsBackgrounded bool            `json:"is_backgrounded,omitzero"`
 }
 
 // TaskPatchStatus is the status field in task_updated patch objects.
@@ -1531,15 +1533,15 @@ const (
 type CompactMetadataWire struct {
 	Trigger    string `json:"trigger"`
 	PreTokens  int    `json:"pre_tokens"`
-	PostTokens int    `json:"post_tokens,omitempty"`
+	PostTokens int    `json:"post_tokens,omitzero"`
 	// CumulativeDroppedTokens totals the context tokens every compaction so
 	// far removed. Runtime CLI field not declared by SDK 0.3.325.
-	CumulativeDroppedTokens int             `json:"cumulative_dropped_tokens,omitempty"`
-	Duration                base.DurationMS `json:"duration_ms,omitempty"`
+	CumulativeDroppedTokens int             `json:"cumulative_dropped_tokens,omitzero"`
+	Duration                base.DurationMS `json:"duration_ms,omitzero"`
 	// Runtime CLI fields not declared by SDK 0.3.325.
 	UserContext                    string                       `json:"user_context,omitempty"`
-	MessagesSummarized             int                          `json:"messages_summarized,omitempty"`
-	Precomputed                    bool                         `json:"precomputed,omitempty"`
+	MessagesSummarized             int                          `json:"messages_summarized,omitzero"`
+	Precomputed                    bool                         `json:"precomputed,omitzero"`
 	PreCompactDiscoveredTools      []string                     `json:"pre_compact_discovered_tools,omitempty"`
 	PreCompactArtifactReadVersions []CompactArtifactReadVersion `json:"pre_compact_artifact_read_versions,omitempty"`
 	PreservedSegment               CompactPreservedSegment      `json:"preserved_segment,omitzero"`
@@ -1596,18 +1598,18 @@ type TaskWire struct {
 	SubagentType string `json:"subagent_type,omitempty"`
 	TaskType     string `json:"task_type"`
 	Description  string `json:"description"`
-	Ambient      bool   `json:"ambient,omitempty"`
+	Ambient      bool   `json:"ambient,omitzero"`
 }
 
 // MCPResourceLink is a file-like resource returned by an MCP task.
 type MCPResourceLink struct {
-	URI         string                     `json:"uri"`
-	Name        string                     `json:"name"`
-	Title       string                     `json:"title,omitempty"`
-	Description string                     `json:"description,omitempty"`
-	MimeType    string                     `json:"mimeType,omitempty"`
-	Size        int64                      `json:"size,omitempty"`
-	Annotations map[string]json.RawMessage `json:"annotations,omitempty"`
+	URI         string                    `json:"uri"`
+	Name        string                    `json:"name"`
+	Title       string                    `json:"title,omitempty"`
+	Description string                    `json:"description,omitempty"`
+	MimeType    string                    `json:"mimeType,omitempty"`
+	Size        int64                     `json:"size,omitzero"`
+	Annotations map[string]jsontext.Value `json:"annotations,omitempty"`
 }
 
 // MemoryRecallEntry is one memory surfaced by a memory_recall event.
@@ -1623,7 +1625,7 @@ type CommandWire struct {
 	Description  string   `json:"description"`
 	ArgumentHint string   `json:"argumentHint"`
 	Aliases      []string `json:"aliases,omitempty"`
-	Builtin      bool     `json:"builtin,omitempty"`
+	Builtin      bool     `json:"builtin,omitzero"`
 	Plugin       string   `json:"plugin,omitempty"`
 }
 
@@ -1631,29 +1633,29 @@ type CommandWire struct {
 
 // OutputAssistantMsg is the wire representation of an assistant record.
 type OutputAssistantMsg struct {
-	Type                          OutputType                 `json:"type"`
-	SessionID                     string                     `json:"session_id"`
-	UUID                          string                     `json:"uuid"`
-	Timestamp                     string                     `json:"timestamp,omitempty"`
-	Message                       AssistantMessageBody       `json:"message"`
-	ParentToolUseID               string                     `json:"parent_tool_use_id"`
-	Error                         AssistantMessageError      `json:"error,omitempty"`
-	RequestID                     string                     `json:"request_id,omitempty"`
-	AgentID                       string                     `json:"agent_id,omitempty"`
-	SubagentType                  string                     `json:"subagent_type,omitempty"`
-	TaskDescription               string                     `json:"task_description,omitempty"`
-	WireToolInputs                map[string]json.RawMessage `json:"wire_tool_inputs,omitempty"`
-	WireIngestContext             map[string]json.RawMessage `json:"wire_ingest_context,omitempty"`
-	IsAPIErrorMessage             bool                       `json:"is_api_error_message,omitempty"`
-	UserMessageUUID               string                     `json:"user_message_uuid,omitempty"`
-	UserMessageUUIDs              []string                   `json:"user_message_uuids,omitempty"`
-	ResumeReason                  string                     `json:"resume_reason,omitempty"`
-	ResumedFromIncompleteThinking bool                       `json:"resumed_from_incomplete_thinking,omitempty"`
-	Supersedes                    []string                   `json:"supersedes,omitempty"`
-	Aborted                       bool                       `json:"aborted,omitempty"`
-	ContextUsage                  ContextUsage               `json:"context_usage,omitzero"`
-	ThinkingDurationMS            int64                      `json:"thinking_duration_ms,omitzero"`
-	UsageReport                   *UsageReport               `json:"usage_report,omitempty"`
+	Type                          OutputType                `json:"type"`
+	SessionID                     string                    `json:"session_id"`
+	UUID                          string                    `json:"uuid"`
+	Timestamp                     string                    `json:"timestamp,omitempty"`
+	Message                       AssistantMessageBody      `json:"message"`
+	ParentToolUseID               string                    `json:"parent_tool_use_id"`
+	Error                         AssistantMessageError     `json:"error,omitempty"`
+	RequestID                     string                    `json:"request_id,omitempty"`
+	AgentID                       string                    `json:"agent_id,omitempty"`
+	SubagentType                  string                    `json:"subagent_type,omitempty"`
+	TaskDescription               string                    `json:"task_description,omitempty"`
+	WireToolInputs                map[string]jsontext.Value `json:"wire_tool_inputs,omitempty"`
+	WireIngestContext             map[string]jsontext.Value `json:"wire_ingest_context,omitempty"`
+	IsAPIErrorMessage             bool                      `json:"is_api_error_message,omitzero"`
+	UserMessageUUID               string                    `json:"user_message_uuid,omitempty"`
+	UserMessageUUIDs              []string                  `json:"user_message_uuids,omitempty"`
+	ResumeReason                  string                    `json:"resume_reason,omitempty"`
+	ResumedFromIncompleteThinking bool                      `json:"resumed_from_incomplete_thinking,omitzero"`
+	Supersedes                    []string                  `json:"supersedes,omitempty"`
+	Aborted                       bool                      `json:"aborted,omitzero"`
+	ContextUsage                  ContextUsage              `json:"context_usage,omitzero"`
+	ThinkingDurationMS            int64                     `json:"thinking_duration_ms,omitzero"`
+	UsageReport                   *UsageReport              `json:"usage_report,omitzero"`
 	// Runtime CLI metadata not declared by SDK 0.3.310.
 	ThinkingDisplay       string            `json:"thinking_display,omitempty"` // Observed runtime value: "updates".
 	NarrationBlockIndexes []int             `json:"narration_block_indexes,omitempty"`
@@ -1688,7 +1690,7 @@ type SessionUsageReport struct {
 // UsageRateLimits preserves the server's meter order and extra-usage spend.
 type UsageRateLimits struct {
 	Limits     []UsageLimit      `json:"limits"`
-	ExtraUsage *ExtraUsageReport `json:"extra_usage,omitempty"`
+	ExtraUsage *ExtraUsageReport `json:"extra_usage,omitzero"`
 }
 
 // UsageLimit is a server-supplied plan meter. Kind, group and severity are open sets.
@@ -1697,15 +1699,15 @@ type UsageLimit struct {
 	Group    string           `json:"group"`
 	Percent  float64          `json:"percent"`
 	ResetsAt *string          `json:"resets_at"`
-	Scope    *UsageLimitScope `json:"scope,omitempty"`
+	Scope    *UsageLimitScope `json:"scope,omitzero"`
 	Severity string           `json:"severity"`
 	IsActive bool             `json:"is_active"`
 }
 
 // UsageLimitScope identifies the model or surface to which a meter applies.
 type UsageLimitScope struct {
-	Model   *UsageLimitLabel `json:"model,omitempty"`
-	Surface *UsageLimitLabel `json:"surface,omitempty"`
+	Model   *UsageLimitLabel `json:"model,omitzero"`
+	Surface *UsageLimitLabel `json:"surface,omitzero"`
 }
 
 // UsageLimitLabel is the server's display label for a meter scope.
@@ -1719,7 +1721,7 @@ type ExtraUsageReport struct {
 	MonthlyLimit *float64 `json:"monthly_limit"`
 	UsedCredits  *float64 `json:"used_credits"`
 	Utilization  *float64 `json:"utilization"`
-	Currency     *string  `json:"currency,omitempty"`
+	Currency     *string  `json:"currency,omitzero"`
 }
 
 // ToolUseMetadata supplies the runtime CLI's display name for a tool call.
@@ -1732,7 +1734,7 @@ type ToolUseMetadata struct {
 	ServerID          string `json:"server_id,omitempty"`
 	ServerIDStamp     string `json:"server_id_stamp,omitempty"`
 	ToolName          string `json:"tool_name,omitempty"`
-	ArtifactPublish   bool   `json:"artifact_publish,omitempty"`
+	ArtifactPublish   bool   `json:"artifact_publish,omitzero"`
 }
 
 // AssistantMessageError classifies a synthetic assistant API error.
@@ -1864,16 +1866,16 @@ const (
 
 // ContentBlockStart is the content_block field in a content_block_start streaming event.
 type ContentBlockStart struct {
-	Type      string                     `json:"type"`
-	Text      string                     `json:"text,omitempty"`
-	ID        string                     `json:"id,omitempty"`
-	Name      string                     `json:"name,omitempty"`
-	Input     map[string]json.RawMessage `json:"input,omitempty"`
-	Thinking  string                     `json:"thinking,omitempty"`
-	Signature []byte                     `json:"signature,omitempty"`
-	Caller    anthropic.Caller           `json:"caller,omitzero"`
-	From      FallbackModelRef           `json:"from,omitzero"`
-	To        FallbackModelRef           `json:"to,omitzero"`
+	Type      string                    `json:"type"`
+	Text      string                    `json:"text,omitempty"`
+	ID        string                    `json:"id,omitempty"`
+	Name      string                    `json:"name,omitempty"`
+	Input     map[string]jsontext.Value `json:"input,omitempty"`
+	Thinking  string                    `json:"thinking,omitempty"`
+	Signature []byte                    `json:"signature,omitempty"`
+	Caller    anthropic.Caller          `json:"caller,omitzero"`
+	From      FallbackModelRef          `json:"from,omitzero"`
+	To        FallbackModelRef          `json:"to,omitzero"`
 }
 
 // OutputContentBlock is a single content block inside an assistant message.
@@ -1887,20 +1889,20 @@ type ContentBlockStart struct {
 //   - "server_tool_use":     ID, Name, Input, Caller
 //   - "web_search_tool_use": ID, Name, Input, Caller
 type OutputContentBlock struct {
-	Type      string                     `json:"type"`
-	Text      string                     `json:"text,omitempty"`
-	ID        string                     `json:"id,omitempty"`
-	Name      string                     `json:"name,omitempty"`
-	Input     map[string]json.RawMessage `json:"input,omitempty"`
-	Thinking  string                     `json:"thinking,omitempty"`
-	Signature []byte                     `json:"signature,omitempty"`
-	Caller    anthropic.Caller           `json:"caller,omitzero"`
-	From      FallbackModelRef           `json:"from,omitzero"`
-	To        FallbackModelRef           `json:"to,omitzero"`
+	Type      string                    `json:"type"`
+	Text      string                    `json:"text,omitempty"`
+	ID        string                    `json:"id,omitempty"`
+	Name      string                    `json:"name,omitempty"`
+	Input     map[string]jsontext.Value `json:"input,omitempty"`
+	Thinking  string                    `json:"thinking,omitempty"`
+	Signature []byte                    `json:"signature,omitempty"`
+	Caller    anthropic.Caller          `json:"caller,omitzero"`
+	From      FallbackModelRef          `json:"from,omitzero"`
+	To        FallbackModelRef          `json:"to,omitzero"`
 	// tool_result fields (inline MCP tool results).
 	ToolUseID string            `json:"tool_use_id,omitempty"`
-	Content   ToolResultPayload `json:"content,omitempty"` //nolint:modernize // Preserve the existing JSON wire shape.
-	IsError   bool              `json:"is_error,omitempty"`
+	Content   ToolResultPayload `json:"content"`
+	IsError   bool              `json:"is_error,omitzero"`
 }
 
 // FallbackModelRef identifies a model in a fallback content block.
@@ -1917,14 +1919,14 @@ func (f FallbackModelRef) IsZero() bool {
 type BashInput struct {
 	Command     string          `json:"command"`
 	Description string          `json:"description,omitempty"`
-	Timeout     base.DurationMS `json:"timeout_ms,omitempty"`
+	Timeout     base.DurationMS `json:"timeout_ms,omitzero"`
 }
 
 // ReadInput is the input for the Read tool.
 type ReadInput struct {
 	FilePath string `json:"file_path"`
-	Offset   int    `json:"offset,omitempty"`
-	Limit    int    `json:"limit,omitempty"`
+	Offset   int    `json:"offset,omitzero"`
+	Limit    int    `json:"limit,omitzero"`
 }
 
 // EditInput is the input for the Edit tool.
@@ -1932,7 +1934,7 @@ type EditInput struct {
 	FilePath   string `json:"file_path"`
 	OldString  string `json:"old_string"`
 	NewString  string `json:"new_string"`
-	ReplaceAll bool   `json:"replace_all,omitempty"`
+	ReplaceAll bool   `json:"replace_all,omitzero"`
 }
 
 // MultiEditInput is the input for the MultiEdit tool.
@@ -1959,7 +1961,7 @@ type GrepInput struct {
 	Path    string `json:"path,omitempty"`
 	Glob    string `json:"glob,omitempty"`
 	Output  string `json:"output_mode,omitempty"`
-	Head    int    `json:"head_limit,omitempty"`
+	Head    int    `json:"head_limit,omitzero"`
 }
 
 // GlobInput is the input for the Glob tool.
@@ -1985,7 +1987,7 @@ type AskUserQuestion struct {
 	Question    string                  `json:"question"`
 	Header      string                  `json:"header,omitempty"`
 	Options     []AskUserQuestionOption `json:"options"`
-	MultiSelect bool                    `json:"multiSelect,omitempty"`
+	MultiSelect bool                    `json:"multiSelect,omitzero"`
 }
 
 // AskUserQuestionOption is a selectable option in an AskUserQuestion.
@@ -2047,7 +2049,7 @@ func (d Diagnostics) IsZero() bool {
 // CacheMissReason explains why a prompt-cache prefix could not be reused.
 type CacheMissReason struct {
 	Type                   CacheMissReasonType `json:"type"`
-	CacheMissedInputTokens int64               `json:"cache_missed_input_tokens,omitempty"`
+	CacheMissedInputTokens int64               `json:"cache_missed_input_tokens,omitzero"`
 }
 
 // IsZero reports whether c carries no cache miss reason.
@@ -2078,17 +2080,17 @@ type OutputUserMsg struct {
 	Timestamp       string               `json:"timestamp,omitempty"`
 	Message         OutputUserMessage    `json:"message"`
 	ParentToolUseID string               `json:"parent_tool_use_id"`
-	ToolUseResult   json.RawMessage      `json:"tool_use_result,omitempty"`
+	ToolUseResult   jsontext.Value       `json:"tool_use_result,omitzero"`
 	AgentID         string               `json:"agent_id,omitempty"`
 	SubagentType    string               `json:"subagent_type,omitempty"`
 	TaskDescription string               `json:"task_description,omitempty"`
-	IsSynthetic     bool                 `json:"isSynthetic,omitempty"`
-	IsReplay        bool                 `json:"isReplay,omitempty"`
+	IsSynthetic     bool                 `json:"isSynthetic,omitzero"`
+	IsReplay        bool                 `json:"isReplay,omitzero"`
 	Priority        string               `json:"priority,omitempty"`
 	Origin          MessageOrigin        `json:"origin,omitzero"`
-	ShouldQuery     bool                 `json:"shouldQuery,omitempty"`
+	ShouldQuery     bool                 `json:"shouldQuery,omitzero"`
 	FileAttachments []base.Unknown       `json:"file_attachments,omitempty"`
-	ClientComposed  bool                 `json:"client_composed,omitempty"`
+	ClientComposed  bool                 `json:"client_composed,omitzero"`
 	PastedContent   []UserMessageContent `json:"pasted_content,omitempty"`
 	InlinePastes    []string             `json:"inline_pastes,omitempty"`
 
@@ -2113,7 +2115,7 @@ func (m *OutputUserMsg) DecodeToolUseResult() (OutputToolUseResult, error) {
 type ToolResultMetadata struct {
 	ID                 string                  `json:"id"`
 	NonExecutionKind   string                  `json:"non_execution_kind,omitempty"`
-	PermissionDecision *ToolPermissionDecision `json:"permission_decision,omitempty"`
+	PermissionDecision *ToolPermissionDecision `json:"permission_decision,omitzero"`
 }
 
 // ToolPermissionDecision reports the runtime CLI's decision and its origin.
@@ -2125,30 +2127,36 @@ type ToolPermissionDecision struct {
 }
 
 // UserMessageContent is user text or user content blocks, including pasted content.
+//
+//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type UserMessageContent struct {
 	Text   string
 	Blocks []OutputUserContentBlock
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (m *UserMessageContent) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (m *UserMessageContent) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	*m = UserMessageContent{}
 	data = bytes.TrimSpace(data)
 	if len(data) == 0 || string(data) == "null" {
 		return errors.New("user content must be a string or array")
 	}
 	if data[0] == '"' {
-		return json.Unmarshal(data, &m.Text)
+		return json.Unmarshal(data, &m.Text, dec.Options())
 	}
-	return json.Unmarshal(data, &m.Blocks)
+	return json.Unmarshal(data, &m.Blocks, dec.Options())
 }
 
 // MarshalJSON implements json.Marshaler.
 func (m UserMessageContent) MarshalJSON() ([]byte, error) {
 	if m.Blocks == nil {
-		return json.Marshal(m.Text)
+		return json.Marshal(m.Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal(m.Blocks)
+	return json.Marshal(m.Blocks, internal.JSONMarshalOptions)
 }
 
 // ---------- result ----------
@@ -2172,23 +2180,23 @@ type OutputResultMsg struct {
 	IsError                     bool            `json:"is_error"`
 	Duration                    base.DurationMS `json:"duration_ms"`
 	DurationAPI                 base.DurationMS `json:"duration_api_ms"`
-	Ttft                        base.DurationMS `json:"ttft_ms,omitempty"`
-	TtftStream                  base.DurationMS `json:"ttft_stream_ms,omitempty"`
-	FirstContentFrame           base.DurationMS `json:"first_content_frame_ms,omitempty"`
-	FirstStreamPost             base.DurationMS `json:"first_stream_post_ms,omitempty"`
-	FirstStreamPostAck          base.DurationMS `json:"first_stream_post_ack_ms,omitempty"`
-	FirstStreamPostQueueWait    base.DurationMS `json:"first_stream_post_queue_wait_ms,omitempty"`
+	Ttft                        base.DurationMS `json:"ttft_ms,omitzero"`
+	TtftStream                  base.DurationMS `json:"ttft_stream_ms,omitzero"`
+	FirstContentFrame           base.DurationMS `json:"first_content_frame_ms,omitzero"`
+	FirstStreamPost             base.DurationMS `json:"first_stream_post_ms,omitzero"`
+	FirstStreamPostAck          base.DurationMS `json:"first_stream_post_ack_ms,omitzero"`
+	FirstStreamPostQueueWait    base.DurationMS `json:"first_stream_post_queue_wait_ms,omitzero"`
 	FirstStreamPostQueuedBehind PostQueueReason `json:"first_stream_post_queued_behind,omitempty"`
-	FirstTextPost               base.DurationMS `json:"first_text_post_ms,omitempty"`
-	FirstTextPostQueueWait      base.DurationMS `json:"first_text_post_queue_wait_ms,omitempty"`
+	FirstTextPost               base.DurationMS `json:"first_text_post_ms,omitzero"`
+	FirstTextPostQueueWait      base.DurationMS `json:"first_text_post_queue_wait_ms,omitzero"`
 	FirstTextPostQueuedBehind   PostQueueReason `json:"first_text_post_queued_behind,omitempty"`
-	FirstTextPostWall           base.TimeMS     `json:"first_text_post_wall_ms,omitempty"`
-	FirstStreamPostWall         base.TimeMS     `json:"first_stream_post_wall_ms,omitempty"`
-	TimeToRequest               base.DurationMS `json:"time_to_request_ms,omitempty"`
-	RequestSentWall             base.TimeMS     `json:"request_sent_wall_ms,omitempty"`
-	TimeToRequestFromSpawn      base.DurationMS `json:"time_to_request_from_spawn_ms,omitempty"`
-	WarmSpareClaimed            bool            `json:"warm_spare_claimed,omitempty"`
-	TimeOrigin                  base.TimeMS     `json:"time_origin_ms,omitempty"`
+	FirstTextPostWall           base.TimeMS     `json:"first_text_post_wall_ms,omitzero"`
+	FirstStreamPostWall         base.TimeMS     `json:"first_stream_post_wall_ms,omitzero"`
+	TimeToRequest               base.DurationMS `json:"time_to_request_ms,omitzero"`
+	RequestSentWall             base.TimeMS     `json:"request_sent_wall_ms,omitzero"`
+	TimeToRequestFromSpawn      base.DurationMS `json:"time_to_request_from_spawn_ms,omitzero"`
+	WarmSpareClaimed            bool            `json:"warm_spare_claimed,omitzero"`
+	TimeOrigin                  base.TimeMS     `json:"time_origin_ms,omitzero"`
 	NumTurns                    int             `json:"num_turns"`
 	Result                      string          `json:"result"`
 	Errors                      []string        `json:"errors,omitempty"`
@@ -2196,7 +2204,7 @@ type OutputResultMsg struct {
 	TotalCostUSD                float64         `json:"total_cost_usd"`
 	Usage                       MsgUsage        `json:"usage"`
 	UUID                        string          `json:"uuid"`
-	StructuredOutput            json.RawMessage `json:"structured_output,omitempty"`
+	StructuredOutput            jsontext.Value  `json:"structured_output,omitzero"`
 	Timestamp                   string          `json:"timestamp,omitempty"`
 	UserMessageUUID             string          `json:"user_message_uuid,omitempty"`
 	UserMessageUUIDs            []string        `json:"user_message_uuids,omitempty"`
@@ -2219,12 +2227,12 @@ type OutputResultMsg struct {
 	ModelUsageSinceLastResult map[string]ModelUsageEntry `json:"model_usage_since_last_result,omitempty"`
 	StartupFailureReason      StartupFailureReason       `json:"startup_failure_reason,omitempty"`
 	// SafetyStops counts safety-policy stops in the runtime CLI.
-	SafetyStops     int             `json:"safety_stops,omitempty"`
+	SafetyStops     int             `json:"safety_stops,omitzero"`
 	DeferredToolUse DeferredToolUse `json:"deferred_tool_use,omitzero"`
 	Origin          MessageOrigin   `json:"origin,omitzero"`
 	SubagentStats   SubagentStats   `json:"subagent_stats,omitzero"`
-	QueuedTurnCount int             `json:"queued_turn_count,omitempty"`
-	ResultIndex     int             `json:"result_index,omitempty"`
+	QueuedTurnCount int             `json:"queued_turn_count,omitzero"`
+	ResultIndex     int             `json:"result_index,omitzero"`
 	// CredentialExpiresAt is when the claude.ai sign-in ends, as an ISO 8601
 	// instant.
 	CredentialExpiresAt string `json:"credential_expires_at,omitempty"`
@@ -2296,9 +2304,9 @@ const (
 
 // PermissionDenial is an authoritative denied tool call in a result.
 type PermissionDenial struct {
-	ToolName  string                     `json:"tool_name"`
-	ToolUseID string                     `json:"tool_use_id"`
-	ToolInput map[string]json.RawMessage `json:"tool_input"`
+	ToolName  string                    `json:"tool_name"`
+	ToolUseID string                    `json:"tool_use_id"`
+	ToolInput map[string]jsontext.Value `json:"tool_input"`
 }
 
 // MessageOriginKind identifies the producer of a user or result message.
@@ -2327,7 +2335,7 @@ type MessageOrigin struct {
 	FromSession     string            `json:"fromSession,omitempty"`
 	SenderTaskID    string            `json:"senderTaskId,omitempty"`
 	Body            string            `json:"body,omitempty"`
-	VerifiedPeerPID int               `json:"verifiedPeerPid,omitempty"`
+	VerifiedPeerPID int               `json:"verifiedPeerPid,omitzero"`
 	Subkind         string            `json:"subkind,omitempty"`
 	FireReason      string            `json:"fireReason,omitempty"`
 	// Producer is "session-task" for a task-notification a session task sent.
@@ -2398,9 +2406,9 @@ type ModelUsageEntry struct {
 
 // DeferredToolUse is a tool call deferred from a previous turn in the result message.
 type DeferredToolUse struct {
-	ID    string                     `json:"id"`
-	Name  string                     `json:"name"`
-	Input map[string]json.RawMessage `json:"input"`
+	ID    string                    `json:"id"`
+	Name  string                    `json:"name"`
+	Input map[string]jsontext.Value `json:"input"`
 }
 
 // ---------- Token usage ----------
@@ -2570,7 +2578,7 @@ type OutputStreamEventMsg struct {
 	// ThinkingDisplay is a runtime output mode, not the SDK control-request enum.
 	ThinkingDisplay  string          `json:"thinking_display,omitempty"`
 	APIMessageID     string          `json:"api_message_id,omitempty"`
-	Ttft             base.DurationMS `json:"ttft_ms,omitempty"`
+	Ttft             base.DurationMS `json:"ttft_ms,omitzero"`
 	UserMessageUUID  string          `json:"user_message_uuid,omitempty"`
 	UserMessageUUIDs []string        `json:"user_message_uuids,omitempty"`
 	ResumeReason     string          `json:"resume_reason,omitempty"`
@@ -2587,7 +2595,7 @@ type StreamEventData struct {
 	Message              AssistantMessageBody  `json:"message,omitzero"`
 	Usage                MsgUsage              `json:"usage,omitzero"`
 	ContextManagement    ContextManagement     `json:"context_management,omitzero"`
-	Error                json.RawMessage       `json:"error,omitempty"`
+	Error                jsontext.Value        `json:"error,omitzero"`
 	InputTransformations []InputTransformation `json:"input_transformations,omitzero"`
 }
 
@@ -2618,8 +2626,8 @@ const (
 type AppliedEdit struct {
 	Type                 AppliedEditType `json:"type"`
 	ClearedInputTokens   int64           `json:"cleared_input_tokens"`
-	ClearedToolUses      int64           `json:"cleared_tool_uses,omitempty"`
-	ClearedThinkingTurns int64           `json:"cleared_thinking_turns,omitempty"`
+	ClearedToolUses      int64           `json:"cleared_tool_uses,omitzero"`
+	ClearedThinkingTurns int64           `json:"cleared_thinking_turns,omitzero"`
 }
 
 // StreamDelta is a delta object inside a stream event.
@@ -2704,30 +2712,30 @@ const (
 // RateLimitPeriod reports utilization and reset time for one quota window.
 type RateLimitPeriod struct {
 	Utilization        float64         `json:"utilization"`
-	ResetsAt           float64         `json:"resetsAt,omitempty"`
+	ResetsAt           float64         `json:"resetsAt,omitzero"`
 	Status             RateLimitStatus `json:"status,omitempty"`
-	SurpassedThreshold float64         `json:"surpassedThreshold,omitempty"`
+	SurpassedThreshold float64         `json:"surpassedThreshold,omitzero"`
 }
 
 // RateLimitInfo is the nested rate limit info inside a rate_limit_event.
 // Wire format uses camelCase (matches Claude Code CLI JSON output).
 type RateLimitInfo struct {
 	Status                          RateLimitStatus                   `json:"status"`
-	ResetsAt                        float64                           `json:"resetsAt,omitempty"`
+	ResetsAt                        float64                           `json:"resetsAt,omitzero"`
 	RateLimitType                   RateLimitType                     `json:"rateLimitType,omitempty"`
-	Utilization                     float64                           `json:"utilization,omitempty"`
+	Utilization                     float64                           `json:"utilization,omitzero"`
 	OverageStatus                   RateLimitStatus                   `json:"overageStatus,omitempty"`
-	OverageResetsAt                 float64                           `json:"overageResetsAt,omitempty"`
+	OverageResetsAt                 float64                           `json:"overageResetsAt,omitzero"`
 	OverageDisabledReason           OverageDisabledReason             `json:"overageDisabledReason,omitempty"`
-	IsUsingOverage                  bool                              `json:"isUsingOverage,omitempty"`
-	OverageInUse                    bool                              `json:"overageInUse,omitempty"`
-	OverageEnabled                  bool                              `json:"overageEnabled,omitempty"`
-	SurpassedThreshold              float64                           `json:"surpassedThreshold,omitempty"`
+	IsUsingOverage                  bool                              `json:"isUsingOverage,omitzero"`
+	OverageInUse                    bool                              `json:"overageInUse,omitzero"`
+	OverageEnabled                  bool                              `json:"overageEnabled,omitzero"`
+	SurpassedThreshold              float64                           `json:"surpassedThreshold,omitzero"`
 	LimitScope                      string                            `json:"limitScope,omitempty"`
 	UnifiedWindows                  map[RateLimitType]RateLimitPeriod `json:"unifiedWindows,omitempty"`
 	ErrorCode                       RateLimitErrorCode                `json:"errorCode,omitempty"`
-	CanUserPurchaseCredits          bool                              `json:"canUserPurchaseCredits,omitempty"`
-	HasChargeableSavedPaymentMethod bool                              `json:"hasChargeableSavedPaymentMethod,omitempty"`
+	CanUserPurchaseCredits          bool                              `json:"canUserPurchaseCredits,omitzero"`
+	HasChargeableSavedPaymentMethod bool                              `json:"hasChargeableSavedPaymentMethod,omitzero"`
 }
 
 // ---------- tool_progress ----------
@@ -2739,7 +2747,7 @@ type OutputToolProgressMsg struct {
 	ToolName        string         `json:"tool_name"`
 	ParentToolUseID string         `json:"parent_tool_use_id"` // nullable
 	ElapsedTime     base.DurationS `json:"elapsed_time_seconds"`
-	Heartbeat       bool           `json:"heartbeat,omitempty"`
+	Heartbeat       bool           `json:"heartbeat,omitzero"`
 	TaskID          string         `json:"task_id,omitempty"`
 	UUID            string         `json:"uuid"`
 	SessionID       string         `json:"session_id"`
@@ -2753,7 +2761,7 @@ type SubagentRetry struct {
 	Attempt       int             `json:"attempt"`
 	MaxRetries    int             `json:"max_retries"`
 	RetryDelay    base.DurationMS `json:"retry_delay_ms"`
-	ErrorStatus   int             `json:"error_status,omitempty"`
+	ErrorStatus   int             `json:"error_status,omitzero"`
 	ErrorCategory string          `json:"error_category"`
 }
 
@@ -2812,7 +2820,7 @@ type OutputCommandLifecycleMsg struct {
 	WakeupSource WakeupSource          `json:"wakeup_source,omitempty"`
 	// ScheduledFor is when a loop_wakeup fire was set for.
 	ScheduledFor base.TimeMS `json:"scheduled_for,omitzero"`
-	RanAhead     bool        `json:"ran_ahead,omitempty"`
+	RanAhead     bool        `json:"ran_ahead,omitzero"`
 	UUID         string      `json:"uuid"`
 	SessionID    string      `json:"session_id"`
 }
@@ -2901,12 +2909,12 @@ type OutputTurnDurationMsg struct {
 	Type                        OutputType      `json:"type"`    // OutputSystem
 	Subtype                     SystemSubtype   `json:"subtype"` // SystemTurnDuration
 	Duration                    base.DurationMS `json:"duration_ms"`
-	BudgetTokens                int             `json:"budget_tokens,omitempty"`
-	BudgetLimit                 int             `json:"budget_limit,omitempty"`
-	BudgetNudges                int             `json:"budget_nudges,omitempty"`
-	MessageCount                int             `json:"message_count,omitempty"`
-	PendingBackgroundAgentCount int             `json:"pending_background_agent_count,omitempty"`
-	PendingWorkflowCount        int             `json:"pending_workflow_count,omitempty"`
+	BudgetTokens                int             `json:"budget_tokens,omitzero"`
+	BudgetLimit                 int             `json:"budget_limit,omitzero"`
+	BudgetNudges                int             `json:"budget_nudges,omitzero"`
+	MessageCount                int             `json:"message_count,omitzero"`
+	PendingBackgroundAgentCount int             `json:"pending_background_agent_count,omitzero"`
+	PendingWorkflowCount        int             `json:"pending_workflow_count,omitzero"`
 	UUID                        string          `json:"uuid"`
 	SessionID                   string          `json:"session_id"`
 }
@@ -2955,7 +2963,7 @@ type OutputHookResponseMsg struct {
 	Output    string        `json:"output"`
 	Stdout    string        `json:"stdout"`
 	Stderr    string        `json:"stderr"`
-	ExitCode  int           `json:"exit_code,omitempty"`
+	ExitCode  int           `json:"exit_code,omitzero"`
 	Outcome   string        `json:"outcome"` // "success", "error", "cancelled"
 	UUID      string        `json:"uuid"`
 	SessionID string        `json:"session_id"`
@@ -2995,49 +3003,57 @@ type OutputElicitationCompleteMsg struct {
 // A body with RoleUser is a prompt or carries inline tool results; its content
 // is text or blocks. A role-less body is the result of the tool named by
 // OutputUserMsg.ParentToolUseID.
+//
+//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type OutputUserMessage struct {
 	Role       Role
 	Content    UserMessageContent // Set when Role is RoleUser.
 	ToolResult OutputToolResult   // Set when Role is not RoleUser.
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (m *OutputUserMessage) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (m *OutputUserMessage) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	*m = OutputUserMessage{}
 	if string(bytes.TrimSpace(data)) == "null" {
 		return nil
 	}
 	var p outputUserBody
-	if err := json.Unmarshal(data, &p); err != nil {
+	if err := json.Unmarshal(data, &p, dec.Options()); err != nil {
 		return err
 	}
 	if len(p.Content) == 0 {
 		return errors.New("user message content is required")
 	}
 	if p.Role != RoleUser {
-		return json.Unmarshal(data, &m.ToolResult)
+		m.ToolResult.IsError = p.IsError
+		return json.Unmarshal(p.Content, &m.ToolResult.Content, dec.Options())
 	}
 	m.Role = p.Role
-	return json.Unmarshal(p.Content, &m.Content)
+	return json.Unmarshal(p.Content, &m.Content, dec.Options())
 }
 
 // MarshalJSON implements json.Marshaler.
 func (m OutputUserMessage) MarshalJSON() ([]byte, error) { //nolint:gocritic // hugeParam: a value receiver marshals non-addressable OutputUserMsg values too.
 	if m.Role != RoleUser {
-		return json.Marshal(m.ToolResult)
+		return json.Marshal(m.ToolResult, internal.JSONMarshalOptions)
 	}
-	content, err := json.Marshal(m.Content)
+	content, err := json.Marshal(m.Content, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(outputUserBody{Role: m.Role, Content: content})
+	return json.Marshal(outputUserBody{Role: m.Role, Content: content}, internal.JSONMarshalOptions)
 }
 
 // outputUserBody holds the role and raw content of an OutputUserMessage; the
 // role selects the type the content decodes into.
 type outputUserBody struct {
-	Role    Role            `json:"role"`
-	Content json.RawMessage `json:"content"`
+	Role    Role           `json:"role"`
+	Content jsontext.Value `json:"content"`
+	IsError bool           `json:"is_error,omitzero"`
 }
 
 // OutputUserContentBlock is a single content block in a user message.
@@ -3048,7 +3064,7 @@ type OutputUserContentBlock struct {
 	ToolUseID string           `json:"tool_use_id,omitempty"`
 	// Nested content and error flag for inline tool_result blocks (MCP tools).
 	Content ToolResultPayload `json:"content,omitzero"`
-	IsError bool              `json:"is_error,omitempty"`
+	IsError bool              `json:"is_error,omitzero"`
 }
 
 // OutputToolResult is the message body format for tool results delivered via
@@ -3063,11 +3079,15 @@ type OutputToolResult struct {
 // "Error: ..." or an object.
 type OutputToolUseResult struct {
 	Text   string
-	Object map[string]json.RawMessage
+	Object map[string]jsontext.Value
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (t *OutputToolUseResult) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (t *OutputToolUseResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	data = bytes.TrimSpace(data)
 	*t = OutputToolUseResult{}
 	if len(data) == 0 || string(data) == "null" {
@@ -3075,9 +3095,9 @@ func (t *OutputToolUseResult) UnmarshalJSON(data []byte) error {
 	}
 	switch data[0] {
 	case '"':
-		return json.Unmarshal(data, &t.Text)
+		return json.Unmarshal(data, &t.Text, dec.Options())
 	case '{':
-		return json.Unmarshal(data, &t.Object)
+		return json.Unmarshal(data, &t.Object, dec.Options())
 	default:
 		return errors.New("tool_use_result must be a string or object")
 	}
@@ -3087,13 +3107,19 @@ func (t *OutputToolUseResult) UnmarshalJSON(data []byte) error {
 //
 // Claude Code emits content as either a plain string or an array of content
 // blocks, depending on the tool path.
+//
+//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type ToolResultPayload struct {
 	Text   string
 	Blocks []anthropic.Content
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (t *ToolResultPayload) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (t *ToolResultPayload) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	data = bytes.TrimSpace(data)
 	if len(data) == 0 || string(data) == "null" {
 		t.Text = ""
@@ -3102,7 +3128,7 @@ func (t *ToolResultPayload) UnmarshalJSON(data []byte) error {
 	}
 	if data[0] == '"' {
 		var s string
-		if err := json.Unmarshal(data, &s); err != nil {
+		if err := json.Unmarshal(data, &s, dec.Options()); err != nil {
 			return err
 		}
 		t.Text = s
@@ -3110,7 +3136,7 @@ func (t *ToolResultPayload) UnmarshalJSON(data []byte) error {
 		return nil
 	}
 	var blocks []anthropic.Content
-	if err := json.Unmarshal(data, &blocks); err != nil {
+	if err := json.Unmarshal(data, &blocks, dec.Options()); err != nil {
 		return err
 	}
 	t.Text = ""
@@ -3121,9 +3147,9 @@ func (t *ToolResultPayload) UnmarshalJSON(data []byte) error {
 // MarshalJSON implements json.Marshaler.
 func (t ToolResultPayload) MarshalJSON() ([]byte, error) {
 	if t.Text != "" || t.Blocks == nil {
-		return json.Marshal(t.Text)
+		return json.Marshal(t.Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal(t.Blocks)
+	return json.Marshal(t.Blocks, internal.JSONMarshalOptions)
 }
 
 // IsZero reports whether t carries no tool result content.

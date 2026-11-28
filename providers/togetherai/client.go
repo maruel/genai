@@ -8,10 +8,10 @@
 package togetherai
 
 import (
-	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"iter"
@@ -40,9 +40,7 @@ var scoreboardJSON []byte
 // See https://docs.together.ai/docs/serverless-models and https://api.together.ai/models
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -289,7 +287,7 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Rep
 				}
 				tc := pendingToolCall
 				pendingToolCall = ToolCall{}
-				if !json.Valid([]byte(args)) {
+				if !jsontext.Value(args).IsValid() {
 					return true
 				}
 				return yield(genai.Reply{ToolCall: genai.ToolCall{

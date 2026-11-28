@@ -12,7 +12,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -23,7 +24,9 @@ import (
 	"time"
 
 	"github.com/gofrs/flock"
+
 	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/internal"
 )
 
 const authURL = "https://auth.openai.com/oauth/token"
@@ -43,7 +46,7 @@ type tokens struct {
 	OAuthProvenance *oauthProvenance `json:"oauth_provenance,omitzero"`
 }
 type credentialDocument struct {
-	fields map[string]json.RawMessage
+	fields map[string]jsontext.Value
 	tokens tokens
 	userID string
 }
@@ -220,7 +223,7 @@ func (s *credentialStore) current(ctx context.Context) (_ *tokens, err error) {
 	if d.tokens.OAuthProvenance != nil {
 		id = d.tokens.OAuthProvenance.ClientID
 	}
-	body, err := json.Marshal(refreshRequest{GrantType: "refresh_token", ClientID: id, RefreshToken: d.tokens.RefreshToken}) //nolint:gosec // OAuth requires sending this credential only to the fixed token endpoint.
+	body, err := json.Marshal(refreshRequest{GrantType: "refresh_token", ClientID: id, RefreshToken: d.tokens.RefreshToken}, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, errors.New("encode Codex token renewal")
 	}
@@ -271,7 +274,7 @@ func (s *credentialStore) current(ctx context.Context) (_ *tokens, err error) {
 	if !equalDocuments(d, current) {
 		return nil, errors.New("codex credentials changed during token renewal; retry with the current login")
 	}
-	var fields map[string]json.RawMessage
+	var fields map[string]jsontext.Value
 	if json.Unmarshal(d.fields["tokens"], &fields) != nil {
 		return nil, errors.New("invalid Codex token document")
 	}
@@ -283,16 +286,16 @@ func (s *credentialStore) current(ctx context.Context) (_ *tokens, err error) {
 		updates["id_token"] = next.IDToken
 	}
 	for k, v := range updates {
-		fields[k], err = json.Marshal(v)
+		fields[k], err = json.Marshal(v, internal.JSONMarshalOptions)
 		if err != nil {
 			return nil, err
 		}
 	}
-	d.fields["tokens"], err = json.Marshal(fields)
+	d.fields["tokens"], err = json.Marshal(fields, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
-	d.fields["last_refresh"], err = json.Marshal(time.Now().UTC().Format(time.RFC3339))
+	d.fields["last_refresh"], err = json.Marshal(time.Now().UTC().Format(time.RFC3339), internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -307,11 +310,11 @@ func (s *credentialStore) current(ctx context.Context) (_ *tokens, err error) {
 }
 
 func equalDocuments(a, b *credentialDocument) bool {
-	x, err := json.Marshal(a.fields)
+	x, err := json.Marshal(a.fields, internal.JSONMarshalOptions)
 	if err != nil {
 		return false
 	}
-	y, err := json.Marshal(b.fields)
+	y, err := json.Marshal(b.fields, internal.JSONMarshalOptions)
 	if err != nil {
 		return false
 	}
@@ -324,7 +327,7 @@ func (s *credentialStore) save(d *credentialDocument) (err error) {
 	if err != nil {
 		return fmt.Errorf("resolve Codex credential file: %w", err)
 	}
-	b, err := json.MarshalIndent(d.fields, "", "  ")
+	b, err := json.Marshal(d.fields, internal.JSONMarshalOptions, jsontext.Multiline(true), jsontext.WithIndent("  "))
 	if err != nil {
 		return errors.New("encode Codex credentials")
 	}

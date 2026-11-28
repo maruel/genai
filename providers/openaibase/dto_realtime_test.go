@@ -7,9 +7,11 @@
 package openaibase_test
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"testing"
 
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/providers/openaibase"
 )
 
@@ -94,7 +96,7 @@ func TestSessionUpdateFull(t *testing.T) {
 		OutputModalities: openaibase.Modalities{"audio"},
 		Reasoning:        &openaibase.ReasoningConfig{Effort: openaibase.ReasoningEffortLow},
 		ToolChoice:       openaibase.ToolChoice{Mode: openaibase.ToolChoiceAuto},
-		Tools:            openaibase.ToolList{{Type: openaibase.ToolFunction, Name: "lookup", Parameters: json.RawMessage(`{"type":"object"}`)}},
+		Tools:            openaibase.ToolList{{Type: openaibase.ToolFunction, Name: "lookup", Parameters: jsontext.Value(`{"type":"object"}`)}},
 		Truncation:       &truncation,
 	}}
 	b, err := json.Marshal(&msg)
@@ -132,4 +134,27 @@ func TestNullable(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestSessionConfig(t *testing.T) {
+	t.Run("strict decoding", func(t *testing.T) {
+		for _, tc := range []struct {
+			name string
+			wire string
+		}{
+			{"voice", `{"audio":{"output":{"voice":{"id":"id","unknown":true}}}}`},
+			{"tool_choice", `{"tool_choice":{"type":"function","name":"call","unknown":true}}`},
+			{"truncation", `{"truncation":{"type":"retention_ratio","retention_ratio":0.5,"unknown":true}}`},
+			{"tracing", `{"tracing":{"workflow_name":"workflow","unknown":true}}`},
+			{"allowed_tools", `{"tools":[{"type":"mcp","server_label":"tools","allowed_tools":{"tool_names":["call"],"unknown":true}}]}`},
+			{"require_approval", `{"tools":[{"type":"mcp","server_label":"tools","require_approval":{"always":{"tool_names":["call"]},"unknown":true}}]}`},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				var out openaibase.SessionConfig
+				if err := json.Unmarshal([]byte(tc.wire), &out, json.RejectUnknownMembers(true)); !internal.IsUnknownJSONField(err) {
+					t.Fatalf("want unknown field error, got %v", err)
+				}
+			})
+		}
+	})
 }

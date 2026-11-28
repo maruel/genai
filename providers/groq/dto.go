@@ -13,7 +13,9 @@ package groq
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -438,10 +440,8 @@ func (m *Message) To(out *genai.Message) error {
 		}
 		switch toolName {
 		case "browser.search", "search":
-			d := json.NewDecoder(strings.NewReader(t.Arguments))
-			d.DisallowUnknownFields()
 			args := BrowserSearchArguments{}
-			if err := d.Decode(&args); err != nil {
+			if err := json.Unmarshal([]byte(t.Arguments), &args, json.RejectUnknownMembers(true)); err != nil {
 				return &internal.BadError{Err: fmt.Errorf("failed to unmarshal arguments for executed tool %q: %w", toolName, err)}
 			}
 			c := genai.Citation{
@@ -486,30 +486,38 @@ func (c *Contents) MarshalJSON() ([]byte, error) {
 		return []byte("null"), nil
 	}
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
-		return json.Marshal((*c)[0].Text)
+		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
 	}
-	return json.Marshal([]Content(*c))
+	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	if bytes.Equal(b, []byte("null")) {
 		// e.g. tool calls.
 		*c = nil
 		return nil
 	}
-	if err := json.Unmarshal(b, (*[]Content)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Content)(c), dec.Options()); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	v := Content{}
-	if err := json.Unmarshal(b, &v); err == nil {
+	if err := json.Unmarshal(b, &v, dec.Options()); err == nil {
 		*c = Contents{v}
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	s := ""
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.Unmarshal(b, &s, dec.Options()); err != nil {
 		return err
 	}
 	if s != "" {
@@ -689,7 +697,7 @@ type ChatResponse struct {
 	ServiceTier       ServiceTier    `json:"service_tier"`
 	Xgroq             struct {
 		ID             string         `json:"id"`
-		Seed           json.Number    `json:"seed,omitzero"`
+		Seed           jsonv1.Number  `json:"seed,omitzero"`
 		UsageBreakdown UsageBreakdown `json:"usage_breakdown,omitzero"`
 	} `json:"x_groq"`
 }
@@ -805,7 +813,7 @@ type ChatStreamChunkResponse struct {
 	Usage Usage `json:"usage,omitzero"`
 	Xgroq struct {
 		ID             string         `json:"id"`
-		Seed           json.Number    `json:"seed,omitzero"`
+		Seed           jsonv1.Number  `json:"seed,omitzero"`
 		Usage          Usage          `json:"usage"`
 		UsageBreakdown UsageBreakdown `json:"usage_breakdown,omitzero"`
 	} `json:"x_groq"`

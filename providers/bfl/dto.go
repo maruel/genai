@@ -152,9 +152,9 @@ type ImageRequestResponse struct {
 	// inaccessible.
 	PollingURL string `json:"polling_url"`
 	// Cost, InputMP, and OutputMP are optional fields returned by the API.
-	Cost     float64 `json:"cost,omitempty"`
-	InputMP  float64 `json:"input_mp,omitempty"`
-	OutputMP float64 `json:"output_mp,omitempty"`
+	Cost     float64 `json:"cost,omitzero"`
+	InputMP  float64 `json:"input_mp,omitzero"`
+	OutputMP float64 `json:"output_mp,omitzero"`
 }
 
 // ImageResult is the provider-specific image generation result.

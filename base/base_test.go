@@ -8,7 +8,8 @@ package base
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -218,8 +219,8 @@ func TestUnknown(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					var compact bytes.Buffer
-					if err := json.Compact(&compact, []byte(tc.value)); err != nil {
+					compact := jsontext.Value(tc.value)
+					if err := compact.Compact(); err != nil {
 						t.Fatal(err)
 					}
 					if string(out) != compact.String() {
@@ -347,7 +348,7 @@ func (e *decodeAPIError) Error() string  { return e.ErrorVal }
 func (*decodeAPIError) IsAPIError() bool { return true }
 
 func TestEmbeddingVector(t *testing.T) {
-	t.Run("UnmarshalJSON", func(t *testing.T) {
+	t.Run("UnmarshalJSONFrom", func(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
 			for _, tc := range []embeddingVectorDecodeCase{{"null", `null`}, {"boolean", `true`}, {"invalid array element", `["bad"]`}} {
 				t.Run(tc.name, func(t *testing.T) {

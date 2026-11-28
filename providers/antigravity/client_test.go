@@ -9,7 +9,7 @@ package antigravity
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"io"
 	"os"
 	"path/filepath"
@@ -422,10 +422,8 @@ func TestStreamEvent(t *testing.T) {
 			t.Fatal(err)
 		}
 		for i, line := range bytes.Split(bytes.TrimSpace(raw), []byte("\n")) {
-			d := json.NewDecoder(bytes.NewReader(line))
-			d.DisallowUnknownFields()
 			var ev StreamEvent
-			if err := d.Decode(&ev); err != nil {
+			if err := json.Unmarshal(line, &ev, json.RejectUnknownMembers(true)); err != nil {
 				t.Errorf("%s:%d: %v", f, i+1, err)
 			}
 		}

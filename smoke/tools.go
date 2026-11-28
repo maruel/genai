@@ -8,7 +8,9 @@ package smoke
 
 import (
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -18,17 +20,18 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/maruel/httpjson"
+
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/scoreboard"
-	"github.com/maruel/httpjson"
 )
 
 func exerciseGenTools(ctx context.Context, cs *callState, f *scoreboard.Functionality, prefix string) error {
 	msgs := genai.Messages{genai.NewTextMessage("Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation.")}
 	type got struct {
-		Number json.Number `json:"number" jsonschema:"type=number"`
+		Number jsonv1.Number `json:"number" jsonschema:"type=number"`
 	}
 	optsTools := genai.GenOptionTools{
 		Tools: []genai.ToolDef{
@@ -486,7 +489,7 @@ func exerciseGenConversation(ctx context.Context, cs *callState, f *scoreboard.F
 			default:
 				return "", fmt.Errorf("unknown task %d", in.TaskID)
 			}
-			b, err := json.Marshal(task)
+			b, err := json.Marshal(task, internal.JSONMarshalOptions)
 			return string(b), err
 		},
 	}}}
@@ -586,7 +589,7 @@ func conversationContinuationRejected(err error) bool {
 	if _, ok := errors.AsType[*internal.BadError](err); ok {
 		return false
 	}
-	if _, ok := errors.AsType[*httpjson.UnknownFieldError](err); ok {
+	if internal.IsUnknownJSONField(err) {
 		return false
 	}
 	if e, ok := errors.AsType[*base.ErrNotSupported](err); ok {
@@ -604,7 +607,7 @@ func conversationAnswer(m *genai.Message, received []conversationTask, pending [
 	if s == "" {
 		return errors.New("missing spoken answer")
 	}
-	if json.Valid([]byte(s)) {
+	if jsontext.Value(s).IsValid() {
 		return errors.New("JSON instead of spoken answer")
 	}
 	words := strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })

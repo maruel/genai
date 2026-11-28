@@ -11,7 +11,9 @@ package mistral
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strings"
@@ -617,7 +619,7 @@ func (u *Usage) To(out *genai.Usage) {
 }
 
 // responseContent decodes either legacy text or typed content chunks.
-func responseContent(b json.RawMessage) (string, []Content, error) {
+func responseContent(b jsontext.Value, opts json.Options) (string, []Content, error) {
 	if len(b) == 0 || bytes.Equal(bytes.TrimSpace(b), []byte("null")) {
 		return "", nil, nil
 	}
@@ -627,19 +629,15 @@ func responseContent(b json.RawMessage) (string, []Content, error) {
 		return text, nil, err
 	}
 	var chunks []Content
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	err := d.Decode(&chunks)
+	err := json.Unmarshal(b, &chunks, opts)
 	return "", chunks, err
 }
 
 type messageResponseWire struct {
-	Role      string          `json:"role"`
-	Content   json.RawMessage `json:"content"`
-	Prefix    bool            `json:"prefix"`
-	ToolCalls []ToolCall      `json:"tool_calls"`
+	Role      string         `json:"role"`
+	Content   jsontext.Value `json:"content"`
+	Prefix    bool           `json:"prefix"`
+	ToolCalls []ToolCall     `json:"tool_calls"`
 }
 
 // MessageResponse represents a message in the API response.
@@ -659,27 +657,28 @@ func (m MessageResponse) MarshalJSON() ([]byte, error) { //nolint:gocritic // hu
 	var content []byte
 	var err error
 	if m.ContentChunks != nil {
-		content, err = json.Marshal(m.ContentChunks)
+		content, err = json.Marshal(m.ContentChunks, internal.JSONMarshalOptions)
 	} else {
-		content, err = json.Marshal(m.Content)
+		content, err = json.Marshal(m.Content, internal.JSONMarshalOptions)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(messageResponseWire{Role: m.Role, Content: content, Prefix: m.Prefix, ToolCalls: m.ToolCalls})
+	return json.Marshal(messageResponseWire{Role: m.Role, Content: content, Prefix: m.Prefix, ToolCalls: m.ToolCalls}, internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON accepts text or content chunks without changing the legacy Content field.
-func (m *MessageResponse) UnmarshalJSON(b []byte) error {
-	var raw messageResponseWire
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
+// UnmarshalJSONFrom accepts text or content chunks without changing the legacy Content field.
+func (m *MessageResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
 	}
-	if err := d.Decode(&raw); err != nil {
+	opts := internal.JSONDecoderOptions(dec)
+	var raw messageResponseWire
+	if err := json.Unmarshal(b, &raw, opts); err != nil {
 		return err
 	}
-	text, chunks, err := responseContent(raw.Content)
+	text, chunks, err := responseContent(raw.Content, opts)
 	if err != nil {
 		return err
 	}
@@ -739,6 +738,8 @@ func (t *ToolCall) To(out *genai.ToolCall) {
 }
 
 // MessageDelta is an assistant streaming update with text or typed content chunks.
+//
+//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type MessageDelta struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
@@ -752,27 +753,28 @@ func (m MessageDelta) MarshalJSON() ([]byte, error) { //nolint:gocritic // hugeP
 	var content []byte
 	var err error
 	if m.ContentChunks != nil {
-		content, err = json.Marshal(m.ContentChunks)
+		content, err = json.Marshal(m.ContentChunks, internal.JSONMarshalOptions)
 	} else {
-		content, err = json.Marshal(m.Content)
+		content, err = json.Marshal(m.Content, internal.JSONMarshalOptions)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(messageDeltaWire{Role: m.Role, Content: content, ToolCalls: m.ToolCalls})
+	return json.Marshal(messageDeltaWire{Role: m.Role, Content: content, ToolCalls: m.ToolCalls}, internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSON accepts both streaming content representations and rejects unknown fields.
-func (m *MessageDelta) UnmarshalJSON(b []byte) error {
-	var raw messageDeltaWire
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
+// UnmarshalJSONFrom accepts both streaming content representations and rejects unknown fields.
+func (m *MessageDelta) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
 	}
-	if err := d.Decode(&raw); err != nil {
+	opts := internal.JSONDecoderOptions(dec)
+	var raw messageDeltaWire
+	if err := json.Unmarshal(b, &raw, opts); err != nil {
 		return err
 	}
-	text, chunks, err := responseContent(raw.Content)
+	text, chunks, err := responseContent(raw.Content, opts)
 	if err != nil {
 		return err
 	}
@@ -781,9 +783,9 @@ func (m *MessageDelta) UnmarshalJSON(b []byte) error {
 }
 
 type messageDeltaWire struct {
-	Role      string          `json:"role"`
-	Content   json.RawMessage `json:"content"`
-	ToolCalls []ToolCall      `json:"tool_calls"`
+	Role      string         `json:"role"`
+	Content   jsontext.Value `json:"content"`
+	ToolCalls []ToolCall     `json:"tool_calls"`
 }
 
 // ChatStreamChunkResponse represents a streaming chunk from the chat API.
@@ -941,9 +943,9 @@ type ErrorResponse struct {
 	// First error type
 	Object string `json:"object"` // "error"
 	// Message string `json:"message"`
-	Type  string      `json:"type"`
-	Param string      `json:"param"`
-	Code  json.Number `json:"code"` // Sometimes a string, sometimes a int64.
+	Type  string        `json:"type"`
+	Param string        `json:"param"`
+	Code  jsonv1.Number `json:"code"` // Sometimes a string, sometimes a int64.
 
 	// Second error type
 	Detail ErrorDetails `json:"detail"`
@@ -974,13 +976,13 @@ func (er *ErrorResponse) IsAPIError() bool {
 
 // ErrorDetail can be either a struct or a string. When a string, it decodes into Msg.
 type ErrorDetail struct {
-	Type string            `json:"type"` // "string_type", "missing"
-	Msg  string            `json:"msg"`
-	Loc  []json.RawMessage `json:"loc"` // to be joined, a mix of string and number
+	Type string           `json:"type"` // "string_type", "missing"
+	Msg  string           `json:"msg"`
+	Loc  []jsontext.Value `json:"loc"` // to be joined, a mix of string and number
 	// Input is either a list or an instance of struct { Type string `json:"type"` }.
-	Input json.RawMessage `json:"input"`
-	Ctx   json.RawMessage `json:"ctx"`
-	URL   string          `json:"url"`
+	Input jsontext.Value `json:"input"`
+	Ctx   jsontext.Value `json:"ctx"`
+	URL   string         `json:"url"`
 }
 
 func (ed *ErrorDetail) String() string {
@@ -991,7 +993,7 @@ func (ed *ErrorDetail) String() string {
 	return fmt.Sprintf("%s: %s at %s", ed.Type, ed.Msg, formatErrorLoc(ed.Loc))
 }
 
-func formatErrorLoc(loc []json.RawMessage) string {
+func formatErrorLoc(loc []jsontext.Value) string {
 	parts := make([]string, len(loc))
 	for i, raw := range loc {
 		var s string
@@ -1015,14 +1017,17 @@ func (ed *ErrorDetails) String() string {
 	return out.String()
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (ed *ErrorDetails) UnmarshalJSON(b []byte) error {
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
+// UnmarshalJSONFrom decodes a value using the enclosing decoder's options.
+func (ed *ErrorDetails) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
 	}
-	if err := d.Decode((*[]ErrorDetail)(ed)); err == nil {
+	opts := internal.JSONDecoderOptions(dec)
+	if err := json.Unmarshal(b, (*[]ErrorDetail)(ed), opts); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 	s := ""
 	if err := json.Unmarshal(b, &s); err != nil {
@@ -1034,11 +1039,16 @@ func (ed *ErrorDetails) UnmarshalJSON(b []byte) error {
 
 // ErrorMessage decodes string and detail-object error messages into diagnostic text.
 // Its string representation also accepts both wire forms in httpjson's field scan;
-// UnmarshalJSON validates the object form before extracting its text.
+// UnmarshalJSONFrom validates the object form before extracting its text.
 type ErrorMessage string
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (er *ErrorMessage) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom decodes a value using the enclosing decoder's options.
+func (er *ErrorMessage) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	s := ""
 	if err := json.Unmarshal(b, &s); err == nil {
 		*er = ErrorMessage(s)
@@ -1047,11 +1057,7 @@ func (er *ErrorMessage) UnmarshalJSON(b []byte) error {
 	var x struct {
 		Detail ErrorDetails `json:"detail"`
 	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode(&x); err != nil {
+	if err := json.Unmarshal(b, &x, opts); err != nil {
 		return err
 	}
 	*er = ErrorMessage(x.Detail.String())

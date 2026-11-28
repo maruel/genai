@@ -9,7 +9,8 @@ package scoreboard
 
 import (
 	"embed"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strconv"
@@ -320,6 +321,8 @@ func (j JSONSchema) Validate() error {
 
 // TriState helps describing support when a feature "kinda work", which is frequent with LLM's inherent
 // non-determinism.
+//
+//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type TriState int8
 
 func (t TriState) String() string {
@@ -360,10 +363,10 @@ func (t TriState) MarshalJSON() ([]byte, error) {
 	}
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (t *TriState) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (t *TriState) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	s := ""
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.UnmarshalDecode(dec, &s); err != nil {
 		return err
 	}
 	switch s {
@@ -522,6 +525,8 @@ type ModalCapability struct {
 }
 
 // Reason specifies if a model Scenario supports reasoning (thinking).
+//
+//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type Reason int8
 
 // Validate returns an error if the Reason is not a known value.
@@ -549,10 +554,10 @@ func (t Reason) MarshalJSON() ([]byte, error) {
 	}
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (t *Reason) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (t *Reason) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	s := ""
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.UnmarshalDecode(dec, &s); err != nil {
 		return err
 	}
 	switch s {

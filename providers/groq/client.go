@@ -11,7 +11,7 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -40,9 +40,7 @@ var scoreboardJSON []byte
 // Scoreboard for Groq.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -456,10 +454,8 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Rep
 					}
 					switch toolName {
 					case "browser.search", "search":
-						d := json.NewDecoder(strings.NewReader(t.Arguments))
-						d.DisallowUnknownFields()
 						args := BrowserSearchArguments{}
-						if err := d.Decode(&args); err != nil {
+						if err := json.Unmarshal([]byte(t.Arguments), &args, json.RejectUnknownMembers(true)); err != nil {
 							finalErr = &internal.BadError{
 								Err: fmt.Errorf("failed to unmarshal arguments for executed tool %q: %w", toolName, err),
 							}

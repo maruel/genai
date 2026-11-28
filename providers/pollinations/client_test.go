@@ -9,7 +9,7 @@ package pollinations_test
 import (
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 	"slices"
 	"strings"
@@ -68,9 +68,7 @@ func TestImageModelsResponse(t *testing.T) {
 	t.Run("metadata fields", func(t *testing.T) {
 		body := `[{"name":"klein","aliases":["flux-klein"],"category":"image","brand":"Black Forest Labs","publisher":"Black Forest Labs","brand_icon_url":"https://media.pollinations.ai/test.png","pricing":{"currency":"pollen","completionImageTokens":"0.01"},"title":"FLUX.2 Klein 4B","description":"FLUX.2 Klein 4B - Fast image generation and editing","input_modalities":["text","image"],"output_modalities":["image"],"max_reference_images":10,"capabilities":[],"alpha":true,"added_date":1768608000000,"min_duration":6,"max_duration":120,"default_duration":6,"duration_step":6,"health":{"status":"healthy","success_rate":99.9,"requests":42}}]`
 		var resp pollinations.ImageModelsResponse
-		dec := json.NewDecoder(strings.NewReader(body))
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(&resp); err != nil {
+		if err := json.Unmarshal([]byte(body), &resp, json.RejectUnknownMembers(true)); err != nil {
 			t.Fatal(err)
 		}
 		if !resp[0].Alpha {

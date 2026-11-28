@@ -9,7 +9,7 @@ package llamacpp
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"iter"
@@ -38,7 +38,7 @@ func (c *TranscriptionConn) Send(ctx context.Context, in *ClientMessage) error {
 	if in == nil {
 		return errors.New("native client message is required")
 	}
-	data, err := json.Marshal(in)
+	data, err := json.Marshal(in, internal.JSONMarshalOptions)
 	if err != nil {
 		return err
 	}

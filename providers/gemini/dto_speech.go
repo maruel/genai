@@ -10,7 +10,7 @@
 package gemini
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"io"
@@ -132,7 +132,7 @@ type InteractionResponseFormat struct {
 	SampleRate int                      `json:"sample_rate,omitzero"`
 	BitRate    int                      `json:"bit_rate,omitzero"`
 	Delivery   InteractionAudioDelivery `json:"delivery,omitzero"`
-	Schema     json.RawMessage          `json:"schema,omitzero"`
+	Schema     jsontext.Value           `json:"schema,omitzero"`
 }
 
 // InteractionAudioDelivery controls inline audio versus an output URI.
@@ -258,9 +258,9 @@ type InteractionStep struct {
 
 // InteractionStepError is a native google.rpc.Status on a model-output step.
 type InteractionStepError struct {
-	Code    int               `json:"code,omitzero"`
-	Message string            `json:"message,omitzero"`
-	Details []json.RawMessage `json:"details,omitzero"`
+	Code    int              `json:"code,omitzero"`
+	Message string           `json:"message,omitzero"`
+	Details []jsontext.Value `json:"details,omitzero"`
 }
 
 // InteractionUsage contains native token accounting for speech interactions.

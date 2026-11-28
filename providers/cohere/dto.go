@@ -13,7 +13,9 @@ package cohere
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"sort"
@@ -459,29 +461,30 @@ const (
 )
 
 // Citations is a collection of citations.
+//
+//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Citations []Citation
 
-// UnmarshalJSON implements custom unmarshalling for Citations type
+// UnmarshalJSONFrom implements custom unmarshalling for Citations type
 // to handle cases where citations could be a list or a single object.
-func (c *Citations) UnmarshalJSON(b []byte) error {
+func (c *Citations) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode((*[]Citation)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Citation)(c), opts); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	v := Citation{}
-	d = json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode(&v); err != nil {
+	if err := json.Unmarshal(b, &v, opts); err != nil {
 		return err
 	}
 	*c = Citations{v}
@@ -528,7 +531,7 @@ func (c *Citation) To(out *genai.Citation) error {
 		case SourceTool:
 			// Triggered in SquareRoot-2.
 			cs.Type = genai.CitationTool
-			b, err := json.Marshal(source.ToolOutput)
+			b, err := json.Marshal(source.ToolOutput, internal.JSONMarshalOptions)
 			if err != nil {
 				return fmt.Errorf("marshal tool output: %w", err)
 			}
@@ -575,7 +578,7 @@ type CitationSource struct {
 	ID string `json:"id,omitzero"`
 
 	// Type == SourceTool
-	ToolOutput map[string]json.RawMessage `json:"tool_output,omitzero"`
+	ToolOutput map[string]jsontext.Value `json:"tool_output,omitzero"`
 
 	// Type == SourceDocument
 	Document struct {
@@ -603,20 +606,20 @@ type Tool struct {
 // passes documents as Content inside a Message.
 type Document struct {
 	// Or a string.
-	ID   string                     `json:"id,omitzero"`
-	Data map[string]json.RawMessage `json:"data,omitzero"`
+	ID   string                    `json:"id,omitzero"`
+	Data map[string]jsontext.Value `json:"data,omitzero"`
 }
 
-func newDocumentData(title, snippet string) (map[string]json.RawMessage, error) {
-	titleJSON, err := json.Marshal(title)
+func newDocumentData(title, snippet string) (map[string]jsontext.Value, error) {
+	titleJSON, err := json.Marshal(title, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, fmt.Errorf("marshal document title: %w", err)
 	}
-	snippetJSON, err := json.Marshal(snippet)
+	snippetJSON, err := json.Marshal(snippet, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, fmt.Errorf("marshal document snippet: %w", err)
 	}
-	return map[string]json.RawMessage{
+	return map[string]jsontext.Value{
 		"title":   titleJSON,
 		"snippet": snippetJSON,
 	}, nil
@@ -776,26 +779,25 @@ func (m *MessageResponse) To(out *genai.Message) error {
 // Contents is a slice of Content with custom unmarshalling.
 type Contents []Content
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom decodes a value using the enclosing decoder's options.
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode((*[]Content)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Content)(c), opts); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	v := Content{}
-	d = json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode(&v); err != nil {
+	if err := json.Unmarshal(b, &v, opts); err != nil {
 		return err
 	}
 	if !v.IsZero() {
@@ -847,26 +849,25 @@ func (t *ToolCall) To(out *genai.ToolCall) {
 // ToolCalls is a slice of ToolCall with custom unmarshalling.
 type ToolCalls []ToolCall
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (t *ToolCalls) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom decodes a value using the enclosing decoder's options.
+func (t *ToolCalls) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	if bytes.Equal(b, []byte("null")) {
 		*t = nil
 		return nil
 	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode((*[]ToolCall)(t)); err == nil {
+	if err := json.Unmarshal(b, (*[]ToolCall)(t), opts); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	tc := ToolCall{}
-	d = json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode(&tc); err != nil {
+	if err := json.Unmarshal(b, &tc, opts); err != nil {
 		return err
 	}
 	if !tc.IsZero() {
@@ -911,16 +912,16 @@ type ChatStreamChunkResponse struct {
 
 // Model represents a Cohere model.
 type Model struct {
-	Name             string                 `json:"name"`
-	Endpoints        []string               `json:"endpoints"` // chat, embed, classify, summarize, rerank, rate, generate
-	Features         []string               `json:"features"`  // json_mode, json_schema, safety_modes, strict_tools, tools
-	Finetuned        bool                   `json:"finetuned"`
-	ContextLength    int64                  `json:"context_length"`
-	TokenizerURL     string                 `json:"tokenizer_url"`
-	SupportsVision   bool                   `json:"supports_vision"`
-	DefaultEndpoints []string               `json:"default_endpoints"`
-	IsDeprecated     bool                   `json:"is_deprecated"`
-	SamplingDefaults map[string]json.Number `json:"sampling_defaults,omitzero"`
+	Name             string                   `json:"name"`
+	Endpoints        []string                 `json:"endpoints"` // chat, embed, classify, summarize, rerank, rate, generate
+	Features         []string                 `json:"features"`  // json_mode, json_schema, safety_modes, strict_tools, tools
+	Finetuned        bool                     `json:"finetuned"`
+	ContextLength    int64                    `json:"context_length"`
+	TokenizerURL     string                   `json:"tokenizer_url"`
+	SupportsVision   bool                     `json:"supports_vision"`
+	DefaultEndpoints []string                 `json:"default_endpoints"`
+	IsDeprecated     bool                     `json:"is_deprecated"`
+	SamplingDefaults map[string]jsonv1.Number `json:"sampling_defaults,omitzero"`
 }
 
 // GetID returns the model ID.

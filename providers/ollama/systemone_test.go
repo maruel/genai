@@ -7,7 +7,8 @@
 package ollama_test
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -60,11 +61,11 @@ func TestClientSystemOne(t *testing.T) {
 					t.Errorf("unexpected path %s", r.URL.Path)
 				}
 				var req struct {
-					Model     string          `json:"model"`
-					State     map[string]int  `json:"state"`
-					Questions json.RawMessage `json:"questions"`
+					Model     string         `json:"model"`
+					State     map[string]int `json:"state"`
+					Questions jsontext.Value `json:"questions"`
 				}
-				if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				if err := json.UnmarshalRead(r.Body, &req); err != nil {
 					t.Error(err)
 				}
 				if req.Model != "clef-flash" || req.State["ticket"] != 42 {

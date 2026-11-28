@@ -8,7 +8,7 @@ package gemini
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/v2"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -81,7 +81,7 @@ func TestSchema(t *testing.T) {
 				{
 					name: "invalid json",
 					in:   `not json`,
-					want: "invalid JSON schema: invalid character 'o' in literal null (expecting 'u')",
+					want: "invalid JSON schema: jsontext: invalid character 'o' in literal null (expecting 'u') after offset 1",
 				},
 				{
 					name: "unsupported type in property",

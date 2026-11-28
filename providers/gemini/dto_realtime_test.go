@@ -7,8 +7,7 @@
 package gemini
 
 import (
-	"encoding/json"
-	"strings"
+	"encoding/json/v2"
 	"testing"
 
 	"github.com/maruel/genai"
@@ -16,9 +15,7 @@ import (
 
 // decodeLiveStrict mirrors the strict decoding the session applies to server frames.
 func decodeLiveStrict(data string, out any) error {
-	d := json.NewDecoder(strings.NewReader(data))
-	d.DisallowUnknownFields()
-	return d.Decode(out)
+	return json.Unmarshal([]byte(data), out, json.RejectUnknownMembers(true))
 }
 
 func TestLiveServerMessage(t *testing.T) {

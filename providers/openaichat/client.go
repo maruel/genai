@@ -17,7 +17,8 @@ import (
 	"context"
 	_ "embed"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -44,9 +45,7 @@ var scoreboardJSON []byte
 // Scoreboard for OpenAI.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -347,12 +346,7 @@ func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, er
 		if f != nil {
 			defer func() { _ = f.Close() }()
 			out := BatchRequestOutput{}
-			d := json.NewDecoder(f)
-			d.UseNumber()
-			if !c.impl.Lenient {
-				d.DisallowUnknownFields()
-			}
-			if err3 := d.Decode(&out); err3 != nil {
+			if err3 := json.UnmarshalDecode(jsontext.NewDecoder(f), &out, internal.UseNumber, json.RejectUnknownMembers(!c.impl.Lenient)); err3 != nil {
 				return res, errors.Join(err, err2, err3)
 			}
 			var err4 error
@@ -403,7 +397,7 @@ func (c *Client) CacheAddRequest(ctx context.Context, msgs genai.Messages, name,
 	if err := b.Body.Init(msgs, c.impl.Model, opts...); err != nil {
 		return "", err
 	}
-	raw, err := json.Marshal(b)
+	raw, err := json.Marshal(b, internal.JSONMarshalOptions)
 	if err != nil {
 		return "", err
 	}

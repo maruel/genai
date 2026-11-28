@@ -9,9 +9,8 @@
 package openairesponses
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -216,7 +215,7 @@ func (w *WebSocketConn) GenStreamRaw(ctx context.Context, in *Response) (iter.Se
 		Type:     "response.create",
 		Response: *in,
 	}
-	data, err := json.Marshal(req)
+	data, err := json.Marshal(req, internal.JSONMarshalOptions)
 	if err != nil {
 		return func(yield func(ResponseStreamChunkResponse) bool) {}, func() error {
 			return fmt.Errorf("failed to marshal request: %w", err)
@@ -291,9 +290,7 @@ func (w *WebSocketConn) recvEvents(ctx context.Context) (iter.Seq[ResponseStream
 				return
 			}
 			var chunk ResponseStreamChunkResponse
-			d := json.NewDecoder(bytes.NewReader(data))
-			d.DisallowUnknownFields()
-			if err := d.Decode(&chunk); err != nil {
+			if err := json.Unmarshal(data, &chunk, json.RejectUnknownMembers(true)); err != nil {
 				errCh <- fmt.Errorf("failed to decode event: %w; raw: %s", err, data)
 				return
 			}
@@ -368,7 +365,7 @@ func (w *WebSocketConn) sendRequest(ctx context.Context, msgs genai.Messages, op
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(&req)
+	data, err := json.Marshal(&req, internal.JSONMarshalOptions)
 	if err != nil {
 		return fmt.Errorf("failed to marshal request: %w", err)
 	}

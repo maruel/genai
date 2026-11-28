@@ -18,10 +18,10 @@
 package openaicompatible
 
 import (
-	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"iter"
@@ -42,9 +42,7 @@ var scoreboardJSON []byte
 // Scoreboard for generic OpenAI compatible API.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -262,7 +260,7 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Rep
 						if len(m.ToolCalls) > 1 {
 							j = i
 						}
-						if j < len(pending) && (tc.Function.Name == "" || tc.Function.Name == pending[j].Function.Name) && (tc.Function.Name == "" || tc.Function.Arguments == "" || !json.Valid([]byte(pending[j].Function.Arguments))) {
+						if j < len(pending) && (tc.Function.Name == "" || tc.Function.Name == pending[j].Function.Name) && (tc.Function.Name == "" || tc.Function.Arguments == "" || !jsontext.Value(pending[j].Function.Arguments).IsValid()) {
 							idx = j
 						}
 					}

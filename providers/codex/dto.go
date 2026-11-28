@@ -27,7 +27,8 @@
 package codex
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"strings"
 
@@ -830,13 +831,13 @@ const (
 // JSONRPCMessage is the JSON-RPC 2.0 envelope for codex app-server messages.
 // Notifications have Method set, responses have an ID, and server requests have both.
 type JSONRPCMessage struct {
-	JSONRPC   string          `json:"jsonrpc"`
-	EmittedAt base.TimeMS     `json:"emittedAtMs,omitzero"`
-	Method    Method          `json:"method,omitzero"`
-	ID        json.RawMessage `json:"id,omitzero"`
-	Params    json.RawMessage `json:"params,omitzero"`
-	Result    json.RawMessage `json:"result,omitzero"`
-	Error     *JSONRPCError   `json:"error,omitzero"`
+	JSONRPC   string         `json:"jsonrpc"`
+	EmittedAt base.TimeMS    `json:"emittedAtMs,omitzero"`
+	Method    Method         `json:"method,omitzero"`
+	ID        jsontext.Value `json:"id,omitzero"`
+	Params    jsontext.Value `json:"params,omitzero"`
+	Result    jsontext.Value `json:"result,omitzero"`
+	Error     *JSONRPCError  `json:"error,omitzero"`
 }
 
 // IsResponse reports whether the message is a response to a client request.
@@ -854,9 +855,9 @@ type JSONRPCError struct {
 // MessageProbe extracts routing fields from a codex app-server line to
 // distinguish injected JSON (has "type") from JSON-RPC (has "method"/"id").
 type MessageProbe struct {
-	Type   string           `json:"type,omitzero"`
-	Method Method           `json:"method,omitzero"`
-	ID     *json.RawMessage `json:"id,omitzero"`
+	Type   string          `json:"type,omitzero"`
+	Method Method          `json:"method,omitzero"`
+	ID     *jsontext.Value `json:"id,omitzero"`
 }
 
 // MethodProbe extracts the method field from a JSON-RPC message.
@@ -870,10 +871,10 @@ type MethodProbe struct {
 
 // JSONRPCRequest is the envelope for all JSON-RPC 2.0 requests sent to codex.
 type JSONRPCRequest struct {
-	JSONRPC string          `json:"jsonrpc"`
-	ID      int64           `json:"id,omitzero"`
-	Method  RequestMethod   `json:"method"`
-	Params  json.RawMessage `json:"params,omitzero"`
+	JSONRPC string         `json:"jsonrpc"`
+	ID      int64          `json:"id,omitzero"`
+	Method  RequestMethod  `json:"method"`
+	Params  jsontext.Value `json:"params,omitzero"`
 }
 
 // RequestMethod is a client-to-server JSON-RPC request method.
@@ -933,11 +934,11 @@ type ClientInfo struct {
 
 // Capabilities declares client capabilities in the initialize handshake.
 type Capabilities struct {
-	ExperimentalAPI           bool                       `json:"experimentalApi"`
-	RequestAttestation        bool                       `json:"requestAttestation"`
-	McpServerOpenaiForm       bool                       `json:"mcpServerOpenaiFormElicitation,omitzero"`
-	OptOutNotificationMethods []Method                   `json:"optOutNotificationMethods"`
-	Extensions                map[string]json.RawMessage `json:"extensions,omitzero"`
+	ExperimentalAPI           bool                      `json:"experimentalApi"`
+	RequestAttestation        bool                      `json:"requestAttestation"`
+	McpServerOpenaiForm       bool                      `json:"mcpServerOpenaiFormElicitation,omitzero"`
+	OptOutNotificationMethods []Method                  `json:"optOutNotificationMethods"`
+	Extensions                map[string]jsontext.Value `json:"extensions,omitzero"`
 }
 
 // InitializeResponse is the result object from an initialize JSON-RPC response.
@@ -963,40 +964,40 @@ func (r *InitializeResponse) Version() string {
 
 // ThreadStartParams holds the params for thread/start.
 type ThreadStartParams struct {
-	Model                 string                     `json:"model,omitzero"`
-	ModelProvider         string                     `json:"modelProvider,omitzero"`
-	ServiceTier           *string                    `json:"serviceTier,omitzero"`
-	Cwd                   string                     `json:"cwd,omitzero"`
-	RuntimeWorkspaceRoots []string                   `json:"runtimeWorkspaceRoots,omitzero"`
-	ApprovalPolicy        json.RawMessage            `json:"approvalPolicy,omitzero"`
-	ApprovalsReviewer     ApprovalsReviewer          `json:"approvalsReviewer,omitzero"`
-	Sandbox               SandboxMode                `json:"sandbox,omitzero"`
-	Permissions           string                     `json:"permissions,omitzero"`
-	Config                map[string]json.RawMessage `json:"config,omitzero"`
-	ServiceName           string                     `json:"serviceName,omitzero"`
-	BaseInstructions      string                     `json:"baseInstructions,omitzero"`
-	DeveloperInstructions string                     `json:"developerInstructions,omitzero"`
-	Personality           Personality                `json:"personality,omitzero"`
-	Ephemeral             bool                       `json:"ephemeral,omitzero"`
-	SessionStartSource    ThreadStartSource          `json:"sessionStartSource,omitzero"`
-	ThreadSource          ThreadSource               `json:"threadSource,omitzero"`
+	Model                 string                    `json:"model,omitzero"`
+	ModelProvider         string                    `json:"modelProvider,omitzero"`
+	ServiceTier           *string                   `json:"serviceTier,omitzero"`
+	Cwd                   string                    `json:"cwd,omitzero"`
+	RuntimeWorkspaceRoots []string                  `json:"runtimeWorkspaceRoots,omitzero"`
+	ApprovalPolicy        jsontext.Value            `json:"approvalPolicy,omitzero"`
+	ApprovalsReviewer     ApprovalsReviewer         `json:"approvalsReviewer,omitzero"`
+	Sandbox               SandboxMode               `json:"sandbox,omitzero"`
+	Permissions           string                    `json:"permissions,omitzero"`
+	Config                map[string]jsontext.Value `json:"config,omitzero"`
+	ServiceName           string                    `json:"serviceName,omitzero"`
+	BaseInstructions      string                    `json:"baseInstructions,omitzero"`
+	DeveloperInstructions string                    `json:"developerInstructions,omitzero"`
+	Personality           Personality               `json:"personality,omitzero"`
+	Ephemeral             bool                      `json:"ephemeral,omitzero"`
+	SessionStartSource    ThreadStartSource         `json:"sessionStartSource,omitzero"`
+	ThreadSource          ThreadSource              `json:"threadSource,omitzero"`
 }
 
 // ThreadResumeParams holds the params for thread/resume.
 type ThreadResumeParams struct {
-	ThreadID              string                     `json:"threadId"`
-	Model                 string                     `json:"model,omitzero"`
-	ModelProvider         string                     `json:"modelProvider,omitzero"`
-	ServiceTier           *string                    `json:"serviceTier,omitzero"`
-	Cwd                   string                     `json:"cwd,omitzero"`
-	ApprovalPolicy        json.RawMessage            `json:"approvalPolicy,omitzero"`
-	ApprovalsReviewer     ApprovalsReviewer          `json:"approvalsReviewer,omitzero"`
-	Sandbox               SandboxMode                `json:"sandbox,omitzero"`
-	Config                map[string]json.RawMessage `json:"config,omitzero"`
-	BaseInstructions      string                     `json:"baseInstructions,omitzero"`
-	DeveloperInstructions string                     `json:"developerInstructions,omitzero"`
-	Personality           Personality                `json:"personality,omitzero"`
-	ExcludeTurns          bool                       `json:"excludeTurns,omitzero"`
+	ThreadID              string                    `json:"threadId"`
+	Model                 string                    `json:"model,omitzero"`
+	ModelProvider         string                    `json:"modelProvider,omitzero"`
+	ServiceTier           *string                   `json:"serviceTier,omitzero"`
+	Cwd                   string                    `json:"cwd,omitzero"`
+	ApprovalPolicy        jsontext.Value            `json:"approvalPolicy,omitzero"`
+	ApprovalsReviewer     ApprovalsReviewer         `json:"approvalsReviewer,omitzero"`
+	Sandbox               SandboxMode               `json:"sandbox,omitzero"`
+	Config                map[string]jsontext.Value `json:"config,omitzero"`
+	BaseInstructions      string                    `json:"baseInstructions,omitzero"`
+	DeveloperInstructions string                    `json:"developerInstructions,omitzero"`
+	Personality           Personality               `json:"personality,omitzero"`
+	ExcludeTurns          bool                      `json:"excludeTurns,omitzero"`
 }
 
 // ThreadStartResponse is the result object from a thread/start JSON-RPC response.
@@ -1008,7 +1009,7 @@ type ThreadStartResponse struct {
 	Cwd                     string                   `json:"cwd,omitzero"`
 	RuntimeWorkspaceRoots   []string                 `json:"runtimeWorkspaceRoots,omitzero"`
 	InstructionSources      []string                 `json:"instructionSources,omitzero"`
-	ApprovalPolicy          json.RawMessage          `json:"approvalPolicy,omitzero"`
+	ApprovalPolicy          jsontext.Value           `json:"approvalPolicy,omitzero"`
 	ApprovalsReviewer       ApprovalsReviewer        `json:"approvalsReviewer,omitzero"`
 	Sandbox                 SandboxPolicy            `json:"sandbox,omitzero"`
 	ActivePermissionProfile *ActivePermissionProfile `json:"activePermissionProfile,omitzero"`
@@ -1061,10 +1062,14 @@ type SandboxPolicy struct {
 // SandboxNetworkAccess accepts the boolean and named network policies used by sandbox variants.
 type SandboxNetworkAccess string
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (s *SandboxNetworkAccess) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+func (s *SandboxNetworkAccess) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
 	var enabled bool
-	if err := json.Unmarshal(b, &enabled); err == nil {
+	if err := json.Unmarshal(b, &enabled, dec.Options()); err == nil {
 		if enabled {
 			*s = SandboxNetworkAccessEnabled
 		} else {
@@ -1073,7 +1078,7 @@ func (s *SandboxNetworkAccess) UnmarshalJSON(b []byte) error {
 		return nil
 	}
 	var policy string
-	if err := json.Unmarshal(b, &policy); err != nil {
+	if err := json.Unmarshal(b, &policy, dec.Options()); err != nil {
 		return err
 	}
 	*s = SandboxNetworkAccess(policy)
@@ -1135,23 +1140,23 @@ type TurnStartParams struct {
 	TurnTrigger         string            `json:"turnTrigger,omitzero"`
 	ToolOutput          TurnToolOutput    `json:"toolOutput,omitzero"`
 	Cwd                 string            `json:"cwd,omitzero"`
-	ApprovalPolicy      json.RawMessage   `json:"approvalPolicy,omitzero"`
+	ApprovalPolicy      jsontext.Value    `json:"approvalPolicy,omitzero"`
 	ApprovalsReviewer   ApprovalsReviewer `json:"approvalsReviewer,omitzero"`
-	SandboxPolicy       json.RawMessage   `json:"sandboxPolicy,omitzero"`
+	SandboxPolicy       jsontext.Value    `json:"sandboxPolicy,omitzero"`
 	Model               string            `json:"model,omitzero"`
 	ServiceTier         *string           `json:"serviceTier,omitzero"`
 	ServiceTierForTurn  string            `json:"serviceTierForTurn,omitzero"`
 	Effort              ReasoningEffort   `json:"effort,omitzero"`
 	Summary             ReasoningSummary  `json:"summary,omitzero"`
 	Personality         Personality       `json:"personality,omitzero"`
-	OutputSchema        json.RawMessage   `json:"outputSchema,omitzero"`
+	OutputSchema        jsontext.Value    `json:"outputSchema,omitzero"`
 }
 
 // TurnToolOutput is a function-call result supplied while starting a turn.
 type TurnToolOutput struct {
-	Name      string          `json:"name"`
-	Namespace string          `json:"namespace,omitzero"`
-	Output    json.RawMessage `json:"output"`
+	Name      string         `json:"name"`
+	Namespace string         `json:"namespace,omitzero"`
+	Output    jsontext.Value `json:"output"`
 }
 
 // TurnInput is a single item in the turn/start input array.
@@ -1216,18 +1221,18 @@ type DynamicToolSpec struct {
 	Type         string                     `json:"type"`
 	Name         string                     `json:"name"`
 	Description  string                     `json:"description"`
-	InputSchema  json.RawMessage            `json:"inputSchema"`
+	InputSchema  jsontext.Value             `json:"inputSchema"`
 	DeferLoading bool                       `json:"deferLoading,omitzero"`
 	Tools        []DynamicToolNamespaceTool `json:"tools,omitzero"`
 }
 
 // DynamicToolNamespaceTool is one function exposed by a dynamic tool namespace.
 type DynamicToolNamespaceTool struct {
-	Type         string          `json:"type"`
-	Name         string          `json:"name"`
-	Description  string          `json:"description"`
-	InputSchema  json.RawMessage `json:"inputSchema"`
-	DeferLoading bool            `json:"deferLoading,omitzero"`
+	Type         string         `json:"type"`
+	Name         string         `json:"name"`
+	Description  string         `json:"description"`
+	InputSchema  jsontext.Value `json:"inputSchema"`
+	DeferLoading bool           `json:"deferLoading,omitzero"`
 }
 
 // ActivePermissionProfile identifies the permission profile active for a thread.
@@ -1300,7 +1305,7 @@ type Thread struct {
 	ReasoningEffort      ReasoningEffort `json:"reasoningEffort,omitzero"`
 	Path                 string          `json:"path,omitzero"`
 	Preview              string          `json:"preview,omitzero"`
-	Source               json.RawMessage `json:"source,omitzero"`
+	Source               jsontext.Value  `json:"source,omitzero"`
 	ThreadSource         ThreadSource    `json:"threadSource,omitzero"`
 	UpdatedAt            base.TimeS      `json:"updatedAt,omitzero"`
 	RecencyAt            base.TimeS      `json:"recencyAt,omitzero"`
@@ -1408,7 +1413,7 @@ type TurnCompletedNotification struct {
 // ItemStartedNotification holds params for item/started notifications.
 type ItemStartedNotification struct {
 	// Item is the raw upstream ThreadItem tagged union payload.
-	Item json.RawMessage `json:"item"`
+	Item jsontext.Value `json:"item"`
 	// ThreadID is the thread containing the item.
 	ThreadID string `json:"threadId"`
 	// TurnID is the turn containing the item.
@@ -1420,7 +1425,7 @@ type ItemStartedNotification struct {
 // ItemCompletedNotification holds params for item/completed notifications.
 type ItemCompletedNotification struct {
 	// Item is the raw upstream ThreadItem tagged union payload.
-	Item json.RawMessage `json:"item"`
+	Item jsontext.Value `json:"item"`
 	// ThreadID is the thread containing the item.
 	ThreadID string `json:"threadId"`
 	// TurnID is the turn containing the item.
@@ -1434,21 +1439,21 @@ type ItemCompletedNotification struct {
 
 // Turn describes a turn in turn/started and turn/completed params.
 type Turn struct {
-	ID          string            `json:"id"`
-	RootTurnID  string            `json:"rootTurnId,omitzero"`
-	Items       []json.RawMessage `json:"items,omitzero"`
-	ItemsView   TurnItemsView     `json:"itemsView,omitzero"`
-	Status      TurnStatus        `json:"status"`
-	Error       *TurnError        `json:"error,omitzero"`
-	StartedAt   base.TimeS        `json:"startedAt,omitzero"`
-	CompletedAt base.TimeS        `json:"completedAt,omitzero"`
-	Duration    *base.DurationMS  `json:"durationMs,omitzero"`
+	ID          string           `json:"id"`
+	RootTurnID  string           `json:"rootTurnId,omitzero"`
+	Items       []jsontext.Value `json:"items,omitzero"`
+	ItemsView   TurnItemsView    `json:"itemsView,omitzero"`
+	Status      TurnStatus       `json:"status"`
+	Error       *TurnError       `json:"error,omitzero"`
+	StartedAt   base.TimeS       `json:"startedAt,omitzero"`
+	CompletedAt base.TimeS       `json:"completedAt,omitzero"`
+	Duration    *base.DurationMS `json:"durationMs,omitzero"`
 }
 
 // TurnError describes a turn failure.
 type TurnError struct {
 	Message           string                   `json:"message"`
-	CodexErrorInfo    json.RawMessage          `json:"codexErrorInfo,omitzero"`
+	CodexErrorInfo    jsontext.Value           `json:"codexErrorInfo,omitzero"`
 	AdditionalDetails string                   `json:"additionalDetails,omitzero"`
 	Misalignment      MisalignmentErrorDetails `json:"misalignment,omitzero"`
 }
@@ -1632,11 +1637,11 @@ type AsyncUserInputQuestion struct {
 type FunctionCallOutputItem struct {
 	ThreadItemTimes
 
-	ID        string          `json:"id"`
-	Type      ItemType        `json:"type"`
-	Name      string          `json:"name"`
-	Namespace string          `json:"namespace,omitzero"`
-	Output    json.RawMessage `json:"output"`
+	ID        string         `json:"id"`
+	Type      ItemType       `json:"type"`
+	Name      string         `json:"name"`
+	Namespace string         `json:"namespace,omitzero"`
+	Output    jsontext.Value `json:"output"`
 }
 
 // PlanItem is an agent plan item.
@@ -1698,7 +1703,7 @@ type McpToolCallItem struct {
 	Server            string                `json:"server,omitzero"`
 	Tool              string                `json:"tool,omitzero"`
 	Status            McpToolCallStatus     `json:"status,omitzero"`
-	Arguments         json.RawMessage       `json:"arguments,omitzero"`
+	Arguments         jsontext.Value        `json:"arguments,omitzero"`
 	AppContext        McpToolCallAppContext `json:"appContext,omitzero"`
 	McpAppResourceURI string                `json:"mcpAppResourceUri,omitzero"`
 	McpAppUI          *McpAppUi             `json:"mcpAppUi,omitzero"`
@@ -1743,7 +1748,7 @@ type DynamicToolCallItem struct {
 	Type         ItemType                           `json:"type"`
 	Namespace    string                             `json:"namespace,omitzero"`
 	Tool         string                             `json:"tool,omitzero"`
-	Arguments    json.RawMessage                    `json:"arguments,omitzero"`
+	Arguments    jsontext.Value                     `json:"arguments,omitzero"`
 	Status       DynamicToolCallStatus              `json:"status,omitzero"`
 	ContentItems []DynamicToolCallOutputContentItem `json:"contentItems,omitzero"`
 	Success      *bool                              `json:"success,omitzero"`
@@ -1819,11 +1824,11 @@ type MemoryCitationEntry struct {
 type WebSearchItem struct {
 	ThreadItemTimes
 
-	ID      string            `json:"id"`
-	Type    ItemType          `json:"type"`
-	Query   string            `json:"query,omitzero"`
-	Action  *WebSearchAction  `json:"action,omitzero"`
-	Results []json.RawMessage `json:"results,omitzero"`
+	ID      string           `json:"id"`
+	Type    ItemType         `json:"type"`
+	Query   string           `json:"query,omitzero"`
+	Action  *WebSearchAction `json:"action,omitzero"`
+	Results []jsontext.Value `json:"results,omitzero"`
 }
 
 // ImageViewItem is an image viewing item.
@@ -1978,9 +1983,9 @@ type WebSearchAction struct {
 
 // McpToolCallResult holds the result of a successful MCP tool call.
 type McpToolCallResult struct {
-	Content           []json.RawMessage `json:"content"`
-	StructuredContent json.RawMessage   `json:"structuredContent,omitzero"`
-	Meta              json.RawMessage   `json:"_meta,omitzero"`
+	Content           []jsontext.Value `json:"content"`
+	StructuredContent jsontext.Value   `json:"structuredContent,omitzero"`
+	Meta              jsontext.Value   `json:"_meta,omitzero"`
 }
 
 // McpToolCallError holds the error from a failed MCP tool call.
@@ -2115,9 +2120,9 @@ type McpToolCallProgressNotification struct {
 
 // RawResponseItemCompletedNotification holds params for rawResponseItem/completed.
 type RawResponseItemCompletedNotification struct {
-	ThreadID string          `json:"threadId"`
-	TurnID   string          `json:"turnId"`
-	Item     json.RawMessage `json:"item"`
+	ThreadID string         `json:"threadId"`
+	TurnID   string         `json:"turnId"`
+	Item     jsontext.Value `json:"item"`
 }
 
 // ItemGuardianApprovalReviewStartedNotification holds params for item/autoApprovalReview/started.
@@ -2225,7 +2230,7 @@ type GuardianApprovalReviewAction struct {
 	ConnectorName *string                 `json:"connectorName,omitzero"`
 	ToolTitle     *string                 `json:"toolTitle,omitzero"`
 	Reason        *string                 `json:"reason,omitzero"`
-	Permissions   json.RawMessage         `json:"permissions,omitzero"`
+	Permissions   jsontext.Value          `json:"permissions,omitzero"`
 }
 
 // Model rerouting.
@@ -2650,16 +2655,16 @@ type ThreadSettings struct {
 	// Environments lists the environments for future turns, primary first.
 	// Nil means the server does not expose the selection; empty means none.
 	Environments            []ThreadEnvironment      `json:"environments,omitzero"`
-	ApprovalPolicy          json.RawMessage          `json:"approvalPolicy"`
+	ApprovalPolicy          jsontext.Value           `json:"approvalPolicy"`
 	ApprovalsReviewer       ApprovalsReviewer        `json:"approvalsReviewer"`
-	SandboxPolicy           json.RawMessage          `json:"sandboxPolicy"`
+	SandboxPolicy           jsontext.Value           `json:"sandboxPolicy"`
 	ActivePermissionProfile *ActivePermissionProfile `json:"activePermissionProfile,omitzero"`
 	Model                   string                   `json:"model"`
 	ModelProvider           string                   `json:"modelProvider"`
 	ServiceTier             *string                  `json:"serviceTier,omitzero"`
 	Effort                  *ReasoningEffort         `json:"effort,omitzero"`
 	Summary                 *ReasoningSummary        `json:"summary,omitzero"`
-	CollaborationMode       json.RawMessage          `json:"collaborationMode"`
+	CollaborationMode       jsontext.Value           `json:"collaborationMode"`
 	MultiAgentMode          string                   `json:"multiAgentMode,omitzero"`
 	Personality             *Personality             `json:"personality,omitzero"`
 	DisabledPluginIDs       []string                 `json:"disabledPluginIds,omitzero"`
@@ -2674,9 +2679,9 @@ type ModelVerificationNotification struct {
 
 // TurnModerationMetadataNotification holds params for turn/moderationMetadata.
 type TurnModerationMetadataNotification struct {
-	ThreadID string          `json:"threadId"`
-	TurnID   string          `json:"turnId"`
-	Metadata json.RawMessage `json:"metadata"`
+	ThreadID string         `json:"threadId"`
+	TurnID   string         `json:"turnId"`
+	Metadata jsontext.Value `json:"metadata"`
 }
 
 // WarningNotification holds params for warning.
@@ -2699,16 +2704,16 @@ type DeprecationNoticeNotification struct {
 
 // ConfigWarningNotification holds params for configWarning.
 type ConfigWarningNotification struct {
-	Summary string          `json:"summary"`
-	Details *string         `json:"details,omitzero"`
-	Path    *string         `json:"path,omitzero"`
-	Range   json.RawMessage `json:"range,omitzero"`
+	Summary string         `json:"summary"`
+	Details *string        `json:"details,omitzero"`
+	Path    *string        `json:"path,omitzero"`
+	Range   jsontext.Value `json:"range,omitzero"`
 }
 
 // ServerRequestResolvedNotification holds params for serverRequest/resolved.
 type ServerRequestResolvedNotification struct {
-	ThreadID  string          `json:"threadId"`
-	RequestID json.RawMessage `json:"requestId"`
+	ThreadID  string         `json:"threadId"`
+	RequestID jsontext.Value `json:"requestId"`
 }
 
 // McpServerOauthLoginCompletedNotification holds params for mcpServer/oauthLogin/completed.
@@ -2790,7 +2795,7 @@ type RawResponseCompletedNotification struct {
 	TurnID        string              `json:"turnId"`
 	ResponseID    string              `json:"responseId"`
 	Usage         TokenUsageBreakdown `json:"usage,omitzero"`
-	UsageMetadata json.RawMessage     `json:"usageMetadata,omitzero"`
+	UsageMetadata jsontext.Value      `json:"usageMetadata,omitzero"`
 }
 
 // FileChangeOutputDeltaNotification holds deprecated apply-patch output.
@@ -2803,14 +2808,14 @@ type FileChangeOutputDeltaNotification struct {
 
 // McpServerEventStreamNotification holds an MCP event-stream update.
 type McpServerEventStreamNotification struct {
-	SubscriptionID string          `json:"subscriptionId"`
-	Notification   json.RawMessage `json:"notification"`
+	SubscriptionID string         `json:"subscriptionId"`
+	Notification   jsontext.Value `json:"notification"`
 }
 
 // ExternalAgentConfigImportProgressNotification holds import progress.
 type ExternalAgentConfigImportProgressNotification struct {
-	ImportID        string            `json:"importId"`
-	ItemTypeResults []json.RawMessage `json:"itemTypeResults"`
+	ImportID        string           `json:"importId"`
+	ItemTypeResults []jsontext.Value `json:"itemTypeResults"`
 }
 
 // ContextCompactedNotification holds the deprecated thread compaction event.
@@ -2840,8 +2845,8 @@ type ModelSafetyBufferingUpdatedNotification struct {
 
 // ThreadRealtimeItemStartedNotification holds a realtime item start.
 type ThreadRealtimeItemStartedNotification struct {
-	ThreadID string          `json:"threadId"`
-	Item     json.RawMessage `json:"item"`
+	ThreadID string         `json:"threadId"`
+	Item     jsontext.Value `json:"item"`
 }
 
 // ThreadRealtimeItemTranscriptDeltaNotification holds realtime item transcript text.
@@ -2853,6 +2858,6 @@ type ThreadRealtimeItemTranscriptDeltaNotification struct {
 
 // ThreadRealtimeItemCompletedNotification holds a completed realtime item.
 type ThreadRealtimeItemCompletedNotification struct {
-	ThreadID string          `json:"threadId"`
-	Item     json.RawMessage `json:"item"`
+	ThreadID string         `json:"threadId"`
+	Item     jsontext.Value `json:"item"`
 }

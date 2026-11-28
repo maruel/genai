@@ -9,7 +9,8 @@ package anthropic_test
 import (
 	"bytes"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"flag"
 	"fmt"
 	"io"
@@ -130,7 +131,7 @@ func TestClient(t *testing.T) {
 				},
 			}
 		}
-		b, err := json.MarshalIndent(want, "", "  ")
+		b, err := json.Marshal(want, jsontext.Multiline(true), jsontext.WithIndent("  "), json.Deterministic(true))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -686,7 +687,7 @@ func getSmitheryServiceToken(apiKey, namespace string) (string, error) {
 	var result struct {
 		Token string `json:"token"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &result); err != nil {
 		return "", err
 	}
 	return result.Token, nil

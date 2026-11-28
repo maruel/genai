@@ -8,12 +8,14 @@ package main
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/providers"
 	"github.com/maruel/genai/scoreboard"
 	"github.com/maruel/genai/smoke"
@@ -33,7 +35,7 @@ func smokeModel(ctx context.Context, w io.Writer, provider, model string) error 
 	if err != nil {
 		return err
 	}
-	b, err := json.MarshalIndent(sc, "", "  ")
+	b, err := json.Marshal(sc, internal.JSONMarshalOptions, jsontext.Multiline(true), jsontext.WithIndent("  "), jsontext.EscapeForHTML(true), jsontext.EscapeForJS(true))
 	if err != nil {
 		return err
 	}

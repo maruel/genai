@@ -18,7 +18,9 @@ package llamacpp
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"maps"
@@ -70,12 +72,12 @@ func (e EmbeddingInput) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 	if e.Text != "" {
-		return json.Marshal(e.Text)
+		return json.Marshal(e.Text, internal.JSONMarshalOptions)
 	}
 	if len(e.Tokens) != 0 {
-		return json.Marshal(e.Tokens)
+		return json.Marshal(e.Tokens, internal.JSONMarshalOptions)
 	}
-	return json.Marshal(embeddingInputContent{Content: e.Content})
+	return json.Marshal(embeddingInputContent{Content: e.Content}, internal.JSONMarshalOptions)
 }
 
 // EmbeddingRequest supplies pooled inputs to /v1/embeddings.
@@ -155,60 +157,60 @@ type ChatRequest struct {
 	Grammar         string `json:"grammar,omitzero"`
 	TimingsPerToken bool   `json:"timings_per_token,omitzero"`
 
-	Tools               []Tool                     `json:"tools,omitzero"`
-	ToolChoice          string                     `json:"tool_choice,omitzero"` // Default: "auto"; "none", "required"
-	Stop                []string                   `json:"stop,omitzero"`
-	ParallelToolCalls   bool                       `json:"parallel_tool_calls,omitzero"`
-	AddGenerationPrompt bool                       `json:"add_generation_prompt,omitzero"`
-	ReasoningFormat     ReasoningFormat            `json:"reasoning_format,omitzero"`
-	ChatTemplateKWArgs  map[string]json.RawMessage `json:"chat_template_kwargs,omitzero"`
-	N                   int64                      `json:"n,omitzero"` // Must be 1 anyway.
-	Logprobs            bool                       `json:"logprobs,omitzero"`
-	TopLogprobs         int64                      `json:"top_logprobs,omitzero"` // Requires Logprobs:true
+	Tools               []Tool                    `json:"tools,omitzero"`
+	ToolChoice          string                    `json:"tool_choice,omitzero"` // Default: "auto"; "none", "required"
+	Stop                []string                  `json:"stop,omitzero"`
+	ParallelToolCalls   bool                      `json:"parallel_tool_calls,omitzero"`
+	AddGenerationPrompt bool                      `json:"add_generation_prompt,omitzero"`
+	ReasoningFormat     ReasoningFormat           `json:"reasoning_format,omitzero"`
+	ChatTemplateKWArgs  map[string]jsontext.Value `json:"chat_template_kwargs,omitzero"`
+	N                   int64                     `json:"n,omitzero"` // Must be 1 anyway.
+	Logprobs            bool                      `json:"logprobs,omitzero"`
+	TopLogprobs         int64                     `json:"top_logprobs,omitzero"` // Requires Logprobs:true
 
 	// Prompt              string             `json:"prompt"`
-	Temperature         float64           `json:"temperature,omitzero"`
-	DynaTempRange       float64           `json:"dynatemp_range,omitzero"`
-	DynaTempExponent    float64           `json:"dynatemp_exponent,omitzero"`
-	TopK                int64             `json:"top_k,omitzero"`
-	TopP                float64           `json:"top_p,omitzero"`
-	MinP                float64           `json:"min_p,omitzero"`
-	NPredict            int64             `json:"n_predict,omitzero"` // Maximum number of tokens to predict
-	NIndent             int64             `json:"n_indent,omitzero"`
-	NKeep               int64             `json:"n_keep,omitzero"`
-	TypicalP            float64           `json:"typical_p,omitzero"`
-	RepeatPenalty       float64           `json:"repeat_penalty,omitzero"`
-	RepeatLastN         int64             `json:"repeat_last_n,omitzero"`
-	PresencePenalty     float64           `json:"presence_penalty,omitzero"`
-	FrequencyPenalty    float64           `json:"frequency_penalty,omitzero"`
-	DryMultiplier       float64           `json:"dry_multiplier,omitzero"`
-	DryBase             float64           `json:"dry_base,omitzero"`
-	DryAllowedLength    int64             `json:"dry_allowed_length,omitzero"`
-	DryPenaltyLastN     int64             `json:"dry_penalty_last_n,omitzero"`
-	DrySequenceBreakers []string          `json:"dry_sequence_breakers,omitzero"`
-	XTCProbability      float64           `json:"xtc_probability,omitzero"`
-	XTCThreshold        float64           `json:"xtc_threshold,omitzero"`
-	Mirostat            int32             `json:"mirostat,omitzero"`
-	MirostatTau         float64           `json:"mirostat_tau,omitzero"`
-	MirostatEta         float64           `json:"mirostat_eta,omitzero"`
-	AdaptiveTarget      float64           `json:"adaptive_target,omitzero"`
-	AdaptiveDecay       float64           `json:"adaptive_decay,omitzero"`
-	TopNSigma           float64           `json:"top_n_sigma,omitzero"`
-	Seed                int64             `json:"seed,omitzero"`
-	IgnoreEos           bool              `json:"ignore_eos,omitzero"`
-	LogitBias           []json.RawMessage `json:"logit_bias,omitzero"`
-	Nprobs              int64             `json:"n_probs,omitzero"`
-	MinKeep             int64             `json:"min_keep,omitzero"`
-	TMaxPredict         base.DurationMS   `json:"t_max_predict_ms,omitzero"`
-	ImageData           []base.Unknown    `json:"image_data,omitzero"`
-	IDSlot              int64             `json:"id_slot,omitzero"`
-	CachePrompt         bool              `json:"cache_prompt,omitzero"`
-	ReturnTokens        bool              `json:"return_tokens,omitzero"`
-	ReturnProgress      bool              `json:"return_progress,omitzero"`
-	Samplers            []string          `json:"samplers,omitzero"`
-	PostSamplingProbs   bool              `json:"post_sampling_probs,omitzero"`
-	ResponseFields      []string          `json:"response_fields,omitzero"`
-	Lora                []Lora            `json:"lora,omitzero"`
+	Temperature         float64          `json:"temperature,omitzero"`
+	DynaTempRange       float64          `json:"dynatemp_range,omitzero"`
+	DynaTempExponent    float64          `json:"dynatemp_exponent,omitzero"`
+	TopK                int64            `json:"top_k,omitzero"`
+	TopP                float64          `json:"top_p,omitzero"`
+	MinP                float64          `json:"min_p,omitzero"`
+	NPredict            int64            `json:"n_predict,omitzero"` // Maximum number of tokens to predict
+	NIndent             int64            `json:"n_indent,omitzero"`
+	NKeep               int64            `json:"n_keep,omitzero"`
+	TypicalP            float64          `json:"typical_p,omitzero"`
+	RepeatPenalty       float64          `json:"repeat_penalty,omitzero"`
+	RepeatLastN         int64            `json:"repeat_last_n,omitzero"`
+	PresencePenalty     float64          `json:"presence_penalty,omitzero"`
+	FrequencyPenalty    float64          `json:"frequency_penalty,omitzero"`
+	DryMultiplier       float64          `json:"dry_multiplier,omitzero"`
+	DryBase             float64          `json:"dry_base,omitzero"`
+	DryAllowedLength    int64            `json:"dry_allowed_length,omitzero"`
+	DryPenaltyLastN     int64            `json:"dry_penalty_last_n,omitzero"`
+	DrySequenceBreakers []string         `json:"dry_sequence_breakers,omitzero"`
+	XTCProbability      float64          `json:"xtc_probability,omitzero"`
+	XTCThreshold        float64          `json:"xtc_threshold,omitzero"`
+	Mirostat            int32            `json:"mirostat,omitzero"`
+	MirostatTau         float64          `json:"mirostat_tau,omitzero"`
+	MirostatEta         float64          `json:"mirostat_eta,omitzero"`
+	AdaptiveTarget      float64          `json:"adaptive_target,omitzero"`
+	AdaptiveDecay       float64          `json:"adaptive_decay,omitzero"`
+	TopNSigma           float64          `json:"top_n_sigma,omitzero"`
+	Seed                int64            `json:"seed,omitzero"`
+	IgnoreEos           bool             `json:"ignore_eos,omitzero"`
+	LogitBias           []jsontext.Value `json:"logit_bias,omitzero"`
+	Nprobs              int64            `json:"n_probs,omitzero"`
+	MinKeep             int64            `json:"min_keep,omitzero"`
+	TMaxPredict         base.DurationMS  `json:"t_max_predict_ms,omitzero"`
+	ImageData           []base.Unknown   `json:"image_data,omitzero"`
+	IDSlot              int64            `json:"id_slot,omitzero"`
+	CachePrompt         bool             `json:"cache_prompt,omitzero"`
+	ReturnTokens        bool             `json:"return_tokens,omitzero"`
+	ReturnProgress      bool             `json:"return_progress,omitzero"`
+	Samplers            []string         `json:"samplers,omitzero"`
+	PostSamplingProbs   bool             `json:"post_sampling_probs,omitzero"`
+	ResponseFields      []string         `json:"response_fields,omitzero"`
+	Lora                []Lora           `json:"lora,omitzero"`
 }
 
 // Init initializes the provider specific completion request with the generic completion request.
@@ -275,14 +277,14 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 			c.Seed = int64(v)
 		case genai.EffortLevel:
 			if v != "" && c.ChatTemplateKWArgs == nil {
-				c.ChatTemplateKWArgs = map[string]json.RawMessage{}
+				c.ChatTemplateKWArgs = map[string]jsontext.Value{}
 			}
 			switch v {
 			case "":
 			case genai.EffortOff:
-				c.ChatTemplateKWArgs["enable_thinking"] = json.RawMessage("false")
+				c.ChatTemplateKWArgs["enable_thinking"] = jsontext.Value("false")
 			case genai.EffortMinimal, genai.EffortLow, genai.EffortMedium, genai.EffortHigh, genai.EffortXHigh, genai.EffortMax:
-				c.ChatTemplateKWArgs["enable_thinking"] = json.RawMessage("true")
+				c.ChatTemplateKWArgs["enable_thinking"] = jsontext.Value("true")
 			default:
 				unsupported = append(unsupported, "EffortLevel")
 			}
@@ -528,24 +530,25 @@ type Token struct {
 	Piece string
 }
 
-// UnmarshalJSON accepts a bare token ID or an object with its piece.
-func (t *Token) UnmarshalJSON(b []byte) error {
+// UnmarshalJSONFrom accepts a bare token ID or an object with its piece.
+func (t *Token) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	if len(b) == 0 || b[0] != '{' {
 		*t = Token{}
 		return json.Unmarshal(b, &t.ID)
 	}
 	var w tokenWithPiece
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode(&w); err != nil {
+	if err := json.Unmarshal(b, &w, opts); err != nil {
 		return err
 	}
 	*t = Token{ID: w.ID}
 	if len(w.Piece) != 0 && w.Piece[0] == '[' {
 		var raw []byte
-		if err := json.Unmarshal(w.Piece, &raw); err != nil {
+		if err := json.Unmarshal(w.Piece, &raw, jsonv1.FormatBytesWithLegacySemantics(true)); err != nil {
 			return fmt.Errorf("token %d piece: %w", w.ID, err)
 		}
 		t.Piece = string(raw)
@@ -557,62 +560,62 @@ func (t *Token) UnmarshalJSON(b []byte) error {
 // tokenWithPiece is a Token as sent when TokenizeRequest.WithPieces is set.
 // Piece is a string or a byte array.
 type tokenWithPiece struct {
-	ID    int64           `json:"id"`
-	Piece json.RawMessage `json:"piece"`
+	ID    int64          `json:"id"`
+	Piece jsontext.Value `json:"piece"`
 }
 
 // CompletionRequest is documented at
 // https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/README.md#post-completion-given-a-prompt-it-returns-the-predicted-completion
 type CompletionRequest struct {
 	// TODO: Prompt can be a string, a list of tokens or a mix.
-	Prompt              string            `json:"prompt"`
-	Temperature         float64           `json:"temperature,omitzero"`
-	DynaTempRange       float64           `json:"dynatemp_range,omitzero"`
-	DynaTempExponent    float64           `json:"dynatemp_exponent,omitzero"`
-	TopK                int64             `json:"top_k,omitzero"`
-	TopP                float64           `json:"top_p,omitzero"`
-	MinP                float64           `json:"min_p,omitzero"`
-	NPredict            int64             `json:"n_predict,omitzero"` // Maximum number of tokens to predict
-	NIndent             int64             `json:"n_indent,omitzero"`
-	NKeep               int64             `json:"n_keep,omitzero"`
-	Stream              bool              `json:"stream"`
-	Stop                []string          `json:"stop,omitzero"`
-	TypicalP            float64           `json:"typical_p,omitzero"`
-	RepeatPenalty       float64           `json:"repeat_penalty,omitzero"`
-	RepeatLastN         int64             `json:"repeat_last_n,omitzero"`
-	PresencePenalty     float64           `json:"presence_penalty,omitzero"`
-	FrequencyPenalty    float64           `json:"frequency_penalty,omitzero"`
-	DryMultiplier       float64           `json:"dry_multiplier,omitzero"`
-	DryBase             float64           `json:"dry_base,omitzero"`
-	DryAllowedLength    int64             `json:"dry_allowed_length,omitzero"`
-	DryPenaltyLastN     int64             `json:"dry_penalty_last_n,omitzero"`
-	DrySequenceBreakers []string          `json:"dry_sequence_breakers,omitzero"`
-	XTCProbability      float64           `json:"xtc_probability,omitzero"`
-	XTCThreshold        float64           `json:"xtc_threshold,omitzero"`
-	Mirostat            int32             `json:"mirostat,omitzero"`
-	MirostatTau         float64           `json:"mirostat_tau,omitzero"`
-	MirostatEta         float64           `json:"mirostat_eta,omitzero"`
-	AdaptiveTarget      float64           `json:"adaptive_target,omitzero"`
-	AdaptiveDecay       float64           `json:"adaptive_decay,omitzero"`
-	TopNSigma           float64           `json:"top_n_sigma,omitzero"`
-	Grammar             string            `json:"grammar,omitzero"`
-	JSONSchema          genai.JSONSchema  `json:"json_schema,omitzero"`
-	Seed                int64             `json:"seed,omitzero"`
-	IgnoreEos           bool              `json:"ignore_eos,omitzero"`
-	LogitBias           []json.RawMessage `json:"logit_bias,omitzero"`
-	Nprobs              int64             `json:"n_probs,omitzero"`
-	MinKeep             int64             `json:"min_keep,omitzero"`
-	TMaxPredict         base.DurationMS   `json:"t_max_predict_ms,omitzero"`
-	ImageData           []base.Unknown    `json:"image_data,omitzero"`
-	IDSlot              int64             `json:"id_slot,omitzero"`
-	CachePrompt         bool              `json:"cache_prompt,omitzero"`
-	ReturnTokens        bool              `json:"return_tokens,omitzero"`
-	ReturnProgress      bool              `json:"return_progress,omitzero"`
-	Samplers            []string          `json:"samplers,omitzero"`
-	TimingsPerToken     bool              `json:"timings_per_token,omitzero"`
-	PostSamplingProbs   bool              `json:"post_sampling_probs,omitzero"`
-	ResponseFields      []string          `json:"response_fields,omitzero"`
-	Lora                []Lora            `json:"lora,omitzero"`
+	Prompt              string           `json:"prompt"`
+	Temperature         float64          `json:"temperature,omitzero"`
+	DynaTempRange       float64          `json:"dynatemp_range,omitzero"`
+	DynaTempExponent    float64          `json:"dynatemp_exponent,omitzero"`
+	TopK                int64            `json:"top_k,omitzero"`
+	TopP                float64          `json:"top_p,omitzero"`
+	MinP                float64          `json:"min_p,omitzero"`
+	NPredict            int64            `json:"n_predict,omitzero"` // Maximum number of tokens to predict
+	NIndent             int64            `json:"n_indent,omitzero"`
+	NKeep               int64            `json:"n_keep,omitzero"`
+	Stream              bool             `json:"stream"`
+	Stop                []string         `json:"stop,omitzero"`
+	TypicalP            float64          `json:"typical_p,omitzero"`
+	RepeatPenalty       float64          `json:"repeat_penalty,omitzero"`
+	RepeatLastN         int64            `json:"repeat_last_n,omitzero"`
+	PresencePenalty     float64          `json:"presence_penalty,omitzero"`
+	FrequencyPenalty    float64          `json:"frequency_penalty,omitzero"`
+	DryMultiplier       float64          `json:"dry_multiplier,omitzero"`
+	DryBase             float64          `json:"dry_base,omitzero"`
+	DryAllowedLength    int64            `json:"dry_allowed_length,omitzero"`
+	DryPenaltyLastN     int64            `json:"dry_penalty_last_n,omitzero"`
+	DrySequenceBreakers []string         `json:"dry_sequence_breakers,omitzero"`
+	XTCProbability      float64          `json:"xtc_probability,omitzero"`
+	XTCThreshold        float64          `json:"xtc_threshold,omitzero"`
+	Mirostat            int32            `json:"mirostat,omitzero"`
+	MirostatTau         float64          `json:"mirostat_tau,omitzero"`
+	MirostatEta         float64          `json:"mirostat_eta,omitzero"`
+	AdaptiveTarget      float64          `json:"adaptive_target,omitzero"`
+	AdaptiveDecay       float64          `json:"adaptive_decay,omitzero"`
+	TopNSigma           float64          `json:"top_n_sigma,omitzero"`
+	Grammar             string           `json:"grammar,omitzero"`
+	JSONSchema          genai.JSONSchema `json:"json_schema,omitzero"`
+	Seed                int64            `json:"seed,omitzero"`
+	IgnoreEos           bool             `json:"ignore_eos,omitzero"`
+	LogitBias           []jsontext.Value `json:"logit_bias,omitzero"`
+	Nprobs              int64            `json:"n_probs,omitzero"`
+	MinKeep             int64            `json:"min_keep,omitzero"`
+	TMaxPredict         base.DurationMS  `json:"t_max_predict_ms,omitzero"`
+	ImageData           []base.Unknown   `json:"image_data,omitzero"`
+	IDSlot              int64            `json:"id_slot,omitzero"`
+	CachePrompt         bool             `json:"cache_prompt,omitzero"`
+	ReturnTokens        bool             `json:"return_tokens,omitzero"`
+	ReturnProgress      bool             `json:"return_progress,omitzero"`
+	Samplers            []string         `json:"samplers,omitzero"`
+	TimingsPerToken     bool             `json:"timings_per_token,omitzero"`
+	PostSamplingProbs   bool             `json:"post_sampling_probs,omitzero"`
+	ResponseFields      []string         `json:"response_fields,omitzero"`
+	Lora                []Lora           `json:"lora,omitzero"`
 }
 
 // Init initializes the provider specific completion request with the generic completion request.
@@ -667,59 +670,59 @@ type Lora struct {
 
 // GenerationSettings contains the generation settings returned by the server in completion responses.
 type GenerationSettings struct {
-	NPredict            int64             `json:"n_predict"`
-	Seed                int64             `json:"seed"`
-	Temperature         float64           `json:"temperature"`
-	DynaTempRange       float64           `json:"dynatemp_range"`
-	DynaTempExponent    float64           `json:"dynatemp_exponent"`
-	TopK                int64             `json:"top_k"`
-	TopP                float64           `json:"top_p"`
-	MinP                float64           `json:"min_p"`
-	XTCProbability      float64           `json:"xtc_probability"`
-	XTCThreshold        float64           `json:"xtc_threshold"`
-	TypicalP            float64           `json:"typical_p"`
-	RepeatLastN         int64             `json:"repeat_last_n"`
-	RepeatPenalty       float64           `json:"repeat_penalty"`
-	PresencePenalty     float64           `json:"presence_penalty"`
-	FrequencyPenalty    float64           `json:"frequency_penalty"`
-	DryMultiplier       float64           `json:"dry_multiplier"`
-	DryBase             float64           `json:"dry_base"`
-	DryAllowedLength    int64             `json:"dry_allowed_length"`
-	DryPenaltyLastN     int64             `json:"dry_penalty_last_n"`
-	DrySequenceBreakers []string          `json:"dry_sequence_breakers"`
-	Mirostat            int32             `json:"mirostat"`
-	MirostatTau         float64           `json:"mirostat_tau"`
-	MirostatEta         float64           `json:"mirostat_eta"`
-	AdaptiveTarget      float64           `json:"adaptive_target"`
-	AdaptiveDecay       float64           `json:"adaptive_decay"`
-	Stop                []string          `json:"stop"`
-	MaxTokens           int64             `json:"max_tokens"`
-	NKeep               int64             `json:"n_keep"`
-	NDiscard            int64             `json:"n_discard"`
-	IgnoreEos           bool              `json:"ignore_eos"`
-	Stream              bool              `json:"stream"`
-	LogitBias           []json.RawMessage `json:"logit_bias"`
-	NProbs              int64             `json:"n_probs"`
-	MinKeep             int64             `json:"min_keep"`
-	Grammar             string            `json:"grammar"`
-	GrammarLazy         bool              `json:"grammar_lazy"`
-	GrammarTriggers     []string          `json:"grammar_triggers"`
-	PreservedTokens     []string          `json:"preserved_tokens"`
-	ChatFormat          string            `json:"chat_format"`
-	ReasoningFormat     string            `json:"reasoning_format"`
-	ReasoningInContent  bool              `json:"reasoning_in_content"`
-	GenerationPrompt    string            `json:"generation_prompt"`
-	BackendSampling     bool              `json:"backend_sampling"`
-	SpeculativeTypes    string            `json:"speculative.types"`
-	ThinkingForcedOpen  bool              `json:"thinking_forced_open"`
-	Samplers            []string          `json:"samplers"`
-	SpeculativeNMax     int64             `json:"speculative.n_max"`
-	SpeculativeNMin     int64             `json:"speculative.n_min"`
-	SpeculativePMin     float64           `json:"speculative.p_min"`
-	TimingsPerToken     bool              `json:"timings_per_token"`
-	PostSamplingProbs   bool              `json:"post_sampling_probs"`
-	Lora                []Lora            `json:"lora"`
-	TopNSigma           float64           `json:"top_n_sigma"`
+	NPredict            int64            `json:"n_predict"`
+	Seed                int64            `json:"seed"`
+	Temperature         float64          `json:"temperature"`
+	DynaTempRange       float64          `json:"dynatemp_range"`
+	DynaTempExponent    float64          `json:"dynatemp_exponent"`
+	TopK                int64            `json:"top_k"`
+	TopP                float64          `json:"top_p"`
+	MinP                float64          `json:"min_p"`
+	XTCProbability      float64          `json:"xtc_probability"`
+	XTCThreshold        float64          `json:"xtc_threshold"`
+	TypicalP            float64          `json:"typical_p"`
+	RepeatLastN         int64            `json:"repeat_last_n"`
+	RepeatPenalty       float64          `json:"repeat_penalty"`
+	PresencePenalty     float64          `json:"presence_penalty"`
+	FrequencyPenalty    float64          `json:"frequency_penalty"`
+	DryMultiplier       float64          `json:"dry_multiplier"`
+	DryBase             float64          `json:"dry_base"`
+	DryAllowedLength    int64            `json:"dry_allowed_length"`
+	DryPenaltyLastN     int64            `json:"dry_penalty_last_n"`
+	DrySequenceBreakers []string         `json:"dry_sequence_breakers"`
+	Mirostat            int32            `json:"mirostat"`
+	MirostatTau         float64          `json:"mirostat_tau"`
+	MirostatEta         float64          `json:"mirostat_eta"`
+	AdaptiveTarget      float64          `json:"adaptive_target"`
+	AdaptiveDecay       float64          `json:"adaptive_decay"`
+	Stop                []string         `json:"stop"`
+	MaxTokens           int64            `json:"max_tokens"`
+	NKeep               int64            `json:"n_keep"`
+	NDiscard            int64            `json:"n_discard"`
+	IgnoreEos           bool             `json:"ignore_eos"`
+	Stream              bool             `json:"stream"`
+	LogitBias           []jsontext.Value `json:"logit_bias"`
+	NProbs              int64            `json:"n_probs"`
+	MinKeep             int64            `json:"min_keep"`
+	Grammar             string           `json:"grammar"`
+	GrammarLazy         bool             `json:"grammar_lazy"`
+	GrammarTriggers     []string         `json:"grammar_triggers"`
+	PreservedTokens     []string         `json:"preserved_tokens"`
+	ChatFormat          string           `json:"chat_format"`
+	ReasoningFormat     string           `json:"reasoning_format"`
+	ReasoningInContent  bool             `json:"reasoning_in_content"`
+	GenerationPrompt    string           `json:"generation_prompt"`
+	BackendSampling     bool             `json:"backend_sampling"`
+	SpeculativeTypes    string           `json:"speculative.types"`
+	ThinkingForcedOpen  bool             `json:"thinking_forced_open"`
+	Samplers            []string         `json:"samplers"`
+	SpeculativeNMax     int64            `json:"speculative.n_max"`
+	SpeculativeNMin     int64            `json:"speculative.n_min"`
+	SpeculativePMin     float64          `json:"speculative.p_min"`
+	TimingsPerToken     bool             `json:"timings_per_token"`
+	PostSamplingProbs   bool             `json:"post_sampling_probs"`
+	Lora                []Lora           `json:"lora"`
+	TopNSigma           float64          `json:"top_n_sigma"`
 }
 
 // CompletionResponse is the response from the completion endpoint.
@@ -986,19 +989,22 @@ func (m *Message) To(out *genai.Message) error {
 // Contents is a list of Content items that may be unmarshalled from a string or array.
 type Contents []Content
 
-// UnmarshalJSON implements custom unmarshalling for Contents type
+// UnmarshalJSONFrom implements custom unmarshalling for Contents type
 // to handle cases where content could be a string or []Content.
-func (c *Contents) UnmarshalJSON(b []byte) error {
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, readErr := dec.ReadValue()
+	if readErr != nil {
+		return readErr
+	}
+	opts := internal.JSONDecoderOptions(dec)
 	if bytes.Equal(b, []byte("null")) {
 		*c = nil
 		return nil
 	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	if !internal.BeLenient {
-		d.DisallowUnknownFields()
-	}
-	if err := d.Decode((*[]Content)(c)); err == nil {
+	if err := json.Unmarshal(b, (*[]Content)(c), opts); err == nil {
 		return nil
+	} else if internal.IsUnknownJSONField(err) {
+		return err
 	}
 
 	s := ""

@@ -10,7 +10,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -298,13 +299,13 @@ func testClientDecisionGeneration(t *testing.T) {
 						t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 					}
 					var req struct {
-						Model     string                     `json:"model"`
-						State     map[string]int             `json:"state"`
-						Questions map[string]json.RawMessage `json:"questions"`
-						Images    []string                   `json:"images"`
-						Stream    bool                       `json:"stream"`
+						Model     string                    `json:"model"`
+						State     map[string]int            `json:"state"`
+						Questions map[string]jsontext.Value `json:"questions"`
+						Images    []string                  `json:"images"`
+						Stream    bool                      `json:"stream"`
 					}
-					if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+					if err := json.UnmarshalRead(r.Body, &req); err != nil {
 						t.Error(err)
 					}
 					if req.Model != tc.selector || req.State["ticket"] != 42 || len(req.Questions) != 3 || len(req.Images) != 1 || req.Stream {
@@ -371,7 +372,7 @@ func testClientDecisionRaw(t *testing.T) {
 					var body struct {
 						Model string `json:"model"`
 					}
-					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					if err := json.UnmarshalRead(r.Body, &body); err != nil {
 						t.Error(err)
 					}
 					if body.Model != tc.selector {
@@ -417,7 +418,7 @@ func testClientDecisionRaw(t *testing.T) {
 				State  []any               `json:"state"`
 				Images []map[string]string `json:"images"`
 			}
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			if err := json.UnmarshalRead(r.Body, &req); err != nil {
 				t.Error(err)
 			}
 			if req.Model != "clef-flash" || len(req.State) != 2 || len(req.Images) != 1 || req.Images[0]["content_type"] != "image/png" {
@@ -444,8 +445,8 @@ func testClientDecisionChat(t *testing.T) {
 				if !strings.HasSuffix(r.URL.Path, "/"+model) {
 					t.Errorf("route %s", r.URL.Path)
 				}
-				var req map[string]json.RawMessage
-				if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				var req map[string]jsontext.Value
+				if err := json.UnmarshalRead(r.Body, &req); err != nil {
 					t.Error(err)
 				}
 				if req["messages"] == nil || req["questions"] != nil {

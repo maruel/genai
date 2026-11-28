@@ -13,7 +13,8 @@ package genai
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -186,7 +187,7 @@ func validateRealtimeTools(tools []ToolDef) error {
 		if err != nil {
 			return fmt.Errorf("tool %q schema: %w", tools[i].Name, err)
 		}
-		var object map[string]json.RawMessage
+		var object map[string]jsontext.Value
 		if err := json.Unmarshal(schema, &object); err != nil || object == nil {
 			return fmt.Errorf("tool %q requires an object input schema", tools[i].Name)
 		}

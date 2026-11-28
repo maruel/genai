@@ -71,7 +71,7 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -98,9 +98,7 @@ var scoreboardJSON []byte
 // Scoreboard for the DeepSeek Harness CLI provider.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -482,7 +480,7 @@ func (c *Client) patches(systemPrompt string) []Patch {
 // writePatch writes the profile patch list p to path. The patch list is JSON,
 // which the YAML patch loader accepts.
 func writePatch(path string, p []Patch) error {
-	b, err := json.Marshal(p)
+	b, err := json.Marshal(p, internal.JSONMarshalOptions)
 	if err != nil {
 		return err
 	}
@@ -596,7 +594,7 @@ func encodeModel(id string) (string, error) {
 	if !ok || provider == "" || model == "" {
 		return "", fmt.Errorf("invalid model ID %q; want provider/model", id)
 	}
-	raw, err := json.Marshal([2]string{provider, model})
+	raw, err := json.Marshal([2]string{provider, model}, internal.JSONMarshalOptions)
 	if err != nil {
 		return "", err
 	}

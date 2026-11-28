@@ -8,7 +8,7 @@ package sse
 import (
 	"bufio"
 	"bytes"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -29,6 +29,7 @@ import (
 // https://developer.mozilla.org/en-US/docs/Web/API/Server-sent%5Fevents/Using%5Fserver-sent%5Fevents
 func Process[T any](body io.Reader, er error, lenient bool) (iter.Seq[T], func() error) {
 	var finalErr error
+	opts := json.RejectUnknownMembers(!lenient)
 	it := func(yield func(T) bool) {
 		for r := bufio.NewReader(body); ; {
 			line, err := r.ReadBytes('\n')
@@ -50,15 +51,8 @@ func Process[T any](body io.Reader, er error, lenient bool) (iter.Seq[T], func()
 				if bytes.Equal(suffix, done) {
 					return
 				}
-				r := bytes.NewReader(suffix)
-				d := json.NewDecoder(r)
-				var r2 io.ReadSeeker
-				if !lenient {
-					d.DisallowUnknownFields()
-					r2 = r
-				}
 				var msg T
-				if _, err = internal.DecodeJSON(d, &msg, r2); err == nil {
+				if err = internal.DecodeJSON(suffix, &msg, opts); err == nil {
 					// It may have succeeded but not decoded anything.
 					if v := reflect.ValueOf(&msg); !reflect.DeepEqual(&msg, reflect.Zero(v.Type()).Interface()) {
 						if !yield(msg) {
@@ -75,15 +69,7 @@ func Process[T any](body io.Reader, er error, lenient bool) (iter.Seq[T], func()
 					finalErr = &internal.BadError{Err: fmt.Errorf("sse: failed to decode server response %q: %w", string(line), err)}
 					return
 				}
-				if _, err2 := r.Seek(0, 0); err2 != nil {
-					finalErr = &internal.BadError{Err: fmt.Errorf("sse: failed to seek: %w", err2)}
-					return
-				}
-				d = json.NewDecoder(r)
-				if !lenient {
-					d.DisallowUnknownFields()
-				}
-				if _, err2 := internal.DecodeJSON(d, er, r2); err2 == nil {
+				if err2 := internal.DecodeJSON(suffix, er, opts); err2 == nil {
 					// Do not wrap the error here since we decoded the error from the server.
 					finalErr = er
 					return

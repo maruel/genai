@@ -34,7 +34,8 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -61,9 +62,7 @@ var scoreboardJSON []byte
 // Scoreboard for Ollama.
 func Scoreboard() scoreboard.Score {
 	var s scoreboard.Score
-	d := json.NewDecoder(bytes.NewReader(scoreboardJSON))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&s); err != nil {
+	if err := json.Unmarshal(scoreboardJSON, &s, json.RejectUnknownMembers(true)); err != nil {
 		panic(fmt.Errorf("failed to unmarshal scoreboard.json: %w", err))
 	}
 	return s
@@ -484,20 +483,10 @@ func processJSONStream(body io.Reader, out chan<- ChatStreamChunkResponse, lenie
 		if len(line) == 0 {
 			continue
 		}
-		d := json.NewDecoder(bytes.NewReader(line))
-		if !lenient {
-			d.DisallowUnknownFields()
-		}
-		d.UseNumber()
 		msg := ChatStreamChunkResponse{}
-		if err := d.Decode(&msg); err != nil {
-			d := json.NewDecoder(bytes.NewReader(line))
-			if !lenient {
-				d.DisallowUnknownFields()
-			}
-			d.UseNumber()
+		if err := json.Unmarshal(line, &msg, json.RejectUnknownMembers(!lenient), internal.UseNumber, jsonv1.FormatDurationAsNano(true), jsonv1.FormatBytesWithLegacySemantics(true)); err != nil {
 			er := ErrorResponse{}
-			if err := d.Decode(&er); err != nil {
+			if err := json.Unmarshal(line, &er, json.RejectUnknownMembers(!lenient), internal.UseNumber); err != nil {
 				return &internal.BadError{Err: fmt.Errorf("failed to decode server response %q: %w", string(line), err)}
 			}
 			return &er
@@ -624,7 +613,7 @@ func (c *Client) SpeechRaw(ctx context.Context, in *SpeechRequest, out io.Writer
 	if err := in.Validate(); err != nil {
 		return err
 	}
-	b, err := json.Marshal(in)
+	b, err := json.Marshal(in, internal.JSONMarshalOptions)
 	if err != nil {
 		return err
 	}

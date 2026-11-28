@@ -9,7 +9,8 @@ package llamacpp
 import (
 	"context"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"iter"
@@ -234,7 +235,7 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 		if err != nil {
 			return err
 		}
-		data, err := json.Marshal(upd)
+		data, err := json.Marshal(upd, internal.JSONMarshalOptions)
 		if err != nil {
 			return fmt.Errorf("encode llama.cpp session update: %w", err)
 		}
@@ -328,7 +329,7 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 	// frames remain ordered; a partial write failure is terminal and never retried.
 	frames := make([][]byte, len(msgs))
 	for i := range msgs {
-		b, err := json.Marshal(&msgs[i])
+		b, err := json.Marshal(&msgs[i], internal.JSONMarshalOptions)
 		if err != nil {
 			return err
 		}
@@ -711,7 +712,7 @@ func (s *RealtimeSession) toolsLocked(r *Response) error {
 		if len(calls) >= maxRealtimeTools || len(s.tools)+len(calls) >= maxRealtimeTools || len(s.history)+len(calls) >= maxRealtimeToolHistory {
 			return errors.New("realtime tool correlation limit reached")
 		}
-		if (v.CallID == "" || len(v.CallID) > 256) || v.Name == "" || !json.Valid([]byte(v.Arguments)) {
+		if (v.CallID == "" || len(v.CallID) > 256) || v.Name == "" || !jsontext.Value(v.Arguments).IsValid() {
 			return errors.New("invalid realtime function call")
 		}
 		if _, ok := s.names[v.Name]; !ok {

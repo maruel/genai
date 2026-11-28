@@ -30,7 +30,8 @@ package smoketest
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"flag"
 	"io/fs"
@@ -44,6 +45,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/scoreboard"
 	"github.com/maruel/genai/smoke"
@@ -536,10 +538,8 @@ func generateUpdatedScoreboard(t testing.TB, scoreboardPath string, measured *co
 	if err != nil {
 		t.Fatalf("failed to read scoreboard.json: %v", err)
 	}
-	d := json.NewDecoder(bytes.NewReader(rawOld))
-	d.DisallowUnknownFields()
 	oldScore := scoreboard.Score{}
-	if err = d.Decode(&oldScore); err != nil {
+	if err = json.Unmarshal(rawOld, &oldScore, json.RejectUnknownMembers(true)); err != nil {
 		t.Fatalf("failed to decode scoreboard.json: %v", err)
 	}
 	if err = oldScore.Validate(); err != nil {
@@ -558,7 +558,7 @@ func generateUpdatedScoreboard(t testing.TB, scoreboardPath string, measured *co
 		t.Fatalf("failed to validate scoreboard: %v", err)
 	}
 	var err2 error
-	rawNew, err2 = json.MarshalIndent(newScore, "", "  ")
+	rawNew, err2 = json.Marshal(newScore, internal.JSONMarshalOptions, jsontext.Multiline(true), jsontext.WithIndent("  "), jsontext.EscapeForHTML(true), jsontext.EscapeForJS(true))
 	if err2 != nil {
 		t.Fatalf("failed to encode scoreboard: %v", err2)
 	}

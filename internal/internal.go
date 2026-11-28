@@ -6,11 +6,11 @@
 package internal
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
-	"io"
 	"log/slog"
 	"mime"
 	"net/http"
@@ -24,7 +24,7 @@ import (
 //go:generate go run regen_readme.go ..
 //go:generate go run regen_scoreboards.go ..
 
-// BeLenient is used by all clients to enable or disable httpjson.Client.Lenient.
+// BeLenient is used by all clients to enable or disable base.ProviderBase.Lenient.
 //
 // It is true by default. Tests must manually set it to false.
 var BeLenient = true
@@ -51,54 +51,68 @@ func WithLogger(ctx context.Context, logger *slog.Logger) context.Context {
 	return context.WithValue(ctx, contextKey{}, logger)
 }
 
-// UnmarshalJSON is like json.Unmarshal but respects BeLenient.
-//
-// When strict (!BeLenient), it uses DisallowUnknownFields and provides
-// detailed error messages about extra keys via DecodeJSON.
-func UnmarshalJSON(data []byte, out any) error {
-	r := bytes.NewReader(data)
-	d := json.NewDecoder(r)
-	var r2 io.ReadSeeker
-	if !BeLenient {
-		d.DisallowUnknownFields()
-		r2 = r
+// JSONMarshalOptions preserves deterministic map order and the null
+// representation of nil collections in genai's serialized output.
+var JSONMarshalOptions = json.JoinOptions(
+	json.Deterministic(true),
+	json.FormatNilMapAsNull(true),
+	json.FormatNilSliceAsNull(true),
+)
+
+// UseNumber preserves JSON number literals as encoding/json.Number when decoding into any.
+var UseNumber = json.WithUnmarshalers(json.UnmarshalFromFunc(func(d *jsontext.Decoder, v *any) error {
+	if d.PeekKind() != jsontext.KindNumber {
+		return errors.ErrUnsupported
 	}
-	_, err := DecodeJSON(d, out, r2)
-	return err
+	b, err := d.ReadValue()
+	if err != nil {
+		return err
+	}
+	*v = jsonv1.Number(b)
+	return nil
+}))
+
+// UnmarshalJSON decodes a provider message using the default provider policy.
+func UnmarshalJSON(data []byte, out any) error {
+	return DecodeJSON(data, out, json.RejectUnknownMembers(!BeLenient))
 }
 
-// DecodeJSON is duplicate from httpjson.go in https://github.com/maruel/httpjson.
-func DecodeJSON(d *json.Decoder, out any, r io.ReadSeeker) (bool, error) {
-	d.UseNumber()
-	if err := d.Decode(out); err != nil {
-		// decode.object() in encoding/json.go does not return a structured error
-		// when an unknown field is found or when the type is wrong. Process it manually.
-		if r != nil {
-			if s := err.Error(); strings.Contains(s, "json: unknown field ") || strings.Contains(s, "json: cannot unmarshal ") {
-				// Decode again but this time capture all errors. Try first as a map (JSON object), then as a slice
-				// (JSON list).
-				for _, t := range []any{map[string]any{}, []any{}} {
-					if _, err2 := r.Seek(0, 0); err2 != nil {
-						// Unexpected.
-						return false, err2
-					}
-					d = json.NewDecoder(r)
-					d.UseNumber()
-					if err2 := d.Decode(&t); err2 == nil {
-						// Only process if we got an object or array (not a bare number/string/bool/null).
-						switch t.(type) {
-						case map[string]any, []any:
-							if err2 := errors.Join(httpjson.FindExtraKeys(reflect.TypeOf(out), t)...); err2 != nil {
-								return true, err2
-							}
-						}
-					}
+// JSONDecoderOptions inherits the active options, filling in the default provider
+// policy when the decoder has no explicit unknown-field setting.
+func JSONDecoderOptions(d *jsontext.Decoder) json.Options {
+	opts := d.Options()
+	if _, ok := json.GetOption(opts, json.RejectUnknownMembers); !ok {
+		return json.JoinOptions(opts, json.RejectUnknownMembers(!BeLenient))
+	}
+	return opts
+}
+
+// DecodeJSON decodes a provider message. Strict decoding collects all extra
+// keys for diagnostics when the target's fields can be inspected.
+func DecodeJSON(data []byte, out any, opts json.Options) error {
+	err := json.Unmarshal(data, out, UseNumber, jsonv1.FormatBytesWithLegacySemantics(true), jsonv1.FormatDurationAsNano(true), opts)
+	strict, _ := json.GetOption(opts, json.RejectUnknownMembers)
+	if err == nil || !strict {
+		return err
+	}
+	if e, ok := errors.AsType[*json.SemanticError](err); ok && (e.Err == nil || errors.Is(e.Err, json.ErrUnknownName)) {
+		var v any
+		if json.Unmarshal(data, &v, UseNumber) == nil {
+			switch v.(type) {
+			case map[string]any, []any:
+				if extra := errors.Join(httpjson.FindExtraKeys(reflect.TypeOf(out), v)...); extra != nil {
+					return extra
 				}
 			}
 		}
-		return false, err
 	}
-	return false, nil
+	return err
+}
+
+// IsUnknownJSONField reports whether err describes an unknown object member.
+func IsUnknownJSONField(err error) bool {
+	_, ok := errors.AsType[*httpjson.UnknownFieldError](err)
+	return ok || errors.Is(err, json.ErrUnknownName)
 }
 
 //

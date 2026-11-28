@@ -7,6 +7,8 @@
 package internal
 
 import (
+	"encoding/json/v2"
+	"strings"
 	"testing"
 )
 
@@ -43,4 +45,24 @@ func TestTypeName(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDecodeJSON(t *testing.T) {
+	const data = `{"value":42,"extra_one":1,"extra_two":2}`
+	type result struct {
+		Value int `json:"value"`
+	}
+	t.Run("valid", func(t *testing.T) {
+		var out result
+		if err := DecodeJSON([]byte(data), &out, json.RejectUnknownMembers(false)); err != nil || out.Value != 42 {
+			t.Fatalf("DecodeJSON() = %+v, %v", out, err)
+		}
+	})
+	t.Run("error", func(t *testing.T) {
+		var out result
+		err := DecodeJSON([]byte(data), &out, json.RejectUnknownMembers(true))
+		if !IsUnknownJSONField(err) || !strings.Contains(err.Error(), "extra_one") || !strings.Contains(err.Error(), "extra_two") {
+			t.Fatalf("want both unknown fields, got %v", err)
+		}
+	})
 }

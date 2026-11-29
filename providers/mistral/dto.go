@@ -845,6 +845,7 @@ type Model struct {
 		Classification             bool `json:"classification"`
 		CompletionChat             bool `json:"completion_chat"`
 		CompletionFim              bool `json:"completion_fim"`
+		Embedding                  bool `json:"embedding"`
 		FineTuning                 bool `json:"fine_tuning"`
 		FunctionCalling            bool `json:"function_calling"`
 		Moderation                 bool `json:"moderation"`

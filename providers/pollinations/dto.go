@@ -959,6 +959,7 @@ type TextModel struct {
 	MaxCompletionTokens int64                  `json:"max_completion_tokens,omitzero"`
 	MaxInputChars       int64                  `json:"maxInputChars"`
 	MaxReferenceImages  int64                  `json:"max_reference_images,omitzero"`
+	McpServers          []string               `json:"mcp_servers,omitzero"`
 	Name                string                 `json:"name"`
 	OriginalName        string                 `json:"original_name"`
 	OutputModalities    []string               `json:"output_modalities"` // "text", "image", "audio"

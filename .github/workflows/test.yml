@@ -2,18 +2,36 @@
 # Use of this source code is governed under the Apache License, Version 2.0
 # that can be found in the LICENSE file.
 
-# Run shared checks on main and release changes, pull requests, and automation requests.
+# Run shared checks on branch pushes, pull requests, and automation requests.
 
 on:
   push:
-    branches: [main, "v*"]
+    branches: ["**"]
   pull_request:
     branches: [main, "v*"]
   workflow_dispatch:
 name: Run tests
+permissions:
+  contents: read
 jobs:
+  reporting:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      enabled: ${{ steps.scope.outputs.enabled }}
+    steps:
+      - id: scope
+        shell: bash
+        run: |
+          # Preserve the case-sensitive push filter for Codecov and CodeQL.
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF_NAME" == main ||
+                ( "$GITHUB_REF_NAME" == v* && "$GITHUB_REF_NAME" != */* ) ]]; then
+            printf 'enabled=true\n' >> "$GITHUB_OUTPUT"
+          fi
+
   # Share setup for static checks, runtime tests, coverage, and source integrity.
   check:
+    needs: reporting
     name: "check: ${{matrix.os}}"
     runs-on: "${{matrix.os}}"
     defaults:
@@ -50,6 +68,7 @@ jobs:
         run: make test
         # Don't send code coverage if anything failed to reduce spam.
       - uses: codecov/codecov-action@v7
+        if: needs.reporting.outputs.enabled == 'true'
         with:
           token: ${{secrets.CODECOV_TOKEN}}
       - name: "Check: tree is clean"
@@ -81,6 +100,8 @@ jobs:
           fi
 
   codeql:
+    needs: reporting
+    if: needs.reporting.outputs.enabled == 'true'
     name: "codeql: ${{matrix.os}}"
     runs-on: "${{matrix.os}}"
     strategy:

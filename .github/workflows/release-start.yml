@@ -2,7 +2,7 @@
 # Use of this source code is governed under the Apache License, Version 2.0
 # that can be found in the LICENSE file.
 
-# Verify a pinned genai module commit before publishing its reviewed release notes.
+# Publish genai releases after push CI succeeds for the selected commit.
 
 name: Release
 run-name: Release ${{ inputs.version }} at ${{ inputs.commit }}
@@ -19,9 +19,6 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
-
 concurrency:
   group: release-start-${{ inputs.version }}
   cancel-in-progress: false
@@ -29,72 +26,25 @@ concurrency:
 env:
   VERSION: ${{ inputs.version }}
   COMMIT: ${{ inputs.commit }}
-  RELEASE_TOOL_REVISION: f373fd9731f6350a091b91ebb38710b3065c24c4
-  GOWORK: "off"
-
-defaults:
-  run:
-    shell: bash
 
 jobs:
-  verify:
+  publish:
     if: github.repository == 'maruel/genai' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: Validate version, published commit and release body
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: go run "github.com/maruel/release@${RELEASE_TOOL_REVISION}" preview "$VERSION" --commit "$COMMIT"
-      - name: Select the candidate and check its module path
-        run: |
-          git switch --detach "$COMMIT"
-          major=${VERSION%%.*}
-          module=github.com/maruel/genai
-          case "$major" in
-            v0|v1) ;;
-            *) module="$module/$major" ;;
-          esac
-          actual=$(go list -m)
-          if [[ "$actual" != "$module" ]]; then
-            echo "Version $VERSION requires module $module; the candidate declares $actual" >&2
-            exit 1
-          fi
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-        with:
-          enable-cache: false
-      - run: make verify
-      - run: make test
-      - name: Check generated files
-        run: |
-          go generate ./...
-          git status --short
-          test -z "$(git status --porcelain)"
-
-  publish:
-    needs: verify
-    runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
-      # Run only the pinned publisher on this runner. The candidate ran on the verify runner.
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
-      - name: Publish the verified module
+      - name: Check push CI and publish the module
         env:
           GH_TOKEN: ${{ github.token }}
-        run: go run "github.com/maruel/release@${RELEASE_TOOL_REVISION}" publish-module "$VERSION" --commit "$COMMIT"
+        run: >-
+          go tool release
+          publish-module "$VERSION" --commit "$COMMIT" --require-ci test.yml

@@ -115,15 +115,10 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 					c.ToolChoice = "none"
 				}
 				c.Tools = make([]Tool, len(v.Tools))
-				for i, t := range v.Tools {
-					c.Tools[i].Type = "function"
-					c.Tools[i].Function.Name = t.Name
-					c.Tools[i].Function.Description = t.Description
-					s, err := t.GetInputSchema()
-					if err != nil {
+				for i := range v.Tools {
+					if err := c.Tools[i].from(&v.Tools[i]); err != nil {
 						errs = append(errs, err)
 					}
-					c.Tools[i].Function.Parameters = s
 				}
 			}
 		case *genai.GenOptionWeb:
@@ -416,6 +411,15 @@ type Tool struct {
 		Description string           `json:"description,omitzero"`
 		Parameters  genai.JSONSchema `json:"parameters,omitzero"`
 	} `json:"function"`
+}
+
+func (t *Tool) from(d *genai.ToolDef) error {
+	t.Type = "function"
+	t.Function.Name = d.Name
+	t.Function.Description = d.Description
+	var err error
+	t.Function.Parameters, err = d.GetInputSchema()
+	return err
 }
 
 // ToolCall is a tool call in a response.

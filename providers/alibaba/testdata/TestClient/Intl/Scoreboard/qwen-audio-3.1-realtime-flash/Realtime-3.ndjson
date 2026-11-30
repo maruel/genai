@@ -1,0 +1,90 @@
+{"dir":"=","status":101,"headers":{"Date":["Mon, 30 Nov 2026 21:56:31 GMT"],"Server":["istio-envoy"],"X-Request-Id":["7396b952-d875-978b-9aa5-648301935353"]}}
+{"dir":"<","msg":"{\n  \"event_id\": \"event_Jo7HbXnUWayKiMbmmlFSH\",\n  \"type\": \"session.created\",\n  \"session\": {\"modalities\":[\"text\",\"audio\"],\"object\":\"realtime.session\",\"voice\":\"longanqian_v3.1\",\"model\":\"qwen-audio-3.1-realtime-flash\",\"input_audio_transcription\":{\"model\":\"fun-asr\"},\"id\":\"sess_CW4JMsFDnmogB7JAHXQTl\",\"turn_detection\":{\"threshold\":0.5,\"type\":\"server_vad\",\"silence_duration_ms\":800}}\n}"}
+{"dir":">","msg":"{\"type\":\"session.update\",\"session\":{\"modalities\":[\"text\",\"audio\"],\"instructions\":\"List of tools:\",\"turn_detection\":null,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"lookup_code\",\"description\":\"Look up the current access code\",\"parameters\":{\"type\":\"object\",\"properties\":{}}}}]}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_MDLtBhy3mxZZO39ak6Nj4\",\"type\":\"session.updated\",\"session\":{\"id\":\"sess_CW4JMsFDnmogB7JAHXQTl\",\"object\":\"realtime.session\",\"model\":\"qwen-audio-3.1-realtime-flash\",\"modalities\":[\"text\",\"audio\"],\"instructions\":\"List of tools:\",\"voice\":\"longanqian_v3.1\",\"input_audio_transcription\":{\"model\":\"fun-asr\"},\"tools\":[{\"function\":{\"name\":\"lookup_code\",\"description\":\"Look up the current access code\",\"parameters\":{\"properties\":{},\"type\":\"object\"}},\"type\":\"function\"}]}}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"audio\":\"AAA=\",\"type\":\"input_audio_buffer.append\"}"}
+{"dir":">","msg":"{\"type\":\"input_audio_buffer.commit\"}"}
+{"dir":">","msg":"{\"type\":\"response.create\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_TfzE8RZjqgXLKtslzGWaF\",\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"item_CW4JWLpVlIFFrRuVwmww1\",\"content_index\":0,\"text\":\"\",\"stash\":\"嗯\",\"obfuscation\":\"KHwkwW44Cz9xKe\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_WcYgb6RvlXg9sF72VWXyu\",\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"item_CW4JWLpVlIFFrRuVwmww1\",\"content_index\":0,\"text\":\"\",\"stash\":\"What is the\",\"obfuscation\":\"GR7PncqCLlvnE5\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_OGkkimLF1IYodjYGfMqev\",\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"item_CW4JWLpVlIFFrRuVwmww1\",\"content_index\":0,\"text\":\"\",\"stash\":\"What is the excess code\",\"obfuscation\":\"ZoUpvLec9TMrv6\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_Eo2KgvG4rnDwAnCXkcHoZ\",\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"item_CW4JWLpVlIFFrRuVwmww1\",\"content_index\":0,\"text\":\"\",\"stash\":\"What is the access code? Call the lookout\",\"obfuscation\":\"Na9fzxQeYlYJRz\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_KOSgThGZLnqWKBsnjUaEr\",\"type\":\"input_audio_buffer.committed\",\"item_id\":\"item_CW4JWLpVlIFFrRuVwmww1\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_CW4JLiJrJlfOOKIIxdH6z\",\"type\":\"conversation.item.created\",\"previous_item_id\":null,\"item\":{\"id\":\"item_CW4JWLpVlIFFrRuVwmww1\",\"object\":\"realtime.item\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"user\",\"content\":[{\"type\":\"input_audio\"}]}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_TLGYmZNd7SAcSoN2WA7Vb\",\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"item_CW4JWLpVlIFFrRuVwmww1\",\"content_index\":0,\"text\":\"\",\"stash\":\"What is the access code? Call the lookoutcode to\",\"obfuscation\":\"BciVX5KAsEn1Hz\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_OvRzGNkSVndWuxCNgiVA8\",\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"item_CW4JWLpVlIFFrRuVwmww1\",\"content_index\":0,\"text\":\"\",\"stash\":\"What is the access code? Call the lookoutcode tool, then reply\",\"obfuscation\":\"Ntpx3YHOIvjhZH\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_Vmtk4uX66vj3XJfaSSdoY\",\"type\":\"response.created\",\"response\":{\"id\":\"resp_CW4JXP6wM2rPl9wbIuCNX\",\"object\":\"realtime.response\",\"status\":\"in_progress\",\"modalities\":[\"text\",\"audio\"],\"voice\":\"longanqian_v3.1\",\"output\":[]}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_EjPoZNMDO6frODslyQjtQ\",\"type\":\"response.output_item.added\",\"response_id\":\"resp_CW4JXP6wM2rPl9wbIuCNX\",\"output_index\":0,\"item\":{\"id\":\"item_CW4JT7mLwPWUmZxWaP8lo\",\"object\":\"realtime.item\",\"type\":\"function_call\",\"status\":\"in_progress\",\"call_id\":\"call_519765b9efdc4e6c9d50c839\",\"name\":\"lookup_code\",\"arguments\":\"\"}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_Roy4mfWLt2Fti9g7kBWXL\",\"type\":\"conversation.item.created\",\"previous_item_id\":\"item_CW4JWLpVlIFFrRuVwmww1\",\"item\":{\"id\":\"item_CW4JT7mLwPWUmZxWaP8lo\",\"object\":\"realtime.item\",\"type\":\"function_call\",\"status\":\"in_progress\",\"call_id\":\"call_519765b9efdc4e6c9d50c839\",\"name\":\"lookup_code\",\"arguments\":\"\"}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_TrSvHQPf6SC7havKIoBRO\",\"type\":\"response.function_call_arguments.delta\",\"response_id\":\"resp_CW4JXP6wM2rPl9wbIuCNX\",\"item_id\":\"item_CW4JT7mLwPWUmZxWaP8lo\",\"output_index\":0,\"call_id\":\"call_519765b9efdc4e6c9d50c839\",\"delta\":\"{}\",\"obfuscation\":\"IPY76ENEOrAnLY\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_KafmMynttSmfRzAYTTcvn\",\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"item_CW4JWLpVlIFFrRuVwmww1\",\"content_index\":0,\"text\":\"What is the access code? Call the\",\"stash\":\" lookup code tool, then reply with only the\",\"obfuscation\":\"Gn5mlL4hFFHakA\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_D5umSjZDbWynYCpX9yaF9\",\"type\":\"response.function_call_arguments.done\",\"response_id\":\"resp_CW4JXP6wM2rPl9wbIuCNX\",\"item_id\":\"item_CW4JT7mLwPWUmZxWaP8lo\",\"output_index\":0,\"name\":\"lookup_code\",\"call_id\":\"call_519765b9efdc4e6c9d50c839\",\"arguments\":\"{}\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_J9CYKMWlzOb4rPKawxRh9\",\"type\":\"response.output_item.done\",\"response_id\":\"resp_CW4JXP6wM2rPl9wbIuCNX\",\"output_index\":0,\"item\":{\"id\":\"item_CW4JT7mLwPWUmZxWaP8lo\",\"object\":\"realtime.item\",\"type\":\"function_call\",\"status\":\"completed\",\"call_id\":\"call_519765b9efdc4e6c9d50c839\",\"name\":\"lookup_code\",\"arguments\":\"{}\"}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_QFp4rbxQ6ojLp86LXDPUK\",\"type\":\"response.done\",\"response\":{\"id\":\"resp_CW4JXP6wM2rPl9wbIuCNX\",\"object\":\"realtime.response\",\"status\":\"completed\",\"modalities\":[\"text\",\"audio\"],\"voice\":\"longanqian_v3.1\",\"output\":[{\"id\":\"item_CW4JT7mLwPWUmZxWaP8lo\",\"object\":\"realtime.item\",\"type\":\"function_call\",\"status\":\"completed\",\"call_id\":\"call_519765b9efdc4e6c9d50c839\",\"name\":\"lookup_code\",\"arguments\":\"{}\"}],\"usage\":{\"total_tokens\":317,\"input_tokens\":302,\"output_tokens\":15,\"input_tokens_details\":{\"text_tokens\":272,\"audio_tokens\":30},\"output_tokens_details\":{\"text_tokens\":15}}}}"}
+{"dir":">","msg":"{\"type\":\"conversation.item.create\",\"item\":{\"type\":\"function_call_output\",\"call_id\":\"call_519765b9efdc4e6c9d50c839\",\"output\":\"{\\\"code\\\":\\\"violet seven\\\"}\"}}"}
+{"dir":">","msg":"{\"type\":\"response.create\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_G2moShme6CpwIF178rlhq\",\"type\":\"conversation.item.input_audio_transcription.completed\",\"item_id\":\"item_CW4JWLpVlIFFrRuVwmww1\",\"content_index\":0,\"transcript\":\"What is the access code? Call the lookup code tool, then reply with only the code. \"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_CW4JLje6fzRoVn4R1LIqP\",\"type\":\"conversation.item.created\",\"previous_item_id\":\"item_CW4JT7mLwPWUmZxWaP8lo\",\"item\":{\"id\":\"item_CW4JWGf9htPIgDBrpAQOO\",\"object\":\"realtime.item\",\"type\":\"function_call_output\",\"status\":\"completed\",\"call_id\":\"call_519765b9efdc4e6c9d50c839\",\"output\":\"{\\\"code\\\":\\\"violet seven\\\"}\"}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_PLjMWJbgd6qcQ9ZbqqcPU\",\"type\":\"response.created\",\"response\":{\"id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"object\":\"realtime.response\",\"status\":\"in_progress\",\"modalities\":[\"text\",\"audio\"],\"voice\":\"longanqian_v3.1\",\"output\":[]}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_PCse7ECXB1KmLmPl8R1Ac\",\"type\":\"response.output_item.added\",\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"output_index\":0,\"item\":{\"id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"object\":\"realtime.item\",\"type\":\"message\",\"status\":\"in_progress\",\"role\":\"assistant\",\"content\":[]}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_DytU67bN8bDcgsBM2DKBE\",\"type\":\"conversation.item.created\",\"previous_item_id\":\"item_CW4JWGf9htPIgDBrpAQOO\",\"item\":{\"id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"object\":\"realtime.item\",\"type\":\"message\",\"status\":\"in_progress\",\"role\":\"assistant\",\"content\":[]}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_F5R6hmRcJS8dq5Wl6bxbL\",\"type\":\"response.content_part.added\",\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"content_index\":0,\"part\":{\"type\":\"audio\",\"text\":\"\"}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_BqsvFeKoo8lqXPcNzi2kx\",\"type\":\"response.audio_transcript.delta\",\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"content_index\":0,\"delta\":\"v\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_UW93vSEdOLFcNeBnZtBmY\",\"type\":\"response.audio_transcript.delta\",\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"content_index\":0,\"delta\":\"iolet\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_OhhYpckKS2x8phsmkxF5z\",\"type\":\"response.audio_transcript.delta\",\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"content_index\":0,\"delta\":\" seven\"}"}
+{"dir":"<","msg":"{\"content_index\":0,\"delta\":\"AAA=\",\"event_id\":\"event_LpVIPUqeJBT7tisd55iNP\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"type\":\"response.audio.delta\"}"}
+{"dir":"<","msg":"{\"content_index\":0,\"delta\":\"AAA=\",\"event_id\":\"event_URJwnm6oPQzspWKHZpCoV\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"type\":\"response.audio.delta\"}"}
+{"dir":"<","msg":"{\"content_index\":0,\"delta\":\"AAA=\",\"event_id\":\"event_BoBiSm6NwL3pdxfTjcKpo\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"type\":\"response.audio.delta\"}"}
+{"dir":"<","msg":"{\"content_index\":0,\"delta\":\"AAA=\",\"event_id\":\"event_J8xcwtVEauwFksaZFnJWF\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"type\":\"response.audio.delta\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_LUL6DWES1VQBVH9mdqIUm\",\"type\":\"response.audio_transcript.done\",\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"content_index\":0,\"transcript\":\"violet seven\"}"}
+{"dir":"<","msg":"{\"event_id\":\"event_KVp7wpmpxVVpFPJkRPYfN\",\"type\":\"response.audio.done\",\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"content_index\":0}"}
+{"dir":"<","msg":"{\"event_id\":\"event_KVfhrSiu56pB8rv86xkXE\",\"type\":\"response.content_part.done\",\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"item_id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"output_index\":0,\"content_index\":0,\"part\":{\"type\":\"audio\",\"text\":\"violet seven\"}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_CvpfpzwYV2dWaHdThYuIO\",\"type\":\"response.output_item.done\",\"response_id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"output_index\":0,\"item\":{\"id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"object\":\"realtime.item\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"audio\",\"text\":\"violet seven\"}]}}"}
+{"dir":"<","msg":"{\"event_id\":\"event_KKxXASATDHzQZ2bbbdKI4\",\"type\":\"response.done\",\"response\":{\"id\":\"resp_CW4JUfydzFFz74WIkUAlG\",\"object\":\"realtime.response\",\"status\":\"completed\",\"modalities\":[\"text\",\"audio\"],\"voice\":\"longanqian_v3.1\",\"output\":[{\"id\":\"item_CW4JHJQWJIEcl4pws5uVH\",\"object\":\"realtime.item\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"audio\",\"transcript\":\"violet seven\"}]}],\"usage\":{\"total_tokens\":363,\"input_tokens\":341,\"output_tokens\":22,\"input_tokens_details\":{\"text_tokens\":311,\"audio_tokens\":30},\"output_tokens_details\":{\"text_tokens\":4,\"audio_tokens\":18}}}}"}

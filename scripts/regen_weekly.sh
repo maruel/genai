@@ -72,11 +72,12 @@ fi
 list_models() {
   local provider=$1
   local out=$2
+  shift 2
   local delay=10
   local err="$out.err"
   local attempt
   for attempt in {1..3}; do
-    if list-models -strict -provider "$provider" >"$out" 2>"$err"; then
+    if "$@" list-models -strict -provider "$provider" >"$out" 2>"$err"; then
       rm -f "$err"
       return 0
     fi
@@ -95,6 +96,13 @@ list_models() {
   done
   rm -f "$err"
   return 1
+}
+
+catalog_failed() {
+  local provider=$1
+  find "./providers/$provider" -name Warmup.yaml -delete
+  go test "./providers/$provider/..."
+  exit 1
 }
 
 tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/genai-models.XXXXXX")
@@ -116,10 +124,21 @@ for i in "${PROVIDERS[@]}"; do
     echo ""
   } >>"$tmp"
   provider_tmp="$tmpdir/$i.txt"
-  if ! list_models "$i" "$provider_tmp"; then
-    find "./providers/$i" -name Warmup.yaml -delete
-    go test "./providers/$i/..."
-    exit 1
+  if [[ "$i" == alibaba ]]; then
+    list_models "$i" "$provider_tmp" env -u DASHSCOPE_API_KEY_US || catalog_failed "$i"
+    {
+      echo '### Singapore'
+      echo ""
+      sed 's/^/- /' "$provider_tmp"
+    } >>"$tmp"
+    list_models "$i" "$provider_tmp" env -u DASHSCOPE_API_KEY_INTL || catalog_failed "$i"
+    {
+      echo ""
+      echo '### US (Virginia)'
+      echo ""
+    } >>"$tmp"
+  else
+    list_models "$i" "$provider_tmp" || catalog_failed "$i"
   fi
   sed 's/^/- /' "$provider_tmp" >>"$tmp"
 done

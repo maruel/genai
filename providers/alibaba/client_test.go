@@ -22,6 +22,8 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
+const realtimeFlash = "qwen-audio-3.1-realtime-flash"
+
 // hasRegionKey reports whether any region-specific DASHSCOPE_API_KEY_* env var is set.
 func hasRegionKey() bool {
 	return internaltest.GetEnv("DASHSCOPE_API_KEY_INTL") != "" || internaltest.GetEnv("DASHSCOPE_API_KEY_US") != "" || internaltest.GetEnv("DASHSCOPE_API_KEY_CN") != ""
@@ -205,6 +207,18 @@ func TestClient(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
+					if model.Model == realtimeFlash && c.Capabilities().Realtime {
+						rec := &internaltest.RealtimeRecorder{
+							Provider: c,
+							T:        t,
+							Target:   "wss://ap-southeast-1.maas.qwencloudapi.com/api-ws/v1/realtime",
+							Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
+							Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
+								return append(slices.Clip(opts), &alibaba.RealtimeOption{Endpoint: endpoint}, genai.RealtimeTurnManual)
+							},
+						}
+						return rec
+					}
 					thinking := genai.EffortOff
 					if model.Reason {
 						thinking = genai.EffortLow
@@ -214,7 +228,10 @@ func TestClient(t *testing.T) {
 						Opts:     []genai.GenOption{thinking},
 					}
 				}
-				smoketest.Run(t, smoke.HTTP(testRecorder.Records, getClientRT), models, &smoketest.RunOptions{ScoreboardFile: b.sbFile})
+				smoketest.Run(t, smoke.HTTPSession(testRecorder.Records, getClientRT), models, &smoketest.RunOptions{
+					ScoreboardFile: b.sbFile,
+					RealtimeVoices: []string{"longanqian_v3.1"},
+				})
 			})
 
 			t.Run("Preferred", func(t *testing.T) {
@@ -270,6 +287,7 @@ func TestClient(t *testing.T) {
 			})
 		})
 	}
+	t.Run("ConnectRealtime", testConnectRealtime)
 }
 
 func TestEffortLevel(t *testing.T) {

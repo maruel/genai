@@ -11,6 +11,10 @@
 //   - International: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
 //   - US: https://dashscope-us.aliyuncs.com/compatible-mode/v1
 //   - China: https://dashscope.aliyuncs.com/compatible-mode/v1
+//
+// Select qwen-audio-3.1-realtime-flash with genai.ProviderOptionModel to open a
+// Qwen-Audio-Realtime conversation through Client.ConnectRealtime. Realtime
+// uses native WebSocket endpoints in Singapore and Beijing.
 package alibaba
 
 import (
@@ -23,6 +27,7 @@ import (
 	"math"
 	"net/http"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -32,6 +37,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/realtime"
 	"github.com/maruel/genai/scoreboard"
 )
 
@@ -47,7 +53,7 @@ var scoreboardIntlJSON []byte
 func ScoreboardForBackend(b ProviderOptionBackend) scoreboard.Score {
 	raw := scoreboardUSJSON
 	name := "scoreboard_us.json"
-	if b == BackendIntl || b == BackendCN {
+	if b != BackendUS {
 		raw = scoreboardIntlJSON
 		name = "scoreboard_intl.json"
 	}
@@ -218,6 +224,11 @@ func (c *Client) Scoreboard() scoreboard.Score {
 	return ScoreboardForBackend(c.backend)
 }
 
+// Capabilities implements genai.Provider.
+func (c *Client) Capabilities() genai.ProviderCapabilities {
+	return genai.ProviderCapabilities{Realtime: c.backend != BackendUS}
+}
+
 // ScoreboardVariants implements genai.ProviderScoreboardVariants.
 func (c *Client) ScoreboardVariants() []genai.ScoreboardVariant {
 	return []genai.ScoreboardVariant{
@@ -229,6 +240,123 @@ func (c *Client) ScoreboardVariants() []genai.ScoreboardVariant {
 // HTTPClient returns the HTTP client.
 func (c *Client) HTTPClient() *http.Client {
 	return &c.impl.Client
+}
+
+// ConnectRealtime opens a session for qwen-audio-3.1-realtime-flash.
+// It uses the selected BackendIntl or BackendCN region, independently of the
+// chat URL. Server VAD is the default. Audio output includes a transcript.
+// The native formats are mono PCM16LE at 16 kHz input and 24 kHz output.
+// See https://docs.qwencloud.com/api-reference/qwen-audio-realtime/websocket-access.
+func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
+	if !c.Capabilities().Realtime {
+		return nil, &base.ErrNotSupported{Options: []string{"alibaba realtime in US (Virginia)"}}
+	}
+	endpoint := realtimeIntlEndpoint
+	if c.backend == BackendCN {
+		endpoint = realtimeCNEndpoint
+	}
+	turn := genai.RealtimeTurnServer
+	cfg := realtimeConfig{
+		Modalities:    genai.Modalities{genai.ModalityText, genai.ModalityAudio},
+		TurnDetection: &realtimeTurnDetection{Type: "server_vad"},
+	}
+	seen := make(map[reflect.Type]struct{}, len(opts))
+	var outputTranscript bool
+	for _, opt := range opts {
+		if opt == nil || (reflect.ValueOf(opt).Kind() == reflect.Pointer && reflect.ValueOf(opt).IsNil()) {
+			return nil, errors.New("realtime option must not be nil")
+		}
+		t := reflect.TypeOf(opt)
+		if _, ok := seen[t]; ok {
+			return nil, fmt.Errorf("duplicate realtime option type %s", t)
+		}
+		seen[t] = struct{}{}
+		if err := opt.Validate(); err != nil {
+			return nil, err
+		}
+		switch o := opt.(type) {
+		case *RealtimeOption:
+			if o.Endpoint != "" {
+				endpoint = o.Endpoint
+			}
+		case genai.RealtimeOptionInstructions:
+			cfg.Instructions = string(o)
+		case genai.RealtimeTurnDetection:
+			if o == genai.RealtimeTurnManual {
+				turn = o
+				cfg.TurnDetection = nil
+			}
+		case genai.Modalities:
+			switch {
+			case len(o) == 0, len(o) == 1 && o[0] == genai.ModalityAudio,
+				len(o) == 2 && slices.Contains(o, genai.ModalityText) && slices.Contains(o, genai.ModalityAudio):
+			case len(o) == 1 && o[0] == genai.ModalityText:
+				cfg.Modalities = o
+			default:
+				return nil, &base.ErrNotSupported{Options: []string{"alibaba realtime output modalities"}}
+			}
+		case *genai.RealtimeOptionAudio:
+			if o.InputFormat.SampleRate != 0 && o.InputFormat.SampleRate != realtimeInputRate {
+				return nil, &base.ErrNotSupported{Options: []string{"alibaba realtime input sample rate"}}
+			}
+			cfg.Voice = o.Voice
+			outputTranscript = o.OutputTranscription
+			if o.InputTranscription || o.InputLanguage != "" {
+				lang, err := realtime.PrimaryLanguage(c.Name(), o.InputLanguage)
+				if err != nil {
+					return nil, err
+				}
+				cfg.InputTranscription = &realtimeInputTranscription{Language: lang}
+			}
+		case *genai.RealtimeOptionTools:
+			cfg.Tools = make([]Tool, len(o.Tools))
+			for i := range o.Tools {
+				if err := cfg.Tools[i].from(&o.Tools[i]); err != nil {
+					return nil, err
+				}
+			}
+		default:
+			return nil, &base.ErrNotSupported{Options: []string{fmt.Sprintf("alibaba realtime option %T", opt)}}
+		}
+	}
+	if c.impl.Model != realtimeFlash {
+		return nil, &base.ErrNotSupported{Options: []string{"alibaba realtime model " + c.impl.Model}}
+	}
+	audio := slices.Contains(cfg.Modalities, genai.ModalityAudio)
+	if !audio && (outputTranscript || cfg.Voice != "") {
+		return nil, &base.ErrNotSupported{Options: []string{"alibaba realtime voice or output transcription without audio output"}}
+	}
+	ws, err := realtime.Dial(ctx, endpoint+"?model="+realtimeFlash, c.HTTPClient(), 4<<20, 0, 0)
+	if err != nil {
+		return nil, err
+	}
+	s := &realtimeSession{
+		ws:     ws,
+		sendMu: make(chan struct{}, 1),
+		info: genai.RealtimeSessionInfo{
+			InputFormat:     genai.AudioFormat{SampleRate: realtimeInputRate},
+			InputModalities: []genai.Modality{genai.ModalityAudio, genai.ModalityText},
+			TurnDetection:   turn,
+			Capabilities: genai.RealtimeCapabilities{
+				AudioCommit:    turn == genai.RealtimeTurnManual,
+				CancelResponse: true,
+				ToolResults:    len(cfg.Tools) != 0,
+			},
+		},
+	}
+	if audio {
+		s.info.OutputFormat.SampleRate = realtimeOutputRate
+	}
+	if err := s.setup(ctx, &cfg); err != nil {
+		return nil, errors.Join(err, ws.Close())
+	}
+	if len(cfg.Tools) != 0 {
+		s.toolNames = make(map[string]struct{}, len(cfg.Tools))
+		for i := range cfg.Tools {
+			s.toolNames[cfg.Tools[i].Function.Name] = struct{}{}
+		}
+	}
+	return s, nil
 }
 
 // GenSync implements genai.Provider.

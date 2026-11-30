@@ -4,6 +4,10 @@ Snapshot of the models available on each provider as of 2026-11-22
 
 ## alibaba
 
+Regional catalogs refreshed on 2026-11-30.
+
+### Singapore
+
 - ccai-pro
 - deepseek-v4-flash-0731
 - deepseek-v4-pro
@@ -108,6 +112,72 @@ Snapshot of the models available on each provider as of 2026-11-22
 - wan2.7-image-pro
 - z-image-turbo
 - ZHIPU/GLM-5.3
+
+### US (Virginia)
+
+- deepseek-v4-flash-0731
+- deepseek-v4-flash-0731-us
+- deepseek-v4-pro
+- deepseek-v4-pro-0813
+- deepseek-v4-pro-0813-us
+- deepseek-v4-pro-us
+- deepseek-v4.1-flash
+- deepseek-v4.1-flash-1017
+- glm-5.1
+- glm-5.2
+- glm-5.2-us
+- glm-5.3
+- kimi-k2.5
+- kimi-k2.7-code
+- kimi-k3
+- kimi-k3.1-pro
+- qwen-flash
+- qwen-flash-2025-07-28
+- qwen-flash-character
+- qwen-image-3.0
+- qwen-image-3.0-pro
+- qwen-mt-flash
+- qwen-mt-lite
+- qwen-mt-plus
+- qwen-plus
+- qwen-plus-2025-12-01
+- qwen-plus-character
+- qwen-vl-ocr
+- qwen-vl-ocr-2025-11-20
+- qwen3-asr-flash-2025-09-08-us
+- qwen3-asr-flash-us
+- qwen3-coder-flash
+- qwen3-coder-flash-2025-07-28
+- qwen3-vl-plus
+- qwen3-vl-plus-2025-12-19-us
+- qwen3.5-122b-a10b
+- qwen3.5-27b
+- qwen3.5-35b-a3b
+- qwen3.5-397b-a17b
+- qwen3.5-flash
+- qwen3.5-flash-2026-02-23
+- qwen3.5-plus
+- qwen3.6-35b-a3b 🥈 🥉
+- qwen3.6-flash
+- qwen3.6-flash-2026-04-16
+- qwen3.6-flash-us
+- qwen3.6-plus-2026-04-02
+- qwen3.7-flash
+- qwen3.7-flash-2026-07-15
+- qwen3.7-max
+- qwen3.7-max-2026-05-20
+- qwen3.7-max-2026-06-08
+- qwen3.7-max-us
+- qwen3.7-plus
+- qwen3.7-plus-2026-05-26
+- qwen3.7-plus-us
+- qwen3.8-flash
+- qwen3.8-max
+- qwen3.8-max-0902
+- qwen3.8-omni-flash
+- qwen4-max 🥇
+- wan2.6-image
+- wan2.6-t2i
 
 ## anthropic
 

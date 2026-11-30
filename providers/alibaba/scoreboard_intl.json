@@ -235,7 +235,6 @@
         "kimi/kimi-k3",
         "pre-mock_new_gateway_session_affinity",
         "qwen-audio-3.0-asr-flash",
-        "qwen-audio-3.1-realtime-flash",
         "qwen-audio-3.1-realtime-plus",
         "qwen-coder-plus",
         "qwen-flash",
@@ -525,6 +524,40 @@
         "text-embedding-v4"
       ],
       "wire": "http"
+    }
+  ],
+  "realtime": [
+    {
+      "models": [
+        "qwen-audio-3.1-realtime-flash"
+      ],
+      "in": {
+        "audio": {
+          "inline": true
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "session",
+      "out": {
+        "audio": {
+          "inline": true
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "Realtime": {
+        "voices": [
+          "longanqian_v3.1"
+        ],
+        "inputSampleRate": 16000,
+        "outputSampleRate": 24000,
+        "cancelResponse": true,
+        "tools": "true",
+        "reportTokenUsage": "true"
+      }
     }
   ]
 }

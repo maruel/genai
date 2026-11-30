@@ -55,7 +55,7 @@ genai is _intentional_. Curious why it was created? See the release announcement
 
 | Provider                                   | 🌐   | Mode                                      | ➛In        | Out➛    | Tool     | JSON | Batch | File | Cite | Text | Probs | Limits | Usage | Finish |
 | ------------------------------------------ | ---- | ----------------------------------------- | ---------- | ------- | -------- | ---- | ----- | ---- | ---- | ---- | ----- | ------ | ----- | ------ |
-| [alibaba](docs/alibaba.md)                 | 🇨🇳   | Sync, Stream🧠                             | 💬📸       | 💬      | ✅🪨🕸️🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| [alibaba](docs/alibaba.md)                 | 🇨🇳   | Realtime, Sync, Stream🧠                   | 🎤💬📸     | 🎤💬    | ✅🪨🕸️🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 | [anthropic](docs/anthropic.md)             | 🇺🇸   | Sync, Stream🧠                             | 💬📄📸     | 💬      | ✅🕸️     | 📐[]  | ✅    | ❌   | ✅   | 📏🛑   | ❌    | ✅     | ✅    | ✅     |
 | [antigravity](docs/antigravity.md)         | 🇺🇸   | Sync, Stream🧠                             | 💬         | 💬      | ❌       | 📐    | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ✅     |
 | [baseten](docs/baseten.md)                 | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬      | ✅🪨🔀   | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅    | ✅     |
@@ -1125,7 +1125,7 @@ PRs are appreciated for any of the following. No need to ask! Just send a PR and
   - [x] [Anthropic](https://docs.anthropic.com/en/docs/agents-and-tools/mcp-connector) raw API is implemented
     and smoke tested but there's no abstraction layer yet
 - [x] Stateful [realtime audio sessions](realtime.go) with Gemini Live, OpenAI Realtime,
-  and local llama.cpp audio models, including tool calling
+  Qwen Audio Realtime Flash, and local llama.cpp audio models, including tool calling
 - [ ] More comprehensive file/cache abstraction
 - [ ] Tokens counting: [Anthropic](https://docs.anthropic.com/en/docs/build-with-claude/token-counting),
   [Cohere](https://docs.cohere.com/reference/tokenize), [Gemini](https://ai.google.dev/api/tokens), ...

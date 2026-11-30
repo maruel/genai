@@ -29,7 +29,7 @@ commit that resets the pending notes and publishes the public notes from the rev
 Keep the default branch at the reviewed commit until the workflow pushes the release commit.
 If the branch advances before that push, preview the new tip and start a new run. If publication
 fails after the push, rerun the failed job in the same Actions run.
-[Module release workflow](https://github.com/maruel/release/blob/v0.1.3/README.md#adopt-the-module-workflow)
+[Module release workflow](https://github.com/maruel/release#adopt-the-module-workflow)
 
 ## Gating Checks
 

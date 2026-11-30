@@ -15,7 +15,7 @@ on:
         required: true
         type: string
       commit:
-        description: Full published commit SHA selected by release preview
+        description: Full SHA of the reviewed default-branch tip
         required: true
         type: string
 

@@ -18,18 +18,8 @@
 
 ## Release notes
 
-The README, package documentation, examples, and generated provider docs live in this repo.
-When a change affects users or API consumers, update [RELEASE_NOTES.md](RELEASE_NOTES.md)
-in the same change. Describe the outcome and any upgrade action. Keep in-repo docs current.
-
-At the release cut, run `go tool release preview vX.Y.Z` from a genai checkout and review the public body.
-Run `go tool release start vX.Y.Z --commit <sha>` with the previewed SHA to dispatch the release workflow.
-The workflow requires a successful `test.yml` push run for the reviewed commit. It tags a child
-commit that resets the pending notes and publishes the public notes from the reviewed commit.
-Keep the default branch at the reviewed commit until the workflow pushes the release commit.
-If the branch advances before that push, preview the new tip and start a new run. If publication
-fails after the push, rerun the failed job in the same Actions run.
-[Module release workflow](https://github.com/maruel/release#adopt-the-module-workflow)
+When a change affects users or API consumers, update the affected in-repo docs and record
+the outcome and any upgrade steps in [RELEASE_NOTES.md](RELEASE_NOTES.md) in the same change.
 
 ## Gating Checks
 

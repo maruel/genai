@@ -10,7 +10,7 @@ on:
   pull_request:
     branches: [main, "v*"]
   workflow_dispatch:
-name: Run tests
+name: CI
 permissions:
   contents: read
 jobs:

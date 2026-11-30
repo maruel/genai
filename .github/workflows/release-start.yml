@@ -51,4 +51,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >-
           go tool release
-          publish-module "$VERSION" --commit "$COMMIT" --branch "$RELEASE_BRANCH" --require-ci test.yml
+          publish-module "$VERSION" --commit "$COMMIT" --branch "$RELEASE_BRANCH" --require-ci ci.yml

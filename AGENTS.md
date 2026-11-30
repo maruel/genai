@@ -24,8 +24,9 @@ in the same change. Describe the outcome and any upgrade action. Keep in-repo do
 
 At the release cut, run `go tool release preview vX.Y.Z` from a genai checkout and review the public body.
 Run `go tool release start vX.Y.Z --commit <sha>` with the previewed SHA to dispatch the release workflow.
-It requires a successful push run of `test.yml` for that commit before publishing its notes and tag.
-Once published, clear the shipped entries and retain later additions.
+It requires a successful push run of `test.yml` for the reviewed commit, then pushes a child that
+resets the pending notes to their title. It tags the child and publishes the public notes from its parent.
+If publication fails after the release commit is pushed, rerun the failed job in the same Actions run.
 
 ## Gating Checks
 

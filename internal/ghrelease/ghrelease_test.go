@@ -171,7 +171,7 @@ func TestGetLatestRelease(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 		}))
-		defer srv.Close()
+		t.Cleanup(srv.Close)
 		old := apiBaseURL
 		apiBaseURL = srv.URL
 		t.Cleanup(func() { apiBaseURL = old })
@@ -192,7 +192,7 @@ func TestGetRelease(t *testing.T) {
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"tag_name":"v1.0","assets":[{"name":"bin.tar.gz","browser_download_url":"https://example.com/bin.tar.gz"}]}`))
 		}))
-		defer srv.Close()
+		t.Cleanup(srv.Close)
 		old := apiBaseURL
 		apiBaseURL = srv.URL
 		t.Cleanup(func() { apiBaseURL = old })
@@ -246,7 +246,7 @@ func TestDownloadFile(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "not found", http.StatusNotFound)
 		}))
-		defer srv.Close()
+		t.Cleanup(srv.Close)
 
 		dst := filepath.Join(t.TempDir(), "downloaded.bin")
 		if err := DownloadFile(context.Background(), srv.URL+"/missing", dst); err == nil {
@@ -260,7 +260,7 @@ func TestDownloadAndExtract(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			writeTarZst(t, w, map[string]string{"dir/hello.txt": "zst-streamed"})
 		}))
-		defer srv.Close()
+		t.Cleanup(srv.Close)
 
 		dstDir := filepath.Join(t.TempDir(), "out")
 		if err := os.Mkdir(dstDir, 0o755); err != nil {
@@ -275,7 +275,7 @@ func TestDownloadAndExtract(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			writeZip(t, w, map[string]string{"dir/hello.txt": "zip-streamed"})
 		}))
-		defer srv.Close()
+		t.Cleanup(srv.Close)
 
 		dstDir := filepath.Join(t.TempDir(), "out")
 		if err := os.Mkdir(dstDir, 0o755); err != nil {
@@ -290,7 +290,7 @@ func TestDownloadAndExtract(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "gone", http.StatusGone)
 		}))
-		defer srv.Close()
+		t.Cleanup(srv.Close)
 
 		if err := DownloadAndExtract(context.Background(), srv.URL+"/archive.tar.gz", t.TempDir(), nil, false); err == nil {
 			t.Fatal("expected error for non-200 response")
@@ -306,7 +306,7 @@ func TestDownloadAndExtract(t *testing.T) {
 				"lib/ollama/a.so": "a",
 			})
 		}))
-		defer srv.Close()
+		t.Cleanup(srv.Close)
 
 		dstDir := filepath.Join(t.TempDir(), "out")
 		if err := os.Mkdir(dstDir, 0o755); err != nil {

@@ -61,118 +61,124 @@ func TestCheckDuplicateProviderOptions(t *testing.T) {
 	})
 }
 
-func TestTimeSAsTime(t *testing.T) {
-	tests := []struct {
-		name string
-		in   TimeS
-		want time.Time
-	}{
-		{
-			name: "fractional seconds round to milliseconds",
-			in:   TimeS(1234567890.1235),
-			want: time.Unix(1234567890, 124*time.Millisecond.Nanoseconds()).UTC(),
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.in.AsTime(); got != tt.want {
-				t.Errorf("AsTime() = %v, want %v", got, tt.want)
+func TestTimeS(t *testing.T) {
+	t.Run("AsTime", func(t *testing.T) {
+		tests := []struct {
+			name string
+			in   TimeS
+			want time.Time
+		}{
+			{
+				name: "fractional seconds round to milliseconds",
+				in:   TimeS(1234567890.1235),
+				want: time.Unix(1234567890, 124*time.Millisecond.Nanoseconds()).UTC(),
+			},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				if got := tt.in.AsTime(); got != tt.want {
+					t.Errorf("AsTime() = %v, want %v", got, tt.want)
+				}
+			})
+		}
+	})
+	t.Run("IsZero", func(t *testing.T) {
+		t.Run("omitzero", func(t *testing.T) {
+			type payload struct {
+				CreatedAt TimeS `json:"createdAt,omitzero"`
+			}
+			got, err := json.Marshal(payload{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != `{}` {
+				t.Fatalf("Marshal() = %s, want {}", got)
 			}
 		})
-	}
+	})
 }
 
-func TestTimeSIsZero(t *testing.T) {
-	t.Run("omitzero", func(t *testing.T) {
-		type payload struct {
-			CreatedAt TimeS `json:"createdAt,omitzero"`
+func TestTimeMS(t *testing.T) {
+	t.Run("AsTime", func(t *testing.T) {
+		tests := []struct {
+			name string
+			in   TimeMS
+			want time.Time
+		}{
+			{
+				name: "fractional milliseconds round to milliseconds",
+				in:   TimeMS(1780832660165.5),
+				want: time.Date(2026, 6, 7, 11, 44, 20, 166000000, time.UTC),
+			},
 		}
-		got, err := json.Marshal(payload{})
-		if err != nil {
-			t.Fatal(err)
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				if got := tt.in.AsTime(); got != tt.want {
+					t.Errorf("AsTime() = %v, want %v", got, tt.want)
+				}
+			})
 		}
-		if string(got) != `{}` {
-			t.Fatalf("Marshal() = %s, want {}", got)
+	})
+	t.Run("IsZero", func(t *testing.T) {
+		t.Run("omitzero", func(t *testing.T) {
+			type payload struct {
+				StartedAt TimeMS `json:"startedAtMs,omitzero"`
+			}
+			got, err := json.Marshal(payload{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != `{}` {
+				t.Fatalf("Marshal() = %s, want {}", got)
+			}
+		})
+	})
+}
+
+func TestDurationMS(t *testing.T) {
+	t.Run("AsDuration", func(t *testing.T) {
+		tests := []struct {
+			name string
+			in   DurationMS
+			want time.Duration
+		}{
+			{
+				name: "sub nanosecond truncates",
+				in:   DurationMS(1.0000009),
+				want: time.Millisecond,
+			},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				if got := tt.in.AsDuration(); got != tt.want {
+					t.Errorf("AsDuration() = %v, want %v", got, tt.want)
+				}
+			})
 		}
 	})
 }
 
-func TestTimeMSAsTime(t *testing.T) {
-	tests := []struct {
-		name string
-		in   TimeMS
-		want time.Time
-	}{
-		{
-			name: "fractional milliseconds round to milliseconds",
-			in:   TimeMS(1780832660165.5),
-			want: time.Date(2026, 6, 7, 11, 44, 20, 166000000, time.UTC),
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.in.AsTime(); got != tt.want {
-				t.Errorf("AsTime() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func TestTimeMSIsZero(t *testing.T) {
-	t.Run("omitzero", func(t *testing.T) {
-		type payload struct {
-			StartedAt TimeMS `json:"startedAtMs,omitzero"`
+func TestDurationS(t *testing.T) {
+	t.Run("AsDuration", func(t *testing.T) {
+		tests := []struct {
+			name string
+			in   DurationS
+			want time.Duration
+		}{
+			{
+				name: "sub nanosecond truncates",
+				in:   DurationS(1.0000000009),
+				want: time.Second,
+			},
 		}
-		got, err := json.Marshal(payload{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if string(got) != `{}` {
-			t.Fatalf("Marshal() = %s, want {}", got)
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				if got := tt.in.AsDuration(); got != tt.want {
+					t.Errorf("AsDuration() = %v, want %v", got, tt.want)
+				}
+			})
 		}
 	})
-}
-
-func TestDurationMSAsDuration(t *testing.T) {
-	tests := []struct {
-		name string
-		in   DurationMS
-		want time.Duration
-	}{
-		{
-			name: "sub nanosecond truncates",
-			in:   DurationMS(1.0000009),
-			want: time.Millisecond,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.in.AsDuration(); got != tt.want {
-				t.Errorf("AsDuration() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func TestDurationSAsDuration(t *testing.T) {
-	tests := []struct {
-		name string
-		in   DurationS
-		want time.Duration
-	}{
-		{
-			name: "sub nanosecond truncates",
-			in:   DurationS(1.0000000009),
-			want: time.Second,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.in.AsDuration(); got != tt.want {
-				t.Errorf("AsDuration() = %v, want %v", got, tt.want)
-			}
-		})
-	}
 }
 
 func TestUnknown(t *testing.T) {

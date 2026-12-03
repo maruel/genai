@@ -421,13 +421,13 @@ func TestClient(t *testing.T) {
 					t.Skip("file not yet downloadable and not recording")
 				}
 				t.Log("Waiting for file to become downloadable...")
-				time.Sleep(time.Second)
+				time.Sleep(time.Second) //nolint:idiomcheck // Poll live Anthropic API during recording.
 			}
 			rc, err := c.FileDownload(ctx, fm.ID)
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer func() { _ = rc.Close() }()
+			t.Cleanup(func() { _ = rc.Close() })
 			got, err := io.ReadAll(rc)
 			if err != nil {
 				t.Fatal(err)

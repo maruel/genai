@@ -11,24 +11,26 @@ import (
 	"testing"
 )
 
-func TestKeyString(t *testing.T) {
-	cases := []struct {
-		key  Key
-		want string
-	}{
-		{Key{Model: "gpt-4"}, "gpt-4"},
-		{Key{Model: "gpt-4", Reason: true}, "gpt-4_thinking"},
-		{Key{Model: "gpt-4", Wire: WireHTTP}, "gpt-4"},
-		{Key{Model: "gpt-4", Wire: WireSession}, "gpt-4"},
-		{Key{Model: "gpt-4", Wire: WireWebSocket}, "gpt-4_ws"},
-		{Key{Model: "gpt-4", Wire: WireSubprocess}, "gpt-4_cli"},
-		{Key{Model: "model:tag", Reason: true}, "model-tag_thinking"},
-	}
-	for _, c := range cases {
-		if got := c.key.String(); got != c.want {
-			t.Errorf("%#v: got %q, want %q", c.key, got, c.want)
+func TestKey(t *testing.T) {
+	t.Run("String", func(t *testing.T) {
+		cases := []struct {
+			key  Key
+			want string
+		}{
+			{Key{Model: "gpt-4"}, "gpt-4"},
+			{Key{Model: "gpt-4", Reason: true}, "gpt-4_thinking"},
+			{Key{Model: "gpt-4", Wire: WireHTTP}, "gpt-4"},
+			{Key{Model: "gpt-4", Wire: WireSession}, "gpt-4"},
+			{Key{Model: "gpt-4", Wire: WireWebSocket}, "gpt-4_ws"},
+			{Key{Model: "gpt-4", Wire: WireSubprocess}, "gpt-4_cli"},
+			{Key{Model: "model:tag", Reason: true}, "model-tag_thinking"},
 		}
-	}
+		for _, c := range cases {
+			if got := c.key.String(); got != c.want {
+				t.Errorf("%#v: got %q, want %q", c.key, got, c.want)
+			}
+		}
+	})
 }
 
 func TestRealtimeFunctionality(t *testing.T) {
@@ -50,99 +52,99 @@ func TestRealtimeFunctionality(t *testing.T) {
 	})
 }
 
-func TestScoreValidate(t *testing.T) {
-	text := map[Modality]ModalCapability{ModalityText: {Inline: true}}
-	cases := []struct {
-		name  string
-		score Score
-		want  string
-	}{
-		{"empty", Score{}, ""},
-		{"chat", Score{Chat: []Chat{{Models: []string{"m"}, In: text, Out: text, GenSync: &Functionality{}}}}, ""},
-		{"chat without models", Score{Chat: []Chat{{In: text, Out: text}}}, "chat: scenario must have at least one model"},
-		{"chat with in only", Score{Chat: []Chat{{Models: []string{"m"}, In: text}}}, "chat: scenario must have either both or none of In or Out"},
-		{"duplicate", Score{Chat: []Chat{
-			{Models: []string{"m"}, In: text, Out: text},
-			{Models: []string{"m"}, In: text, Out: text},
-		}}, `chat: duplicate model in scoreboard: "m" (reason=false, wire=http)`},
-		{"the same model in two sections", Score{
-			Chat:  []Chat{{Models: []string{"m"}, In: text, Out: text}},
-			Embed: []Embed{{Models: []string{"m"}, In: text, Embed: &EmbeddingFunctionality{Dimensions: 2}}},
-		}, ""},
-		{"embed without in", Score{Embed: []Embed{{Models: []string{"m"}, Embed: &EmbeddingFunctionality{Dimensions: 2}}}}, "embed: embedding functionality requires inline text input"},
-		{"embed with an output", Score{Embed: []Embed{{Models: []string{"m"}, In: text, Embed: &EmbeddingFunctionality{Dimensions: 2}}}}, ""},
-		{"decision without modalities", Score{SystemOne: []SystemOne{{Models: []string{"m"}, SystemOne: &DecisionFunctionality{Noul: true}}}}, "systemone: scenario with decision functionality must define input and output modalities"},
-		{"realtime", Score{Realtime: []Realtime{{
-			Models: []string{"m"}, In: text,
-			Out:      text,
-			Realtime: &RealtimeFunctionality{InputSampleRate: 16000, OutputSampleRate: 24000},
-		}}}, ""},
-		{"two sota in one modality", Score{Chat: []Chat{
-			{Models: []string{"a"}, SOTA: true, In: text, Out: text},
-			{Models: []string{"b"}, SOTA: true, In: text, Out: text},
-		}}, `chat: multiple sota models marked for modality "text" (count: 2)`},
-		{"good before sota", Score{Chat: []Chat{
-			{Models: []string{"a"}, Good: true, In: text, Out: text},
-			{Models: []string{"b"}, SOTA: true, In: text, Out: text},
-		}}, `chat: sota model "b" for modality "text" should be first in that modality's scenarios (at position 1)`},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			err := c.score.Validate()
-			if c.want == "" {
-				if err != nil {
-					t.Fatalf("got %v, want no error", err)
+func TestScore(t *testing.T) {
+	t.Run("Validate", func(t *testing.T) {
+		text := map[Modality]ModalCapability{ModalityText: {Inline: true}}
+		cases := []struct {
+			name  string
+			score Score
+			want  string
+		}{
+			{"empty", Score{}, ""},
+			{"chat", Score{Chat: []Chat{{Models: []string{"m"}, In: text, Out: text, GenSync: &Functionality{}}}}, ""},
+			{"chat without models", Score{Chat: []Chat{{In: text, Out: text}}}, "chat: scenario must have at least one model"},
+			{"chat with in only", Score{Chat: []Chat{{Models: []string{"m"}, In: text}}}, "chat: scenario must have either both or none of In or Out"},
+			{"duplicate", Score{Chat: []Chat{
+				{Models: []string{"m"}, In: text, Out: text},
+				{Models: []string{"m"}, In: text, Out: text},
+			}}, `chat: duplicate model in scoreboard: "m" (reason=false, wire=http)`},
+			{"the same model in two sections", Score{
+				Chat:  []Chat{{Models: []string{"m"}, In: text, Out: text}},
+				Embed: []Embed{{Models: []string{"m"}, In: text, Embed: &EmbeddingFunctionality{Dimensions: 2}}},
+			}, ""},
+			{"embed without in", Score{Embed: []Embed{{Models: []string{"m"}, Embed: &EmbeddingFunctionality{Dimensions: 2}}}}, "embed: embedding functionality requires inline text input"},
+			{"embed with an output", Score{Embed: []Embed{{Models: []string{"m"}, In: text, Embed: &EmbeddingFunctionality{Dimensions: 2}}}}, ""},
+			{"decision without modalities", Score{SystemOne: []SystemOne{{Models: []string{"m"}, SystemOne: &DecisionFunctionality{Noul: true}}}}, "systemone: scenario with decision functionality must define input and output modalities"},
+			{"realtime", Score{Realtime: []Realtime{{
+				Models: []string{"m"}, In: text,
+				Out:      text,
+				Realtime: &RealtimeFunctionality{InputSampleRate: 16000, OutputSampleRate: 24000},
+			}}}, ""},
+			{"two sota in one modality", Score{Chat: []Chat{
+				{Models: []string{"a"}, SOTA: true, In: text, Out: text},
+				{Models: []string{"b"}, SOTA: true, In: text, Out: text},
+			}}, `chat: multiple sota models marked for modality "text" (count: 2)`},
+			{"good before sota", Score{Chat: []Chat{
+				{Models: []string{"a"}, Good: true, In: text, Out: text},
+				{Models: []string{"b"}, SOTA: true, In: text, Out: text},
+			}}, `chat: sota model "b" for modality "text" should be first in that modality's scenarios (at position 1)`},
+		}
+		for _, c := range cases {
+			t.Run(c.name, func(t *testing.T) {
+				err := c.score.Validate()
+				if c.want == "" {
+					if err != nil {
+						t.Fatalf("got %v, want no error", err)
+					}
+					return
 				}
-				return
-			}
-			if err == nil || err.Error() != c.want {
-				t.Fatalf("got %v, want %q", err, c.want)
-			}
-		})
-	}
-}
-
-func TestScoreRows(t *testing.T) {
-	text := map[Modality]ModalCapability{ModalityText: {Inline: true}}
-	s := Score{
-		Chat:      []Chat{{Models: []string{"chat"}, In: text, Reason: true, Out: text}},
-		Embed:     []Embed{{Models: []string{"embed"}, In: text}},
-		SystemOne: []SystemOne{{Models: []string{"decision"}, In: text}},
-		Realtime:  []Realtime{{Models: []string{"live"}, In: text, Out: text}},
-	}
-	rows := s.Rows()
-	if len(rows) != 4 {
-		t.Fatalf("got %d rows, want 4", len(rows))
-	}
-	if got := rows[0].Models[0]; got != "chat" {
-		t.Errorf("first row is %q, want chat", got)
-	}
-	if got := rows[3].Models[0]; got != "live" {
-		t.Errorf("last row is %q, want live", got)
-	}
-	models := s.Models()
-	if len(models) != 4 {
-		t.Fatalf("got %d models, want 4", len(models))
-	}
-	if !models[0].Reason || models[1].Reason || models[2].Reason || models[3].Reason {
-		t.Errorf("unexpected reasoning modes: %v", models)
-	}
-}
-
-func TestScoreEmbedding(t *testing.T) {
-	s := Score{Embed: []Embed{
-		{Models: []string{"pending"}, Embed: &EmbeddingFunctionality{}},
-		{Models: []string{"measured"}, Embed: &EmbeddingFunctionality{Dimensions: 768}},
-	}}
-	if got := s.Embedding("measured"); got == nil || got.Dimensions != 768 {
-		t.Fatalf("got %#v", got)
-	}
-	if got := s.Embedding("pending"); got != nil {
-		t.Fatalf("an empty marker is not a measurement: %#v", got)
-	}
-	if got := s.Embedding("absent"); got != nil {
-		t.Fatalf("got %#v", got)
-	}
+				if err == nil || err.Error() != c.want {
+					t.Fatalf("got %v, want %q", err, c.want)
+				}
+			})
+		}
+	})
+	t.Run("Rows", func(t *testing.T) {
+		text := map[Modality]ModalCapability{ModalityText: {Inline: true}}
+		s := Score{
+			Chat:      []Chat{{Models: []string{"chat"}, In: text, Reason: true, Out: text}},
+			Embed:     []Embed{{Models: []string{"embed"}, In: text}},
+			SystemOne: []SystemOne{{Models: []string{"decision"}, In: text}},
+			Realtime:  []Realtime{{Models: []string{"live"}, In: text, Out: text}},
+		}
+		rows := s.Rows()
+		if len(rows) != 4 {
+			t.Fatalf("got %d rows, want 4", len(rows))
+		}
+		if got := rows[0].Models[0]; got != "chat" {
+			t.Errorf("first row is %q, want chat", got)
+		}
+		if got := rows[3].Models[0]; got != "live" {
+			t.Errorf("last row is %q, want live", got)
+		}
+		models := s.Models()
+		if len(models) != 4 {
+			t.Fatalf("got %d models, want 4", len(models))
+		}
+		if !models[0].Reason || models[1].Reason || models[2].Reason || models[3].Reason {
+			t.Errorf("unexpected reasoning modes: %v", models)
+		}
+	})
+	t.Run("Embedding", func(t *testing.T) {
+		s := Score{Embed: []Embed{
+			{Models: []string{"pending"}, Embed: &EmbeddingFunctionality{}},
+			{Models: []string{"measured"}, Embed: &EmbeddingFunctionality{Dimensions: 768}},
+		}}
+		if got := s.Embedding("measured"); got == nil || got.Dimensions != 768 {
+			t.Fatalf("got %#v", got)
+		}
+		if got := s.Embedding("pending"); got != nil {
+			t.Fatalf("an empty marker is not a measurement: %#v", got)
+		}
+		if got := s.Embedding("absent"); got != nil {
+			t.Fatalf("got %#v", got)
+		}
+	})
 }
 
 func TestSortRows(t *testing.T) {
@@ -215,13 +217,15 @@ func TestScoreJSON(t *testing.T) {
 	}
 }
 
-func TestModalityValidate(t *testing.T) {
-	if err := ModalityText.Validate(); err != nil {
-		t.Fatal(err)
-	}
-	if err := Modality("bogus").Validate(); err == nil {
-		t.Fatal("expected an error")
-	}
+func TestModality(t *testing.T) {
+	t.Run("Validate", func(t *testing.T) {
+		if err := ModalityText.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		if err := Modality("bogus").Validate(); err == nil {
+			t.Fatal("expected an error")
+		}
+	})
 }
 
 func TestTriState(t *testing.T) {
@@ -241,15 +245,17 @@ func TestTriState(t *testing.T) {
 	}
 }
 
-func TestFunctionalityValidate(t *testing.T) {
-	f := Functionality{Seed: true, ReportTokenUsage: True}
-	if err := f.Validate(); err != nil {
-		t.Fatal(err)
-	}
-	bad := Functionality{ReportTokenUsage: TriState(42)}
-	if err := bad.Validate(); err == nil {
-		t.Fatal("expected an error")
-	}
+func TestFunctionality(t *testing.T) {
+	t.Run("Validate", func(t *testing.T) {
+		f := Functionality{Seed: true, ReportTokenUsage: True}
+		if err := f.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		bad := Functionality{ReportTokenUsage: TriState(42)}
+		if err := bad.Validate(); err == nil {
+			t.Fatal("expected an error")
+		}
+	})
 }
 
 func TestReason(t *testing.T) {

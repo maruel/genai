@@ -100,7 +100,6 @@ func TestNew(t *testing.T) {
 			t.Fatal(err)
 		}
 		assertHeader := func(t *testing.T, url string, want string) {
-			t.Helper()
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			c, resp, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(url, "http"), nil) //nolint:bodyclose // coder/websocket owns the response body.

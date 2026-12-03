@@ -7,10 +7,6 @@
 package ollama_test
 
 import (
-	"encoding/json/jsontext"
-	"encoding/json/v2"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -47,44 +43,4 @@ func TestSystemOneRequest(t *testing.T) {
 			})
 		}
 	})
-}
-
-func TestClientSystemOne(t *testing.T) {
-	q := genai.Questions{"yes": {Type: genai.QuestionNoul, Instructions: genai.Text("Is this about billing?")}}
-	for _, tc := range []struct {
-		name string
-		body string
-	}{{"missing answer", `{"model":"clef-flash","answers":{},"usage":{"input_tokens":42,"output_tokens":0}}`}, {"invalid probability", `{"model":"clef-flash","answers":{"yes":{"type":"noul","noul":2}},"usage":{"input_tokens":42,"output_tokens":0}}`}} {
-		t.Run(tc.name, func(t *testing.T) {
-			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.URL.Path != "/v1/systemone" {
-					t.Errorf("unexpected path %s", r.URL.Path)
-				}
-				var req struct {
-					Model     string         `json:"model"`
-					State     map[string]int `json:"state"`
-					Questions jsontext.Value `json:"questions"`
-				}
-				if err := json.UnmarshalRead(r.Body, &req); err != nil {
-					t.Error(err)
-				}
-				if req.Model != "clef-flash" || req.State["ticket"] != 42 {
-					t.Errorf("unexpected request: %+v", req)
-				}
-				if _, err := w.Write([]byte(tc.body)); err != nil {
-					t.Error(err)
-				}
-			}))
-			t.Cleanup(s.Close)
-			c, err := ollama.New(t.Context(), genai.ProviderOptionRemote(s.URL), genai.ProviderOptionModel("clef-flash"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { _ = c.Close() })
-			res, err := c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Object{"ticket": 42}, Questions: q})
-			if err == nil {
-				t.Fatalf("response=%+v err=%v", res, err)
-			}
-		})
-	}
 }

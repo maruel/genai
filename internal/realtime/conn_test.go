@@ -105,11 +105,11 @@ func TestConn(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer func() {
+		t.Cleanup(func() {
 			if err := c.Close(); err != nil {
 				t.Error(err)
 			}
-		}()
+		})
 		if err := c.Write(t.Context(), make([]byte, limit+1)); err != nil {
 			t.Fatal(err)
 		}

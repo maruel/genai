@@ -1809,7 +1809,7 @@ func TestClient(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer func() { _ = resp.Body.Close() }()
+		t.Cleanup(func() { _ = resp.Body.Close() })
 		t.Log(resp)
 	})
 
@@ -1821,12 +1821,12 @@ func TestClient(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer func() { _ = f1.Close() }()
+		t.Cleanup(func() { _ = f1.Close() })
 		f2, err := os.Open("../../scoreboard/testdata/audio.ogg")
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer func() { _ = f2.Close() }()
+		t.Cleanup(func() { _ = f2.Close() })
 
 		msgs := genai.Messages{
 			{
@@ -1866,14 +1866,16 @@ func TestClient(t *testing.T) {
 		}
 		if slow {
 			t.Logf("Sleeping due to GEMINI_SLOW being set")
-			time.Sleep(10 * time.Second)
+			time.Sleep(10 * time.Second) //nolint:idiomcheck // Live cache propagation wait when GEMINI_SLOW is set.
 		}
 		t.Logf("Cache name: %q", name)
 		if _, err = c.CacheGetRaw(ctx, name); err != nil {
 			t.Error(err)
 		}
 		// We need to sleep so UpdateTime is different than CreateTime.
-		time.Sleep(100 * time.Millisecond)
+		if internaltest.AssertType[*recorder.Recorder](t, roundtrippers.Unwrap(c.HTTPClient().Transport)).IsRecording() {
+			time.Sleep(100 * time.Millisecond) //nolint:idiomcheck // Ensure live API UpdateTime differs from CreateTime.
+		}
 		t.Log("Extending")
 		if err = c.CacheExtend(ctx, name, 20*time.Minute); err != nil {
 			t.Error(err)
@@ -1967,7 +1969,7 @@ func TestClient(t *testing.T) {
 				t.Skip("file still processing and not recording")
 			}
 			t.Log("Waiting for file to become ACTIVE...")
-			time.Sleep(time.Second)
+			time.Sleep(time.Second) //nolint:idiomcheck // Poll live Gemini API during recording.
 			fm, err = c.FileGetMetadata(ctx, fm.Name)
 			if err != nil {
 				t.Fatal(err)
@@ -2094,7 +2096,7 @@ func TestClient(t *testing.T) {
 					t.Skip("document still processing and not recording")
 				}
 				t.Log("Waiting for document to become ACTIVE...")
-				time.Sleep(2 * time.Second)
+				time.Sleep(2 * time.Second) //nolint:idiomcheck // Poll live Gemini API during recording.
 				doc2, err := c.FileSearchStoreDocumentGet(ctx, doc.Name)
 				if err != nil {
 					t.Fatal(err)

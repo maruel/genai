@@ -255,18 +255,21 @@ func TestLiveAvatarConfig(t *testing.T) {
 	}
 }
 
-func TestLiveToolsFrom(t *testing.T) {
+func TestLiveTools(t *testing.T) {
 	t.Parallel()
-	var got LiveTools
-	tools := []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}}
-	if err := got.From(tools, LiveFunctionNonBlocking); err != nil {
-		t.Fatal(err)
-	}
-	if len(got) != 1 || len(got[0].FunctionDeclarations) != 1 {
-		t.Fatalf("declarations: %#v", got)
-	}
-	d := got[0].FunctionDeclarations[0]
-	if d.Name != "lookup" || d.Description != "Lookup" || d.Behavior != LiveFunctionNonBlocking || string(d.ParametersJSONSchema) != `{"type":"object"}` {
-		t.Fatalf("declaration: %#v", d)
-	}
+	t.Run("From", func(t *testing.T) {
+		t.Parallel()
+		var got LiveTools
+		tools := []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}}
+		if err := got.From(tools, LiveFunctionNonBlocking); err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 1 || len(got[0].FunctionDeclarations) != 1 {
+			t.Fatalf("declarations: %#v", got)
+		}
+		d := got[0].FunctionDeclarations[0]
+		if d.Name != "lookup" || d.Description != "Lookup" || d.Behavior != LiveFunctionNonBlocking || string(d.ParametersJSONSchema) != `{"type":"object"}` {
+			t.Fatalf("declaration: %#v", d)
+		}
+	})
 }

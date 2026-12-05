@@ -3,8 +3,8 @@
 // that can be found in the LICENSE file.
 
 // Speech generation and server property wire types.
-// Sourced from ggml-org/llama.cpp v1.0.0, commit
-// b1b770d90d94cad9e9ea5b993bdbc383a522fb28, tools/server/server-chat.cpp
+// Sourced from ggml-org/llama.cpp v1.1.1, commit
+// 1579b02545274244eb159d204218d8dfab37baf0, tools/server/server-chat.cpp
 // (convert_speech_to_tts), tools/server/server-context.cpp and
 // tools/server/server-schema.cpp.
 
@@ -21,7 +21,7 @@ type SpeechFormat string
 
 // Supported speech output formats.
 const (
-	// SpeechPCM is headerless little-endian signed 16-bit mono PCM.
+	// SpeechPCM is headerless little-endian signed 16-bit PCM with interleaved channels.
 	SpeechPCM SpeechFormat = "pcm"
 	SpeechWAV SpeechFormat = "wav"
 )
@@ -39,9 +39,21 @@ type SpeechRequest struct {
 	Lang           string       `json:"lang,omitzero"`
 	ResponseFormat SpeechFormat `json:"response_format,omitzero"`
 	Stream         bool         `json:"stream,omitzero"`
+	// RawPrompt sends Input directly to the model, bypassing its TTS template.
+	RawPrompt bool `json:"raw_prompt,omitzero"`
 	// SpeakerRef contains encoded reference audio (for example WAV), serialized as base64.
 	// It requires a model with a voice encoder and cannot be combined with Voice.
 	SpeakerRef []byte `json:"speaker_ref_b64,omitzero"`
+	// SpeakerRefText is the reference audio transcript for models that use it.
+	SpeakerRefText string `json:"speaker_ref_text,omitzero"`
+	// Speed overrides the speaking pace on supported models. Nil uses the default.
+	Speed *float64 `json:"speed,omitzero"`
+	// Loudness is the target in LUFS on supported models. Zero uses the model default.
+	Loudness float64 `json:"loudness,omitzero"`
+	// CFGScale sets classifier-free guidance for supported audio models. Zero uses the model default.
+	CFGScale float64 `json:"cfg_scale,omitzero"`
+	// FlowSteps sets the flow-matching solver steps for supported models. Zero uses the model default.
+	FlowSteps int32 `json:"flow_steps,omitzero"`
 	// TopK and TopP apply to the backbone sampler and the acoustic code
 	// predictor. Zero keeps the server and model defaults.
 	TopK int32   `json:"top_k,omitzero"`
@@ -52,7 +64,7 @@ type SpeechRequest struct {
 	// Seed selects the random seed; nil uses the server default and -1 requests randomness.
 	Seed *int64 `json:"seed,omitzero"`
 	// NPredict limits audio frames. Zero or -1 inherits the server limit;
-	// a nonpositive server limit falls back to 512 frames.
+	// a nonpositive server limit uses the model's default.
 	NPredict int32 `json:"n_predict,omitzero"`
 	// RepeatPenalty overrides the server default of 1.05; 1 disables the penalty.
 	// It must be positive.
@@ -82,6 +94,18 @@ func (s *SpeechRequest) Validate() error {
 	if s.RepeatPenalty != nil && (*s.RepeatPenalty <= 0 || math.IsNaN(*s.RepeatPenalty) || math.IsInf(*s.RepeatPenalty, 0)) {
 		return errors.New("repeat_penalty must be positive and finite")
 	}
+	if s.Speed != nil && (*s.Speed <= 0 || math.IsNaN(*s.Speed) || math.IsInf(*s.Speed, 0)) {
+		return errors.New("speed must be positive and finite")
+	}
+	if s.Loudness > 0 || math.IsNaN(s.Loudness) || math.IsInf(s.Loudness, 0) {
+		return errors.New("loudness must be finite and non-positive")
+	}
+	if s.CFGScale < 0 || math.IsNaN(s.CFGScale) || math.IsInf(s.CFGScale, 0) {
+		return errors.New("cfg_scale must be finite and non-negative")
+	}
+	if s.FlowSteps < 0 || s.FlowSteps > 1024 {
+		return errors.New("flow_steps must be between 0 and 1024")
+	}
 	return nil
 }
 
@@ -99,6 +123,7 @@ type PropsResponse struct {
 	EndpointProps             bool                      `json:"endpoint_props"`
 	EndpointMetrics           bool                      `json:"endpoint_metrics"`
 	UI                        bool                      `json:"ui"`
+	UIAgent                   bool                      `json:"ui_agent"`
 	// UISettings is arbitrary server UI configuration.
 	UISettings          jsontext.Value   `json:"ui_settings"`
 	ChatTemplate        string           `json:"chat_template"`
@@ -138,4 +163,5 @@ type ChatTemplateCaps struct {
 	SupportsReasoningEffort   bool     `json:"supports_reasoning_effort"`
 	SupportsObjectArguments   bool     `json:"supports_object_arguments"`
 	ReasoningEffortLevels     []string `json:"reasoning_effort_levels"`
+	ReasoningEffortRejected   []string `json:"reasoning_effort_rejected"`
 }

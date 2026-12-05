@@ -17,13 +17,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 661
-        body: '{"models":[{"name":"unsloth/Qwen3.5-2B-GGUF","model":"unsloth/Qwen3.5-2B-GGUF","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion","multimodal"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization_level":""}}],"object":"list","data":[{"id":"unsloth/Qwen3.5-2B-GGUF","aliases":["unsloth/Qwen3.5-2B-GGUF"],"tags":[],"object":"model","created":1786887972,"owned_by":"llamacpp","meta":{"vocab_type":2,"n_vocab":248320,"n_ctx":16384,"n_ctx_train":262144,"n_embd":2048,"n_params":1881825088,"size":1328790784,"ftype":"Q4_K - Medium"}}]}'
+        content_length: 807
+        body: '{"models":[{"name":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion","multimodal"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization_level":""}}],"object":"list","data":[{"id":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","aliases":["LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M"],"tags":[],"object":"model","architecture":{"input_modalities":["text","image","audio","video"],"output_modalities":["text","audio"]},"created":1796433126,"owned_by":"llamacpp","meta":{"vocab_type":2,"n_vocab":128000,"n_ctx":32768,"n_ctx_train":128000,"n_embd":2048,"n_params":1728801600,"size":1091380480,"ftype":"Q4_K - Medium"}}]}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "661"
+                - "807"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -51,13 +49,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 3553
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is Quack.","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user is asking a simple question based on a set of premises. The premises state two facts:\n    *   Premise 1: The capital of Quackiland is Quack.\n    *   Premise 2: The Big Canard Statue is located in Quack.\n    *   Question: What is the capital of Quackiland?\n\n2.  **Evaluate Premise 1:** \"The capital of Quackiland is Quack.\" This is a direct statement of fact within the context of the prompt.\n3.  **Evaluate Premise 2:** \"The Big Canard Statue is located in Quack.\" This provides additional information about the location of the statue, but doesn''t change the capital status.\n4.  **Formulate Answer:** Since the prompt explicitly states \"The capital of Quackiland is Quack,\" the answer to the question \"What is the capital of Quackiland?\" is \"Quack\".\n\n5.  **Consider Potential Trickery:** This looks like a logic puzzle or a \"common sense\" check. Sometimes, there''s a distinction between the name of the capital and the name of the place. However, in this specific text, it explicitly equates the capital to \"Quack\". The mention of the Big Canard Statue is likely a distraction or flavor text.\n6.  **Check for Self-Contradiction:** Is \"Quack\" a real place? In reality, there is no \"Quackiland\" or a capital named \"Quack\" in the real world. This is clearly fictional (likely inspired by the Duck Duck Goose meme or a similar nonsense scenario). However, the answer should be based on the provided text, not external knowledge.\n7.  **Final Decision:** The text explicitly states the capital is Quack. I should answer based on that statement.\n\n8.  **Draft Response:** \"Quack.\"\n\n9.  **Refinement:** Keep it direct. \"The capital of Quackiland is Quack.\" or just \"Quack.\"\n\n    Let''s look at the instruction again. \"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack.\" This is a logic deduction task. The user is asking \"What is the capital of Quackiland?\" based on the provided text. The text says the capital *is* Quack.\n\n    Answer: Quack.\n\n    Wait, is there a trick? \"The Big Canard Statue is located in Quack.\" -> Maybe \"Quack\" is a specific entity and \"Quack\" (the place) is the capital. No, the text says \"The capital of Quackiland is Quack.\" This is a tautology within the premise.\n\n    Simple answer is best.\n\n    Answer: Quack.\n\n    Wait, I need to make sure I don''t hallucinate external facts. The prompt is setting up a fictional scenario. In this fictional scenario, the capital is explicitly stated.\n\n    Final check:\n    Premise: Capital = Quack.\n    Question: Capital = ?\n    Answer: Quack.\n\n    The mention of the statue is irrelevant to the specific question asked, except to confirm Quack exists or is significant. But the first sentence defines the answer.\n\n    Response: Quack.cw\n"}}],"created":1786887978,"model":"unsloth/Qwen3.5-2B-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":717,"prompt_tokens":41,"total_tokens":758,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-XOJqbvmDXpbJgycu5QMQJ7MfhPa0mMCn","timings":{"cache_n":0,"prompt_n":41,"prompt_ms":49.12,"prompt_per_token_ms":1.1980487804878048,"prompt_per_second":834.6905537459285,"predicted_n":717,"predicted_ms":5195.659,"predicted_per_token_ms":7.256506983240223,"predicted_per_second":137.8073503284184}}'
+        content_length: 674
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is **Quack**."}}],"created":1796433127,"model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":13,"prompt_tokens":41,"total_tokens":54,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-8fXHDiqCiKlumniVmWilRP3ynQ3ZQ4jR","timings":{"cache_n":0,"prompt_n":41,"prompt_ms":99.661,"prompt_per_token_ms":2.4307560975609754,"prompt_per_second":411.394627788202,"predicted_n":13,"predicted_ms":81.858,"predicted_per_token_ms":6.8215,"predicted_per_second":146.59532360917686}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "3553"
+                - "674"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -66,4 +62,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 5.247s
+        duration: 184ms

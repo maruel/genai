@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 936
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is **Quack**. \n\nThis is a playful, fictional scenario where the city''s name matches its state''s name (Quackiland), and the landmark \"Big Canard Statue\" is located there. It''s a fun example of naming conventions in fantasy or humorous contexts!"}}],"created":1793542407,"model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":65,"prompt_tokens":42,"total_tokens":107,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-wamNqLna221wDeUPDDNKl5j0rtmDn1xV","timings":{"cache_n":1,"prompt_n":41,"prompt_ms":108.856,"prompt_per_token_ms":2.655024390243902,"prompt_per_second":376.64437421915187,"predicted_n":65,"predicted_ms":918.24,"predicted_per_token_ms":14.3475,"predicted_per_second":69.69855375500958,"draft_n":64,"draft_n_accepted":7}}'
+        content_length: 943
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is **Quack**. \n\nThis is a playful, fictional scenario where the city itself is named after the state it belongs to (Quackiland), and the capital city shares the same name as the state. The Big Canard Statue being located in Quack further reinforces this connection."}}],"created":1796433654,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":67,"prompt_tokens":42,"total_tokens":109,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-3zhIekf0I6caRGf3PK78LTxOiHnFlXiR","timings":{"cache_n":0,"prompt_n":42,"prompt_ms":128.792,"prompt_per_token_ms":3.0664761904761906,"prompt_per_second":326.10721162805146,"predicted_n":67,"predicted_ms":1040.445,"predicted_per_token_ms":15.764318181818181,"predicted_per_second":63.43439585946398}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "936"
+                - "943"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.037s
+        duration: 1.177s

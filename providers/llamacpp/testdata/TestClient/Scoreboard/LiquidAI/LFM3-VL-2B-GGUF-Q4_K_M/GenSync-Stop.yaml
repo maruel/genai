@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 633
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Canada "}}],"created":1793542393,"model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":2,"prompt_tokens":23,"total_tokens":25,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-KawYMO2o2ylvNlLNMWxjAjWZIuTKOyQ0","timings":{"cache_n":1,"prompt_n":22,"prompt_ms":85.356,"prompt_per_token_ms":3.8798181818181816,"prompt_per_second":257.74403674024086,"predicted_n":2,"predicted_ms":64.973,"predicted_per_token_ms":64.973,"predicted_per_second":15.391008572791776}}'
+        content_length: 625
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Canada "}}],"created":1796433635,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":2,"prompt_tokens":23,"total_tokens":25,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-ce3LfCninEibGX2UzFm9zazo0FAxI7KO","timings":{"cache_n":1,"prompt_n":22,"prompt_ms":65.582,"prompt_per_token_ms":2.981,"prompt_per_second":335.4579000335458,"predicted_n":2,"predicted_ms":10.434,"predicted_per_token_ms":10.434,"predicted_per_second":95.84052137243627}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "633"
+                - "625"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 158ms
+        duration: 90ms

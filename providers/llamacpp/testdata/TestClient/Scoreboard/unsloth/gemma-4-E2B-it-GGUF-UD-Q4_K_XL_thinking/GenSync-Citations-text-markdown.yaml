@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1466
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is **Quack**.","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user has provided a short text/puzzle and asked a direct question based on that text.\n    *   Text: \"# Quackiland The capital of Quackiland is Quack. The Big Canard Statue is located in Quack. What is the capital of Quackiland?\"\n    *   Question: What is the capital of Quackiland?\n\n2.  **Scan the Text for the Answer:**\n    *   \"The capital of Quackiland is Quack.\" (This directly states the answer.)\n    *   \"The Big Canard Statue is located in Quack.\" (This is extra information but confirms Quack is the location.)\n\n3.  **Formulate the Answer:** The text explicitly states the capital.\n\n4.  **Final Check:** Does the answer directly address the question? Yes. (The capital of Quackiland is Quack.)"}}],"created":1786884671,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":211,"prompt_tokens":52,"total_tokens":263,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-nft70DHUuITz9s1qOAfLnjbLnDkalMZf","timings":{"cache_n":7,"prompt_n":45,"prompt_ms":71.325,"prompt_per_token_ms":1.585,"prompt_per_second":630.9148264984226,"predicted_n":211,"predicted_ms":2798.695,"predicted_per_token_ms":13.327119047619048,"predicted_per_second":75.03497165643273}}'
+        content_length: 1558
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is **Quack**.","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user provides a short text/riddle about \"Quackiland\" and asks a specific question based on that text.\n    *   Text: \"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack. What is the capital of Quackiland?\"\n\n2.  **Identify the Core Question:** \"What is the capital of Quackiland?\"\n\n3.  **Scan the Text for the Answer:**\n    *   \"The capital of Quackiland is Quack.\" (This directly answers the question.)\n    *   \"The Big Canard Statue is located in Quack.\" (This is extra information, potentially distracting.)\n\n4.  **Formulate the Answer:** Based directly on the first sentence of the prompt, the capital is Quack.\n\n5.  **Final Check:** Does the answer match the provided information? Yes. (The capital is Quack.)"}}],"created":1796433867,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":220,"prompt_tokens":51,"total_tokens":271,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-4xlCUqYpkrICOamUvoSSOrqe0hzCrLga","timings":{"cache_n":7,"prompt_n":44,"prompt_ms":120.89,"prompt_per_token_ms":2.7475,"prompt_per_second":363.96724294813464,"predicted_n":220,"predicted_ms":9784.377,"predicted_per_token_ms":44.67752054794521,"predicted_per_second":22.382620784133724,"draft_n":181,"draft_n_accepted":43}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1466"
+                - "1558"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.882s
+        duration: 9.92s

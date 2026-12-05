@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 950
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"The user is asking to identify the word shown in the video frames. Looking at the frames, yellow text on a black background clearly spells \"BANANA\" in all frames. The instruction is to reply with only that word.\n\nThe answer is \"Banana\"."}}],"created":1793720762,"model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":59,"prompt_tokens":937,"total_tokens":996,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-9q9nm5re3C9lAQ09HeKTIZNP1vAZeKv7","timings":{"cache_n":0,"prompt_n":937,"prompt_ms":24274.461,"prompt_per_token_ms":25.906575240128067,"prompt_per_second":38.60023915670053,"predicted_n":59,"predicted_ms":7430.862,"predicted_per_token_ms":128.1183103448276,"predicted_per_second":7.80528557790469,"draft_n":49,"draft_n_accepted":49}}'
+        content_length: 956
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"The user is asking to identify the word shown in the video frames. Looking at the frames, yellow text on a black background clearly spells \"BANANA\" in all frames. The instruction is to reply with only that word.\n\nThe answer is \"Banana\"."}}],"created":1796433746,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":59,"prompt_tokens":937,"total_tokens":996,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-i4rsrN0N6RkPCn78ASaOMMsEugreZfbh","timings":{"cache_n":0,"prompt_n":937,"prompt_ms":3452.654,"prompt_per_token_ms":3.684796157950907,"prompt_per_second":271.3854327714274,"predicted_n":59,"predicted_ms":813.124,"predicted_per_token_ms":14.019379310344828,"predicted_per_second":71.32983407204806,"draft_n":59,"draft_n_accepted":18}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "950"
+                - "956"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 32.11s
+        duration: 4.395s

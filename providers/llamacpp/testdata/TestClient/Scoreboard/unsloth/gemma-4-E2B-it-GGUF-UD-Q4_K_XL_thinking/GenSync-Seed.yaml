@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1272
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to \"say hello\" and use \"only one word.\"\n2.  **Determine the Goal:** The output must be a single word that functions as a greeting or acknowledgement.\n3.  **Evaluate Options for \"Hello\":**\n    *   Hello (This is a single word, fits perfectly.)\n    *   Hi (Single word, greeting.)\n    *   Greetings (Single word, greeting.)\n    *   Hey (Single word, informal greeting.)\n4.  **Select the Best/Most Direct Option:** \"Hello\" is the most direct fulfillment of the request.\n5.  **Final Output Generation:** Produce the chosen word."}}],"created":1786884641,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":158,"prompt_tokens":24,"total_tokens":182,"prompt_tokens_details":{"cached_tokens":19}},"id":"chatcmpl-rB5Jzg3mh5rDm6rQN4WfNBObnIP3vxAV","timings":{"cache_n":19,"prompt_n":5,"prompt_ms":30.431,"prompt_per_token_ms":6.0862,"prompt_per_second":164.30613519108803,"predicted_n":158,"predicted_ms":2056.003,"predicted_per_token_ms":13.095560509554142,"predicted_per_second":76.36175628148402}}'
+        content_length: 1268
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to \"say hello\" and use \"only one word.\"\n2.  **Determine the Goal:** The output must be a single word that functions as a greeting or acknowledgement.\n3.  **Brainstorm Single-Word Greetings:**\n    *   Hi\n    *   Hello (The requested action, but it is one word)\n    *   Hey\n    *   Greetings\n    *   Howdy\n4.  **Select the Best/Most Direct Option:** \"Hello\" is the most direct fulfillment of the instruction.\n5.  **Final Output Generation:** (Select the chosen word.)"}}],"created":1796433774,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":147,"prompt_tokens":24,"total_tokens":171,"prompt_tokens_details":{"cached_tokens":19}},"id":"chatcmpl-EqrHzlPorHRIifGEJmHtPVvckmuspe2B","timings":{"cache_n":19,"prompt_n":5,"prompt_ms":41.926,"prompt_per_token_ms":8.385200000000001,"prompt_per_second":119.25773982731478,"predicted_n":147,"predicted_ms":2186.865,"predicted_per_token_ms":14.978527397260272,"predicted_per_second":66.7622372665894,"draft_n":50,"draft_n_accepted":50}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1272"
+                - "1268"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.098s
+        duration: 2.241s

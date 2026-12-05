@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1197
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"{\n  \"is_fruit\": true\n}","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user is asking if a banana is a fruit.\n2.  **Constraint Check:** The response must *only* be a JSON object following the schema: `{\"is_fruit\": bool}`. No explanation is allowed.\n3.  **Determine the Fact:** Is a banana a fruit? Yes, botanically speaking, it is a fruit (specifically, a berry).\n4.  **Format the Output:** Convert the truth value (True) into the required JSON structure.\n\n5.  **Final Output Generation:** `{\"is_fruit\": true}`"}}],"created":1786884646,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":150,"prompt_tokens":45,"total_tokens":195,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-6F487geRcUM8jxm3jan9O0qLKdX7Ziyi","timings":{"cache_n":7,"prompt_n":38,"prompt_ms":72.705,"prompt_per_token_ms":1.9132894736842105,"prompt_per_second":522.6600646447974,"predicted_n":150,"predicted_ms":1958.684,"predicted_per_token_ms":13.145530201342282,"predicted_per_second":76.07148473158509}}'
+        content_length: 1223
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"{\n  \"is_fruit\": true\n}","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user is asking \"Is a banana a fruit?\".\n2.  **Constraint 1:** Do not include an explanation.\n3.  **Constraint 2:** Reply ONLY as JSON according to the provided schema: `{\"is_fruit\": bool}`.\n4.  **Determine the Answer:** A banana is botanically a fruit (it develops from the ovary of a flowering plant).\n5.  **Format the Output:** The required format is a JSON object where the key is `is_fruit` and the value is `true`.\n\n6.  **Final Output Generation.**"}}],"created":1796433782,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":155,"prompt_tokens":45,"total_tokens":200,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-k7YhZ6OSaPKzuH7Y8QuZd2T8UeTfkihE","timings":{"cache_n":7,"prompt_n":38,"prompt_ms":118.908,"prompt_per_token_ms":3.129157894736842,"prompt_per_second":319.5747973222996,"predicted_n":155,"predicted_ms":3271.735,"predicted_per_token_ms":21.245032467532468,"predicted_per_second":47.069826865562156}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1197"
+                - "1223"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.043s
+        duration: 3.43s

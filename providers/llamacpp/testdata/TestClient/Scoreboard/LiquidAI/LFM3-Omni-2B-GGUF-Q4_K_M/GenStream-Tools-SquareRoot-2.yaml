@@ -9,7 +9,7 @@ interactions:
         content_length: 918
         host: 127.0.0.1
         body: |
-            {"stream":true,"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"NL3JweljdFzemFuzIvGKylwAI06RUgWI","function":{"name":"square_root","arguments":"{\"number\":132413}"}}]},{"role":"tool","content":[{"type":"text","text":"363.89"}],"tool_call_id":"NL3JweljdFzemFuzIvGKylwAI06RUgWI"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"chat_template_kwargs":{"enable_thinking":false},"cache_prompt":true}
+            {"stream":true,"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"QIct5CQcbmJ4IQVf8GbEOFEDlK9VAals","function":{"name":"square_root","arguments":"{\"number\":132413}"}}]},{"role":"tool","content":[{"type":"text","text":"363.89"}],"tool_call_id":"QIct5CQcbmJ4IQVf8GbEOFEDlK9VAals"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"chat_template_kwargs":{"enable_thinking":false},"cache_prompt":true}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -23,21 +23,19 @@ interactions:
             - chunked
         content_length: -1
         body: |+
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1793733540,"id":"chatcmpl-D7XHbhcEtHuchUkGU3Of2JUCo0v6MEZf","model":"LiquidAI/LFM3-Omni-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1796433404,"id":"chatcmpl-xDINOzizI0W3MXmwuWGnoMmpmtu7ZLkl","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"363"}}],"created":1793733540,"id":"chatcmpl-D7XHbhcEtHuchUkGU3Of2JUCo0v6MEZf","model":"LiquidAI/LFM3-Omni-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"363"}}],"created":1796433404,"id":"chatcmpl-xDINOzizI0W3MXmwuWGnoMmpmtu7ZLkl","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"."}}],"created":1793733540,"id":"chatcmpl-D7XHbhcEtHuchUkGU3Of2JUCo0v6MEZf","model":"LiquidAI/LFM3-Omni-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"."}}],"created":1796433404,"id":"chatcmpl-xDINOzizI0W3MXmwuWGnoMmpmtu7ZLkl","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"89"}}],"created":1793733540,"id":"chatcmpl-D7XHbhcEtHuchUkGU3Of2JUCo0v6MEZf","model":"LiquidAI/LFM3-Omni-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"89"}}],"created":1796433404,"id":"chatcmpl-xDINOzizI0W3MXmwuWGnoMmpmtu7ZLkl","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1793733541,"id":"chatcmpl-D7XHbhcEtHuchUkGU3Of2JUCo0v6MEZf","model":"LiquidAI/LFM3-Omni-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion.chunk","timings":{"cache_n":0,"prompt_n":156,"prompt_ms":722.999,"prompt_per_token_ms":4.634608974358975,"prompt_per_second":215.76793328898103,"predicted_n":4,"predicted_ms":318.884,"predicted_per_token_ms":106.29466666666667,"predicted_per_second":9.40780973645589}}
+            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1796433404,"id":"chatcmpl-xDINOzizI0W3MXmwuWGnoMmpmtu7ZLkl","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk","timings":{"cache_n":137,"prompt_n":19,"prompt_ms":73.034,"prompt_per_token_ms":3.8438947368421057,"prompt_per_second":260.152805542624,"predicted_n":4,"predicted_ms":82.163,"predicted_per_token_ms":27.387666666666664,"predicted_per_second":36.51278556041041}}
 
             data: [DONE]
 
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Type:
                 - text/event-stream
             Keep-Alive:
@@ -48,4 +46,4 @@ interactions:
                 - 'no'
         status: 200 OK
         code: 200
-        duration: 267ms
+        duration: 7ms

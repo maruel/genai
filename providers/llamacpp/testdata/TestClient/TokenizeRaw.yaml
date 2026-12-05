@@ -21,8 +21,6 @@ interactions:
         content_length: 144
         body: '{"tokens":[{"id":153997,"piece":"<|codec_language_french|>"},{"id":124373,"piece":[240,147]},{"id":222,"piece":[128]},{"id":222,"piece":[128]}]}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
                 - "144"
             Content-Type:
@@ -33,7 +31,7 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 0s
+        duration: 1ms
     - id: 1
       request:
         proto: HTTP/1.1
@@ -55,8 +53,6 @@ interactions:
         content_length: 45
         body: '{"tokens":[27,91,34607,29021,761,6655,91,29]}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
                 - "45"
             Content-Type:
@@ -67,4 +63,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 0s
+        duration: 1ms

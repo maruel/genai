@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1401
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is Quack.","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the capital of Quackiland.\n2.  **Analyze the Provided Information (Premises):**\n    *   \"The capital of Quackiland is Quack.\" (Premise 1)\n    *   \"The Big Canard Statue is located in Quack.\" (Premise 2)\n3.  **Identify the Target Question:** \"What is the capital of Quackiland?\"\n4.  **Extract the Answer from Premise 1:** Premise 1 explicitly states: \"The capital of Quackiland is Quack.\"\n5.  **Formulate the Conclusion:** The answer is Quack. (Premise 2 is extra, potentially distracting, information.)\n6.  **Final Check:** Does the answer directly address the question based *only* on the provided text? Yes."}}],"created":1786884669,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":203,"prompt_tokens":47,"total_tokens":250,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-KrRLyBu3YMHKWMJsYi7STou8tkCSf0mM","timings":{"cache_n":7,"prompt_n":40,"prompt_ms":76.686,"prompt_per_token_ms":1.9171500000000001,"prompt_per_second":521.6075946065774,"predicted_n":203,"predicted_ms":2740.274,"predicted_per_token_ms":13.565712871287127,"predicted_per_second":73.71525621160512}}'
+        content_length: 1466
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is **Quack**.","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for the capital of Quackiland.\n2.  **Analyze the Provided Information (Premises):**\n    *   \"The capital of Quackiland is Quack.\"\n    *   \"The Big Canard Statue is located in Quack.\"\n3.  **Identify the Goal:** Determine the capital of Quackiland.\n4.  **Extract the Answer:** The first statement explicitly provides the answer.\n5.  **Formulate the Conclusion:** Based directly on the text, the capital is Quack. (The second piece of information is a distraction/confirmation detail, but the first piece is the direct answer).\n6.  **Final Check:** Does the answer logically follow from the input? Yes. (Capital of Quackiland = Quack)."}}],"created":1796433857,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":192,"prompt_tokens":46,"total_tokens":238,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-2vabhvLIUifNpjftCcqIjViJ1BdqZapb","timings":{"cache_n":0,"prompt_n":46,"prompt_ms":122.764,"prompt_per_token_ms":2.668782608695652,"prompt_per_second":374.7026815678864,"predicted_n":192,"predicted_ms":3920.283,"predicted_per_token_ms":20.525041884816755,"predicted_per_second":48.72097243999986,"draft_n":64,"draft_n_accepted":25}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1401"
+                - "1466"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.829s
+        duration: 4.063s

@@ -1,0 +1,35 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 861
+        host: 127.0.0.1
+        body: |
+            {"messages":[{"role":"system","content":[{"type":"text","text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},{"role":"user","content":[{"type":"text","text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","content":[{"type":"text","text":"Start the checks together if possible."}]}],"tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}],"tool_choice":"auto","parallel_tool_calls":true,"chat_template_kwargs":{"enable_thinking":false},"cache_prompt":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: http://127.0.0.1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1076
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":3}"},"id":"CZejdlBHwNmOtiW7so2e7TissaHikJ5u"},{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":7}"},"id":"xqKlGq10vBEtKmloKXFsryjQrc3oxL3k"},{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":11}"},"id":"WKwfzAFarTzjY7v2ctxZ7Ricw4vP2VNe"}]}}],"created":1796433649,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":54,"prompt_tokens":156,"total_tokens":210,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-h181GLjg0fIfzy4g09FLdaW20PpDbmQx","timings":{"cache_n":0,"prompt_n":156,"prompt_ms":659.895,"prompt_per_token_ms":4.230096153846154,"prompt_per_second":236.40124565271748,"predicted_n":54,"predicted_ms":572.8,"predicted_per_token_ms":10.80754716981132,"predicted_per_second":92.52793296089386,"draft_n":64,"draft_n_accepted":52}}'
+        headers:
+            Content-Length:
+                - "1076"
+            Content-Type:
+                - application/json; charset=utf-8
+            Keep-Alive:
+                - timeout=5, max=100
+            Server:
+                - llama.cpp
+        status: 200 OK
+        code: 200
+        duration: 1.247s

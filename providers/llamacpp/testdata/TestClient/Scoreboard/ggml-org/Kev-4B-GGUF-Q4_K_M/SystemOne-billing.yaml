@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 142
-        body: '{"model":"ggml-org/Kev-4B-GGUF","answers":{"billing":{"type":"noul","noul":0.8183523903317084}},"usage":{"input_tokens":31,"output_tokens":0}}'
+        content_length: 149
+        body: '{"model":"ggml-org/Kev-4B-GGUF:Q4_K_M","answers":{"billing":{"type":"noul","noul":0.8141306338794295}},"usage":{"input_tokens":31,"output_tokens":0}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "142"
+                - "149"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 218ms
+        duration: 208ms

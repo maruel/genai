@@ -23,19 +23,17 @@ interactions:
             - chunked
         content_length: -1
         body: |+
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1793542393,"id":"chatcmpl-K96Gvt6UbzvvM0HlvYuA1cWsDDXe6Lnv","model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1796433635,"id":"chatcmpl-JvLiQ5C6jfywuUxf7ypKhEZHqkdzBlMc","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Hello"},"logprobs":{"content":[{"id":35808,"token":"Hello","bytes":[72,101,108,108,111],"logprob":-0.03192105144262314,"top_logprobs":[{"id":35808,"token":"Hello","bytes":[72,101,108,108,111],"logprob":-0.03192105144262314},{"id":41619,"token":"Hi","bytes":[72,105],"logprob":-3.5254695415496826}]}]}}],"created":1793542393,"id":"chatcmpl-K96Gvt6UbzvvM0HlvYuA1cWsDDXe6Lnv","model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Hello"},"logprobs":{"content":[{"id":35808,"token":"Hello","bytes":[72,101,108,108,111],"logprob":-0.032306969165802,"top_logprobs":[{"id":35808,"token":"Hello","bytes":[72,101,108,108,111],"logprob":-0.032306969165802},{"id":41619,"token":"Hi","bytes":[72,105],"logprob":-3.508244752883911}]}]}}],"created":1796433635,"id":"chatcmpl-JvLiQ5C6jfywuUxf7ypKhEZHqkdzBlMc","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"."},"logprobs":{"content":[{"id":22,"token":".","bytes":[46],"logprob":-0.03410477191209793,"top_logprobs":[{"id":22,"token":".","bytes":[46],"logprob":-0.03410477191209793},{"id":9,"token":"!","bytes":[33],"logprob":-3.675759792327881}]}]}}],"created":1793542393,"id":"chatcmpl-K96Gvt6UbzvvM0HlvYuA1cWsDDXe6Lnv","model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"."},"logprobs":{"content":[{"id":22,"token":".","bytes":[46],"logprob":-0.0348721481859684,"top_logprobs":[{"id":22,"token":".","bytes":[46],"logprob":-0.0348721481859684},{"id":9,"token":"!","bytes":[33],"logprob":-3.6668996810913086}]}]}}],"created":1796433635,"id":"chatcmpl-JvLiQ5C6jfywuUxf7ypKhEZHqkdzBlMc","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1793542393,"id":"chatcmpl-K96Gvt6UbzvvM0HlvYuA1cWsDDXe6Lnv","model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion.chunk","timings":{"cache_n":1,"prompt_n":18,"prompt_ms":80.087,"prompt_per_token_ms":4.449277777777778,"prompt_per_second":224.7555783085894,"predicted_n":3,"predicted_ms":23.73,"predicted_per_token_ms":11.865,"predicted_per_second":84.28150021070375}}
+            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1796433635,"id":"chatcmpl-JvLiQ5C6jfywuUxf7ypKhEZHqkdzBlMc","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk","timings":{"cache_n":15,"prompt_n":4,"prompt_ms":14.547,"prompt_per_token_ms":3.63675,"prompt_per_second":274.97078435416233,"predicted_n":3,"predicted_ms":35.801,"predicted_per_token_ms":17.9005,"predicted_per_second":55.864361330689086}}
 
             data: [DONE]
 
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Type:
                 - text/event-stream
             Keep-Alive:
@@ -46,4 +44,4 @@ interactions:
                 - 'no'
         status: 200 OK
         code: 200
-        duration: 1ms
+        duration: 11ms

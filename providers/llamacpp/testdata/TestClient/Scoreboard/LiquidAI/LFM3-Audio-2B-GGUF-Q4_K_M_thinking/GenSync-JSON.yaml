@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1470
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"{\"is_fruit\": true}","reasoning_content":"We need to answer the question: \"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON according to the provided schema: {\"is_fruit\": bool}.\"\n\nWe are asked: \"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON according to the provided schema: {\"is_fruit\": bool}.\"\n\nWe must output JSON with key \"is_fruit\" set to true or false.\n\nIs a banana a fruit? Yes, bananas are fruits. So answer: {\"is_fruit\": true}.\n\nBut we must ensure no extra spaces? The schema says {\"is_fruit\": bool}. So we need to produce JSON with that key and value.\n\nThus:\n\n{\n  \"is_fruit\": true\n}\n\nBut the instruction: \"Reply ONLY as JSON\". So we should output just the JSON, no extra text. So:\n\n{\"is_fruit\": true}"}}],"created":1793724579,"model":"LiquidAI/LFM3-Audio-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":201,"prompt_tokens":39,"total_tokens":240,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-jEjBmpGvt2CrdBpKvFdIZxtnxo8zvlRH","timings":{"cache_n":1,"prompt_n":38,"prompt_ms":252.477,"prompt_per_token_ms":6.644131578947369,"prompt_per_second":150.50875921371053,"predicted_n":201,"predicted_ms":9025.709,"predicted_per_token_ms":45.128545,"predicted_per_second":22.158924024694347,"draft_n":128,"draft_n_accepted":9}}'
+        content_length: 1114
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"{\"is_fruit\": true}","reasoning_content":"We need to answer: \"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON according to the provided schema: {\"is_fruit\": bool}.\"\n\nWe are to determine if a banana is a fruit. The schema: {\"is_fruit\": bool}. So we need to output JSON with key \"is_fruit\" set to true or false.\n\nBanana is indeed a fruit. So answer: true.\n\nThus output: {\"is_fruit\": true}"}}],"created":1796433368,"model":"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":113,"prompt_tokens":39,"total_tokens":152,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-CQ7coR1pgHBEWf02yLAke8YNGLo6tDRc","timings":{"cache_n":1,"prompt_n":38,"prompt_ms":107.655,"prompt_per_token_ms":2.8330263157894735,"prompt_per_second":352.97942501509453,"predicted_n":113,"predicted_ms":2036.861,"predicted_per_token_ms":18.18625892857143,"predicted_per_second":54.98657002122383,"draft_n":64,"draft_n_accepted":0}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1470"
+                - "1114"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 9.311s
+        duration: 2.153s

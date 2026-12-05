@@ -38,11 +38,16 @@ func (c *TranscriptionConn) Send(ctx context.Context, in *ClientMessage) error {
 	if in == nil {
 		return errors.New("native client message is required")
 	}
-	data, err := json.Marshal(in, internal.JSONMarshalOptions)
-	if err != nil {
-		return err
+	return c.send(ctx, in)
+}
+
+// Update sends a partial native session update, for example to change the
+// transcription prompt between utterances. Receive reads the acknowledgement.
+func (c *TranscriptionConn) Update(ctx context.Context, update *SessionUpdate) error {
+	if update == nil {
+		return errors.New("native session update is required")
 	}
-	return c.ws.Write(ctx, data)
+	return c.send(ctx, &SessionUpdateMessage{Type: EventSessionUpdate, Session: update})
 }
 
 // Receive returns one complete native server message. Invalid JSON terminates
@@ -66,6 +71,14 @@ func (c *TranscriptionConn) Abort(err error) { c.ws.Abort(err) }
 
 // Close terminates I/O and waits for socket cleanup.
 func (c *TranscriptionConn) Close() error { return c.ws.Close() }
+
+func (c *TranscriptionConn) send(ctx context.Context, in any) error {
+	data, err := json.Marshal(in, internal.JSONMarshalOptions)
+	if err != nil {
+		return err
+	}
+	return c.ws.Write(ctx, data)
+}
 
 // newTranscriptionSession adapts a native transcription connection to
 // genai.RealtimeSession. It owns conn, closing it on error.

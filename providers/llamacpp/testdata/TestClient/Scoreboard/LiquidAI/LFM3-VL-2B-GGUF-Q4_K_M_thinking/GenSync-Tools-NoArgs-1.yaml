@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 900
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"We need to call get_hostname function (no parameters). Then output only the hostname. Let''s do that.","tool_calls":[{"type":"function","function":{"name":"get_hostname","arguments":"{}"},"id":"VH9ixTVYAfwarIZZaXOPR7hBAOHCmyvv"}]}}],"created":1793542753,"model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":36,"prompt_tokens":102,"total_tokens":138,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-DhyJPL2rw7Pg3xRZL9p5gzmtnQvyv4b7","timings":{"cache_n":0,"prompt_n":102,"prompt_ms":278.064,"prompt_per_token_ms":2.7261176470588238,"prompt_per_second":366.82202658380805,"predicted_n":36,"predicted_ms":762.908,"predicted_per_token_ms":21.797371428571427,"predicted_per_second":45.87709133997809}}'
+        content_length: 906
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"We need to call get_hostname function (no parameters). Then output only the hostname. Let''s do that.","tool_calls":[{"type":"function","function":{"name":"get_hostname","arguments":"{}"},"id":"HPlJyfQdLxX7qD445NKGdytAHAFAU7mP"}]}}],"created":1796433699,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":36,"prompt_tokens":102,"total_tokens":138,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-wVPqK4iRQNSbuaPRH16nPJ7EpqFxLGda","timings":{"cache_n":0,"prompt_n":102,"prompt_ms":266.766,"prompt_per_token_ms":2.6153529411764707,"prompt_per_second":382.3575718045028,"predicted_n":36,"predicted_ms":471.374,"predicted_per_token_ms":13.467828571428573,"predicted_per_second":74.25101936042293}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "900"
+                - "906"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.049s
+        duration: 748ms

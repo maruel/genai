@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 732
-        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"","reasoning_content":"Here''s a thinking process that leads to the detailed explanation of"}}],"created":1786884644,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":25,"total_tokens":41,"prompt_tokens_details":{"cached_tokens":20}},"id":"chatcmpl-bEyJt3seyQMcDFdgdhCJFLhDWkOEKtDe","timings":{"cache_n":20,"prompt_n":5,"prompt_ms":30.554,"prompt_per_token_ms":6.110799999999999,"prompt_per_second":163.6446946389998,"predicted_n":16,"predicted_ms":194.2,"predicted_per_token_ms":12.946666666666665,"predicted_per_second":77.23995880535531}}'
+        content_length: 745
+        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"","reasoning_content":"Here''s a thinking process that leads to the detailed explanation of"}}],"created":1796433778,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":25,"total_tokens":41,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-XWaveNvkP736fIjQn6fsBMRXknuVJYqJ","timings":{"cache_n":7,"prompt_n":18,"prompt_ms":87.063,"prompt_per_token_ms":4.836833333333334,"prompt_per_second":206.74683849626132,"predicted_n":16,"predicted_ms":303.611,"predicted_per_token_ms":20.24073333333333,"predicted_per_second":49.405324576514026}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "732"
+                - "745"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 235ms
+        duration: 411ms

@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1189
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"BANANA","reasoning_content":"Thinking Process:\n\n1.  **Analyze the request:** The user wants to know the word said in the provided video/image and requests the reply to be *only* the word.\n2.  **Analyze the image/video:** The image clearly displays the word \"BANANA\" in large, yellow, capitalized letters against a black background.\n3.  **Identify the word:** The word is BANANA.\n4.  **Format the output:** The constraint is \"Reply with only the word.\"\n5.  **Final Answer Generation:** BANANA."}}],"created":1793721022,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":124,"prompt_tokens":1735,"total_tokens":1859,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-pdkVRkFMQ0QjCaDyyHKXzITTWnCtPaD1","timings":{"cache_n":0,"prompt_n":1735,"prompt_ms":24935.316,"prompt_per_token_ms":14.371940057636888,"prompt_per_second":69.58002858275388,"predicted_n":124,"predicted_ms":9574.546,"predicted_per_token_ms":77.84183739837398,"predicted_per_second":12.84656212419889,"draft_n":64,"draft_n_accepted":9}}'
+        content_length: 1211
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"BANANA","reasoning_content":"1.  **Analyze the Request:** The user wants to know the word said in the video and explicitly requested the reply to be \"only the word.\"\n\n2.  **Analyze the Image/Video:** The image clearly displays the word \"BANANA\" in yellow text against a black background.\n\n3.  **Determine the Answer:** The word is BANANA.\n\n4.  **Format the Output:** Adhere to the constraint (\"Reply with only the word\").\n\n5.  **Final Check:** The output is \"BANANA\". This meets the requirements."}}],"created":1796434213,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":123,"prompt_tokens":1735,"total_tokens":1858,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-ivYXNQurf3JILt1C2tWkF59a2zww2FBs","timings":{"cache_n":0,"prompt_n":1735,"prompt_ms":125177.524,"prompt_per_token_ms":72.1484288184438,"prompt_per_second":13.860315690538823,"predicted_n":123,"predicted_ms":3158.808,"predicted_per_token_ms":25.891868852459016,"predicted_per_second":38.62216380356134,"draft_n":64,"draft_n_accepted":2}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1189"
+                - "1211"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 34.949s
+        duration: 2m8.509s

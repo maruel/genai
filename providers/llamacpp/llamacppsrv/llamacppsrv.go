@@ -34,7 +34,7 @@ import (
 
 // Version is the stable llama.cpp release last tested.
 // Stable releases point to the nightly build containing their binaries.
-const Version = "v1.0.0"
+const Version = "v1.1.1"
 
 var _ genai.Server = (*Server)(nil)
 

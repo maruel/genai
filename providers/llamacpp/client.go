@@ -33,24 +33,25 @@
 // io.Writer.
 // [Client.SpeechStreamRaw] exposes native response headers and streamed audio.
 // Load an audio generation model and projector in llama-server. Discover predefined
-// voices with [Client.GetPropsRaw]; voice cloning requires a compatible voice encoder.
+// voices with [Client.GetPropsRaw]. [SpeechRequest] supports reference transcripts,
+// raw prompts and model-specific audio controls. Voice cloning requires a compatible voice encoder.
 //
 // # Decision inference
 //
 // Decision models such as Kev and OpenJev use [Client.SystemOne] through /v1/systemone. Requests
 // contain text or JSON state, typed questions and optional inline images for models that support them.
 // [SystemOneRequest.Validate] owns provider limits; [SystemOneRequest.From] bounds document reads.
-// [Client.SystemOneRaw] exposes the native request. Decisions do not stream.
+// [Client.SystemOneRaw] also accepts inline audio and video for models that support them.
+// Decisions do not stream.
 //
-// Upstream CLEF is decision-only and evaluates questions jointly; image input is not supported yet.
+// Upstream CLEF is decision-only and evaluates questions jointly. Media support varies by model.
 // Its full prompt, including state and all questions, must fit the server's --ubatch-size.
 // Quantized CLEF-Flash GGUFs are available at https://huggingface.co/prithivMLmods/clef-flash-GGUF.
 // Q4_K_M weights require approximately 5.63 GB before runtime memory. Use a build with CLEF support:
 //
 //	llama-server -m /path/to/clef-flash-Q4_K_M.gguf --ctx-size 4096 --batch-size 4096 --ubatch-size 4096
 //
-// Adjust these token limits for the prompt and available memory. Full local multimodal CLEF inference
-// uses the separate genaipy/clef Python runtime. See the upstream System One documentation:
+// Adjust these token limits for the prompt and available memory. See the upstream System One documentation:
 // https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api
 package llamacpp
 
@@ -447,7 +448,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (chunks iter
 // RealtimeOptionAudio.InputLanguage is rejected for both session types.
 //
 // Protocol source:
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/README.md#realtime-conversation
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#realtime-conversation
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	// null preserves the runtime's automatic mode. Forcing speech prefills
 	// <|audio_start|> or <|mixed_start|>, competing with <tool_call>:

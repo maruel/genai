@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 774
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"[\n  {\n    \"name\": \"Apple\",\n    \"color\": \"Red\"\n  },\n  {\n    \"name\": \"Orange\",\n    \"color\": \"Yellow\"\n  }\n]"}}],"created":1789743112,"model":"ggml-org/Qwen3-ASR-0.6B-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":43,"prompt_tokens":26,"total_tokens":69,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-hEiVsHLlWOU9vhUrutkhEpOsM5cAxo5O","timings":{"cache_n":0,"prompt_n":26,"prompt_ms":68.837,"prompt_per_token_ms":2.6475769230769233,"prompt_per_second":377.70385112657436,"predicted_n":43,"predicted_ms":976.342,"predicted_per_token_ms":23.246238095238095,"predicted_per_second":43.017713055466224}}'
+        content_length: 786
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"[\n    {\"name\": \"Apple\", \"color\": \"Red\"},\n    {\"name\": \"Orange\", \"color\": \"Yellow\"}\n]","reasoning_content":"language None"}}],"created":1796434272,"model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":38,"prompt_tokens":26,"total_tokens":64,"prompt_tokens_details":{"cached_tokens":3}},"id":"chatcmpl-3VVucdNQUSKAKkQozpV0dF0BCMsCoYH2","timings":{"cache_n":3,"prompt_n":23,"prompt_ms":24.477,"prompt_per_token_ms":1.0642173913043478,"prompt_per_second":939.657637782408,"predicted_n":38,"predicted_ms":356.573,"predicted_per_token_ms":9.637108108108107,"predicted_per_second":103.76556834084467}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "774"
+                - "786"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.048s
+        duration: 382ms

@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 934
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"best_country","arguments":"{\"country\":\"Canada\"}"},"id":"gNgpBniRrdMipinhko6e9c0JVG3vKhOp"},{"type":"function","function":{"name":"best_country","arguments":"{\"country\":\"USA\"}"},"id":"RkIMJX1XqPHDoz1aFC0NZq61rueE1lPe"}]}}],"created":1793724634,"model":"LiquidAI/LFM3-Audio-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":36,"prompt_tokens":127,"total_tokens":163,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-uRTAhcLVQmp5YuOXg85szqagxbK5HIim","timings":{"cache_n":0,"prompt_n":127,"prompt_ms":632.938,"prompt_per_token_ms":4.983763779527559,"prompt_per_second":200.65156460822388,"predicted_n":36,"predicted_ms":1274.727,"predicted_per_token_ms":36.420771428571435,"predicted_per_second":27.456859390285135}}'
+        content_length: 939
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"best_country","arguments":"{\"country\":\"Canada\"}"},"id":"qkrfGk9aS7maAIazbBgaUrDmn0LMiKpC"},{"type":"function","function":{"name":"best_country","arguments":"{\"country\":\"USA\"}"},"id":"d4CQwzcssTKPiRuVvMxvVMup8gdkxeZ5"}]}}],"created":1796433381,"model":"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":36,"prompt_tokens":127,"total_tokens":163,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-QBANoEgOq0eklWA8Nel66V947i6xmcXw","timings":{"cache_n":0,"prompt_n":127,"prompt_ms":321.322,"prompt_per_token_ms":2.5300944881889764,"prompt_per_second":395.24215584367084,"predicted_n":36,"predicted_ms":644.128,"predicted_per_token_ms":18.403657142857146,"predicted_per_second":54.3370261811317}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "934"
+                - "939"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.943s
+        duration: 970ms

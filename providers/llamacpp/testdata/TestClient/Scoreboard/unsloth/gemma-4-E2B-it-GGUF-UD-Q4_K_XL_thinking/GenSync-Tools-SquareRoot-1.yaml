@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1316
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user wants me to calculate the square root of 132413 using the `square_root` tool and return only the result.\n\n1.  **Identify the goal:** Calculate $\\sqrt{132413}$.\n2.  **Identify the tool:** The available tool is `square_root(number)`.\n3.  **Determine the input:** The number is 132413.\n4.  **Formulate the tool call:** `square_root(number=132413)`.\n5.  **Execute the tool call and wait for the result.**\n6.  **Format the output:** Reply with *only* the result.\n\nLet''s call the tool.","tool_calls":[{"type":"function","function":{"name":"square_root","arguments":"{\"number\":132413}"},"id":"yCIbzND15k2RHuWTthO2WveYaV3zT9tM"}]}}],"created":1786884652,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":180,"prompt_tokens":95,"total_tokens":275,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-MFFJcJzxWwEeGwbfwSMGavcKqCcEZAid","timings":{"cache_n":0,"prompt_n":95,"prompt_ms":106.368,"prompt_per_token_ms":1.1196631578947367,"prompt_per_second":893.1257521058966,"predicted_n":180,"predicted_ms":2394.718,"predicted_per_token_ms":13.378312849162011,"predicted_per_second":74.7478408731216}}'
+        content_length: 1453
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user wants me to calculate the square root of 132413 using the provided `square_root` tool.\nThe user explicitly requested that I reply with *only* the result and *no* explanation.\n\n1.  **Identify the tool:** The available tool is `square_root(number)`.\n2.  **Identify the input:** The number to calculate the square root of is 132413.\n3.  **Formulate the tool call:** `square_root(number=132413)`\n4.  **Execute the tool call (simulated step):** I need to call the tool.\n5.  **Determine the final output:** The final output must be *only* the result.\n\nI will call the tool now.","tool_calls":[{"type":"function","function":{"name":"square_root","arguments":"{\"number\":132413}"},"id":"yMe7ZUHNDenmHaYfGjdK1WWh4Wq9eGVw"}]}}],"created":1796433798,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":192,"prompt_tokens":95,"total_tokens":287,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-oZAf5e8Yfi9uM5IdfyI5TEvXr7K1WHBC","timings":{"cache_n":0,"prompt_n":95,"prompt_ms":211.103,"prompt_per_token_ms":2.222136842105263,"prompt_per_second":450.0172901379895,"predicted_n":192,"predicted_ms":4079.844,"predicted_per_token_ms":21.360439790575917,"predicted_per_second":46.81551549520031,"draft_n":53,"draft_n_accepted":21}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1316"
+                - "1453"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.513s
+        duration: 4.305s

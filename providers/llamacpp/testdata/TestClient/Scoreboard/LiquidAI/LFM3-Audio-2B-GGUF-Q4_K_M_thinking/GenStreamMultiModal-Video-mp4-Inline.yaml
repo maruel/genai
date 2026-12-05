@@ -22,8 +22,6 @@ interactions:
         content_length: 151
         body: '{"error":{"code":500,"message":"video input is not supported - hint: if this is unexpected, you may need to provide the mmproj","type":"server_error"}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
                 - "151"
             Content-Type:
@@ -32,4 +30,4 @@ interactions:
                 - llama.cpp
         status: 500 Internal Server Error
         code: 500
-        duration: 4ms
+        duration: 0s

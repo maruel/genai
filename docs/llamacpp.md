@@ -8,10 +8,10 @@
 | LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M                  | Sync      | 🎤🎥💬📸 | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 | LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M                  | Stream    | 🎤🎥💬📸 | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 | LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M                  | Realtime  | 🎤💬     | 🎤💬   | ✅     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
-| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Sync🧠     | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Stream🧠   | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Sync      | 🎥💬📸   | 💬     | 💨🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Stream    | 🎥💬📸   | 💬     | 💨🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Sync🧠     | 🎥💬📸   | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Stream🧠   | 🎥💬📸   | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Sync      | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Stream    | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 | LiquidAI/d1-2B-GGUF:Q4_K_M                         | SystemOne | 💬📸     | 🎯      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | ggml-org/Kev-4B-GGUF:Q4_K_M                        | SystemOne | 💬       | 🎯      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0                  | Sync      | 🎤💬     | 💬     | ❌     | 📐[]  | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |

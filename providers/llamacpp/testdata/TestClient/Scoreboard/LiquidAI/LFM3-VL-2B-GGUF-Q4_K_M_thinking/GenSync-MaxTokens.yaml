@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 728
-        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user asks: \"Explain the theory of relativity in great details.\" This is"}}],"created":1793542735,"model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":19,"total_tokens":35,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-wHlKqKt1nCG2yxsqyXyPj7d0BYNBKFjw","timings":{"cache_n":1,"prompt_n":18,"prompt_ms":67.916,"prompt_per_token_ms":3.773111111111111,"prompt_per_second":265.0332764002592,"predicted_n":16,"predicted_ms":190.299,"predicted_per_token_ms":12.6866,"predicted_per_second":78.8233253984519}}'
+        content_length: 727
+        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user asks: \"Explain the theory of relativity in great details.\" This is"}}],"created":1796433683,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":19,"total_tokens":35,"prompt_tokens_details":{"cached_tokens":15}},"id":"chatcmpl-pThEoZIBXDg3zfO9PGPntMQB4MHeBAGu","timings":{"cache_n":15,"prompt_n":4,"prompt_ms":23.465,"prompt_per_token_ms":5.86625,"prompt_per_second":170.4666524611123,"predicted_n":16,"predicted_ms":180.786,"predicted_per_token_ms":12.0524,"predicted_per_second":82.97102651754008}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "728"
+                - "727"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 265ms
+        duration: 211ms

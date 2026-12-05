@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 280
-        body: '{"model":"LiquidAI/d1-2B-GGUF","answers":{"urgency":{"type":"score","score":1.0,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.034445575127323165,"1":0.9655544248726767},"confidence":0.9655544248726767}},"usage":{"input_tokens":54,"output_tokens":0}}'
+        content_length: 286
+        body: '{"model":"LiquidAI/d1-2B-GGUF:Q4_K_M","answers":{"urgency":{"type":"score","score":1.0,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.03881873809051787,"1":0.9611812619094823},"confidence":0.9611812619094823}},"usage":{"input_tokens":54,"output_tokens":0}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "280"
+                - "286"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 106ms
+        duration: 111ms

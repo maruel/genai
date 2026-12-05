@@ -1170,8 +1170,9 @@ func TestClient(t *testing.T) {
 			return rec
 		}), models, &smoketest.RunOptions{
 			Qualify: []scoreboard.Model{{Model: embeddingModel}},
-			// Gemma 4 emits reasoning content even with enable_thinking=false.
-			TolerateReasoning: []string{"gemma-4"},
+			// Gemma 4 emits reasoning with thinking disabled. Qwen3-ASR uses
+			// the reasoning field for the detected language prefix.
+			TolerateReasoning: []string{"gemma-4", "Qwen3-ASR"},
 		})
 	})
 
@@ -1211,6 +1212,11 @@ func TestClient(t *testing.T) {
 		}
 		if len(genaiModels) != 1 {
 			t.Fatalf("unexpected: %#v", genaiModels)
+		}
+		model := internaltest.AssertType[*llamacpp.Model](t, genaiModels[0])
+		arch := model.OpenAI.Architecture
+		if !slices.Contains(arch.InputModalities, genai.ModalityText) || !slices.Contains(arch.OutputModalities, genai.ModalityText) {
+			t.Fatalf("expected text input and output in the model architecture: %+v", arch)
 		}
 	})
 
@@ -1262,6 +1268,8 @@ func TestClient(t *testing.T) {
 					Model     string                    `json:"model"`
 					State     map[string]int            `json:"state"`
 					Images    []string                  `json:"images"`
+					Files     []string                  `json:"files"`
+					Audio     []string                  `json:"audio"`
 					Questions map[string]jsontext.Value `json:"questions"`
 				}
 				if r.URL.Path != "/v1/systemone" {
@@ -1270,7 +1278,7 @@ func TestClient(t *testing.T) {
 				if err := json.UnmarshalRead(r.Body, &req); err != nil {
 					t.Error(err)
 				}
-				if req.Model != "kev" || req.State["ticket"] != 42 || len(req.Images) != 1 || len(req.Questions) != 3 {
+				if req.Model != "kev" || req.State["ticket"] != 42 || len(req.Images) != 1 || len(req.Files) != 1 || len(req.Audio) != 1 || len(req.Questions) != 3 {
 					t.Errorf("unexpected request: %+v", req)
 				}
 				w.Header().Set("Content-Type", "application/json")
@@ -1284,7 +1292,13 @@ func TestClient(t *testing.T) {
 				t.Fatal(err)
 			}
 			out := &llamacpp.SystemOneResponse{}
-			if err := c.SystemOneRaw(t.Context(), &llamacpp.SystemOneRequest{Model: "kev", State: genai.Object{"ticket": 42}, Questions: q, Images: []string{"data:image/png;base64,aW1hZ2U="}}, out); err != nil {
+			in := llamacpp.SystemOneRequest{
+				Model: "kev", State: genai.Object{"ticket": 42}, Questions: q,
+				Images: []string{"data:image/png;base64,aW1hZ2U="},
+				Files:  []string{"data:video/mp4;base64,dmlkZW8="},
+				Audio:  []string{"data:audio/wav;base64,YXVkaW8="},
+			}
+			if err := c.SystemOneRaw(t.Context(), &in, out); err != nil {
 				t.Fatal(err)
 			}
 			if out.Model != "kev" || out.Answers["billing"].Noul != 0.9 {
@@ -1389,7 +1403,10 @@ func (l *lazyServer) lazyStartModel(t testing.TB, model scoreboard.Model) string
 	}
 	// Use the parent context for server lifecycle management, but report
 	// startup failures to the subtest that requested the server.
-	srv := startServerTest(t, l.t.Context(), exe, model.Model, l.apiKey, model.Model == embeddingModel)
+	cache := filepath.Dir(filepath.Dir(exe))
+	logName := strings.NewReplacer("/", "-", ":", "-").Replace(model.Model) + ".log"
+	logFile := internaltest.LogFile(l.t, cache, logName)
+	srv := startServerTest(t, l.t.Context(), exe, model.Model, l.apiKey, model.Model == embeddingModel, logFile)
 	u := srv.URL()
 	l.servers[model.Model] = u
 	l.t.Cleanup(func() {
@@ -1431,11 +1448,7 @@ func trimSpeechAudio(i *cassette.Interaction) error {
 	return nil
 }
 
-func startServerTest(t testing.TB, ctx context.Context, exe, model, apiKey string, embedding bool) *llamacppsrv.Server {
-	cache, err := filepath.Abs("testdata/tmp")
-	if err != nil {
-		t.Fatal(err)
-	}
+func startServerTest(t testing.TB, ctx context.Context, exe, model, apiKey string, embedding bool, logOutput io.Writer) *llamacppsrv.Server {
 	// Use llama-server's built-in HuggingFace download; mmproj is auto-detected.
 	extraArgs := []string{
 		"-hf", model,
@@ -1467,6 +1480,11 @@ func startServerTest(t testing.TB, ctx context.Context, exe, model, apiKey strin
 		if !strings.Contains(model, "Voxtral") {
 			extraArgs = append(extraArgs, "--spec-default")
 		}
+		// Qwen3-ASR can repeat indefinitely on the text-only smoke prompts.
+		// The audio fixtures are short enough to transcribe within this limit.
+		if strings.HasPrefix(model, "ggml-org/Qwen3-ASR-") {
+			extraArgs = append(extraArgs, "--n-predict", "512")
+		}
 	}
 	// Allocate an ephemeral port to avoid dual-stack conflicts when running
 	// multiple servers (e.g. "localhost:8080" can bind on both IPv4 and IPv6).
@@ -1477,8 +1495,7 @@ func startServerTest(t testing.TB, ctx context.Context, exe, model, apiKey strin
 	}
 	hostPort := ln.Addr().String()
 	_ = ln.Close()
-	l := internaltest.LogFile(t, cache, "llama-server.log")
-	srv, err := llamacppsrv.New(ctx, exe, &llamacppsrv.Config{HostPort: hostPort, Args: extraArgs, LogOutput: l})
+	srv, err := llamacppsrv.New(ctx, exe, &llamacppsrv.Config{HostPort: hostPort, Args: extraArgs, LogOutput: logOutput})
 	if err != nil {
 		t.Fatal(err)
 	}

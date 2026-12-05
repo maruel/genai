@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1116
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"The user says: \"Say hello. Use only one word.\" So we need to respond with a single word that says hello. The instruction is to use only one word. So we can say \"Hello\". That''s one word. Or \"Hi\". But the user said \"Say hello.\" So \"Hello\" is appropriate. Must be exactly one word, no punctuation? Usually punctuation counts as part of the word? Typically a single word with no extra characters. \"Hello\" is fine.\n\nThus answer: Hello."}}],"created":1793542732,"model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":107,"prompt_tokens":18,"total_tokens":125,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-kMUBW2r53zpVio1W8p3OQMmQQ3FuXm8X","timings":{"cache_n":1,"prompt_n":17,"prompt_ms":64.927,"prompt_per_token_ms":3.8192352941176475,"prompt_per_second":261.83251959893414,"predicted_n":107,"predicted_ms":1989.539,"predicted_per_token_ms":18.769235849056603,"predicted_per_second":53.27867410490572}}'
+        content_length: 1110
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"The user says: \"Say hello. Use only one word.\" So we need to respond with a single word that says hello. The instruction is to use only one word. So we can say \"Hello\". That''s one word. Or \"Hi\". But the user said \"Say hello.\" So \"Hello\" is appropriate. Must be exactly one word, no punctuation? Usually punctuation counts as part of the word? Typically a single word with no extra characters. \"Hello\" is fine.\n\nThus answer: Hello."}}],"created":1796433681,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":107,"prompt_tokens":18,"total_tokens":125,"prompt_tokens_details":{"cached_tokens":14}},"id":"chatcmpl-78AGZkxYpOvJZPA4TRcnwUB61Zx0g9Av","timings":{"cache_n":14,"prompt_n":4,"prompt_ms":23.292,"prompt_per_token_ms":5.823,"prompt_per_second":171.7327837884252,"predicted_n":107,"predicted_ms":1690.643,"predicted_per_token_ms":15.949462264150943,"predicted_per_second":62.69803855692774}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1116"
+                - "1110"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.064s
+        duration: 1.722s

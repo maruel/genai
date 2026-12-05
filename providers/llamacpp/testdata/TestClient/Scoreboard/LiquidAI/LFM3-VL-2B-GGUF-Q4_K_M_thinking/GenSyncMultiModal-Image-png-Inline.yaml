@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1038
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"The user wants a single-word answer identifying the fruit in the image. The image clearly shows a yellow, curved fruit with a stem—unmistakably a banana. The instruction is strict: reply with only one word. I need to avoid any extra text, punctuation beyond the word itself, or explanation. The correct single word is \"Banana.\""}}],"created":1793542796,"model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":78,"prompt_tokens":114,"total_tokens":192,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-i5KwpptTXe7soJ5d0Kw6w3sfIra5YSih","timings":{"cache_n":1,"prompt_n":113,"prompt_ms":445.088,"prompt_per_token_ms":3.93883185840708,"prompt_per_second":253.88237831619813,"predicted_n":78,"predicted_ms":1841.824,"predicted_per_token_ms":23.91979220779221,"predicted_per_second":41.806383237486315,"draft_n":48,"draft_n_accepted":20}}'
+        content_length: 1009
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"The user wants a single-word answer identifying the fruit in the image. The image clearly shows a yellow, curved fruit with a stem—unmistakably a banana. The instruction is strict: reply with only one word. I need to avoid any extra text, punctuation beyond the word itself, or explanation. The correct single word is \"Banana.\""}}],"created":1796433734,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":78,"prompt_tokens":114,"total_tokens":192,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-LVCNwG48RgFJfl1l6sqnAQ35CXOTRsAA","timings":{"cache_n":1,"prompt_n":113,"prompt_ms":399.951,"prompt_per_token_ms":3.5393893805309737,"prompt_per_second":282.534610489785,"predicted_n":78,"predicted_ms":1042.729,"predicted_per_token_ms":13.541935064935066,"predicted_per_second":73.8446902311147}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1038"
+                - "1009"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.296s
+        duration: 1.452s

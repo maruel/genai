@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1817
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"We need to call the function best_country with country: \"Canada\" or \"USA\"? The user asks: \"I wonder if Canada is a better country than the USA? Call the tool best_country to tell me which country is the best one.\"\n\nInterpretation: They want to know which country is the best, presumably using the tool. The tool takes a country parameter (enum: Canada or USA). It returns something about best country? Not sure what it returns. We need to call the function with appropriate argument.\n\nThe user asks \"Call the tool best_country to tell me which country is the best one.\" So we should call best_country for both? Or maybe they want to compare? The tool likely returns a result indicating which is better? But the tool only accepts a single country. Perhaps it returns some data about that country, like rating or something.\n\nWe can call best_country with Canada first, then USA. Then we can compare results and answer which is better.\n\nLet''s do two calls: one for Canada, one for USA.","tool_calls":[{"type":"function","function":{"name":"best_country","arguments":"{\"country\":\"Canada\"}"},"id":"mqhjAqvdbnseVrfOkFshhUfVPsueWzLv"}]}}],"created":1793542758,"model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":236,"prompt_tokens":128,"total_tokens":364,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-QOhWhGUoNS4jEosAuaX5UlUYe9x6Jz4X","timings":{"cache_n":0,"prompt_n":128,"prompt_ms":338.243,"prompt_per_token_ms":2.6425234375,"prompt_per_second":378.42616107354775,"predicted_n":236,"predicted_ms":3356.071,"predicted_per_token_ms":14.281153191489361,"predicted_per_second":70.02235649960922}}'
+        content_length: 1699
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"We need to call the function best_country with country: \"Canada\" or \"USA\"? The user asks: \"I wonder if Canada is a better country than the USA? Call the tool best_country to tell me which country is the best one.\"\n\nInterpretation: They want to know which country is the best, presumably using the tool. The tool takes a country parameter (enum: Canada or USA). It returns something about best country. But we need to call it for each? Or maybe the tool returns best among those two? Let''s read description: \"A tool to specify the best country\". It expects a country param. So perhaps you can pass either Canada or USA, and it will return which is better? Not sure.\n\nWe could call best_country with Canada first, then with USA, compare results. Or maybe we just need to answer based on tool output. Let''s try calling for Canada.","tool_calls":[{"type":"function","function":{"name":"best_country","arguments":"{\"country\":\"Canada\"}"},"id":"xN6g3VgujIWRuig71HfPDPeYGe0ipkYQ"}]}}],"created":1796433703,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":207,"prompt_tokens":128,"total_tokens":335,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-JztN6Q65uGZI9m6wUvnk82UOKLZKrZ5r","timings":{"cache_n":0,"prompt_n":128,"prompt_ms":317.045,"prompt_per_token_ms":2.4769140625,"prompt_per_second":403.72817738806793,"predicted_n":207,"predicted_ms":2989.395,"predicted_per_token_ms":14.511626213592233,"predicted_per_second":68.91026445150273,"draft_n":55,"draft_n_accepted":3}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1817"
+                - "1699"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 3.703s
+        duration: 3.316s

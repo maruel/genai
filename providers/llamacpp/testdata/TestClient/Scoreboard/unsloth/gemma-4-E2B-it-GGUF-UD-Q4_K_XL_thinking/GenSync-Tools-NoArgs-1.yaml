@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1261
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user wants to retrieve the machine''s hostname using the `get_hostname` tool and return only the hostname.\nI need to call the `get_hostname` tool.\nThen, I need to output the result of that call directly, without any extra explanation.\n\n1.  **Identify the tool:** `get_hostname`.\n2.  **Call the tool:** `get_hostname()`.\n3.  **Process the output:** The tool will return the hostname.\n4.  **Format the final response:** Reply with *only* the hostname.","tool_calls":[{"type":"function","function":{"name":"get_hostname","arguments":"{}"},"id":"stemqbLBld2XBDcV9W1YRLCTrX0Gohn2"}]}}],"created":1791037841,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":132,"prompt_tokens":69,"total_tokens":201,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-UbJXpWK9CvsUMCbHJGI3csemVelt6cQN","timings":{"cache_n":0,"prompt_n":69,"prompt_ms":669.858,"prompt_per_token_ms":9.708086956521738,"prompt_per_second":103.0069059412592,"predicted_n":132,"predicted_ms":6438.505,"predicted_per_token_ms":49.14889312977099,"predicted_per_second":20.346338163906065}}'
+        content_length: 1221
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user wants to get the machine''s hostname using the `get_hostname` tool and reply with only the hostname.\n\n1.  **Identify the required tool:** The available tool is `get_hostname`.\n2.  **Determine the action:** Call the `get_hostname` function.\n3.  **Process the result:** The instruction requires replying *only* with the hostname.\n\nI need to call the tool first.","tool_calls":[{"type":"function","function":{"name":"get_hostname","arguments":"{}"},"id":"arjOjWouH0638MvAIer7lTmEIUavN1vH"}]}}],"created":1796433803,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":104,"prompt_tokens":69,"total_tokens":173,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-dUIkxqoUXbfYIDdTpgQEloEAF231X5xm","timings":{"cache_n":0,"prompt_n":69,"prompt_ms":158.694,"prompt_per_token_ms":2.2999130434782606,"prompt_per_second":434.7990472229574,"predicted_n":104,"predicted_ms":2242.602,"predicted_per_token_ms":21.77283495145631,"predicted_per_second":45.92879164470557,"draft_n":64,"draft_n_accepted":21}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "1261"
+                - "1221"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 7.111s
+        duration: 2.415s

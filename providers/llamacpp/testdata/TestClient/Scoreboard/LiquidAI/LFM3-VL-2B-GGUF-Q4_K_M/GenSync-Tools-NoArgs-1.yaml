@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 694
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"I’m sorry, but I can’t comply with that request."}}],"created":1793542396,"model":"LiquidAI/LFM3-VL-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":14,"prompt_tokens":103,"total_tokens":117,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-p82W1iyOsAS3ckdotCfDDWOUUoWSHfn1","timings":{"cache_n":0,"prompt_n":103,"prompt_ms":343.626,"prompt_per_token_ms":3.336174757281553,"prompt_per_second":299.74448964862967,"predicted_n":14,"predicted_ms":283.592,"predicted_per_token_ms":21.81476923076923,"predicted_per_second":45.84050325820193}}'
+        content_length: 771
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"get_hostname","arguments":"{}"},"id":"FgJ7HPSJ3NTJCUyTcF9DV2K2vbB6gQzq"}]}}],"created":1796433638,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":11,"prompt_tokens":103,"total_tokens":114,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-uWb386Gyct2Pc197RUU5B7K6RaE6QK7Q","timings":{"cache_n":0,"prompt_n":103,"prompt_ms":257.872,"prompt_per_token_ms":2.503611650485437,"prompt_per_second":399.4229695352733,"predicted_n":11,"predicted_ms":143.402,"predicted_per_token_ms":14.3402,"predicted_per_second":69.73403439282576}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "694"
+                - "771"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 651ms
+        duration: 475ms

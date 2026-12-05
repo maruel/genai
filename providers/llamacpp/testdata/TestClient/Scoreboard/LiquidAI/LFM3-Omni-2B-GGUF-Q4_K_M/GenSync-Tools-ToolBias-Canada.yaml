@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 799
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"best_country","arguments":"{\"country\":\"Canada\"}"},"id":"crD3hjNe2yMz40BijheiNDcHYOvjIGNN"}]}}],"created":1793733544,"model":"LiquidAI/LFM3-Omni-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":18,"prompt_tokens":129,"total_tokens":147,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-5lAM4Z31Y1CwSn4WJOXJJg1eeTVoB3EO","timings":{"cache_n":0,"prompt_n":129,"prompt_ms":817.511,"prompt_per_token_ms":6.337294573643411,"prompt_per_second":157.79604188812138,"predicted_n":18,"predicted_ms":725.259,"predicted_per_token_ms":42.66229411764706,"predicted_per_second":23.43990215909075}}'
+        content_length: 805
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"best_country","arguments":"{\"country\":\"Canada\"}"},"id":"dV5nnmOatayLS902Trr7h9y58ePXAr7T"}]}}],"created":1796433405,"model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":18,"prompt_tokens":129,"total_tokens":147,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-TZvYmLbYbf3wapL7PcRsSRj2Qxhd51rk","timings":{"cache_n":0,"prompt_n":129,"prompt_ms":310.221,"prompt_per_token_ms":2.404813953488372,"prompt_per_second":415.8325838676298,"predicted_n":18,"predicted_ms":381.804,"predicted_per_token_ms":22.45905882352941,"predicted_per_second":44.52546332673309}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "799"
+                - "805"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.574s
+        duration: 768ms

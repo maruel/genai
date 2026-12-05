@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 487
-        body: '{"model":"LiquidAI/d1-2B-GGUF","answers":{"billing":{"type":"noul","noul":0.17963069420619207},"route":{"type":"choice","choice":"billing","probabilities":{"billing":0.9358459205900409,"support":0.06415407940995904},"confidence":0.9358459205900409},"urgency":{"type":"score","score":0.0,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.9202540761395566,"1":0.07974592386044355},"confidence":0.9202540761395566}},"usage":{"input_tokens":412,"output_tokens":0}}'
+        content_length: 496
+        body: '{"model":"LiquidAI/d1-2B-GGUF:Q4_K_M","answers":{"billing":{"type":"noul","noul":0.24157911518735492},"route":{"type":"choice","choice":"billing","probabilities":{"billing":0.9670583289559332,"support":0.032941671044066784},"confidence":0.9670583289559332},"urgency":{"type":"score","score":0.0,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.9603420283564992,"1":0.039657971643500864},"confidence":0.9603420283564992}},"usage":{"input_tokens":200,"output_tokens":0}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "487"
+                - "496"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.106s
+        duration: 503ms

@@ -4,14 +4,14 @@
 
 // Wire types for the llama-server native API.
 //
-// Modeled from https://github.com/ggml-org/llama.cpp at v1.0.0, commit
-// b1b770d90d94cad9e9ea5b993bdbc383a522fb28.
+// Modeled from https://github.com/ggml-org/llama.cpp at v1.1.1, commit
+// 1579b02545274244eb159d204218d8dfab37baf0.
 //
 // Endpoint documentation:
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/README.md#api-endpoints
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#api-endpoints
 //
 // Implementation:
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/server-context.cpp
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/server-context.cpp
 
 package llamacpp
 
@@ -142,7 +142,9 @@ type Embedding struct {
 // ChatRequest is not documented.
 //
 // Better take a look at oaicompat_chat_params_parse() in
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/server-common.cpp
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/server-common.cpp
+//
+//nolint:recvcheck // Request values marshal and pointers unmarshal.
 type ChatRequest struct {
 	Stream         bool      `json:"stream,omitzero"`
 	Model          string    `json:"model,omitzero"`
@@ -157,16 +159,20 @@ type ChatRequest struct {
 	Grammar         string `json:"grammar,omitzero"`
 	TimingsPerToken bool   `json:"timings_per_token,omitzero"`
 
-	Tools               []Tool                    `json:"tools,omitzero"`
-	ToolChoice          string                    `json:"tool_choice,omitzero"` // Default: "auto"; "none", "required"
-	Stop                []string                  `json:"stop,omitzero"`
-	ParallelToolCalls   bool                      `json:"parallel_tool_calls,omitzero"`
-	AddGenerationPrompt bool                      `json:"add_generation_prompt,omitzero"`
-	ReasoningFormat     ReasoningFormat           `json:"reasoning_format,omitzero"`
-	ChatTemplateKWArgs  map[string]jsontext.Value `json:"chat_template_kwargs,omitzero"`
-	N                   int64                     `json:"n,omitzero"` // Must be 1 anyway.
-	Logprobs            bool                      `json:"logprobs,omitzero"`
-	TopLogprobs         int64                     `json:"top_logprobs,omitzero"` // Requires Logprobs:true
+	Tools      []Tool `json:"tools,omitzero"`
+	ToolChoice string `json:"tool_choice,omitzero"` // Default: "auto"; "none", "required"
+	// ToolChoiceObject selects a function or an allowlist. Leave ToolChoice empty when set.
+	ToolChoiceObject    *ChatToolChoice `json:"-"`
+	Stop                []string        `json:"stop,omitzero"`
+	ParallelToolCalls   bool            `json:"parallel_tool_calls,omitzero"`
+	AddGenerationPrompt bool            `json:"add_generation_prompt,omitzero"`
+	ReasoningFormat     ReasoningFormat `json:"reasoning_format,omitzero"`
+	// ReasoningEffort selects a template-defined level. "none" and "off" disable reasoning.
+	ReasoningEffort    string                    `json:"reasoning_effort,omitzero"`
+	ChatTemplateKWArgs map[string]jsontext.Value `json:"chat_template_kwargs,omitzero"`
+	N                  int64                     `json:"n,omitzero"` // Must be 1 anyway.
+	Logprobs           bool                      `json:"logprobs,omitzero"`
+	TopLogprobs        int64                     `json:"top_logprobs,omitzero"` // Requires Logprobs:true
 
 	// Prompt              string             `json:"prompt"`
 	Temperature         float64          `json:"temperature,omitzero"`
@@ -211,6 +217,37 @@ type ChatRequest struct {
 	PostSamplingProbs   bool             `json:"post_sampling_probs,omitzero"`
 	ResponseFields      []string         `json:"response_fields,omitzero"`
 	Lora                []Lora           `json:"lora,omitzero"`
+}
+
+// MarshalJSONTo encodes the tool choice as a string or an object.
+//
+//nolint:gocritic // Both ChatRequest values and pointers can be marshaled.
+func (c ChatRequest) MarshalJSONTo(enc *jsontext.Encoder) error {
+	fields := (*chatRequestFields)(&c)
+	if c.ToolChoiceObject == nil {
+		return json.MarshalEncode(enc, fields)
+	}
+	if c.ToolChoice != "" {
+		return errors.New("tool_choice string and object are mutually exclusive")
+	}
+	return json.MarshalEncode(enc, chatRequestWithToolChoice{chatRequestFields: fields, ToolChoice: c.ToolChoiceObject})
+}
+
+// UnmarshalJSONFrom decodes the string and object forms of tool_choice.
+func (c *ChatRequest) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	wire := chatRequestWithRawToolChoice{chatRequestFields: (*chatRequestFields)(c)}
+	if err := json.UnmarshalDecode(dec, &wire); err != nil {
+		return err
+	}
+	if len(wire.ToolChoice) == 0 {
+		return nil
+	}
+	c.ToolChoice = ""
+	c.ToolChoiceObject = nil
+	if wire.ToolChoice.Kind() == jsontext.KindBeginObject {
+		return json.Unmarshal(wire.ToolChoice, &c.ToolChoiceObject, internal.JSONDecoderOptions(dec))
+	}
+	return json.Unmarshal(wire.ToolChoice, &c.ToolChoice)
 }
 
 // Init initializes the provider specific completion request with the generic completion request.
@@ -334,6 +371,54 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 // SetStream sets the streaming mode on the request.
 func (c *ChatRequest) SetStream(stream bool) {
 	c.Stream = stream
+}
+
+type chatRequestFields ChatRequest
+
+type chatRequestWithToolChoice struct {
+	*chatRequestFields
+
+	ToolChoice *ChatToolChoice `json:"tool_choice"`
+}
+
+type chatRequestWithRawToolChoice struct {
+	*chatRequestFields
+
+	ToolChoice jsontext.Value `json:"tool_choice"`
+}
+
+// ChatToolChoiceType selects a named function or a function allowlist.
+type ChatToolChoiceType string
+
+const (
+	// ChatToolChoiceFunction forces the named function.
+	ChatToolChoiceFunction ChatToolChoiceType = "function"
+	// ChatToolChoiceAllowedTools limits tool calls to the specified set.
+	ChatToolChoiceAllowedTools ChatToolChoiceType = "allowed_tools"
+)
+
+// ChatToolChoice is the object form of tool_choice in a chat request.
+type ChatToolChoice struct {
+	Type         ChatToolChoiceType `json:"type"`
+	Function     *ChatToolName      `json:"function,omitzero"`
+	AllowedTools *ChatAllowedTools  `json:"allowed_tools,omitzero"`
+}
+
+// ChatToolName identifies a function declared in ChatRequest.Tools.
+type ChatToolName struct {
+	Name string `json:"name"`
+}
+
+// ChatAllowedTools constrains which declared functions a model may call.
+type ChatAllowedTools struct {
+	Mode  ToolChoice        `json:"mode"` // ToolChoiceAuto or ToolChoiceRequired.
+	Tools []ChatAllowedTool `json:"tools"`
+}
+
+// ChatAllowedTool identifies a function in a tool allowlist.
+type ChatAllowedTool struct {
+	Type     ToolKind     `json:"type"` // ToolFunction.
+	Function ChatToolName `json:"function"`
 }
 
 // ChatResponse is the response from the chat completions endpoint.
@@ -463,7 +548,7 @@ const (
 
 // ReasoningFormat defines the reasoning format supported by llama.cpp.
 //
-// See https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/README.md
+// See https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md
 type ReasoningFormat string
 
 // Valid ReasoningFormat values.
@@ -498,7 +583,7 @@ type ChatStreamChunkResponse struct {
 }
 
 // HealthResponse is documented at
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/README.md#get-health-returns-heath-check-result
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#get-health-returns-heath-check-result
 type HealthResponse struct {
 	Status          string `json:"status"`
 	SlotsIdle       int64  `json:"slots_idle"`
@@ -506,7 +591,7 @@ type HealthResponse struct {
 }
 
 // TokenizeRequest is documented at
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/README.md#post-tokenize-tokenize-a-given-text
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#post-tokenize-tokenize-a-given-text
 type TokenizeRequest struct {
 	Content    string `json:"content"`
 	AddSpecial bool   `json:"add_special,omitzero"`
@@ -517,7 +602,7 @@ type TokenizeRequest struct {
 }
 
 // TokenizeResponse is documented at
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/README.md#post-tokenize-tokenize-a-given-text
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#post-tokenize-tokenize-a-given-text
 type TokenizeResponse struct {
 	Tokens []Token `json:"tokens"`
 }
@@ -565,7 +650,7 @@ type tokenWithPiece struct {
 }
 
 // CompletionRequest is documented at
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/README.md#post-completion-given-a-prompt-it-returns-the-predicted-completion
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#post-completion-given-a-prompt-it-returns-the-predicted-completion
 type CompletionRequest struct {
 	// TODO: Prompt can be a string, a list of tokens or a mix.
 	Prompt              string           `json:"prompt"`
@@ -893,7 +978,7 @@ func (a *applyTemplateRequest) Init(msgs genai.Messages, opts ...genai.GenOption
 // Message is not documented.
 //
 // You can look at how it's used in oaicompat_chat_params_parse() in
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/server-common.cpp
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/server-common.cpp
 // and common_chat_msgs_parse_oaicompat() in
 // https://github.com/ggml-org/llama.cpp/blob/master/common/chat.cpp
 type Message struct {
@@ -954,7 +1039,7 @@ func (m *Message) From(in *genai.Message) error {
 			// llama-server rejects an assistant message without content or tool
 			// calls. As the final message, empty content and nonempty reasoning
 			// continue the reasoning block (common_chat_templates_apply_jinja() in
-			// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/common/chat.cpp).
+			// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/common/chat.cpp).
 			m.Content = Contents{}
 		}
 	}
@@ -1024,7 +1109,7 @@ const maxDocBytes = 128 << 20
 // Content is not documented.
 //
 // You can look at how it's used in oaicompat_chat_params_parse() in
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/server-common.cpp
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/server-common.cpp
 type Content struct {
 	Type string `json:"type"` // "text", "image_url", "input_audio", "input_video", "video_url"
 
@@ -1244,7 +1329,9 @@ type ModelOpenAI struct {
 	Object  string     `json:"object"`   // "model"
 	Created base.TimeS `json:"created"`  // Dummy
 	OwnedBy string     `json:"owned_by"` // "llamacpp"
-	Meta    struct {
+	// Architecture reports the loaded model's modalities on recent servers.
+	Architecture ModelArchitecture `json:"architecture,omitzero"`
+	Meta         struct {
 		VocabType int64  `json:"vocab_type"` // 1
 		NVocab    int64  `json:"n_vocab"`
 		NCtx      int64  `json:"n_ctx"`
@@ -1258,10 +1345,16 @@ type ModelOpenAI struct {
 	Tags    []string `json:"tags,omitzero"`
 }
 
+// ModelArchitecture contains the input and output modalities reported by /v1/models.
+type ModelArchitecture struct {
+	InputModalities  []genai.Modality `json:"input_modalities"`
+	OutputModalities []genai.Modality `json:"output_modalities"`
+}
+
 // ModelsResponse is not documented.
 //
 // See handle_models() in
-// https://github.com/ggml-org/llama.cpp/blob/v1.0.0/tools/server/server-context.cpp
+// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/server-context.cpp
 type ModelsResponse struct {
 	Models []ModelHF     `json:"models"`
 	Object string        `json:"object"` // "list"
@@ -1325,6 +1418,10 @@ type SystemOneRequest struct {
 	Questions genai.Questions       `json:"questions"`
 	// Images contains inline data URLs, as required by the native endpoint.
 	Images []string `json:"images,omitzero"`
+	// Files contains inline image, audio or video data URLs supported by the loaded model.
+	Files []string `json:"files,omitzero"`
+	// Audio contains inline audio data URLs. llama.cpp accepts it as an alias of Files.
+	Audio []string `json:"audio,omitzero"`
 }
 
 // From converts shared decision input, preserving Model.
@@ -1360,11 +1457,15 @@ func (r *SystemOneRequest) From(in *genai.SystemOneRequest) error {
 		}
 		images[j] = "data:" + mt + ";base64," + base64.StdEncoding.EncodeToString(data)
 	}
-	r.State, r.Questions, r.Images = state, in.Questions, images
+	r.State = state
+	r.Questions = in.Questions
+	r.Images = images
+	r.Files = nil
+	r.Audio = nil
 	return nil
 }
 
-// Validate checks the native endpoint's state, question and image requirements.
+// Validate checks the native endpoint's state, question and media requirements.
 func (r *SystemOneRequest) Validate() error {
 	var errs []error
 	in := genai.SystemOneRequest{State: r.State, Questions: r.Questions}
@@ -1374,6 +1475,16 @@ func (r *SystemOneRequest) Validate() error {
 	for j, img := range r.Images {
 		if !strings.HasPrefix(img, "data:image/") || !strings.Contains(img, ";base64,") {
 			errs = append(errs, fmt.Errorf("image #%d: must be an inline image data URL", j))
+		}
+	}
+	for j, file := range r.Files {
+		if (!strings.HasPrefix(file, "data:image/") && !strings.HasPrefix(file, "data:audio/") && !strings.HasPrefix(file, "data:video/")) || !strings.Contains(file, ";base64,") {
+			errs = append(errs, fmt.Errorf("file #%d: must be an inline image, audio or video data URL", j))
+		}
+	}
+	for j, audio := range r.Audio {
+		if !strings.HasPrefix(audio, "data:audio/") || !strings.Contains(audio, ";base64,") {
+			errs = append(errs, fmt.Errorf("audio #%d: must be an inline audio data URL", j))
 		}
 	}
 	for _, id := range slices.Sorted(maps.Keys(r.Questions)) {

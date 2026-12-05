@@ -24,6 +24,10 @@ func TestSpeechRequest(t *testing.T) {
 				{Input: "hello", Temperature: new(-1.0)},
 				{Input: "hello", NPredict: -2},
 				{Input: "hello", RepeatPenalty: new(math.Inf(1))},
+				{Input: "hello", Speed: new(0.0)},
+				{Input: "hello", Loudness: 1},
+				{Input: "hello", CFGScale: -1},
+				{Input: "hello", FlowSteps: 1025},
 			} {
 				if err := r.Validate(); err == nil {
 					t.Fatalf("accepted %+v", r)

@@ -6,10 +6,10 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 933
+        content_length: 1545
         host: 127.0.0.1
         body: |
-            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"yCIbzND15k2RHuWTthO2WveYaV3zT9tM","function":{"name":"square_root","arguments":"{\"number\":132413}"}}]},{"role":"tool","content":[{"type":"text","text":"363.89"}],"tool_call_id":"yCIbzND15k2RHuWTthO2WveYaV3zT9tM"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"reasoning_format":"deepseek","chat_template_kwargs":{"enable_thinking":true},"cache_prompt":true}
+            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"yMe7ZUHNDenmHaYfGjdK1WWh4Wq9eGVw","function":{"name":"square_root","arguments":"{\"number\":132413}"}}],"reasoning_content":"The user wants me to calculate the square root of 132413 using the provided `square_root` tool.\nThe user explicitly requested that I reply with *only* the result and *no* explanation.\n\n1.  **Identify the tool:** The available tool is `square_root(number)`.\n2.  **Identify the input:** The number to calculate the square root of is 132413.\n3.  **Formulate the tool call:** `square_root(number=132413)`\n4.  **Execute the tool call (simulated step):** I need to call the tool.\n5.  **Determine the final output:** The final output must be *only* the result.\n\nI will call the tool now."},{"role":"tool","content":[{"type":"text","text":"363.89"}],"tool_call_id":"yMe7ZUHNDenmHaYfGjdK1WWh4Wq9eGVw"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"reasoning_format":"deepseek","chat_template_kwargs":{"enable_thinking":true},"cache_prompt":true}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 903
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"363.89","reasoning_content":"The user wants me to use the `square_root` tool to calculate the square root of 132413 and return only the result.\nThe tool call has been made, and the response is `363.89`.\nI need to reply with only this result, as requested."}}],"created":1786884653,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":73,"prompt_tokens":134,"total_tokens":207,"prompt_tokens_details":{"cached_tokens":90}},"id":"chatcmpl-E6fJQdbceY11CGPyeepjWAXTXz6V3mU1","timings":{"cache_n":90,"prompt_n":44,"prompt_ms":62.493,"prompt_per_token_ms":1.4202954545454547,"prompt_per_second":704.0788568319651,"predicted_n":73,"predicted_ms":965.851,"predicted_per_token_ms":13.414597222222222,"predicted_per_second":74.54565973426543}}'
+        content_length: 909
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"363.89","reasoning_content":"The user asked me to use the `square_root` tool to calculate the square root of 132413 and reply with *only* the result.\nThe tool returned `363.89`.\nI will now output this result as requested."}}],"created":1796433800,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":65,"prompt_tokens":309,"total_tokens":374,"prompt_tokens_details":{"cached_tokens":90}},"id":"chatcmpl-u05Aw3ywMkiBmD3vL00TD2UspjxPnENt","timings":{"cache_n":90,"prompt_n":219,"prompt_ms":431.076,"prompt_per_token_ms":1.9683835616438357,"prompt_per_second":508.03106644767973,"predicted_n":65,"predicted_ms":1475.64,"predicted_per_token_ms":23.056875,"predicted_per_second":43.371011899921385,"draft_n":53,"draft_n_accepted":4}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "903"
+                - "909"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,38 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.04s
-    - id: 1
-      request:
-        proto: HTTP/1.1
-        proto_major: 1
-        proto_minor: 1
-        content_length: 1454
-        host: 127.0.0.1
-        body: |
-            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"yCIbzND15k2RHuWTthO2WveYaV3zT9tM","function":{"name":"square_root","arguments":"{\"number\":132413}"}}],"reasoning_content":"The user wants me to calculate the square root of 132413 using the `square_root` tool and return only the result.\n\n1.  **Identify the goal:** Calculate $\\sqrt{132413}$.\n2.  **Identify the tool:** The available tool is `square_root(number)`.\n3.  **Determine the input:** The number is 132413.\n4.  **Formulate the tool call:** `square_root(number=132413)`.\n5.  **Execute the tool call and wait for the result.**\n6.  **Format the output:** Reply with *only* the result.\n\nLet's call the tool."},{"role":"tool","content":[{"type":"text","text":"363.89"}],"tool_call_id":"yCIbzND15k2RHuWTthO2WveYaV3zT9tM"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"reasoning_format":"deepseek","chat_template_kwargs":{"enable_thinking":true},"cache_prompt":true}
-        headers:
-            Content-Type:
-                - application/json; charset=utf-8
-        url: http://127.0.0.1/chat/completions
-        method: POST
-      response:
-        proto: HTTP/1.1
-        proto_major: 1
-        proto_minor: 1
-        content_length: 858
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"363.89","reasoning_content":"The user asked me to use the `square_root` tool to calculate the square root of 132413 and reply with only the result.\nThe tool returned `363.89`.\nI need to output only this result."}}],"created":1793829704,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":62,"prompt_tokens":297,"total_tokens":359,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-AfBFA7u7Je7Sp8RETFcfxOrP69p8VYJm","timings":{"cache_n":0,"prompt_n":297,"prompt_ms":1989.84,"prompt_per_token_ms":6.69979797979798,"prompt_per_second":149.25823181763357,"predicted_n":62,"predicted_ms":3422.767,"predicted_per_token_ms":56.110934426229505,"predicted_per_second":17.82183829632575}}'
-        headers:
-            Access-Control-Allow-Origin:
-                - ""
-            Content-Length:
-                - "858"
-            Content-Type:
-                - application/json; charset=utf-8
-            Keep-Alive:
-                - timeout=5, max=100
-            Server:
-                - llama.cpp
-        status: 200 OK
-        code: 200
-        duration: 5.417s
+        duration: 1.95s

@@ -4,8 +4,8 @@
 
 // llama.cpp realtime wire types for the OpenAI-compatible conversation protocol.
 //
-// Modeled from llama.cpp v1.0.0 tools/server/server-realtime.cpp at commit
-// b1b770d90d94cad9e9ea5b993bdbc383a522fb28. The types cover server events and the client commands the session
+// Modeled from llama.cpp v1.1.1 tools/server/server-realtime.cpp at commit
+// 1579b02545274244eb159d204218d8dfab37baf0. The types cover server events and the client commands the session
 // runtime uses.
 
 package llamacpp
@@ -218,6 +218,8 @@ type SessionUpdateAudioFormat struct {
 // SessionUpdateTranscription is the partial input-transcription configuration.
 type SessionUpdateTranscription struct {
 	Language string `json:"language,omitzero"`
+	// Prompt replaces the default transcription instruction. An empty string restores it.
+	Prompt *string `json:"prompt,omitzero"`
 }
 
 // SessionUpdateAudioOutput is the partial output-audio configuration of a
@@ -335,6 +337,7 @@ type TurnDetection struct {
 type Transcription struct {
 	Model    string `json:"model"`
 	Language string `json:"language,omitzero"`
+	Prompt   string `json:"prompt,omitzero"`
 }
 
 // RealtimeTool is a function tool declaration.

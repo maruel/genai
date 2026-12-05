@@ -7,6 +7,7 @@
 package llamacpp_test
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"testing"
 	"time"
@@ -15,6 +16,53 @@ import (
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/providers/llamacpp"
 )
+
+type chatRequestToolChoiceWire struct {
+	ToolChoice jsontext.Value `json:"tool_choice"`
+}
+
+func TestChatRequest(t *testing.T) {
+	t.Run("MarshalJSONTo", func(t *testing.T) {
+		t.Run("valid", func(t *testing.T) {
+			for _, choice := range []string{
+				`"required"`,
+				`{"type":"function","function":{"name":"lookup"}}`,
+				`{"type":"allowed_tools","allowed_tools":{"mode":"auto","tools":[{"type":"function","function":{"name":"lookup"}}]}}`,
+			} {
+				var req llamacpp.ChatRequest
+				if err := json.Unmarshal([]byte(`{"messages":[],"tool_choice":`+choice+`}`), &req, json.RejectUnknownMembers(true)); err != nil {
+					t.Fatal(err)
+				}
+				encoded, err := json.Marshal(req)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var wire chatRequestToolChoiceWire
+				if err := json.Unmarshal(encoded, &wire); err != nil {
+					t.Fatal(err)
+				}
+				if string(wire.ToolChoice) != choice {
+					t.Fatalf("tool_choice = %s, want %s", wire.ToolChoice, choice)
+				}
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			req := llamacpp.ChatRequest{ToolChoice: "auto", ToolChoiceObject: &llamacpp.ChatToolChoice{Type: llamacpp.ChatToolChoiceFunction}}
+			if _, err := json.Marshal(req); err == nil {
+				t.Fatal("accepted both tool_choice forms")
+			}
+		})
+	})
+	t.Run("UnmarshalJSONFrom", func(t *testing.T) {
+		t.Run("error", func(t *testing.T) {
+			var req llamacpp.ChatRequest
+			const invalid = `{"messages":[],"tool_choice":{"type":"function","function":{"typo":"lookup"}}}`
+			if err := json.Unmarshal([]byte(invalid), &req, json.RejectUnknownMembers(true)); err == nil {
+				t.Fatal("accepted an unknown tool_choice field")
+			}
+		})
+	})
+}
 
 func TestTimingsDurationMS(t *testing.T) {
 	const input = `{"prompt_ms":12.5,"prompt_per_token_ms":1.25,"predicted_ms":34.75,"predicted_per_token_ms":2.5}`

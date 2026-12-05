@@ -16,15 +16,16 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/internal/realtimetest"
 	"github.com/maruel/genai/providers/llamacpp"
 )
 
 // The transcription acknowledgement is distinct from a conversational session.
-// Source: ggml-org/llama.cpp v1.0.0, b1b770d90d94cad9e9ea5b993bdbc383a522fb28,
-// tools/server/server-context.cpp session_config in handle_realtime.
+// Source: ggml-org/llama.cpp v1.1.1, 1579b02545274244eb159d204218d8dfab37baf0,
+// tools/server/server-realtime.cpp, realtime_conversation::session_json.
 // ID/model are representative dynamic values; all native keys are retained.
-const nativeTranscriptionSession = `{"type":"session.created","session":{"id":"sess_native","object":"realtime.transcription_session","type":"transcription","audio":{"input":{"format":{"type":"audio/pcm","rate":16000},"transcription":{"model":"native-asr"},"turn_detection":null,"noise_reduction":null}}}}`
+const nativeTranscriptionSession = `{"type":"session.created","session":{"id":"sess_native","object":"realtime.transcription_session","type":"transcription","audio":{"input":{"format":{"type":"audio/pcm","rate":16000},"transcription":{"model":"native-asr","language":null,"prompt":""},"turn_detection":null}}}}`
 
 func testClientConnectTranscriptionRaw(t *testing.T) {
 	t.Parallel()
@@ -40,6 +41,17 @@ func testClientConnectTranscriptionRaw(t *testing.T) {
 		}, func(ctx context.Context, ws *websocket.Conn) {
 			realtimetest.Write(t, ctx, ws, nativeTranscriptionSession)
 			m := realtimetest.Read(t, ctx, ws)
+			if m["type"] != "session.update" {
+				t.Error(m)
+			}
+			session := internaltest.AssertType[map[string]any](t, m["session"])
+			audio := internaltest.AssertType[map[string]any](t, session["audio"])
+			input := internaltest.AssertType[map[string]any](t, audio["input"])
+			transcription := internaltest.AssertType[map[string]any](t, input["transcription"])
+			if transcription["prompt"] != "" {
+				t.Errorf("prompt reset was omitted: %v", transcription)
+			}
+			m = realtimetest.Read(t, ctx, ws)
 			if m["type"] != "input_audio_buffer.append" {
 				t.Error(m)
 			}
@@ -59,11 +71,17 @@ func testClientConnectTranscriptionRaw(t *testing.T) {
 				t.Error(err)
 			}
 		})
-		if s.Initial.Session == nil || s.Initial.Session.ID != "sess_native" || s.Initial.Session.Object != llamacpp.ObjectTranscriptionSession || s.Initial.Session.Audio.Input.Format.Rate != 16000 || s.Initial.Session.Audio.Input.Transcription == nil || s.Initial.Session.Audio.Input.Transcription.Model != "native-asr" || string(s.Initial.Session.Audio.Input.NoiseReduction) != "null" {
+		if s.Initial.Session == nil || s.Initial.Session.ID != "sess_native" || s.Initial.Session.Object != llamacpp.ObjectTranscriptionSession || s.Initial.Session.Audio.Input.Format.Rate != 16000 || s.Initial.Session.Audio.Input.Transcription == nil || s.Initial.Session.Audio.Input.Transcription.Model != "native-asr" {
 			t.Fatalf("native session %+v", s.Initial)
 		}
 		if err := s.Send(t.Context(), nil); err == nil {
 			t.Fatal("nil native message accepted")
+		}
+		update := &llamacpp.SessionUpdate{Audio: llamacpp.SessionUpdateAudio{Input: llamacpp.SessionUpdateAudioInput{
+			Transcription: llamacpp.SessionUpdateTranscription{Prompt: new("")},
+		}}}
+		if err := s.Update(t.Context(), update); err != nil {
+			t.Fatal(err)
 		}
 		if err := s.Send(t.Context(), &llamacpp.ClientMessage{Type: llamacpp.EventAudioAppend, Audio: []byte{0, 0}}); err != nil {
 			t.Fatal(err)

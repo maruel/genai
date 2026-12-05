@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 792
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"","reasoning_content":"Here''s a thinking process that leads to the detailed response about Canada:\n\n1.  **Analyze the Request:** The user wants a detailed d"}}],"created":1786884644,"model":"unsloth/gemma-4-E2B-it-GGUF","system_fingerprint":"b10452-b94041a98","object":"chat.completion","usage":{"completion_tokens":33,"prompt_tokens":28,"total_tokens":61,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-OMh8NXuo4wPMRm9HsHPXIvtBcvTnhVgK","timings":{"cache_n":7,"prompt_n":21,"prompt_ms":71.606,"prompt_per_token_ms":3.4098095238095234,"prompt_per_second":293.2715135603162,"predicted_n":33,"predicted_ms":448.418,"predicted_per_token_ms":14.0130625,"predicted_per_second":71.36198814498972}}'
+        content_length: 744
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user wants a detailed d"}}],"created":1796433778,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":21,"prompt_tokens":28,"total_tokens":49,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-4MlazcZe85cygZWrq5mm0Chqmcboe7E9","timings":{"cache_n":7,"prompt_n":21,"prompt_ms":84.741,"prompt_per_token_ms":4.035285714285714,"prompt_per_second":247.81392714270544,"predicted_n":21,"predicted_ms":439.253,"predicted_per_token_ms":21.96265,"predicted_per_second":45.531846111466514}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "792"
+                - "744"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 532ms
+        duration: 525ms

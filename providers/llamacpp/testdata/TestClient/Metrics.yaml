@@ -62,8 +62,6 @@ interactions:
             # TYPE llamacpp:n_busy_slots_per_decode gauge
             llamacpp:n_busy_slots_per_decode 0
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
                 - "2553"
             Content-Type:
@@ -71,7 +69,7 @@ interactions:
             Keep-Alive:
                 - timeout=5, max=100
             Process-Start-Time-Unix:
-                - "1378786002586"
+                - "907873243"
             Server:
                 - llama.cpp
         status: 200 OK

@@ -19,13 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 638
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana"}}],"created":1793733571,"model":"LiquidAI/LFM3-Omni-2B-GGUF","system_fingerprint":"b11960-8642541b2","object":"chat.completion","usage":{"completion_tokens":4,"prompt_tokens":115,"total_tokens":119,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-o2R0T3nT8SqMH9Nz3kBxmMolnGZ9aOyd","timings":{"cache_n":1,"prompt_n":114,"prompt_ms":1575.158,"prompt_per_token_ms":13.81717543859649,"prompt_per_second":72.37369203597353,"predicted_n":4,"predicted_ms":163.608,"predicted_per_token_ms":54.536,"predicted_per_second":18.336511662021415}}'
+        content_length: 655
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana"}}],"created":1796433414,"model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":4,"prompt_tokens":115,"total_tokens":119,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-4JAL4Eu8jVwKhsSsRFhaLyZQedfLkLTz","timings":{"cache_n":0,"prompt_n":115,"prompt_ms":773.718,"prompt_per_token_ms":6.727982608695652,"prompt_per_second":148.63296446508937,"predicted_n":4,"predicted_ms":31.514,"predicted_per_token_ms":10.504666666666667,"predicted_per_second":95.19578599987308}}'
         headers:
-            Access-Control-Allow-Origin:
-                - ""
             Content-Length:
-                - "638"
+                - "655"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -34,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.129s
+        duration: 950ms

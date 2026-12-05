@@ -259,7 +259,7 @@ func (c *Client) PokeResultRaw(ctx context.Context, id genai.Job) (BatchQueryRes
 	return resp, err
 }
 
-// Cancel implements genai.ProviderBatch.
+// Cancel cancels a batch request.
 func (c *Client) Cancel(ctx context.Context, id genai.Job) error {
 	_, err := c.CancelRaw(ctx, id)
 	return err

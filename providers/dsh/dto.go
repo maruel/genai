@@ -9,8 +9,13 @@
 
 package dsh
 
+import "github.com/maruel/genai/acp"
+
+// ConfigOptionEffort is the ACP reasoning-effort configuration option ID exposed by dsh.
+const ConfigOptionEffort acp.ConfigOptionID = "reasoning_effort"
+
 // Effort is a DeepSeek Harness reasoning-effort value serialized in the ACP
-// reasoning_effort configuration option.
+// [ConfigOptionEffort] configuration option.
 //
 // Availability is model-specific. The provider validates it against the effort
 // values returned by the ACP session.

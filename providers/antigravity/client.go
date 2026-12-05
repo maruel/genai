@@ -109,7 +109,7 @@ func Scoreboard() scoreboard.Score {
 	return s
 }
 
-// Mode is an agent execution mode accepted by ACP's "mode" configuration option.
+// Mode is an agent execution mode accepted by ACP's [ConfigOptionMode] configuration option.
 type Mode string
 
 // Agent execution modes.
@@ -683,8 +683,8 @@ func acpOptions(cwd string) *acp.Options {
 		AuthMethod:    AuthMethodOAuthPersonal,
 		ResumeMethod:  acp.MethodSessionResume,
 		ModelID:       acp.ConfigOptionModel,
-		EffortID:      "thought_level",
-		ModeID:        "mode",
+		EffortID:      ConfigOptionEffort,
+		ModeID:        ConfigOptionMode,
 	}
 }
 

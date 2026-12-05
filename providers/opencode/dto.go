@@ -10,8 +10,8 @@ import "github.com/maruel/genai/acp"
 
 // Session configuration option IDs exposed by OpenCode.
 const (
-	ConfigOptionEffort = acp.ConfigOptionID("effort")
-	ConfigOptionMode   = acp.ConfigOptionID("mode")
+	ConfigOptionEffort acp.ConfigOptionID = "effort"
+	ConfigOptionMode   acp.ConfigOptionID = "mode"
 )
 
 // Effort is an OpenCode reasoning-effort value serialized in the ACP effort

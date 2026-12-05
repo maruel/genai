@@ -611,7 +611,7 @@ func acpOptions(cwd string) *acp.Options {
 		Cwd:           cwd,
 		ResumeMethod:  acp.MethodSessionResume,
 		ModelID:       acp.ConfigOptionModel,
-		EffortID:      "reasoning_effort",
+		EffortID:      ConfigOptionEffort,
 	}
 }
 

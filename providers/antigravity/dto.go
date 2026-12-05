@@ -22,6 +22,13 @@ import (
 	"fmt"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/acp"
+)
+
+// Session configuration option IDs exposed by agy ACP.
+const (
+	ConfigOptionEffort acp.ConfigOptionID = "thought_level"
+	ConfigOptionMode   acp.ConfigOptionID = "mode"
 )
 
 // AgentError is the structured AGY_ERROR diagnostic emitted on stderr when

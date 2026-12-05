@@ -325,7 +325,7 @@ type JSONRPCRequest struct {
 
 // ---------- Handshake request params ----------
 
-// InitializeParams holds the params for the initialize request.
+// InitializeParams holds the params for [MethodInitialize].
 type InitializeParams struct {
 	ProtocolVersion    int                `json:"protocolVersion"`
 	ClientCapabilities ClientCapabilities `json:"clientCapabilities"`
@@ -362,7 +362,7 @@ type ClientInfo struct {
 
 // ---------- Session management request params ----------
 
-// SessionNewParams holds the params for session/new.
+// SessionNewParams holds the params for [MethodSessionNew].
 type SessionNewParams struct {
 	Cwd                   string         `json:"cwd"`
 	McpServers            []MCPServer    `json:"mcpServers"`
@@ -370,7 +370,7 @@ type SessionNewParams struct {
 	Meta                  jsontext.Value `json:"_meta,omitzero"`
 }
 
-// SessionLoadParams holds the params for session/load.
+// SessionLoadParams holds the params for [MethodSessionLoad].
 type SessionLoadParams struct {
 	SessionID             string         `json:"sessionId"`
 	Cwd                   string         `json:"cwd"`
@@ -379,7 +379,7 @@ type SessionLoadParams struct {
 	Meta                  jsontext.Value `json:"_meta,omitzero"`
 }
 
-// SessionResumeParams holds the params for session/resume.
+// SessionResumeParams holds the params for [MethodSessionResume].
 type SessionResumeParams struct {
 	SessionID             string         `json:"sessionId"`
 	Cwd                   string         `json:"cwd"`
@@ -388,7 +388,7 @@ type SessionResumeParams struct {
 	Meta                  jsontext.Value `json:"_meta,omitzero"`
 }
 
-// SessionForkParams holds the params for session/fork.
+// SessionForkParams holds the params for [MethodSessionFork].
 type SessionForkParams struct {
 	SessionID             string         `json:"sessionId"`
 	Cwd                   string         `json:"cwd"`
@@ -397,19 +397,19 @@ type SessionForkParams struct {
 	Meta                  jsontext.Value `json:"_meta,omitzero"`
 }
 
-// SessionCloseParams holds the params for session/close.
+// SessionCloseParams holds the params for [MethodSessionClose].
 type SessionCloseParams struct {
 	SessionID string         `json:"sessionId"`
 	Meta      jsontext.Value `json:"_meta,omitzero"`
 }
 
-// SessionCancelParams holds the params for the session/cancel notification.
+// SessionCancelParams holds the params for [MethodSessionCancel].
 type SessionCancelParams struct {
 	SessionID string         `json:"sessionId"`
 	Meta      jsontext.Value `json:"_meta,omitzero"`
 }
 
-// SessionListParams holds the params for session/list.
+// SessionListParams holds the params for [MethodSessionList].
 type SessionListParams struct {
 	AdditionalDirectories []string       `json:"additionalDirectories,omitzero"`
 	Cursor                string         `json:"cursor,omitzero"`
@@ -480,7 +480,7 @@ func (p PromptContent) MarshalJSON() ([]byte, error) {
 	return json.Marshal(promptContentJSON(p), internal.JSONMarshalOptions)
 }
 
-// SessionPromptParams holds the params for session/prompt.
+// SessionPromptParams holds the params for [MethodSessionPrompt].
 type SessionPromptParams struct {
 	SessionID string          `json:"sessionId"`
 	Prompt    []PromptContent `json:"prompt"`
@@ -490,14 +490,14 @@ type SessionPromptParams struct {
 
 // ---------- Session configuration ----------
 
-// SetSessionModelParams holds the params for session/set_model.
+// SetSessionModelParams holds the params for [MethodSessionSetModel].
 type SetSessionModelParams struct {
 	SessionID string         `json:"sessionId"`
 	ModelID   string         `json:"modelId"`
 	Meta      jsontext.Value `json:"_meta,omitzero"`
 }
 
-// SetSessionModeParams holds the params for session/set_mode.
+// SetSessionModeParams holds the params for [MethodSessionSetMode].
 type SetSessionModeParams struct {
 	SessionID string         `json:"sessionId"`
 	ModeID    string         `json:"modeId"`
@@ -507,13 +507,13 @@ type SetSessionModeParams struct {
 // AuthMethodID identifies an agent-advertised authentication method.
 type AuthMethodID string
 
-// AuthenticateParams holds the params for authenticate.
+// AuthenticateParams holds the params for [MethodAuthenticate].
 type AuthenticateParams struct {
 	MethodID AuthMethodID   `json:"methodId"`
 	Meta     jsontext.Value `json:"_meta,omitzero"`
 }
 
-// WriteTextFileParams is the fs/write_text_file request shape. The client
+// WriteTextFileParams holds the params for [MethodFSWriteTextFile]. The client
 // rejects this method because it does not advertise filesystem capabilities.
 type WriteTextFileParams struct {
 	SessionID string         `json:"sessionId"`
@@ -547,7 +547,7 @@ const (
 	ConfigOptionTypeSelect  ConfigOptionType = "select"
 )
 
-// SetSessionConfigOptionParams holds the params for session/set_config_option.
+// SetSessionConfigOptionParams holds the params for [MethodSessionSetConfigOption].
 type SetSessionConfigOptionParams struct {
 	SessionID string         `json:"sessionId"`
 	ConfigID  ConfigOptionID `json:"configId"`
@@ -570,7 +570,7 @@ type SetSessionBooleanConfigOptionParams struct {
 
 // ---------- Session update envelope ----------
 
-// SessionUpdateParams holds the params for session/update notifications.
+// SessionUpdateParams holds the params for [MethodSessionUpdate] notifications.
 type SessionUpdateParams struct {
 	SessionID string         `json:"sessionId"`
 	Update    jsontext.Value `json:"update"`
@@ -810,7 +810,7 @@ const (
 	PermissionRejectOnce   PermissionOptionKind = "reject_once"
 )
 
-// PermissionRequestParams holds params for session/request_permission.
+// PermissionRequestParams holds params for [MethodSessionRequestPermission].
 type PermissionRequestParams struct {
 	SessionID string             `json:"sessionId"`
 	ToolCall  PermissionToolCall `json:"toolCall"`

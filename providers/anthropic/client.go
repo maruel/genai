@@ -54,7 +54,7 @@ func Scoreboard() scoreboard.Score {
 // deterministic HTTP recordings in tests. Leave unset for production use.
 type ProviderOptionMultipartBoundary string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (p ProviderOptionMultipartBoundary) Validate() error {
 	if p == "" {
 		return errors.New("ProviderOptionMultipartBoundary cannot be empty")
@@ -77,12 +77,12 @@ type GenOptionText struct {
 	InferenceGeo string
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (o *GenOptionText) Validate() error {
 	return nil
 }
 
-// Client implements genai.Provider.
+// Client implements [genai.Provider].
 type Client struct {
 	base.NotImplemented
 
@@ -95,7 +95,7 @@ type Client struct {
 // New creates a new client to talk to the Anthropic platform API.
 //
 // If ProviderOptionAPIKey is not provided, it tries to load it from the ANTHROPIC_API_KEY environment variable.
-// If none is found, it will still return a client coupled with an base.ErrAPIKeyRequired error.
+// If none is found, it will still return a client coupled with an [base.ErrAPIKeyRequired] error.
 // Get an API key at https://console.anthropic.com/settings/keys
 //
 // To use multiple models, create multiple clients.
@@ -182,7 +182,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, err
 }
 
-// GenAsync implements genai.ProviderGenAsync.
+// GenAsync implements [genai.Provider].
 //
 // It requests the providers' batch API and returns the job ID. It can take up to 24 hours to complete.
 func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Job, error) {
@@ -214,7 +214,7 @@ func (c *Client) GenAsyncRaw(ctx context.Context, b BatchRequest) (BatchResponse
 	return resp, err
 }
 
-// PokeResult implements genai.ProviderGenAsync.
+// PokeResult implements [genai.Provider].
 //
 // It retrieves the result for a job ID.
 func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, error) {
@@ -348,7 +348,7 @@ func (c *Client) FileUpload(ctx context.Context, filename string, r io.Reader) (
 
 // FileDownload downloads a file's content from the Anthropic files API.
 //
-// The caller must close the returned io.ReadCloser.
+// The caller must close the returned [io.ReadCloser].
 //
 // https://docs.anthropic.com/en/api/files
 func (c *Client) FileDownload(ctx context.Context, id string) (io.ReadCloser, error) {
@@ -403,26 +403,26 @@ func (c *Client) FileDelete(ctx context.Context, id string) error {
 	return c.fileDoJSON(ctx, "DELETE", u, &resp)
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 //
 // It returns the name of the provider.
 func (c *Client) Name() string {
 	return "anthropic"
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 //
 // It returns the selected model ID.
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 //
 // It returns the output modalities, i.e. what kind of output the model will generate (text, audio, image,
 // video, etc).
@@ -430,7 +430,7 @@ func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return Scoreboard()
 }
@@ -440,7 +440,7 @@ func (c *Client) HTTPClient() *http.Client {
 	return &c.impl.Client
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	c.ensureModelData(ctx)
 	return c.impl.GenSync(ctxWithBeta(ctx, opts), msgs, opts...)
@@ -451,7 +451,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 	return c.impl.GenSyncRaw(ctx, in, out)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	c.ensureModelData(ctx)
 	return c.impl.GenStream(ctxWithBeta(ctx, opts), msgs, opts...)
@@ -462,7 +462,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[Ch
 	return c.impl.GenStreamRaw(ctx, in)
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.impl.PreloadedModels != nil {
 		for _, m := range c.impl.PreloadedModels {
@@ -527,7 +527,7 @@ func (c *Client) CountTokensRaw(ctx context.Context, in *CountTokensRequest) (*C
 	return &resp, nil
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{
 		GenAsync: true,

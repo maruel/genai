@@ -92,7 +92,7 @@ type StreamInputUserMessage struct {
 	Content []StreamInputContentBlock `json:"content,omitzero"`
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom to accept Content as either a
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom] to accept Content as either a
 // plain string or an array of StreamInputContentBlock.
 func (m *StreamInputUserMessage) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var raw rawStreamInputUserMessage
@@ -255,7 +255,7 @@ type JSONUsage struct {
 //
 // input_tokens and total_tokens exclude cache_read_tokens: recordings show
 // cache reads above input_tokens and total_tokens = input + output.
-// genai.Usage.InputTokens is the whole prompt.
+// [genai.Usage].InputTokens is the whole prompt.
 func (u *JSONUsage) To(out *genai.Usage) {
 	out.InputTokens = u.InputTokens + u.CacheReadTokens
 	out.InputCachedTokens = u.CacheReadTokens
@@ -383,13 +383,13 @@ type Model struct {
 	Label string `json:"label,omitzero"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string { return m.ID }
 
-// String implements genai.Model.
+// String implements [genai.Model].
 func (m *Model) String() string { return m.Label }
 
-// Context implements genai.Model. agy does not report the context window.
+// Context implements [genai.Model]. agy does not report the context window.
 func (m *Model) Context() int64 { return 0 }
 
 // Effort is a reasoning effort level, as accepted by `agy --effort`.

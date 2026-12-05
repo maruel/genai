@@ -44,7 +44,7 @@ func Scoreboard() scoreboard.Score {
 	return s
 }
 
-// Client implements genai.Provider.
+// Client implements [genai.Provider].
 type Client struct {
 	base.NotImplemented
 
@@ -179,26 +179,26 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, err
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 //
 // It returns the name of the provider.
 func (c *Client) Name() string {
 	return "pollinations"
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 //
 // It returns the selected model ID.
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 //
 // It returns the output modalities, i.e. what kind of output the model will generate (text, audio, image,
 // video, etc).
@@ -206,7 +206,7 @@ func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return Scoreboard()
 }
@@ -216,7 +216,7 @@ func (c *Client) HTTPClient() *http.Client {
 	return &c.impl.Client
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	if c.isAudio() || c.isImage() {
 		if len(msgs) != 1 {
@@ -235,7 +235,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 	return c.impl.GenSyncRaw(ctx, in, out)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	if c.isAudio() || c.isImage() {
 		return base.SimulateStream(ctx, c, msgs, opts...)
@@ -253,7 +253,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[Ch
 	return c.impl.GenStreamRaw(ctx, in)
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.impl.PreloadedModels != nil {
 		return c.impl.PreloadedModels, nil

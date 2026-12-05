@@ -153,7 +153,7 @@ func New(ctx context.Context, exe string, cfg *Config) (*Server, error) {
 	return srv, nil
 }
 
-// Close implements genai.Server.
+// Close implements [genai.Server].
 func (s *Server) Close() error {
 	err := s.cmd.Cancel()
 	if errors.Is(err, os.ErrProcessDone) {
@@ -163,17 +163,17 @@ func (s *Server) Close() error {
 	return errors.Join(err, s.err)
 }
 
-// URL implements genai.Server.
+// URL implements [genai.Server].
 func (s *Server) URL() string {
 	return s.url
 }
 
-// Done implements genai.Server.
+// Done implements [genai.Server].
 func (s *Server) Done() <-chan struct{} {
 	return s.done
 }
 
-// Err implements genai.Server.
+// Err implements [genai.Server].
 func (s *Server) Err() error {
 	select {
 	case <-s.done:
@@ -203,7 +203,7 @@ type Config struct {
 	// Args are appended verbatim after the generated arguments.
 	Args []string
 	// LogOutput receives server stdout and stderr, one complete line per Write
-	// and one Write at a time, so a log.Logger writer emits a record per line.
+	// and one Write at a time, so a [log.Logger] writer emits a record per line.
 	// A line longer than 64 KiB is split. Nil uses the process streams.
 	LogOutput io.Writer
 }

@@ -25,19 +25,19 @@ import (
 type RealtimeOption struct {
 	// Endpoint replaces the WebSocket URL with a trusted proxy. The client's
 	// authentication transport is used for this endpoint too. No query is allowed;
-	// ConnectRealtime adds the client's explicit model.
+	// [ConnectRealtime] adds the client's explicit model.
 	Endpoint string
 	// InputTranscriptionModel is required when InputTranscription is requested.
 	// It is explicit because transcription model availability changes separately
-	// from realtime models. RealtimeOptionAudio.InputLanguage is reduced to its
+	// from realtime models. [genai.RealtimeOptionAudio].InputLanguage is reduced to its
 	// ISO-639-1 primary language, such as fr for fr-CA.
 	InputTranscriptionModel string
 	// MaxOutputTokens bounds each model response; zero leaves the provider default.
 	MaxOutputTokens int64
 	// Truncation selects how the server drops the oldest conversation items once
 	// the input exceeds the model's context window; dropped items are not
-	// summarized. Nil leaves the server default, auto. TruncationDisabled fails
-	// the response instead. TruncationRetentionRatio retains Ratio of the
+	// summarized. Nil leaves the server default, auto. [TruncationDisabled] fails
+	// the response instead. [TruncationRetentionRatio] retains Ratio of the
 	// post-instruction tokens, trimming more at once so the cached prompt prefix
 	// survives longer; OpenAI suggests 0.8 for long sessions.
 	//
@@ -114,7 +114,7 @@ var _ genai.RealtimeOption = (*RealtimeOption)(nil)
 // provider errors are events; malformed recognized events terminate the session.
 // Frames, input transactions and pending events are bounded.
 //
-// With genai.RealtimeOptionTranscription, model is a transcription model and
+// With [genai.RealtimeOptionTranscription], model is a transcription model and
 // the session transcribes one utterance instead; see
 // connectTranscriptionSession for its options.
 //

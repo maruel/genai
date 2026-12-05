@@ -410,7 +410,7 @@ type FunctionCallArgsDelta struct {
 	Delta       string
 }
 
-// RealtimeEventName implements genai.RealtimeProviderEvent.
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*FunctionCallArgsDelta) RealtimeEventName() string {
 	return string(EventFunctionCallArgsDelta)
 }
@@ -426,7 +426,7 @@ type FunctionCallArgsDone struct {
 	Arguments   string
 }
 
-// RealtimeEventName implements genai.RealtimeProviderEvent.
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*FunctionCallArgsDone) RealtimeEventName() string {
 	return string(EventFunctionCallArgsDone)
 }

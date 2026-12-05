@@ -280,7 +280,7 @@ func (c *Contents) IsZero() bool {
 	return len(*c) == 0
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
 		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
@@ -521,7 +521,7 @@ type ChatResponse struct {
 	UserTier    string `json:"user_tier"`
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	// There's a "X-Cache" HTTP response header that says when the whole request was cached.
 	out := genai.Result{}
@@ -537,7 +537,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:
@@ -889,7 +889,7 @@ type ImageModel struct {
 	} `json:"pricing,omitzero"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (i *ImageModel) GetID() string {
 	return i.Name
 }
@@ -898,7 +898,7 @@ func (i *ImageModel) String() string {
 	return fmt.Sprintf("%s in:%s out:%s", i.Name, strings.Join(i.Inputs(), ","), strings.Join(i.Outputs(), ","))
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (i *ImageModel) Context() int64 {
 	return 0
 }
@@ -928,7 +928,7 @@ func (i *ImageModel) Outputs() []string {
 // ImageModelsResponse is a list of image model metadata.
 type ImageModelsResponse []ImageModel
 
-// ToModels converts to a slice of genai.Model.
+// ToModels converts to a slice of [genai.Model].
 func (r *ImageModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(*r))
 	for i := range *r {
@@ -1009,7 +1009,7 @@ type TextModel struct {
 	Health                 Health   `json:"health,omitzero"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (t *TextModel) GetID() string {
 	return t.Name
 }
@@ -1032,7 +1032,7 @@ func (t *TextModel) String() string {
 	return s
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (t *TextModel) Context() int64 {
 	return t.ContextWindow
 }
@@ -1056,7 +1056,7 @@ func (t *TextModel) Outputs() []string {
 // TextModelsResponse is a list of text model metadata.
 type TextModelsResponse []TextModel
 
-// ToModels converts to a slice of genai.Model.
+// ToModels converts to a slice of [genai.Model].
 func (r *TextModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(*r))
 	for i := range *r {
@@ -1068,7 +1068,7 @@ func (r *TextModelsResponse) ToModels() []genai.Model {
 // Strings is generally a list of strings but can be a single string.
 type Strings []string
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (s *Strings) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -1154,7 +1154,7 @@ func (er *ErrorResponse) Error() string {
 	return ""
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }
@@ -1180,7 +1180,7 @@ type ErrorValue struct {
 	Details   *ErrorDetails `json:"details,omitzero"`
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (e *ErrorValue) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -1215,7 +1215,7 @@ type ErrorDetails struct {
 // CodeValue handles fields that can be either a string or a number.
 type CodeValue string
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (c *CodeValue) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {

@@ -6,7 +6,7 @@
 // CLI-based providers (claudecode, codex, dsh, opencode).
 //
 // It is the subprocess analog of httprecord: httprecord wraps
-// http.RoundTripper, subprocessrecord wraps genai.Starter.
+// http.RoundTripper, subprocessrecord wraps [genai.Starter].
 //
 // In record mode the real subprocess is launched and its stdout is teed into an
 // NDJSON file. In replay mode the fixture is read back without launching any
@@ -28,7 +28,7 @@ import (
 
 // Recorder records or replays subprocess I/O.
 //
-// Use Wrap as a genai.ProviderOptionStarterWrapper:
+// Use Wrap as a [genai.ProviderOptionStarterWrapper]:
 //
 //	rec, err := subprocessrecord.New("testdata/scenario", nil)
 //	if err != nil {
@@ -108,7 +108,7 @@ func (r *Recorder) Stop() error {
 // Wrap returns a starter that either records subprocess I/O or replays the
 // fixture.
 //
-// It implements the genai.ProviderOptionStarterWrapper signature.
+// It implements the [genai.ProviderOptionStarterWrapper] signature.
 func (r *Recorder) Wrap(inner genai.Starter) genai.Starter {
 	if r.replay {
 		return func(_ context.Context, _ []string) (io.WriteCloser, io.ReadCloser, func() error, error) {

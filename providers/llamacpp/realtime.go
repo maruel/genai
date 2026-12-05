@@ -36,7 +36,7 @@ var ErrNoActiveResponse = errors.New("llama.cpp realtime has no active response"
 
 // RealtimeOption controls response limits, tool choice and WebSocket health for
 // llama.cpp.
-// Configure the server endpoint with genai.ProviderOptionRemote, or replace the
+// Configure the server endpoint with [genai.ProviderOptionRemote], or replace the
 // derived realtime URL with Endpoint for a trusted proxy. The server owns model
 // selection; a persistent socket reserves one model slot, including idle.
 type RealtimeOption struct {
@@ -188,7 +188,7 @@ func newRealtimeSession(ws *realtime.Conn, info *genai.RealtimeSessionInfo, name
 	return &RealtimeSession{ws: ws, info: *info, names: set, sendMu: make(chan struct{}, 1), tools: map[string]realtimePendingTool{}, history: map[string]struct{}{}, suppressed: map[string]struct{}{}}
 }
 
-// Info implements genai.RealtimeSession.
+// Info implements [genai.RealtimeSession].
 func (s *RealtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
 
 // Close implements io.Closer.
@@ -201,7 +201,7 @@ func (s *RealtimeSession) SendRaw(ctx context.Context, message []byte) error {
 	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
 }
 
-// Send implements genai.RealtimeSession.
+// Send implements [genai.RealtimeSession].
 func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	if in == nil {
 		return errors.New("realtime input is nil")
@@ -369,7 +369,7 @@ func toolChoiceFromPortable(c genai.ToolCallRequest) ToolChoice {
 	}
 }
 
-// Receive implements genai.RealtimeSession.
+// Receive implements [genai.RealtimeSession].
 func (s *RealtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
 		for {

@@ -195,7 +195,7 @@ func (m *Message) IsZero() bool {
 	return m.Role == "" && len(m.Content) == 0 && len(m.ToolCalls) == 0 && m.ToolCallID == ""
 }
 
-// From converts from a genai.Message to a Message. It accepts at most one tool result.
+// From converts from a [genai.Message] to a Message. It accepts at most one tool result.
 func (m *Message) From(in *genai.Message) error {
 	if len(in.ToolCallResults) > 1 {
 		return errors.New("expected at most one tool result")
@@ -314,7 +314,7 @@ const (
 // both string and Content struct types.
 type Contents []Content
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
 		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
@@ -368,7 +368,7 @@ type ChatResponse struct {
 	Usage Usage `json:"usage"`
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -399,7 +399,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:
@@ -471,7 +471,7 @@ func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("%s", *er)
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

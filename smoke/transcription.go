@@ -33,7 +33,7 @@ const transcriptionWords = "access code"
 // final transcript containing its words, followed by TurnDone. Drafts records
 // whether transcripts arrived before the final one. A second session sets a
 // mismatched InputLanguage, French: a provider that rejects it with
-// base.ErrNotSupported does not accept a language; otherwise the session must
+// [base.ErrNotSupported] does not accept a language; otherwise the session must
 // end its turn, and ForcesLanguage records whether the transcript lost the
 // English words. Audio is paced at playback speed unless the session replays a
 // recording, so a live server decodes it as it is spoken.

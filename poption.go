@@ -120,7 +120,7 @@ func (p ProviderOptionTransportWrapper) Validate() error {
 
 // Starter launches a subprocess and returns its stdin, stdout, a wait function, and any error.
 //
-// It is the subprocess equivalent of http.RoundTripper: the lowest-level
+// It is the subprocess equivalent of [http.RoundTripper]: the lowest-level
 // abstraction that CLI-based providers (claudecode, codex, opencode) use to
 // spawn a process.
 type Starter func(ctx context.Context, args []string) (stdin io.WriteCloser, stdout io.ReadCloser, wait func() error, err error)

@@ -53,7 +53,7 @@ type ProviderPreferences struct {
 	EnforceDistillableText bool `json:"enforce_distillable_text,omitzero"`
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (p *ProviderPreferences) Validate() error {
 	return p.Sort.Validate()
 }
@@ -340,7 +340,7 @@ type Message struct {
 	Annotations      []Annotation      `json:"annotations,omitzero"`
 }
 
-// From converts from a genai.Message to the OpenRouter message format.
+// From converts from a [genai.Message] to the OpenRouter message format.
 //
 // Must be called with at most one ToolCallResults.
 func (m *Message) From(in *genai.Message) error {
@@ -412,7 +412,7 @@ func (m *Message) From(in *genai.Message) error {
 	return nil
 }
 
-// To converts the OpenRouter message to a genai.Message.
+// To converts the OpenRouter message to a [genai.Message].
 func (m *Message) To(out *genai.Message) error {
 	if len(m.ReasoningDetails) != 0 {
 		out.Replies = append(out.Replies, genai.Reply{Opaque: map[string]any{"reasoning_details": m.ReasoningDetails}})
@@ -448,7 +448,7 @@ func (c *Contents) IsZero() bool {
 	return len(*c) == 0
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 0 {
 		return []byte("null"), nil
@@ -459,7 +459,7 @@ func (c *Contents) MarshalJSON() ([]byte, error) {
 	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -747,7 +747,7 @@ type ChatResponse struct {
 	UserID            string       `json:"user_id,omitzero"`
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -769,7 +769,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case "":
@@ -877,7 +877,7 @@ type Model struct {
 	SupportedVoices     []string                `json:"supported_voices,omitzero"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.ID
 }
@@ -917,7 +917,7 @@ func (m *Model) String() string {
 	return fmt.Sprintf("%s Context: %s%s", id, ctx, pricing)
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return m.ContextLength
 }
@@ -1015,7 +1015,7 @@ type ModelsResponse struct {
 	TotalCount int64       `json:"total_count"`
 }
 
-// ToModels converts OpenRouter models to genai.Model interfaces.
+// ToModels converts OpenRouter models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Data))
 	for i := range r.Data {
@@ -1042,7 +1042,7 @@ func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("%s (%s): %s", rawMessageString(er.ErrorVal.Code), er.ErrorVal.Type, er.ErrorVal.Message)
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

@@ -46,7 +46,7 @@ type GenOptionAudio struct {
 	OptimizeTextPreview bool
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (g *GenOptionAudio) Validate() error {
 	return nil
 }
@@ -237,7 +237,7 @@ func (c *ChatRequest) SetStream(stream bool) {
 //nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Contents []Content
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (c Contents) MarshalJSON() ([]byte, error) {
 	if len(c) == 1 && c[0].Type == ContentText {
 		return json.Marshal(c[0].Text, internal.JSONMarshalOptions)
@@ -245,7 +245,7 @@ func (c Contents) MarshalJSON() ([]byte, error) {
 	return json.Marshal([]Content(c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 //
 // OpenAI replies with content as a string.
 func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
@@ -556,7 +556,7 @@ type ToolOrSearch struct {
 	WebSearch *WebSearchTool `json:"-"`
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (t ToolOrSearch) MarshalJSON() ([]byte, error) {
 	if t.WebSearch != nil {
 		return json.Marshal(t.WebSearch, internal.JSONMarshalOptions)
@@ -580,7 +580,7 @@ type ChatResponse struct {
 	audioFormat string // Set by GenSync after Init; used by toResult for Doc filenames.
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -605,7 +605,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:
@@ -687,7 +687,7 @@ type Model struct {
 	OwnedBy string `json:"owned_by"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.ID
 }
@@ -696,7 +696,7 @@ func (m *Model) String() string {
 	return m.ID
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	switch {
 	case strings.HasPrefix(m.ID, "mimo-v2.5"):
@@ -714,7 +714,7 @@ type ModelsResponse struct {
 	Data   []Model `json:"data"`
 }
 
-// ToModels converts MiMo models to genai.Model interfaces.
+// ToModels converts MiMo models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Data))
 	for i := range r.Data {
@@ -739,7 +739,7 @@ func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("%s: %s", er.ErrorVal.Type, er.ErrorVal.Message)
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

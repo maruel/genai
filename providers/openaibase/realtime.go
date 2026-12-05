@@ -162,7 +162,7 @@ func ConnectRealtime(ctx context.Context, hc *http.Client, endpoint string, ping
 	return nil, errors.Join(errors.New("realtime setup exceeded event limit"), ws.Close())
 }
 
-// Info implements genai.RealtimeSession.
+// Info implements [genai.RealtimeSession].
 func (s *Session) Info() genai.RealtimeSessionInfo { return s.info }
 
 // Close implements io.Closer.
@@ -175,7 +175,7 @@ func (s *Session) SendRaw(ctx context.Context, message []byte) error {
 	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
 }
 
-// Send implements genai.RealtimeSession.
+// Send implements [genai.RealtimeSession].
 func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 	if in == nil {
 		return errors.New("realtime input is nil")
@@ -388,7 +388,7 @@ func toolChoiceFromPortable(c genai.ToolCallRequest) ToolChoice {
 	}
 }
 
-// Receive implements genai.RealtimeSession.
+// Receive implements [genai.RealtimeSession].
 func (s *Session) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
 		for {

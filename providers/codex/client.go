@@ -30,7 +30,7 @@
 //
 // # Bare
 //
-// genai.ProviderOptionBare sends config overrides with thread/start and
+// [genai.ProviderOptionBare] sends config overrides with thread/start and
 // thread/resume that disable built-in tools, sub-agents, skills, plugins,
 // apps, memories, MCP servers, web search, AGENTS.md, and the environment,
 // permissions, and collaboration instructions. GenOptionText.SystemPrompt
@@ -82,7 +82,7 @@ func Scoreboard() scoreboard.Score {
 }
 
 // ProviderOption configures the codex process. It implements
-// genai.ProviderOption.
+// [genai.ProviderOption].
 //
 // All fields are opt-in. By default turns run at ReasoningEffortMedium and
 // Codex fails the call when it requests an approval.
@@ -99,7 +99,7 @@ type ProviderOption struct {
 	_ struct{}
 }
 
-// Validate implements genai.ProviderOption.
+// Validate implements [genai.ProviderOption].
 func (p *ProviderOption) Validate() error {
 	return msgutil.CheckExtraArgs(p.ExtraArgs, "listen")
 }
@@ -314,34 +314,34 @@ type Client struct {
 	binErr         error
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 func (c *Client) Name() string { return "codex" }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 func (c *Client) ModelID() string { return c.model }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 func (c *Client) OutputModalities() genai.Modalities {
 	return genai.Modalities{genai.ModalityText}
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{}
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score { return Scoreboard() }
 
-// HTTPClient implements genai.Provider. The CLI provider does not use HTTP.
+// HTTPClient implements [genai.Provider]. The CLI provider does not use HTTP.
 func (c *Client) HTTPClient() *http.Client { return nil }
 
-// Ping implements genai.ProviderPing by running `codex --version`.
+// Ping implements [genai.ProviderPing] by running `codex --version`.
 func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
@@ -357,7 +357,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	return nil
 }
 
-// ListModels implements genai.Provider by querying the codex app-server's
+// ListModels implements [genai.Provider] by querying the codex app-server's
 // model/list RPC. It launches a subprocess, performs the JSON-RPC handshake
 // (initialize → initialized → model/list), and returns the live model list.
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
@@ -389,7 +389,7 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return out, nil
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (r genai.Result, err error) {
 	if err := c.ensureBin(); err != nil {
 		return genai.Result{}, err
@@ -434,7 +434,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	return readTurnSync(sc, newThreadID)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	if err := c.ensureBin(); err != nil {
 		return yieldNothing, errFinish(err)

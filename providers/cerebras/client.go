@@ -49,7 +49,7 @@ func Scoreboard() scoreboard.Score {
 // Cerebras accepts values from 50ms through 20s.
 type ProviderOptionQueueThreshold time.Duration
 
-// Validate implements genai.ProviderOption.
+// Validate implements [genai.ProviderOption].
 func (q ProviderOptionQueueThreshold) Validate() error {
 	return validateQueueThreshold(time.Duration(q))
 }
@@ -76,7 +76,7 @@ type GenOption struct {
 	QueueThreshold time.Duration
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (o *GenOption) Validate() error {
 	if len(o.PromptCacheKey) > 1024 {
 		return errors.New("prompt cache key exceeds the maximum length of 1024 bytes")
@@ -126,7 +126,7 @@ func (q *queueThresholdHeader) Unwrap() http.RoundTripper {
 	return q.transport
 }
 
-// Client implements genai.Provider.
+// Client implements [genai.Provider].
 type Client struct {
 	base.NotImplemented
 
@@ -136,7 +136,7 @@ type Client struct {
 // New creates a new client to talk to the Cerebras platform API.
 //
 // If apiKey is not provided via ProviderOptionAPIKey, it tries to load it from the CEREBRAS_API_KEY environment
-// variable. If none is found, it will still return a client coupled with an base.ErrAPIKeyRequired error.
+// variable. If none is found, it will still return a client coupled with an [base.ErrAPIKeyRequired] error.
 // Get an API key at http://cloud.cerebras.ai/
 //
 // To use multiple models, create multiple clients.
@@ -234,21 +234,21 @@ func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 //
 // It returns the name of the provider.
 func (c *Client) Name() string {
 	return "cerebras"
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 //
 // It returns the selected model ID.
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 //
 // It returns the output modalities, i.e. what kind of output the model will generate (text, audio, image,
 //
@@ -257,7 +257,7 @@ func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return Scoreboard()
 }
@@ -267,7 +267,7 @@ func (c *Client) HTTPClient() *http.Client {
 	return &c.impl.Client
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	return c.impl.GenSync(ctxWithQueueThreshold(ctx, opts), msgs, opts...)
 }
@@ -277,7 +277,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 	return c.impl.GenSyncRaw(ctx, in, out)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	return c.impl.GenStream(ctxWithQueueThreshold(ctx, opts), msgs, opts...)
 }
@@ -287,7 +287,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[Ch
 	return c.impl.GenStreamRaw(ctx, in)
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.impl.PreloadedModels != nil {
 		return c.impl.PreloadedModels, nil

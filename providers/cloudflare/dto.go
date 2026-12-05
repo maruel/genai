@@ -414,7 +414,7 @@ type ChatResponse struct {
 	Messages []base.Unknown `json:"messages"` // Annoyingly, it's included all the time
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Result.Usage.To(&out.Usage)
@@ -427,7 +427,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 //
 // Newer models return an OpenAI-compatible completion in addition to Response
 // and ToolCalls. Only the latter two are converted; unimplemented fields use
-// base.Unknown so strict decoding detects populated values.
+// [base.Unknown] so strict decoding detects populated values.
 type Result struct {
 	MessageResponse
 
@@ -544,7 +544,7 @@ type StreamChoiceDelta struct {
 // Response is normally the response but it can be true (bool) sometimes?
 type Response string
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (r *Response) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -611,10 +611,10 @@ func (c *ToolCall) To(out *genai.ToolCall) error {
 	return nil
 }
 
-// Time is a wrapper around time.Time to support unmarshalling for cloudflare non-standard encoding.
+// Time is a wrapper around [time.Time] to support unmarshalling for cloudflare non-standard encoding.
 type Time time.Time
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (t *Time) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	s := ""
 	if err := json.UnmarshalDecode(dec, &s); err != nil {
@@ -647,7 +647,7 @@ type Model struct {
 	} `json:"properties"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.Name
 }
@@ -699,7 +699,7 @@ func (m *Model) String() string {
 	return fmt.Sprintf("%s%s", m.Name, suffix)
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	for _, p := range m.Properties {
 		if p.PropertyID == "context_window" || p.PropertyID == "max_input_tokens" {
@@ -802,7 +802,7 @@ func (er *ErrorResponse) Error() string {
 	return er.Errors[0].Message
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

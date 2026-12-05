@@ -864,7 +864,7 @@ type CompactData struct {
 
 // Model matches the upstream Model<Api> shape.
 //
-// It implements genai.Model.
+// It implements [genai.Model].
 type Model struct {
 	Type      string `json:"type,omitzero"` // "chat" when present
 	ID        string `json:"id"`
@@ -1225,7 +1225,7 @@ type ExtensionUIRequest struct {
 // ============================================================
 
 // AgentMessage is the union of Pi AI messages and coding-agent custom messages.
-// We only care about assistant messages for building genai.Result.
+// We only care about assistant messages for building [genai.Result].
 type AgentMessage struct {
 	Role                  Role               `json:"role"`
 	Content               ContentBlocks      `json:"content,omitzero"`
@@ -1336,7 +1336,7 @@ type MessageUsage struct {
 // To copies the token counts into out, leaving the other fields intact.
 //
 // pi-ai normalizes every backend to disjoint buckets: input excludes cacheRead
-// and cacheWrite. genai.Usage.InputTokens is the whole prompt.
+// and cacheWrite. [genai.Usage].InputTokens is the whole prompt.
 func (u *MessageUsage) To(out *genai.Usage) {
 	out.InputTokens = u.Input + u.CacheRead + u.CacheWrite
 	out.InputCachedTokens = u.CacheRead

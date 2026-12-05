@@ -388,7 +388,7 @@ func (m *Message) To(out *genai.Message) error {
 // Contents is a collection of content blocks.
 type Contents []Content
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 //
 // Together.AI replies with content as a string.
 func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
@@ -415,7 +415,7 @@ func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 //
 // Together.AI really prefer simple strings.
 func (c *Contents) MarshalJSON() ([]byte, error) {
@@ -429,15 +429,15 @@ func (c *Contents) MarshalJSON() ([]byte, error) {
 type Content struct {
 	Type ContentType `json:"type,omitzero"`
 
-	// Type == ContentText
+	// Type == [ContentText].
 	Text string `json:"text,omitzero"`
 
-	// Type == ContentImageURL
+	// Type == [ContentImageURL].
 	ImageURL struct {
 		URL string `json:"url,omitzero"`
 	} `json:"image_url,omitzero"`
 
-	// Type == ContentVideoURL
+	// Type == [ContentVideoURL].
 	VideoURL struct {
 		URL string `json:"url,omitzero"`
 	} `json:"video_url,omitzero"`
@@ -628,7 +628,7 @@ type ChatResponse struct {
 	} `json:"metadata"`
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -655,7 +655,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop, "":
@@ -735,7 +735,7 @@ type LogprobsChunk struct {
 	Content base.Unknown `json:"content,omitzero"` // Undocumented model-specific field, not in Together.AI's OpenAPI LogprobsPart spec.
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 //
 // For some models, the logprobs are returned as a float with no context.
 func (l *LogprobsChunk) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
@@ -859,7 +859,7 @@ type ChatStreamChunkResponse struct {
 // StopReason is sometimes a string, sometimes a number, maybe it is a token number?
 type StopReason string
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (s *StopReason) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -911,7 +911,7 @@ type Model struct {
 	} `json:"pricing"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.ID
 }
@@ -934,7 +934,7 @@ func (m *Model) String() string {
 	return fmt.Sprintf("%s%s: %s Context: %s%s", m.ID, created, m.Type, c, pricing)
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return m.ContextLength
 }
@@ -1007,7 +1007,7 @@ func (p *PricingMedia) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 // ModelsResponse represents the response structure for TogetherAI models listing.
 type ModelsResponse []Model
 
-// ToModels converts TogetherAI models to genai.Model interfaces.
+// ToModels converts TogetherAI models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(*r))
 	for i := range *r {
@@ -1108,7 +1108,7 @@ func (er *ErrorResponse) Error() string {
 	return er.ErrorVal.Message
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

@@ -194,7 +194,7 @@ func (er *ErrorResponse) Error() string {
 	return er.Detail
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

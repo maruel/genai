@@ -1074,7 +1074,7 @@ type PromptUsage struct {
 // ACP's inputTokens excludes cachedReadTokens and cachedWriteTokens. Most ACP
 // servers exclude thoughtTokens from outputTokens, while agy includes
 // thoughtTokens in outputTokens; totalTokens distinguishes the two.
-// genai.Usage.InputTokens is the whole prompt and OutputTokens includes the
+// [genai.Usage].InputTokens is the whole prompt and OutputTokens includes the
 // reasoning tokens.
 func (u *PromptUsage) To(out *genai.Usage) {
 	in := u.InputTokens + u.CachedReadTokens + u.CachedWriteTokens

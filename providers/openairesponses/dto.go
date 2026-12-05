@@ -190,7 +190,7 @@ type Response struct {
 	AccessPrograms    *AccessPrograms   `json:"access_programs,omitzero"`
 }
 
-// Init implements base.InitializableRequest.
+// Init implements [base.InitializableRequest].
 func (r *Response) Init(msgs genai.Messages, model string, opts ...genai.GenOption) error {
 	if err := msgs.Validate(); err != nil {
 		return err
@@ -299,12 +299,12 @@ func (r *Response) Init(msgs genai.Messages, model string, opts ...genai.GenOpti
 	return errors.Join(errs...)
 }
 
-// SetStream implements base.InitializableRequest.
+// SetStream implements [base.InitializableRequest].
 func (r *Response) SetStream(stream bool) {
 	r.Stream = stream
 }
 
-// ToResult implements base.ResultConverter.
+// ToResult implements [base.ResultConverter].
 func (r *Response) ToResult() (genai.Result, error) {
 	res := genai.Result{}
 	r.Usage.To(&res.Usage)
@@ -599,21 +599,21 @@ func (a *WebSearchAction) toCitation() (genai.Citation, bool, error) {
 type Message struct {
 	Type MessageType `json:"type,omitzero"`
 
-	// Type == MessageMessage
+	// Type == [MessageMessage].
 	Role    string    `json:"role,omitzero"` // "user", "assistant", "system", "developer"
 	Content []Content `json:"content,omitzero"`
 
-	// Type == MessageMessage, MessageFileSearchCall, MessageFunctionCall, MessageReasoning
+	// Type == [MessageMessage], [MessageFileSearchCall], [MessageFunctionCall], [MessageReasoning].
 	Status string `json:"status,omitzero"` // "in_progress", "completed", "incomplete", "searching", "failed"
 
-	// Type == MessageMessage
+	// Type == [MessageMessage].
 	Phase string `json:"phase,omitzero"` // "final_answer"
 
-	// Type == MessageMessage (with Role == "assistant"), MessageFileSearchCall, MessageItemReference,
-	// MessageFunctionCall, MessageFunctionCallOutput, MessageReasoning
-	ID string `json:"id,omitzero"` // MessageItemReference: an internal identifier for an item to reference; Others: tool call ID
+	// Type == [MessageMessage] (with Role == "assistant"), [MessageFileSearchCall], [MessageItemReference],
+	// [MessageFunctionCall], [MessageFunctionCallOutput], [MessageReasoning].
+	ID string `json:"id,omitzero"` // [MessageItemReference]: an internal identifier for an item to reference; Others: tool call ID
 
-	// Type == MessageFileSearchCall
+	// Type == [MessageFileSearchCall].
 	Queries []string `json:"queries,omitzero"`
 	Results []struct {
 		Attributes map[string]string `json:"attributes,omitzero"`
@@ -623,21 +623,21 @@ type Message struct {
 		Text       string            `json:"text,omitzero"`
 	} `json:"results,omitzero"`
 
-	// Type == MessageFunctionCall
+	// Type == [MessageFunctionCall].
 	Arguments string `json:"arguments,omitzero"` // JSON
 	Name      string `json:"name,omitzero"`
 
-	// Type == MessageFunctionCall, MessageFunctionCallOutput
+	// Type == [MessageFunctionCall], [MessageFunctionCallOutput].
 	CallID string `json:"call_id,omitzero"`
 
-	// Type == MessageFunctionCallOutput
+	// Type == [MessageFunctionCallOutput].
 	Output string `json:"output,omitzero"` // JSON
 
-	// Type == MessageReasoning
+	// Type == [MessageReasoning].
 	EncryptedContent string             `json:"encrypted_content,omitzero"`
 	Summary          []ReasoningSummary `json:"summary,omitzero"`
 
-	// Type == MessageWebSearchCall
+	// Type == [MessageWebSearchCall].
 	Action WebSearchAction `json:"action,omitzero"`
 }
 
@@ -784,25 +784,25 @@ const (
 type Content struct {
 	Type ContentType `json:"type,omitzero"`
 
-	// Type == ContentInputText, ContentOutputText
+	// Type == [ContentInputText], [ContentOutputText].
 	Text string `json:"text,omitzero"`
 
-	// Type == ContentInputImage, ContentInputFile
+	// Type == [ContentInputImage], [ContentInputFile].
 	FileID string `json:"file_id,omitzero"`
 
-	// Type == ContentInputImage
+	// Type == [ContentInputImage].
 	ImageURL string `json:"image_url,omitzero"` // URL or base64
 	Detail   string `json:"detail,omitzero"`    // "high", "low", "auto" (default)
 
-	// Type == ContentInputFile
+	// Type == [ContentInputFile].
 	FileData string `json:"file_data,omitzero"` // TODO: confirm if base64
 	Filename string `json:"filename,omitzero"`
 
-	// Type == ContentOutputText
+	// Type == [ContentOutputText].
 	Annotations []Annotation `json:"annotations,omitzero"`
 	Logprobs    []Logprobs   `json:"logprobs,omitzero"`
 
-	// Type == ContentRefusal
+	// Type == [ContentRefusal].
 	Refusal string `json:"refusal,omitzero"`
 }
 
@@ -1134,57 +1134,57 @@ type ResponseStreamChunkResponse struct {
 	ResponseID string         `json:"response_id,omitzero"`
 	Metadata   jsontext.Value `json:"metadata,omitzero"`
 
-	// Type == ResponseCreated, ResponseInProgress, ResponseCompleted, ResponseFailed, ResponseIncomplete,
-	// ResponseQueued
+	// Type == [ResponseCreated], [ResponseInProgress], [ResponseCompleted], [ResponseFailed], [ResponseIncomplete],
+	// [ResponseQueued].
 	Response Response `json:"response,omitzero"`
 
-	// Type == ResponseOutputItemAdded, ResponseOutputItemDone, ResponseContentPartAdded,
-	// ResponseContentPartDone, ResponseOutputTextDelta, ResponseOutputTextDone, ResponseRefusalDelta,
-	// ResponseRefusalDone, ResponseFunctionCallArgumentsDelta, ResponseFunctionCallArgumentsDone,
-	// ResponseReasoningSummaryPartAdded, ResponseReasoningSummaryPartDone, ResponseReasoningSummaryTextDelta,
-	// ResponseReasoningSummaryTextDone, ResponseOutputTextAnnotationAdded
+	// Type == [ResponseOutputItemAdded], [ResponseOutputItemDone], [ResponseContentPartAdded],
+	// [ResponseContentPartDone], [ResponseOutputTextDelta], [ResponseOutputTextDone], [ResponseRefusalDelta],
+	// [ResponseRefusalDone], [ResponseFunctionCallArgumentsDelta], [ResponseFunctionCallArgumentsDone],
+	// [ResponseReasoningSummaryPartAdded], [ResponseReasoningSummaryPartDone], [ResponseReasoningSummaryTextDelta],
+	// [ResponseReasoningSummaryTextDone], [ResponseOutputTextAnnotationAdded].
 	OutputIndex int64 `json:"output_index,omitzero"`
 
-	// Type == ResponseOutputItemAdded, ResponseOutputItemDone
+	// Type == [ResponseOutputItemAdded], [ResponseOutputItemDone].
 	Item Message `json:"item,omitzero"`
 
-	// Type == ResponseContentPartAdded, ResponseContentPartDone, ResponseOutputTextDelta,
-	// ResponseOutputTextDone, ResponseRefusalDelta, ResponseRefusalDone,
-	//  ResponseOutputTextAnnotationAdded
+	// Type == [ResponseContentPartAdded], [ResponseContentPartDone], [ResponseOutputTextDelta],
+	// [ResponseOutputTextDone], [ResponseRefusalDelta], [ResponseRefusalDone],
+	// [ResponseOutputTextAnnotationAdded].
 	ContentIndex int64 `json:"content_index,omitzero"`
 
-	// Type == ResponseContentPartAdded, ResponseContentPartDone, ResponseOutputTextDelta,
-	// ResponseOutputTextDone, ResponseRefusalDelta, ResponseRefusalDone, ResponseFunctionCallArgumentsDelta,
-	// ResponseFunctionCallArgumentsDone, ResponseReasoningSummaryPartAdded, ResponseReasoningSummaryPartDone,
-	// ResponseReasoningSummaryTextDelta, ResponseReasoningSummaryTextDone, ResponseOutputTextAnnotationAdded
+	// Type == [ResponseContentPartAdded], [ResponseContentPartDone], [ResponseOutputTextDelta],
+	// [ResponseOutputTextDone], [ResponseRefusalDelta], [ResponseRefusalDone], [ResponseFunctionCallArgumentsDelta],
+	// [ResponseFunctionCallArgumentsDone], [ResponseReasoningSummaryPartAdded], [ResponseReasoningSummaryPartDone],
+	// [ResponseReasoningSummaryTextDelta], [ResponseReasoningSummaryTextDone], [ResponseOutputTextAnnotationAdded].
 	ItemID string `json:"item_id,omitzero"`
 
-	// Type == ResponseContentPartAdded, ResponseContentPartDone, ResponseReasoningSummaryPartAdded,
-	// ResponseReasoningSummaryPartDone
+	// Type == [ResponseContentPartAdded], [ResponseContentPartDone], [ResponseReasoningSummaryPartAdded],
+	// [ResponseReasoningSummaryPartDone].
 	Part Content `json:"part,omitzero"`
 
-	// Type == ResponseOutputTextDelta, ResponseRefusalDelta, ResponseFunctionCallArgumentsDelta,
-	// ResponseReasoningSummaryTextDelta
+	// Type == [ResponseOutputTextDelta], [ResponseRefusalDelta], [ResponseFunctionCallArgumentsDelta],
+	// [ResponseReasoningSummaryTextDelta].
 	Delta string `json:"delta,omitzero"`
 
-	// Type == ResponseOutputTextDone, ResponseReasoningSummaryTextDone
+	// Type == [ResponseOutputTextDone], [ResponseReasoningSummaryTextDone].
 	Text string `json:"text,omitzero"`
 
-	// Type == ResponseRefusalDone
+	// Type == [ResponseRefusalDone].
 	Refusal string `json:"refusal,omitzero"`
 
-	// Type == ResponseFunctionCallArgumentsDone
+	// Type == [ResponseFunctionCallArgumentsDone].
 	Arguments string `json:"arguments,omitzero"`
 
-	// Type == ResponseReasoningSummaryPartAdded, ResponseReasoningSummaryPartDone,
-	// ResponseReasoningSummaryTextDelta, ResponseReasoningSummaryTextDone
+	// Type == [ResponseReasoningSummaryPartAdded], [ResponseReasoningSummaryPartDone],
+	// [ResponseReasoningSummaryTextDelta], [ResponseReasoningSummaryTextDone].
 	SummaryIndex int64 `json:"summary_index,omitzero"`
 
-	// Type == ResponseOutputTextAnnotationAdded
+	// Type == [ResponseOutputTextAnnotationAdded].
 	Annotation      Annotation `json:"annotation,omitzero"`
 	AnnotationIndex int64      `json:"annotation_index,omitzero"`
 
-	// Type == ResponseError
+	// Type == [ResponseError].
 	ErrorResponse //nolint:embeddedstructfieldcheck // Preserve serialized or displayed field order.
 
 	Logprobs []Logprobs `json:"logprobs,omitzero"`
@@ -1232,7 +1232,7 @@ type WSRequest struct {
 	Response        //nolint:embeddedstructfieldcheck // Preserve serialized or displayed field order.
 }
 
-// MarshalJSON implements json.Marshaler to exclude Stream and Background.
+// MarshalJSON implements [json.Marshaler] to exclude Stream and Background.
 func (r *WSRequest) MarshalJSON() ([]byte, error) {
 	// Use an alias to avoid infinite recursion.
 	type alias Response

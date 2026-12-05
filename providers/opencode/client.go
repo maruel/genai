@@ -47,7 +47,7 @@
 //
 // # Bare
 //
-// genai.ProviderOptionBare selects the same agent, denies it every tool
+// [genai.ProviderOptionBare] selects the same agent, denies it every tool
 // permission, which hides all tools including MCP tools and the skills
 // section, and sets OPENCODE_PURE, OPENCODE_DISABLE_CLAUDE_CODE, and
 // OPENCODE_DISABLE_EXTERNAL_SKILLS to skip external plugins, Claude Code
@@ -97,7 +97,7 @@ func Scoreboard() scoreboard.Score {
 }
 
 // ProviderOption configures the opencode process. It implements
-// genai.ProviderOption.
+// [genai.ProviderOption].
 //
 // All fields are opt-in. By default the provider rejects every permission
 // request the agent makes.
@@ -111,7 +111,7 @@ type ProviderOption struct {
 	_ struct{}
 }
 
-// Validate implements genai.ProviderOption.
+// Validate implements [genai.ProviderOption].
 func (p *ProviderOption) Validate() error {
 	return msgutil.CheckExtraArgs(p.ExtraArgs)
 }
@@ -126,7 +126,7 @@ type GenOption struct {
 	_ struct{}
 }
 
-// Validate implements genai.GenOption.
+// Validate implements [genai.GenOption].
 func (g *GenOption) Validate() error {
 	if g.Mode != "" && strings.TrimSpace(string(g.Mode)) == "" {
 		return errors.New("GenOption.Mode: mode must not be whitespace")
@@ -203,34 +203,34 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, nil
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 func (c *Client) Name() string { return "opencode" }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 func (c *Client) ModelID() string { return c.model }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 func (c *Client) OutputModalities() genai.Modalities {
 	return genai.Modalities{genai.ModalityText}
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{}
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score { return Scoreboard() }
 
-// HTTPClient implements genai.Provider. The CLI provider does not use HTTP.
+// HTTPClient implements [genai.Provider]. The CLI provider does not use HTTP.
 func (c *Client) HTTPClient() *http.Client { return nil }
 
-// Ping implements genai.ProviderPing by running `opencode --version`.
+// Ping implements [genai.ProviderPing] by running `opencode --version`.
 func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
@@ -246,7 +246,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	return nil
 }
 
-// ListModels implements genai.Provider by querying the OpenCode ACP server's
+// ListModels implements [genai.Provider] by querying the OpenCode ACP server's
 // available models. It launches a subprocess, performs the handshake, and
 // returns the model list from session/new.
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
@@ -278,7 +278,7 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return out, nil
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (r genai.Result, err error) {
 	if err := c.ensureBin(); err != nil {
 		return genai.Result{}, err
@@ -328,7 +328,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	return r, wrapACP(err)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	if err := c.ensureBin(); err != nil {
 		return yieldNothing, errFinish(err)

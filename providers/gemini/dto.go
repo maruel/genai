@@ -55,29 +55,29 @@ const (
 type Format string
 
 const (
-	// FormatFloat is for TypeNumber only.
+	// FormatFloat is for [TypeNumber] only.
 	FormatFloat Format = "float"
-	// FormatDouble is for TypeNumber only.
+	// FormatDouble is for [TypeNumber] only.
 	FormatDouble Format = "double"
 
-	// FormatInt32 is for TypeInteger only.
+	// FormatInt32 is for [TypeInteger] only.
 	FormatInt32 Format = "int32"
-	// FormatInt64 is for TypeInteger only.
+	// FormatInt64 is for [TypeInteger] only.
 	FormatInt64 Format = "int64"
 
-	// FormatEnum is for TypeString only.
+	// FormatEnum is for [TypeString] only.
 	FormatEnum Format = "enum"
-	// FormatDate is for TypeString only.
+	// FormatDate is for [TypeString] only.
 	FormatDate Format = "date"
-	// FormatDateTime is for TypeString only.
+	// FormatDateTime is for [TypeString] only.
 	FormatDateTime Format = "date-time"
-	// FormatByte is for TypeString only.
+	// FormatByte is for [TypeString] only.
 	FormatByte Format = "byte"
-	// FormatPassword is for TypeString only.
+	// FormatPassword is for [TypeString] only.
 	FormatPassword Format = "password"
-	// FormatEmail is for TypeString only.
+	// FormatEmail is for [TypeString] only.
 	FormatEmail Format = "email"
-	// FormatUUID is for TypeString only.
+	// FormatUUID is for [TypeString] only.
 	FormatUUID Format = "uuid"
 )
 
@@ -143,7 +143,7 @@ type Schema struct {
 // FromJSONSchema populates s from a JSON Schema document.
 //
 // Accepts standard JSON Schema with lowercase type names ("string", "integer", etc.).
-// Use with genai.GenOptionText.DecodeSchema() or genai.ToolDef.GetInputSchema().
+// Use with [genai.GenOptionText].DecodeSchema() or [genai.ToolDef].GetInputSchema().
 func (s *Schema) FromJSONSchema(js genai.JSONSchema) error {
 	var n jsonSchemaNode
 	if err := json.Unmarshal(js, &n); err != nil {
@@ -993,7 +993,7 @@ type ChatResponse struct {
 	ResponseID     string              `json:"responseId"`
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.UsageMetadata.To(&out.Usage)
@@ -1261,7 +1261,7 @@ type TokenCandidate struct {
 // FinishReason is documented at https://ai.google.dev/api/generate-content?hl=en#FinishReason
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:
@@ -1675,17 +1675,17 @@ type CachedContent struct {
 	UsageMetadata CachingUsageMetadata `json:"usageMetadata,omitzero"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (c *CachedContent) GetID() string {
 	return c.Name
 }
 
-// GetDisplayName implements genai.CacheItem.
+// GetDisplayName implements [genai.CacheEntry].
 func (c *CachedContent) GetDisplayName() string {
 	return c.DisplayName
 }
 
-// GetExpiry implements genai.CacheItem.
+// GetExpiry implements [genai.CacheEntry].
 func (c *CachedContent) GetExpiry() time.Time {
 	return c.ExpireTime
 }
@@ -1727,7 +1727,7 @@ type Expiration struct {
 	TTL        Duration  `json:"ttl,omitzero"`        // Duration; input only
 }
 
-// Duration is a JSON-serializable time.Duration.
+// Duration is a JSON-serializable [time.Duration].
 type Duration time.Duration
 
 // IsZero reports whether the value is zero.
@@ -1735,13 +1735,13 @@ func (d *Duration) IsZero() bool {
 	return *d == 0
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (d *Duration) MarshalJSON() ([]byte, error) {
 	v := time.Duration(*d)
 	return json.Marshal(fmt.Sprintf("%1.fs", v.Seconds()), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (d *Duration) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -1783,7 +1783,7 @@ type Model struct {
 	Thinking                   bool     `json:"thinking"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return strings.TrimPrefix(m.Name, "models/")
 }
@@ -1796,7 +1796,7 @@ func (m *Model) String() string {
 	return fmt.Sprintf("%s: %s (%s) Context: %d/%d", m.GetID(), m.DisplayName, d, m.InputTokenLimit, m.OutputTokenLimit)
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return m.InputTokenLimit
 }
@@ -1814,7 +1814,7 @@ type ModelsResponse struct {
 	NextPageToken string  `json:"nextPageToken"`
 }
 
-// ToModels converts Gemini models to genai.Model interfaces.
+// ToModels converts Gemini models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Models))
 	for i := range r.Models {
@@ -1846,7 +1846,7 @@ func (e *ErrorResponse) Error() string {
 	return fmt.Sprintf("%s (%d): %s", e.ErrorVal.Status, e.ErrorVal.Code, strings.TrimSpace(e.ErrorVal.Message))
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (e *ErrorResponse) IsAPIError() bool {
 	return true
 }
@@ -1939,7 +1939,7 @@ type EmbedContentConfig struct {
 	AudioTrackExtraction *bool `json:"audioTrackExtraction,omitzero"`
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (c *EmbedContentConfig) Validate() error {
 	if c.OutputDimensionality < 0 {
 		return errors.New("embedding dimensionality must be positive when specified")
@@ -1964,7 +1964,7 @@ type EmbeddingRequest struct {
 	EmbedContentConfig EmbedContentConfig `json:"embedContentConfig,omitzero"`
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (r *EmbeddingRequest) Validate() error {
 	if !strings.HasPrefix(r.Model, "models/") || len(r.Model) == len("models/") || strings.Contains(strings.TrimPrefix(r.Model, "models/"), "/") {
 		return errors.New("embedding model must be a models/<model> resource name")
@@ -1987,7 +1987,7 @@ type BatchEmbeddingRequest struct {
 	Requests []EmbeddingRequest `json:"requests"`
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (r *BatchEmbeddingRequest) Validate() error {
 	if len(r.Requests) == 0 {
 		return errors.New("embedding batch is empty")
@@ -2076,7 +2076,7 @@ func thinkingConfig(model string, l genai.EffortLevel) (ThinkingConfig, error) {
 // See https://ai.google.dev/gemini-api/docs/generate-content/thinking
 type ThinkingLevel string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (t ThinkingLevel) Validate() error {
 	switch t {
 	case "", ThinkingLevelHigh, ThinkingLevelLow, ThinkingLevelMedium, ThinkingLevelMinimal:

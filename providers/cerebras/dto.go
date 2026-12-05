@@ -30,7 +30,7 @@ import (
 // for model-specific support. Gemma 4 treats low, medium, and high identically.
 type ReasoningEffort string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (r ReasoningEffort) Validate() error {
 	switch r {
 	case "", ReasoningEffortNone, ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortHigh, ReasoningEffortMax:
@@ -60,7 +60,7 @@ const (
 // for model-specific support.
 type ReasoningFormat string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (r ReasoningFormat) Validate() error {
 	switch r {
 	case "", ReasoningFormatParsed, ReasoningFormatTextParsed, ReasoningFormatRaw, ReasoningFormatHidden, ReasoningFormatNone:
@@ -90,7 +90,7 @@ const (
 // for availability and behavior.
 type ServiceTier string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (s ServiceTier) Validate() error {
 	switch s {
 	case "", ServiceTierPriority, ServiceTierDefault, ServiceTierAuto, ServiceTierFlex:
@@ -138,7 +138,7 @@ func (t ToolChoice) IsZero() bool {
 	return t.Mode == "" && t.Function == ""
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (t ToolChoice) Validate() error {
 	if t.Function != "" {
 		if t.Mode != "" {
@@ -154,7 +154,7 @@ func (t ToolChoice) Validate() error {
 	}
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (t ToolChoice) MarshalJSON() ([]byte, error) {
 	if t.Function == "" {
 		return json.Marshal(t.Mode, internal.JSONMarshalOptions)
@@ -174,13 +174,13 @@ func (t ToolChoice) MarshalJSON() ([]byte, error) {
 
 // PredictionContent is one predicted output content block.
 type PredictionContent struct {
-	// Type identifies the content block format. Only ContentText is supported.
+	// Type identifies the content block format. Only [ContentText] is supported.
 	Type ContentType `json:"type"`
 	// Text is the predicted text.
 	Text string `json:"text"`
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (p PredictionContent) Validate() error {
 	if p.Type != "" && p.Type != ContentText {
 		return fmt.Errorf("unsupported PredictionContent.Type %q", p.Type)
@@ -204,7 +204,7 @@ func (p Prediction) IsZero() bool {
 	return p.Text == "" && len(p.Content) == 0
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (p Prediction) Validate() error {
 	if p.Text != "" && len(p.Content) != 0 {
 		return errors.New("Prediction.Text and Prediction.Content are mutually exclusive")
@@ -220,7 +220,7 @@ func (p Prediction) Validate() error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (p Prediction) MarshalJSON() ([]byte, error) {
 	if p.Text != "" {
 		return json.Marshal(struct {
@@ -647,7 +647,7 @@ const (
 // both string and Content struct types.
 type Contents []Content
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	// If there's only one content and it's a string, marshal as a string.
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
@@ -755,7 +755,7 @@ type ChatResponse struct {
 	} `json:"time_info"`
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -775,7 +775,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:
@@ -903,7 +903,7 @@ type Model struct {
 	OwnedBy string     `json:"owned_by"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.ID
 }
@@ -915,7 +915,7 @@ func (m *Model) String() string {
 	return fmt.Sprintf("%s (%s)", m.ID, m.Created.AsTime().Format("2006-01-02"))
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return 0
 }
@@ -926,7 +926,7 @@ type ModelsResponse struct {
 	Data   []Model `json:"data"`
 }
 
-// ToModels converts Cerebras models to genai.Model interfaces.
+// ToModels converts Cerebras models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Data))
 	for i := range r.Data {
@@ -979,7 +979,7 @@ func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("%s/%s/%s: %s", er.Type, er.Param, er.Code, er.Message)
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

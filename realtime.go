@@ -49,18 +49,18 @@ type RealtimeSession interface {
 	// Receive returns the events as they arrive from the server. Slow consumers
 	// apply backpressure; providers must bound frame sizes and any pending events
 	// rather than queue indefinitely. Unknown wire events may be skipped or returned
-	// as RealtimeEventProvider events; malformed recognized events are errors. Yielded
-	// content must satisfy RealtimeContent.Validate. The sequence stops after the
-	// first error, including io.EOF for normal peer closure. Breaking out stops
+	// as [RealtimeEventProvider] events; malformed recognized events are errors. Yielded
+	// content must satisfy [RealtimeContent.Validate]. The sequence stops after the
+	// first error, including [io.EOF] for normal peer closure. Breaking out stops
 	// receiving without closing the session. Canceling ctx terminates the transport.
 	Receive(ctx context.Context) iter.Seq2[RealtimeEvent, error]
 }
 
 // RealtimeOption configures a realtime session.
 //
-// Portable options are RealtimeOptionInstructions, RealtimeOptionAudio,
-// RealtimeOptionTools, RealtimeTurnDetection, and Modalities. Modalities selects
-// output modalities and accepts only ModalityAudio and ModalityText; empty
+// Portable options are [RealtimeOptionInstructions], [RealtimeOptionAudio],
+// [RealtimeOptionTools], [RealtimeTurnDetection], and [Modalities]. [Modalities] selects
+// output modalities and accepts only [ModalityAudio] and [ModalityText]; empty
 // uses the provider's default output mode. Input is per command: audio, a
 // document, text, or tool results.
 //
@@ -236,20 +236,20 @@ type RealtimeUpdateCapabilities struct {
 type RealtimeSessionInfo struct {
 	ID string
 	// InputFormat is the accepted format of audio input: the requested
-	// RealtimeOptionAudio.InputFormat or the provider's native format.
+	// [RealtimeOptionAudio].InputFormat or the provider's native format.
 	InputFormat AudioFormat
 	// OutputFormat is the native format of generated audio. It is zero when the
 	// session generates no audio, for a model without audio generation.
 	OutputFormat AudioFormat
-	// InputModalities lists the payload kinds the session encodes: ModalityAudio,
-	// ModalityImage, and ModalityText. It states what the transport accepts.
+	// InputModalities lists the payload kinds the session encodes: [ModalityAudio],
+	// [ModalityImage], and [ModalityText]. It states what the transport accepts.
 	InputModalities []Modality
 	// TurnDetection is the accepted server or manual turn mode.
 	TurnDetection RealtimeTurnDetection
 	Capabilities  RealtimeCapabilities
 }
 
-// RealtimeInput is one command sent to RealtimeSession. Only the types in this
+// RealtimeInput is one command sent to [RealtimeSession]. Only the types in this
 // package implement it.
 type RealtimeInput interface {
 	realtimeInput()
@@ -496,14 +496,14 @@ const (
 	// arrive out of order with respect to response events.
 	RealtimeEventTranscriptInput RealtimeEventKind = "input_transcript"
 	// RealtimeEventTranscriptInputInterim carries the provider's revisable
-	// hypothesis for user speech that RealtimeEventTranscriptInput has not yet
+	// hypothesis for user speech that [RealtimeEventTranscriptInput] has not yet
 	// delivered. Content.Text replaces the previous interim text and may be
-	// empty; Final is never set. The next RealtimeEventTranscriptInput supersedes
+	// empty; Final is never set. The next [RealtimeEventTranscriptInput] supersedes
 	// it. Providers that only stream append-only input deltas never emit it.
 	RealtimeEventTranscriptInputInterim RealtimeEventKind = "input_transcript_interim"
 	// RealtimeEventTranscriptOutput carries a transcription of generated audio.
 	// Content.Text is a delta unless Final is true, in which case it replaces the
-	// accumulated deltas. It is not generated text output; RealtimeEventContentText
+	// accumulated deltas. It is not generated text output; [RealtimeEventContentText]
 	// carries that.
 	RealtimeEventTranscriptOutput RealtimeEventKind = "output_transcript"
 	// RealtimeEventTurnDone reports that the provider completed the current turn.
@@ -599,12 +599,12 @@ type RealtimeEvent struct {
 	// remains usable. Terminal failures are returned by Receive instead.
 	Error *RealtimeError
 	// ProviderEvent is provider-specific information for this event. It is nil
-	// when the provider supplies none. For RealtimeEventProvider, it is the
+	// when the provider supplies none. For [RealtimeEventProvider], it is the
 	// complete payload.
 	ProviderEvent RealtimeProviderEvent
 }
 
-// RealtimeError is an error reported by the provider. RealtimeEventError carries
+// RealtimeError is an error reported by the provider. [RealtimeEventError] carries
 // a recoverable one; setup and transport failures are returned directly.
 type RealtimeError struct {
 	// Code is the provider error code when reported.

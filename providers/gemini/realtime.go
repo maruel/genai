@@ -156,7 +156,7 @@ type RealtimeSession struct {
 	nextID         uint64
 }
 
-// Info implements genai.RealtimeSession.
+// Info implements [genai.RealtimeSession].
 func (s *RealtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
 
 // Close implements io.Closer.
@@ -169,7 +169,7 @@ func (s *RealtimeSession) SendRaw(ctx context.Context, message []byte) error {
 	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
 }
 
-// Send implements genai.RealtimeSession.
+// Send implements [genai.RealtimeSession].
 func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	if in == nil {
 		return errors.New("realtime input is nil")
@@ -336,7 +336,7 @@ func inlineDoc(d *genai.Doc, limit int64) (*LiveBlob, error) {
 	return &LiveBlob{MIMEType: mimeType, Data: data}, nil
 }
 
-// Receive implements genai.RealtimeSession.
+// Receive implements [genai.RealtimeSession].
 func (s *RealtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
 		for {

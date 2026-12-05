@@ -42,7 +42,7 @@ func Scoreboard() scoreboard.Score {
 	return s
 }
 
-// Client implements genai.Provider.
+// Client implements [genai.Provider].
 type Client struct {
 	base.NotImplemented
 
@@ -53,7 +53,7 @@ type Client struct {
 // New creates a new client to talk to the Black Forest Labs platform API.
 //
 // If ProviderOptionAPIKey is not provided, it tries to load it from the BFL_API_KEY environment variable.
-// If none is found, it will still return a client coupled with an base.ErrAPIKeyRequired error.
+// If none is found, it will still return a client coupled with an [base.ErrAPIKeyRequired] error.
 // Get your API key at https://dashboard.bfl.ai/keys
 //
 // ProviderOptionRemote defaults to "https://api.bfl.ai" and can be specified to use a region specific backend.
@@ -138,21 +138,21 @@ func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 //
 // It returns the name of the provider.
 func (c *Client) Name() string {
 	return "bfl"
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 //
 // It returns the selected model ID.
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 //
 // It returns the output modalities, i.e. what kind of output the model will generate (text, audio, image,
 // video, etc).
@@ -160,7 +160,7 @@ func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return Scoreboard()
 }
@@ -170,7 +170,7 @@ func (c *Client) HTTPClient() *http.Client {
 	return &c.impl.Client
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	// They recommend in their documentation to poll every 0.5s.
 	waitForPoll := 500 * time.Millisecond
@@ -200,12 +200,12 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	}
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	return base.SimulateStream(ctx, c, msgs, opts...)
 }
 
-// GenAsync implements genai.ProviderGenAsync.
+// GenAsync implements [genai.Provider].
 //
 // It requests the providers' asynchronous API and returns the job ID.
 func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Job, error) {
@@ -232,7 +232,7 @@ func (c *Client) GenAsyncRaw(ctx context.Context, req *ImageRequest) (ImageReque
 	return reqresp, err
 }
 
-// PokeResult implements genai.ProviderGenAsync.
+// PokeResult implements [genai.Provider].
 //
 // It retrieves the result for a job ID.
 func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, error) {
@@ -271,7 +271,7 @@ func (c *Client) PokeResultRaw(ctx context.Context, id genai.Job) (ImageResult, 
 	return res, err
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{
 		GenAsync: true,

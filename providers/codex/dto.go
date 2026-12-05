@@ -1062,7 +1062,7 @@ type SandboxPolicy struct {
 // SandboxNetworkAccess accepts the boolean and named network policies used by sandbox variants.
 type SandboxNetworkAccess string
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (s *SandboxNetworkAccess) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {

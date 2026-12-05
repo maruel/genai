@@ -359,7 +359,7 @@ type ChatResponse struct {
 	Usage             Usage  `json:"usage"`
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -380,7 +380,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:
@@ -439,7 +439,7 @@ func (u *Usage) To(out *genai.Usage) {
 }
 
 // Validate verifies that the cache hits and misses partition the prompt.
-// genai.Usage.InputCacheMissTokens derives the misses from this invariant.
+// [genai.Usage].InputCacheMissTokens derives the misses from this invariant.
 func (u *Usage) Validate() error {
 	if u.PromptCacheHitTokens+u.PromptCacheMissTokens != u.PromptTokens {
 		return fmt.Errorf("prompt_cache_hit_tokens %d + prompt_cache_miss_tokens %d != prompt_tokens %d",
@@ -532,7 +532,7 @@ type Model struct {
 	APICapabilities  APICapabilities `json:"api_capabilities,omitzero"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.ID
 }
@@ -541,7 +541,7 @@ func (m *Model) String() string {
 	return m.ID
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return m.ContextWindow
 }
@@ -552,7 +552,7 @@ type ModelsResponse struct {
 	Data   []Model `json:"data"`
 }
 
-// ToModels converts DeepSeek models to genai.Model interfaces.
+// ToModels converts DeepSeek models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Data))
 	for i := range r.Data {
@@ -578,7 +578,7 @@ func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("%s: %s", er.ErrorVal.Type, er.ErrorVal.Message)
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

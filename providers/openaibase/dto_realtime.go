@@ -916,7 +916,7 @@ type Tool struct {
 	Name        string         `json:"name,omitzero"`
 	Description string         `json:"description,omitzero"`
 	Parameters  jsontext.Value `json:"parameters,omitzero"`
-	// MCP tool fields, set when Type is ToolMCP.
+	// MCP tool fields, set when Type is [ToolMCP].
 	ServerLabel       string              `json:"server_label,omitzero"`
 	ServerURL         string              `json:"server_url,omitzero"`
 	ServerDescription string              `json:"server_description,omitzero"`
@@ -1177,7 +1177,7 @@ type FunctionCallArgsDelta struct {
 	Delta       string
 }
 
-// RealtimeEventName implements genai.RealtimeProviderEvent.
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*FunctionCallArgsDelta) RealtimeEventName() string {
 	return string(EventFunctionCallArgsDelta)
 }
@@ -1193,7 +1193,7 @@ type FunctionCallArgsDone struct {
 	Arguments   string
 }
 
-// RealtimeEventName implements genai.RealtimeProviderEvent.
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*FunctionCallArgsDone) RealtimeEventName() string {
 	return string(EventFunctionCallArgsDone)
 }

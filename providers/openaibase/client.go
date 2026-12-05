@@ -78,7 +78,7 @@ func textModelRank(id string, cheap, good bool) int {
 //
 // Both openaichat.Client and openairesponses.Client embed this struct and delegate shared operations to it.
 type Client struct {
-	// Impl is a pointer to the ProviderBase inside the provider-specific base.Provider.
+	// Impl is a pointer to the [base.ProviderBase] inside the provider-specific [base.Provider].
 	Impl *base.ProviderBase[*ErrorResponse]
 	// BaseURL is the base URL for the OpenAI API, e.g. "https://api.openai.com/v1".
 	BaseURL string
@@ -414,7 +414,7 @@ func ProcessHeaders(h http.Header) []genai.RateLimit {
 
 // Embed embeds a text batch with the configured OpenAI model.
 // Document inputs and Dimensions rejected as an unsupported parameter return
-// base.ErrNotSupported.
+// [base.ErrNotSupported].
 func (c *Client) Embed(ctx context.Context, in *genai.EmbeddingRequest) (*genai.EmbeddingResponse, error) {
 	if in == nil {
 		return nil, errors.New("embedding request is required")

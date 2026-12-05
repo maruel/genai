@@ -43,17 +43,17 @@ import (
 // When internal.BeLenient is false, decoding panics unless the value is null or
 // an empty object. This makes populated placeholder fields visible in tests.
 // JSON null resets the value to nil without allocating.
-// Fields that intentionally accept arbitrary JSON should use jsontext.Value instead.
+// Fields that intentionally accept arbitrary JSON should use [jsontext.Value] instead.
 //
 //nolint:recvcheck // Preserve marshaling for non-addressable values.
 type Unknown jsontext.Value
 
-// MarshalJSON implements json.Marshaler, preserving the raw JSON value.
+// MarshalJSON implements [json.Marshaler], preserving the raw JSON value.
 func (u Unknown) MarshalJSON() ([]byte, error) {
 	return jsontext.Value(u).MarshalJSON()
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (u *Unknown) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -192,67 +192,67 @@ func (e *ErrNotSupported) Error() string {
 	return "not supported: " + strings.Join(e.Options, ", ")
 }
 
-// NotImplemented implements remote genai.Provider methods, all returning ErrNotSupported.
+// NotImplemented implements remote [genai.Provider] methods, all returning ErrNotSupported.
 type NotImplemented struct{}
 
-// ConnectRealtime implements genai.Provider.
+// ConnectRealtime implements [genai.Provider].
 func (*NotImplemented) ConnectRealtime(context.Context, ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	return nil, &ErrNotSupported{}
 }
 
-// Embed implements genai.Provider.
+// Embed implements [genai.Provider].
 func (*NotImplemented) Embed(context.Context, *genai.EmbeddingRequest) (*genai.EmbeddingResponse, error) {
 	return nil, &ErrNotSupported{}
 }
 
-// SystemOne implements genai.Provider.
+// SystemOne implements [genai.Provider].
 func (*NotImplemented) SystemOne(context.Context, *genai.SystemOneRequest) (*genai.SystemOneResponse, error) {
 	return nil, &ErrNotSupported{}
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (*NotImplemented) GenSync(context.Context, genai.Messages, ...genai.GenOption) (genai.Result, error) {
 	return genai.Result{}, &ErrNotSupported{}
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (*NotImplemented) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	return yieldNothing[genai.Reply], func() (genai.Result, error) {
 		return genai.Result{}, &ErrNotSupported{}
 	}
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (*NotImplemented) ListModels(context.Context) ([]genai.Model, error) {
 	return nil, &ErrNotSupported{}
 }
 
-// GenAsync implements genai.Provider.
+// GenAsync implements [genai.Provider].
 func (*NotImplemented) GenAsync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Job, error) {
 	return "", &ErrNotSupported{}
 }
 
-// PokeResult implements genai.Provider.
+// PokeResult implements [genai.Provider].
 func (*NotImplemented) PokeResult(ctx context.Context, job genai.Job) (genai.Result, error) {
 	return genai.Result{}, &ErrNotSupported{}
 }
 
-// CacheAddRequest implements genai.Provider.
+// CacheAddRequest implements [genai.Provider].
 func (*NotImplemented) CacheAddRequest(ctx context.Context, msgs genai.Messages, name, displayName string, ttl time.Duration, opts ...genai.GenOption) (string, error) {
 	return "", &ErrNotSupported{}
 }
 
-// CacheList implements genai.Provider.
+// CacheList implements [genai.Provider].
 func (*NotImplemented) CacheList(ctx context.Context) ([]genai.CacheEntry, error) {
 	return nil, &ErrNotSupported{}
 }
 
-// CacheDelete implements genai.Provider.
+// CacheDelete implements [genai.Provider].
 func (*NotImplemented) CacheDelete(ctx context.Context, name string) error {
 	return &ErrNotSupported{}
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (*NotImplemented) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{}
 }
@@ -439,14 +439,14 @@ type InitializableRequest interface {
 	SetStream(enabled bool)
 }
 
-// ResultConverter converts a provider-specific result to a genai.Result.
+// ResultConverter converts a provider-specific result to a [genai.Result].
 type ResultConverter interface {
 	ToResult() (genai.Result, error)
 }
 
 //
 
-// Provider implements genai.Provider.
+// Provider implements [genai.Provider].
 //
 // It includes common functionality for clients that provide chat capabilities.
 //
@@ -474,7 +474,7 @@ type Provider[PErrorResponse ErrAPI, PGenRequest InitializableRequest, PGenRespo
 	chatResponse reflect.Type
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkResponse]) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	res := genai.Result{}
 	c.lateInit()
@@ -511,7 +511,7 @@ func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkRespo
 	return res, nil
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkResponse]) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	res := genai.Result{}
 	var finalErr error
@@ -750,7 +750,7 @@ func (d *DurationS) AsDuration() time.Duration {
 // Float64 is a float64 that can be unmarshalled from both JSON numbers and strings.
 type Float64 float64
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (f *Float64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -844,11 +844,11 @@ func MimeByExt(ext string) string {
 func yieldNothing[T any](yield func(T) bool) {
 }
 
-// ServerExit applies the genai.Server exit rule to a process that exec.Cmd.Wait returned err for. requested reports
+// ServerExit applies the [genai.Server] exit rule to a process that exec.Cmd.Wait returned err for. requested reports
 // whether Close or the context requested the stop, and stop is the signal the implementation sends for it.
 //
 // ps is exec.Cmd.ProcessState after Wait. Wait leaves it nil only when waiting for the process failed
-// (os.Process.Wait returned an error), so there is no exit status to classify and err, that failure, is
+// ([os.Process].Wait returned an error), so there is no exit status to classify and err, that failure, is
 // returned as is.
 func ServerExit(err error, ps *os.ProcessState, requested bool, stop os.Signal) error {
 	if ps == nil {

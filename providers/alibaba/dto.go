@@ -182,7 +182,7 @@ type Message struct {
 	ToolCallID       string     `json:"tool_call_id,omitzero"`
 }
 
-// From converts a genai.Message. Must be called with at most one ToolCallResults.
+// From converts a [genai.Message]. Must be called with at most one ToolCallResults.
 func (m *Message) From(in *genai.Message) error {
 	if len(in.ToolCallResults) > 1 {
 		return errors.New("internal error")
@@ -264,7 +264,7 @@ func (c *Contents) IsZero() bool {
 	return len(*c) == 0
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 0 {
 		return []byte("null"), nil
@@ -275,7 +275,7 @@ func (c *Contents) MarshalJSON() ([]byte, error) {
 	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -469,7 +469,7 @@ type ChatResponse struct {
 	Usage   Usage  `json:"usage"`
 }
 
-// ToResult converts to a genai.Result.
+// ToResult converts to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -484,7 +484,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case "":
@@ -563,7 +563,7 @@ type Model struct {
 	OwnedBy string `json:"owned_by"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.ID
 }
@@ -572,7 +572,7 @@ func (m *Model) String() string {
 	return m.ID
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	// DashScope models API does not return context window size.
 	return 0
@@ -587,7 +587,7 @@ type ModelsResponse struct {
 	HasMore bool    `json:"has_more"`
 }
 
-// ToModels converts to genai.Model interfaces.
+// ToModels converts to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Data))
 	for i := range r.Data {
@@ -614,7 +614,7 @@ func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("%s: %s", er.ErrorVal.Type, er.ErrorVal.Message)
 }
 
-// IsAPIError implements base.ErrAPI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

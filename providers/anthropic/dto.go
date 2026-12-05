@@ -355,7 +355,7 @@ type Message struct {
 	} `json:"cache_control,omitzero"`
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (m *Message) Validate() error {
 	return m.validate(true)
 }
@@ -466,65 +466,65 @@ type Content struct {
 	// Type is what this content is, which defines which fields are valid. Some types are only valid at the root
 	// level and some types are only valid in embedded content.
 	Type ContentType `json:"type"`
-	// Type == ContentText.
+	// Type == [ContentText].
 	Text string `json:"text,omitzero"`
 
-	// Type == ContentThinking.
+	// Type == [ContentThinking].
 	Thinking  string `json:"thinking,omitzero"`
 	Signature []byte `json:"signature,omitzero"`
 
-	// Type == ContentRedactedThinking.
+	// Type == [ContentRedactedThinking].
 	Data string `json:"data,omitzero"`
 
-	// Type == ContentText, ContentImage, ContentDocument, ContentToolUse, ContentToolResult.
+	// Type == [ContentText], [ContentImage], [ContentDocument], [ContentToolUse], [ContentToolResult].
 	CacheControl struct {
 		Type string `json:"type,omitzero"` // "ephemeral"
 	} `json:"cache_control,omitzero"`
 
-	// Type == ContentText, ContentDocument.
+	// Type == [ContentText], [ContentDocument].
 	Citations Citations `json:"citations,omitzero"`
 
-	// Type == ContentImage, ContentDocument.
+	// Type == [ContentImage], [ContentDocument].
 	Source Source `json:"source,omitzero"`
 
-	// Type == ContentToolUse, ContentServerToolUse, ContentMCPToolUse
+	// Type == [ContentToolUse], [ContentServerToolUse], [ContentMCPToolUse].
 	ID string `json:"id,omitzero"`
-	// For ContentServerToolUse, it will be {"query": "..."}. For ContentMCPToolUse, it depends on the MCP
+	// For [ContentServerToolUse], it will be {"query": "..."}. For [ContentMCPToolUse], it depends on the MCP
 	// server.
 	Input map[string]jsontext.Value `json:"input,omitzero"`
-	// Type == ContentToolUse, ContentServerToolUse, ContentMCPToolUse
+	// Type == [ContentToolUse], [ContentServerToolUse], [ContentMCPToolUse].
 	Name string `json:"name,omitzero"`
-	// Type == ContentToolUse; indicates what invoked the tool call.
+	// Type == [ContentToolUse]; indicates what invoked the tool call.
 	Caller Caller `json:"caller,omitzero"`
 
-	// Type == ContentToolResult, ContentMCPToolResult
+	// Type == [ContentToolResult], [ContentMCPToolResult].
 	ToolUseID string `json:"tool_use_id,omitzero"`
 	IsError   bool   `json:"is_error,omitzero"`
 
-	// Type == ContentToolResult, ContentWebSearchToolResult, ContentWebFetchToolResult, ContentMCPToolResult
-	// - ContentToolResult: Only ContentText and ContentImage are allowed.
-	// - ContentWebSearchToolResult: Only ContentWebSearchResult is allowed.
-	// - ContentWebFetchToolResult: Only ContentWebFetchResult and ContentWebFetchToolError are allowed.
+	// Type == [ContentToolResult], [ContentWebSearchToolResult], [ContentWebFetchToolResult], [ContentMCPToolResult].
+	// - [ContentToolResult]: Only [ContentText] and [ContentImage] are allowed.
+	// - [ContentWebSearchToolResult]: Only [ContentWebSearchResult] is allowed.
+	// - [ContentWebFetchToolResult]: Only [ContentWebFetchResult] and [ContentWebFetchToolError] are allowed.
 	Content Contents `json:"content,omitzero"`
 
-	// Type == ContentMCPToolUse
+	// Type == [ContentMCPToolUse].
 	ServerName string `json:"server_name,omitzero"`
 
-	// Type == ContentDocument
+	// Type == [ContentDocument].
 	Context string `json:"context,omitzero"` // Context about the document that will not be cited from
 
-	// Type == ContentWebSearchResult
+	// Type == [ContentWebSearchResult].
 	URL              string `json:"url,omitzero"`
 	EncryptedContent string `json:"encrypted_content,omitzero"`
 	PageAge          string `json:"page_age,omitzero"` // "12 hours ago", "4 days ago", "1 week ago", "April 29, 2025", null
 
-	// Type == ContentWebFetchResult
+	// Type == [ContentWebFetchResult].
 	RetrievedAt string `json:"retrieved_at,omitzero"`
 
-	// Type == ContentWebFetchToolError
+	// Type == [ContentWebFetchToolError].
 	ErrorCode string `json:"error_code,omitzero"`
 
-	// Type == ContentDocument, ContentWebSearchResult, ContentWebFetchResult
+	// Type == [ContentDocument], [ContentWebSearchResult], [ContentWebFetchResult].
 	Title string `json:"title,omitzero"` // Document title when using Source, web page title
 }
 
@@ -1042,23 +1042,23 @@ const (
 type Source struct {
 	Type SourceType `json:"type,omitzero"`
 
-	// Type == SourceBase64, SourceURL, SourceText
+	// Type == [SourceBase64], [SourceURL], [SourceText].
 	//
-	// Content.Type == ContentImage: "image/gif", "image/jpeg", "image/png", "image/webp"
-	// Content.Type == ContentDocument: "application/pdf", "text/plain"
+	// [Content].Type == [ContentImage]: "image/gif", "image/jpeg", "image/png", "image/webp"
+	// [Content].Type == [ContentDocument]: "application/pdf", "text/plain"
 	MediaType string `json:"media_type,omitzero"`
 
-	// Type == SourceBase64, SourceURL, SourceText
+	// Type == [SourceBase64], [SourceURL], [SourceText].
 	Data string `json:"data,omitzero"` // base64 encoded if base64, else as is, e.g. text plain data.
 
-	// Type == SourceURL
+	// Type == [SourceURL].
 	URL string `json:"url,omitzero"`
 
-	// Type == SourceContent
-	// Only ContentText and ContentImage are allowed.
+	// Type == [SourceContent].
+	// Only [ContentText] and [ContentImage] are allowed.
 	Content []Content `json:"content,omitzero"`
 
-	// Type == SourceFileID
+	// Type == [SourceFileID].
 	FileID string `json:"file_id,omitzero"` // File ID for the content, used for file uploads.
 }
 
@@ -1083,7 +1083,7 @@ type Citations struct {
 	Enabled   bool
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom for Citations.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom] for Citations.
 // It attempts to unmarshal the input as either a slice of Citations or a struct with an Enabled field.
 func (c *Citations) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
@@ -1114,7 +1114,7 @@ func (c *Citations) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler for Citations.
+// MarshalJSON implements [json.Marshaler] for Citations.
 // It marshals the struct as a slice if Citations field is not empty, otherwise as a struct with the Enabled field.
 func (c Citations) MarshalJSON() ([]byte, error) {
 	if len(c.Citations) > 0 {
@@ -1172,26 +1172,26 @@ const (
 type Citation struct {
 	Type CitationType `json:"type,omitzero"`
 
-	// Content.Type == CitationText, CitationCharLocation, CitationWebSearchResultLocation
+	// [Content].Type == [CitationText], [CitationCharLocation], [CitationWebSearchResultLocation].
 	CitedText string `json:"cited_text,omitzero"`
 
-	// Content.Type == CitationText
+	// [Content].Type == [CitationText].
 	DocumentIndex int64  `json:"document_index,omitzero"`
 	DocumentTitle string `json:"document_title,omitzero"`
 
-	// Type == CitationCharLocation
+	// Type == [CitationCharLocation].
 	EndCharIndex   int64 `json:"end_char_index,omitzero"`
 	StartCharIndex int64 `json:"start_char_index,omitzero"`
 
-	// Type == CitationPageLocation
+	// Type == [CitationPageLocation].
 	EndPageNumber   int64 `json:"end_page_number,omitzero"`
 	StartPageNumber int64 `json:"start_page_number,omitzero"`
 
-	// Type == CitationContentBlockLocation
+	// Type == [CitationContentBlockLocation].
 	EndBlockIndex   int64 `json:"end_block_index,omitzero"`
 	StartBlockIndex int64 `json:"start_block_index,omitzero"`
 
-	// Type == CitationWebSearchResultLocation
+	// Type == [CitationWebSearchResultLocation].
 	EncryptedIndex string `json:"encrypted_index,omitzero"`
 	Title          string `json:"title,omitzero"`
 	URL            string `json:"url,omitzero"`
@@ -1236,7 +1236,7 @@ func (c *Citation) To(dst *genai.Citation) error {
 // https://platform.claude.com/docs/en/build-with-claude/extended-thinking
 type ThinkingType string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (t ThinkingType) Validate() error {
 	switch t {
 	case "", ThinkingEnabled, ThinkingDisabled, ThinkingAdaptive:
@@ -1259,7 +1259,7 @@ const (
 // ThinkingDisplay controls adaptive thinking visibility.
 type ThinkingDisplay string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (d ThinkingDisplay) Validate() error {
 	switch d {
 	case "", ThinkingDisplaySummarized, ThinkingDisplayOmitted:
@@ -1384,7 +1384,7 @@ type ChatResponse struct {
 	Container    Container          `json:"container"`
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -1396,7 +1396,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // StopReason is documented at https://docs.anthropic.com/en/api/messages#response-stop-reason
 type StopReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (s StopReason) ToFinishReason() genai.FinishReason {
 	switch s {
 	case StopEndTurn:
@@ -1438,7 +1438,7 @@ type RefusalStopDetails struct {
 	RecommendedModel        string `json:"recommended_model,omitzero"`
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom to handle null stop_details.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom] to handle null stop_details.
 func (r *RefusalStopDetails) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -1470,10 +1470,10 @@ type ChatStreamChunkResponse struct {
 
 	Index int64 `json:"index"`
 
-	// Type == ChunkContentBlockStart
+	// Type == [ChunkContentBlockStart].
 	ContentBlock StreamContentBlock `json:"content_block"`
 
-	// Type == ChunkContentBlockDelta
+	// Type == [ChunkContentBlockDelta].
 	Delta StreamDelta `json:"delta"`
 
 	Usage Usage `json:"usage"`
@@ -1498,18 +1498,18 @@ type StreamMessage struct {
 type StreamContentBlock struct {
 	Type ContentType `json:"type"`
 
-	// Type == ContentRedactedThinking
+	// Type == [ContentRedactedThinking].
 	Data string `json:"data,omitzero"`
 
-	// Type == ContentText
+	// Type == [ContentText].
 	Text string `json:"text"`
 
-	// Type == ContentThinking
+	// Type == [ContentThinking].
 	Thinking string `json:"thinking"`
 	// Never actually filled but present on content_block_start.
 	Signature []byte `json:"signature"`
 
-	// Type == ContentToolUse, ContentMCPToolUse
+	// Type == [ContentToolUse], [ContentMCPToolUse].
 	ID     string                    `json:"id"`
 	Name   string                    `json:"name"`
 	Input  map[string]jsontext.Value `json:"input"`
@@ -1518,11 +1518,11 @@ type StreamContentBlock struct {
 	// Always empty on content_block_start; actual citations arrive as citations_delta in subsequent deltas.
 	Citations Citations `json:"citations"`
 
-	// Type == ContentWebSearchToolResult, ContentWebFetchToolResult, ContentMCPToolResult
+	// Type == [ContentWebSearchToolResult], [ContentWebFetchToolResult], [ContentMCPToolResult].
 	ToolUseID string   `json:"tool_use_id"`
 	Content   Contents `json:"content"`
 
-	// Type == ContentMCPToolResult
+	// Type == [ContentMCPToolResult].
 	ServerName string `json:"server_name,omitzero"`
 }
 
@@ -1530,19 +1530,19 @@ type StreamContentBlock struct {
 type StreamDelta struct {
 	Type DeltaType `json:"type"`
 
-	// Type == DeltaText
+	// Type == [DeltaText].
 	Text string `json:"text"`
 
-	// Type == DeltaInputJSON
+	// Type == [DeltaInputJSON].
 	PartialJSON string `json:"partial_json"`
 
-	// Type == DeltaThinking
+	// Type == [DeltaThinking].
 	Thinking string `json:"thinking"`
 
-	// Type == DeltaSignature
+	// Type == [DeltaSignature].
 	Signature []byte `json:"signature"`
 
-	// Type == DeltaCitations
+	// Type == [DeltaCitations].
 	Citation Citation `json:"citation"`
 
 	// Type == ""
@@ -1605,7 +1605,7 @@ type Usage struct {
 //
 // Anthropic's input_tokens excludes the prompt tokens read from or written to
 // the cache: the whole prompt is input_tokens + cache_read_input_tokens +
-// cache_creation_input_tokens. genai.Usage.InputTokens is the whole prompt.
+// cache_creation_input_tokens. [genai.Usage].InputTokens is the whole prompt.
 func (u *Usage) To(out *genai.Usage) {
 	in := u.InputTokens + u.CacheReadInputTokens + u.CacheCreationInputTokens
 	out.InputTokens = in
@@ -1835,7 +1835,7 @@ type Model struct {
 	Type           string            `json:"type"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.ID
 }
@@ -1844,7 +1844,7 @@ func (m *Model) String() string {
 	return fmt.Sprintf("%s: %s (%s)", m.ID, m.DisplayName, m.CreatedAt.Format("2006-01-02"))
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return m.MaxInputTokens
 }
@@ -1857,7 +1857,7 @@ type ModelsResponse struct {
 	LastID  string  `json:"last_id"`
 }
 
-// ToModels converts Anthropic models to genai.Model interfaces.
+// ToModels converts Anthropic models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Data))
 	for i := range r.Data {
@@ -1907,7 +1907,7 @@ func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("%s: %s", er.ErrorVal.Type, er.ErrorVal.Message)
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

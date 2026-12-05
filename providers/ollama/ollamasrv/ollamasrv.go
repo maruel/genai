@@ -157,7 +157,7 @@ func New(ctx context.Context, exe string, logOutput io.Writer, hostPort string, 
 	return srv, nil
 }
 
-// Close implements genai.Server.
+// Close implements [genai.Server].
 func (s *Server) Close() error {
 	err := s.cmd.Cancel()
 	if errors.Is(err, os.ErrProcessDone) {
@@ -167,17 +167,17 @@ func (s *Server) Close() error {
 	return errors.Join(err, s.err)
 }
 
-// URL implements genai.Server.
+// URL implements [genai.Server].
 func (s *Server) URL() string {
 	return s.url
 }
 
-// Done implements genai.Server.
+// Done implements [genai.Server].
 func (s *Server) Done() <-chan struct{} {
 	return s.done
 }
 
-// Err implements genai.Server.
+// Err implements [genai.Server].
 func (s *Server) Err() error {
 	select {
 	case <-s.done:

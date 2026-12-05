@@ -75,16 +75,16 @@ type Provider interface {
 
 	// GenSync runs generation synchronously.
 	//
-	// Multiple options can be mixed together, both standard ones like *GenOptionImage, *GenOptionText,
-	// *GenOptionTools and provider-specialized options struct, e.g. *anthropic.GenOptionText, *gemini.GenOption.
+	// Multiple options can be mixed together, both standard ones like *[GenOptionImage], *[GenOptionText],
+	// *[GenOptionTools] and provider-specialized options struct, e.g. *anthropic.GenOptionText, *gemini.GenOption.
 	GenSync(ctx context.Context, msgs Messages, opts ...GenOption) (Result, error)
 	// GenStream runs generation synchronously, yielding the fragments of replies as the server sends them.
 	//
-	// No need to accumulate the fragments into a Message since the Result contains the accumulated message.
+	// No need to accumulate the fragments into a [Message] since the [Result] contains the accumulated message.
 	GenStream(ctx context.Context, msgs Messages, opts ...GenOption) (iter.Seq[Reply], func() (Result, error))
 	// SystemOne answers typed questions about a state without text generation or streaming.
 	// It uses the client's configured model. The request is not modified.
-	// Requires ProviderCapabilities.SystemOne. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities].SystemOne. Returns base.ErrNotSupported otherwise.
 	SystemOne(ctx context.Context, req *SystemOneRequest) (*SystemOneResponse, error)
 	// Embed returns one vector per input request in order using the configured model.
 	// Configure an explicit embedding model; automatic generation model selection
@@ -96,7 +96,7 @@ type Provider interface {
 	// Embedding lookup describes tested support for the configured model.
 	Embed(ctx context.Context, in *EmbeddingRequest) (*EmbeddingResponse, error)
 	// ConnectRealtime opens a bidirectional conversation, or a transcription
-	// session with RealtimeOptionTranscription, and waits for setup acceptance.
+	// session with [RealtimeOptionTranscription], and waits for setup acceptance.
 	// Requires Capabilities().Realtime. Unsupported session features return base.ErrNotSupported.
 	ConnectRealtime(ctx context.Context, opts ...RealtimeOption) (RealtimeSession, error)
 	// ListModels returns the list of models the provider supports. Not all providers support it, some will
@@ -106,17 +106,17 @@ type Provider interface {
 
 	// GenAsync requests a generation and returns a pending job that can be polled.
 	//
-	// Requires ProviderCapabilities.GenAsync to be set. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities].GenAsync to be set. Returns base.ErrNotSupported otherwise.
 	GenAsync(ctx context.Context, msgs Messages, opts ...GenOption) (Job, error)
 	// PokeResult requests the state of the job.
 	//
-	// When the job is still pending, Result.Usage.FinishReason is Pending.
+	// When the job is still pending, [Result].Usage.FinishReason is [Pending].
 	//
-	// Requires ProviderCapabilities.GenAsync to be set. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities].GenAsync to be set. Returns base.ErrNotSupported otherwise.
 	PokeResult(ctx context.Context, job Job) (Result, error)
 	// CacheAddRequest caches a request.
 	//
-	// Requires ProviderCapabilities.Caching to be set. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities].Caching to be set. Returns base.ErrNotSupported otherwise.
 	//
 	// # Warning
 	//
@@ -124,7 +124,7 @@ type Provider interface {
 	CacheAddRequest(ctx context.Context, msgs Messages, name, displayName string, ttl time.Duration, opts ...GenOption) (string, error)
 	// CacheList lists the caches entries.
 	//
-	// Requires ProviderCapabilities.Caching to be set. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities].Caching to be set. Returns base.ErrNotSupported otherwise.
 	//
 	// # Warning
 	//
@@ -132,7 +132,7 @@ type Provider interface {
 	CacheList(ctx context.Context) ([]CacheEntry, error)
 	// CacheDelete deletes a cache entry.
 	//
-	// Requires ProviderCapabilities.Caching to be set. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities].Caching to be set. Returns base.ErrNotSupported otherwise.
 	//
 	// # Warning
 	//
@@ -144,17 +144,17 @@ type Provider interface {
 type ProviderCapabilities struct {
 	// Realtime indicates that the client implements bidirectional realtime sessions,
 	// independent of its configured model. Session capabilities are negotiated by
-	// ConnectRealtime and reported through RealtimeSession.Info.
+	// [Provider.ConnectRealtime] and reported through [RealtimeSession.Info].
 	Realtime bool
 	// Embed indicates that the client implements the embedding endpoint, independent
-	// of its configured model. scoreboard.Score.Embedding reports qualified support;
+	// of its configured model. [scoreboard.Score].Embedding reports qualified support;
 	// a missing measurement means unknown, not unsupported.
 	Embed bool
 	// SystemOne indicates the provider implements typed decision inference.
 	SystemOne bool
-	// GenAsync indicates the provider supports GenAsync and PokeResult for batch operations.
+	// GenAsync indicates the provider supports [Provider.GenAsync] and [Provider.PokeResult] for batch operations.
 	GenAsync bool
-	// Caching indicates the provider supports CacheAddRequest, CacheList, and CacheDelete.
+	// Caching indicates the provider supports [Provider.CacheAddRequest], [Provider.CacheList], and [Provider.CacheDelete].
 	Caching bool
 
 	_ struct{}
@@ -463,14 +463,14 @@ type FinishReason string
 
 const (
 	// FinishedStop means the LLM was done for the turn. Some providers confuse it with
-	// FinishedStopSequence.
+	// [FinishedStopSequence].
 	FinishedStop FinishReason = "stop"
 	// FinishedLength means the model reached the maximum number of tokens allowed as set in
-	// GenOptionText.MaxTokens or as limited by the provider.
+	// [GenOptionText].MaxTokens or as limited by the provider.
 	FinishedLength FinishReason = "length"
 	// FinishedToolCalls means the model called one or multiple tools and needs the replies to continue the turn.
 	FinishedToolCalls FinishReason = "tool_calls"
-	// FinishedStopSequence means the model stopped because it saw a stop word as listed in GenOptionText.Stop.
+	// FinishedStopSequence means the model stopped because it saw a stop word as listed in [GenOptionText].Stop.
 	FinishedStopSequence FinishReason = "stop"
 	// FinishedContentFilter means the model stopped because the reply got caught by a content filter.
 	FinishedContentFilter FinishReason = "content_filter"
@@ -813,7 +813,7 @@ func (r *Request) Validate() error {
 	return nil
 }
 
-// UnmarshalJSONFrom implements the json.UnmarshalerFrom interface.
+// UnmarshalJSONFrom implements the [json.UnmarshalerFrom] interface.
 func (r *Request) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias Request
 	a := (*Alias)(r)
@@ -944,7 +944,7 @@ func (r *Reply) Validate() error {
 	return nil
 }
 
-// UnmarshalJSONFrom implements the json.UnmarshalerFrom interface.
+// UnmarshalJSONFrom implements the [json.UnmarshalerFrom] interface.
 func (r *Reply) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias Reply
 	a := (*Alias)(r)
@@ -962,7 +962,7 @@ type Doc struct {
 	// implements a method with the signature `Name() string`, like an
 	// `*os.File`, Filename is optional.
 	Filename string `json:"filename,omitzero"`
-	// Src is raw document data. It is perfectly fine to use a bytes.NewReader() or *os.File.
+	// Src is raw document data. It is perfectly fine to use a [bytes.NewReader] or *os.File.
 	Src io.ReadSeeker `json:"bytes,omitzero"`
 	// URL is the reference to the raw data. When set, the mime-type is derived from the URL.
 	URL string `json:"url,omitzero"`
@@ -1024,7 +1024,7 @@ func (d *Doc) GetFilename() string {
 	return base
 }
 
-// MarshalJSON implements the json.Marshaler interface.
+// MarshalJSON implements the [json.Marshaler] interface.
 func (d *Doc) MarshalJSON() ([]byte, error) {
 	dd := serializedDoc{Filename: d.GetFilename(), URL: d.URL}
 	if d.Src != nil {
@@ -1049,7 +1049,7 @@ func (d *Doc) MarshalJSON() ([]byte, error) {
 	return json.Marshal(&dd, internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSONFrom implements the json.UnmarshalerFrom interface.
+// UnmarshalJSONFrom implements the [json.UnmarshalerFrom] interface.
 func (d *Doc) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	dd := serializedDoc{}
 	if err := json.UnmarshalDecode(dec, &dd, messageDecodeOptions); err != nil {
@@ -1174,7 +1174,7 @@ func (t *ToolCall) Call(ctx context.Context, tools []ToolDef) (string, error) {
 	return s, nil
 }
 
-// UnmarshalJSONFrom implements the json.UnmarshalerFrom interface.
+// UnmarshalJSONFrom implements the [json.UnmarshalerFrom] interface.
 func (t *ToolCall) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias ToolCall
 	a := (*Alias)(t)
@@ -1205,7 +1205,7 @@ func (t *ToolCallResult) Validate() error {
 	return nil
 }
 
-// UnmarshalJSONFrom implements the json.UnmarshalerFrom interface.
+// UnmarshalJSONFrom implements the [json.UnmarshalerFrom] interface.
 func (t *ToolCallResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias ToolCallResult
 	a := (*Alias)(t)
@@ -1284,7 +1284,7 @@ type CitationSource struct {
 	Title string `json:"title,omitzero"`
 	// URL is the web URL for the source, if applicable.
 	URL string `json:"url,omitzero"`
-	// Snippet is a snippet from the source, if applicable. It is the web search query for CitationWebQuery.
+	// Snippet is a snippet from the source, if applicable. It is the web search query for [CitationWebQuery].
 	Snippet string `json:"snippet,omitzero"`
 	// StartCharIndex is the starting character position of the citation in the sourced document (0-based).
 	StartCharIndex int64 `json:"start_index,omitzero"`
@@ -1422,7 +1422,7 @@ type ProviderPing interface {
 // Server is a local process that serves a provider's API, such as llamacppsrv.Server, and that its owner
 // stops with Close.
 //
-// The process can exit on its own at any time. Like context.Context, Done is closed when the process exits,
+// The process can exit on its own at any time. Like [context.Context], Done is closed when the process exits,
 // and Err then reports the exit result; Err returns nil while Done is open. Any number of goroutines may
 // observe Done and Err.
 //

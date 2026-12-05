@@ -43,7 +43,7 @@
 //
 // # Bare
 //
-// genai.ProviderOptionBare passes --no-context-files, --no-extensions,
+// [genai.ProviderOptionBare] passes --no-context-files, --no-extensions,
 // --no-mcp, --no-prompt-templates, --no-skills, and --no-tools. ProviderOption
 // Skills and ExtraArgs still apply. What remains:
 //
@@ -90,7 +90,7 @@ func Scoreboard() scoreboard.Score {
 }
 
 // ProviderOption configures the pi process. It implements
-// genai.ProviderOption.
+// [genai.ProviderOption].
 //
 // All fields are opt-in. By default pi runs with its default thinking level
 // and skills disabled.
@@ -107,7 +107,7 @@ type ProviderOption struct {
 	_ struct{}
 }
 
-// Validate implements genai.ProviderOption.
+// Validate implements [genai.ProviderOption].
 func (p *ProviderOption) Validate() error {
 	return msgutil.CheckExtraArgs(p.ExtraArgs, "mode")
 }
@@ -274,34 +274,34 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, nil
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 func (c *Client) Name() string { return "pi" }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 func (c *Client) ModelID() string { return c.model }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 func (c *Client) OutputModalities() genai.Modalities {
 	return genai.Modalities{genai.ModalityText}
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{}
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score { return Scoreboard() }
 
-// HTTPClient implements genai.Provider. The CLI provider does not use HTTP.
+// HTTPClient implements [genai.Provider]. The CLI provider does not use HTTP.
 func (c *Client) HTTPClient() *http.Client { return nil }
 
-// Ping implements genai.ProviderPing by running `pi --version`.
+// Ping implements [genai.ProviderPing] by running `pi --version`.
 func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
@@ -317,7 +317,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	return nil
 }
 
-// ListModels implements genai.Provider by querying Pi for available models.
+// ListModels implements [genai.Provider] by querying Pi for available models.
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if err := c.ensureBin(); err != nil {
 		return nil, err
@@ -350,7 +350,7 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return out, nil
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (r genai.Result, err error) {
 	co, optsErr := parseOpts(opts)
 	if optsErr != nil {
@@ -393,7 +393,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	return readUntilDone(sc, stdin, func(string, string) bool { return true })
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	co, optsErr := parseOpts(opts)
 	if optsErr != nil {

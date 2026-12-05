@@ -33,7 +33,7 @@
 //
 // The safe defaults already disable tools, MCP servers other than explicit
 // ones, skills, and user settings, which carry user hooks, plugins, and
-// ~/.claude/CLAUDE.md. genai.ProviderOptionBare also replaces Claude Code's
+// ~/.claude/CLAUDE.md. [genai.ProviderOptionBare] also replaces Claude Code's
 // default system prompt with GenOptionText.SystemPrompt, or with an empty one
 // when unset. ProviderOption capabilities the caller enables still apply. The
 // CLI's --bare flag is not used: it restricts authentication to
@@ -87,7 +87,7 @@ func Scoreboard() scoreboard.Score {
 type ControlHandler func(context.Context, OutputControlRequestMsg) (InputControlResponseMsg, error)
 
 // ProviderOption configures the claude process. It implements
-// genai.ProviderOption.
+// [genai.ProviderOption].
 //
 // All fields are opt-in. By default the subprocess runs with all tools
 // disabled, no slash-command skills, no user settings, and no budget cap.
@@ -130,7 +130,7 @@ type ProviderOption struct {
 	_ struct{}
 }
 
-// Validate implements genai.ProviderOption.
+// Validate implements [genai.ProviderOption].
 func (p *ProviderOption) Validate() error {
 	for _, t := range p.Tools {
 		if strings.TrimSpace(t) == "" {
@@ -385,34 +385,34 @@ type Client struct {
 	binErr  error
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 func (c *Client) Name() string { return "claudecode" }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 func (c *Client) ModelID() string { return c.model }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 func (c *Client) OutputModalities() genai.Modalities {
 	return genai.Modalities{genai.ModalityText}
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{}
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score { return Scoreboard() }
 
-// HTTPClient implements genai.Provider.  The CLI provider does not use HTTP.
+// HTTPClient implements [genai.Provider].  The CLI provider does not use HTTP.
 func (c *Client) HTTPClient() *http.Client { return nil }
 
-// Ping implements genai.ProviderPing by running `claude --version`.
+// Ping implements [genai.ProviderPing] by running `claude --version`.
 func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
@@ -428,7 +428,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	return nil
 }
 
-// ListModels implements genai.Provider with the unversioned model aliases
+// ListModels implements [genai.Provider] with the unversioned model aliases
 // supported by the claude CLI --model flag.
 func (c *Client) ListModels(_ context.Context) ([]genai.Model, error) {
 	// TODO: we can't fetch the API since the model available does not always match.
@@ -439,7 +439,7 @@ func (c *Client) ListModels(_ context.Context) ([]genai.Model, error) {
 	}, nil
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return genai.Result{}, err
@@ -565,7 +565,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, msgs genai.Messages, opts ...ge
 	return records, errors.New("claude exited without a result message")
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }

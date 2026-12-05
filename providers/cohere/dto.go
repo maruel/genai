@@ -322,12 +322,12 @@ type Content struct {
 	Text     string      `json:"text,omitzero"`
 	Thinking string      `json:"thinking,omitzero"`
 
-	// Only used when Type == ContentImageURL and Role == "user".
+	// Only used when Type == [ContentImageURL] and Role == "user".
 	ImageURL struct {
 		URL string `json:"url,omitzero"`
 	} `json:"image_url,omitzero"`
 
-	// Only used when Type == ContentDocument and Role == "tool" for tool results.
+	// Only used when Type == [ContentDocument] and Role == "tool" for tool results.
 	Document Document `json:"document,omitzero"`
 }
 
@@ -336,7 +336,7 @@ func (c *Content) IsZero() bool {
 	return c.Type == "" && c.Text == "" && c.Thinking == "" && c.ImageURL.URL == "" && len(c.Document.Data) == 0 && c.Document.ID == ""
 }
 
-// FromRequest converts a genai.Request to a Content.
+// FromRequest converts a [genai.Request] to a Content.
 //
 // When a Document is produced, it is appended to docs.
 func (c *Content) FromRequest(in *genai.Request, docs *[]Document) error {
@@ -383,7 +383,7 @@ func (c *Content) FromRequest(in *genai.Request, docs *[]Document) error {
 	return nil
 }
 
-// FromReply converts a genai.Reply to a Content.
+// FromReply converts a [genai.Reply] to a Content.
 //
 // When a Document is produced, it is appended to docs.
 func (c *Content) FromReply(in *genai.Reply, docs *[]Document) error {
@@ -433,7 +433,7 @@ func (c *Content) FromReply(in *genai.Reply, docs *[]Document) error {
 	return nil
 }
 
-// To converts the Content to a genai.Reply.
+// To converts the Content to a [genai.Reply].
 func (c *Content) To(in *genai.Reply) error {
 	switch c.Type {
 	case ContentText:
@@ -491,7 +491,7 @@ func (c *Citations) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// To converts Citations to genai.Reply slices.
+// To converts Citations to [genai.Reply] slices.
 func (c Citations) To() ([]genai.Reply, error) {
 	out := make([]genai.Reply, len(c))
 	for i := range c {
@@ -521,7 +521,7 @@ type Citation struct {
 	ContentIndex int64            `json:"content_index,omitzero"`
 }
 
-// To converts a Citation to a genai.Citation.
+// To converts a Citation to a [genai.Citation].
 func (c *Citation) To(out *genai.Citation) error {
 	out.Sources = make([]genai.CitationSource, len(c.Sources))
 	for i, source := range c.Sources {
@@ -574,20 +574,20 @@ const (
 type CitationSource struct {
 	Type SourceType `json:"type,omitzero"`
 
-	// Type == SourceTool, SourceDocument, SourceWeb
+	// Type == [SourceTool], [SourceDocument], [SourceWeb].
 	ID string `json:"id,omitzero"`
 
-	// Type == SourceTool
+	// Type == [SourceTool].
 	ToolOutput map[string]jsontext.Value `json:"tool_output,omitzero"`
 
-	// Type == SourceDocument
+	// Type == [SourceDocument].
 	Document struct {
 		ID      string `json:"id,omitzero"`
 		Snippet string `json:"snippet,omitzero"`
 		Title   string `json:"title,omitzero"`
 	} `json:"document,omitzero"`
 
-	// Type == SourceWeb
+	// Type == [SourceWeb].
 	URL   string `json:"url,omitzero"`
 	Title string `json:"title,omitzero"`
 }
@@ -634,7 +634,7 @@ type ChatResponse struct {
 	Logprobs     []Logprobs      `json:"logprobs"`
 }
 
-// ToResult converts the ChatResponse to a genai.Result.
+// ToResult converts the ChatResponse to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	// What about BilledUnits, especially for SearchUnits and Classifications?
@@ -654,7 +654,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason represents the reason a generation finished.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishComplete:
@@ -691,7 +691,7 @@ type Logprobs struct {
 	Logprobs []float64 `json:"logprobs"`
 }
 
-// To converts Logprobs to genai.Logprob slices.
+// To converts Logprobs to [genai.Logprob] slices.
 func (l *Logprobs) To() []genai.Logprob {
 	out := make([]genai.Logprob, 1, len(l.Logprobs)+1)
 	out[0] = genai.Logprob{Text: l.Text, ID: l.TokenIDs[0], Logprob: l.Logprobs[0]}
@@ -741,12 +741,12 @@ type MessageResponse struct {
 	// Type == "assistant"
 	Citations Citations `json:"citations,omitzero"`
 	// Type == "assistant"
-	ToolCalls  ToolCalls `json:"tool_calls,omitzero"` // Generally []ToolCall but will be a ToolCall when streaming tool call.
+	ToolCalls  ToolCalls `json:"tool_calls,omitzero"` // Generally [][ToolCall] but will be a [ToolCall] when streaming tool call.
 	ToolCallID string    `json:"tool_call_id,omitzero"`
 	ToolPlan   string    `json:"tool_plan,omitzero"`
 }
 
-// To converts a MessageResponse to a genai.Message.
+// To converts a MessageResponse to a [genai.Message].
 func (m *MessageResponse) To(out *genai.Message) error {
 	if m.ToolCallID != "" && !internal.BeLenient {
 		return errors.New("implement tool call id")
@@ -823,7 +823,7 @@ func (t *ToolCall) IsZero() bool {
 	return t.ID == "" && t.Type == "" && t.Function.Name == "" && t.Function.Arguments == ""
 }
 
-// From converts a genai.ToolCall to a ToolCall.
+// From converts a [genai.ToolCall] to a ToolCall.
 func (t *ToolCall) From(in *genai.ToolCall) error {
 	if len(in.Opaque) != 0 {
 		return errors.New("field ToolCall.Opaque not supported")
@@ -835,7 +835,7 @@ func (t *ToolCall) From(in *genai.ToolCall) error {
 	return nil
 }
 
-// To converts a ToolCall to a genai.ToolCall.
+// To converts a ToolCall to a [genai.ToolCall].
 func (t *ToolCall) To(out *genai.ToolCall) {
 	out.ID = t.ID
 	out.Name = t.Function.Name
@@ -964,7 +964,7 @@ type ModelsResponse struct {
 	NextPageToken string  `json:"next_page_token"`
 }
 
-// ToModels converts Cohere models to genai.Model interfaces.
+// ToModels converts Cohere models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Models))
 	for i := range r.Models {

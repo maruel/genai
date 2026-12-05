@@ -43,7 +43,7 @@ type EmbeddingInput struct {
 	Content Contents
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (e *EmbeddingInput) Validate() error {
 	n := 0
 	if e.Text != "" {
@@ -93,7 +93,7 @@ type EmbeddingRequest struct {
 	Normalize *int `json:"embd_normalize,omitzero"`
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (e *EmbeddingRequest) Validate() error {
 	if len(e.Input) == 0 {
 		return errors.New("embedding input must not be empty")
@@ -411,13 +411,13 @@ type ChatToolName struct {
 
 // ChatAllowedTools constrains which declared functions a model may call.
 type ChatAllowedTools struct {
-	Mode  ToolChoice        `json:"mode"` // ToolChoiceAuto or ToolChoiceRequired.
+	Mode  ToolChoice        `json:"mode"` // [ToolChoiceAuto] or [ToolChoiceRequired].
 	Tools []ChatAllowedTool `json:"tools"`
 }
 
 // ChatAllowedTool identifies a function in a tool allowlist.
 type ChatAllowedTool struct {
-	Type     ToolKind     `json:"type"` // ToolFunction.
+	Type     ToolKind     `json:"type"` // [ToolFunction].
 	Function ChatToolName `json:"function"`
 }
 
@@ -438,7 +438,7 @@ type ChatResponse struct {
 	Model string `json:"model"` // "gpt-3.5-turbo"
 }
 
-// ToResult converts the chat response to a genai.Result.
+// ToResult converts the chat response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -830,7 +830,7 @@ type CompletionResponse struct {
 	Timings            Timings            `json:"timings"`
 }
 
-// ToResult converts the completion response to a genai.Result.
+// ToResult converts the completion response to a [genai.Result].
 func (c *CompletionResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{Replies: []genai.Reply{{Text: c.Content}}}
 	// timings carries the same counts as tokens_evaluated and
@@ -1052,7 +1052,7 @@ func (m *Message) From(in *genai.Message) error {
 	return nil
 }
 
-// To converts a Message to a genai.Message.
+// To converts a Message to a [genai.Message].
 func (m *Message) To(out *genai.Message) error {
 	if m.ReasoningContent != "" {
 		out.Replies = append(out.Replies, genai.Reply{Reasoning: m.ReasoningContent})
@@ -1130,7 +1130,7 @@ type Content struct {
 	} `json:"input_audio,omitzero"`
 }
 
-// FromRequest populates a Content from a genai.Request.
+// FromRequest populates a Content from a [genai.Request].
 func (c *Content) FromRequest(in *genai.Request) (bool, error) {
 	if in.Text != "" {
 		c.Type = "text"
@@ -1186,7 +1186,7 @@ func (c *Content) FromRequest(in *genai.Request) (bool, error) {
 	return false, errors.New("unknown Request type")
 }
 
-// FromReply populates a Content from a genai.Reply.
+// FromReply populates a Content from a [genai.Reply].
 func (c *Content) FromReply(in *genai.Reply) error {
 	if !in.Citation.IsZero() {
 		return &internal.BadError{Err: errors.New("field Reply.Citation not supported")}
@@ -1241,7 +1241,7 @@ func (c *Content) FromReply(in *genai.Reply) error {
 	return &internal.BadError{Err: errors.New("unknown Reply type")}
 }
 
-// To converts a Content to a genai.Reply.
+// To converts a Content to a [genai.Reply].
 func (c *Content) To(out *genai.Reply) error {
 	switch c.Type {
 	case "text":
@@ -1282,7 +1282,7 @@ type ToolCall struct {
 	} `json:"function"`
 }
 
-// From populates a ToolCall from a genai.ToolCall.
+// From populates a ToolCall from a [genai.ToolCall].
 func (t *ToolCall) From(in *genai.ToolCall) error {
 	if len(in.Opaque) != 0 {
 		return errors.New("field ToolCall.Opaque not supported")
@@ -1294,7 +1294,7 @@ func (t *ToolCall) From(in *genai.ToolCall) error {
 	return nil
 }
 
-// To converts a ToolCall to a genai.ToolCall.
+// To converts a ToolCall to a [genai.ToolCall].
 func (t *ToolCall) To(out *genai.ToolCall) {
 	out.ID = t.ID
 	out.Name = t.Function.Name
@@ -1361,7 +1361,7 @@ type ModelsResponse struct {
 	Data   []ModelOpenAI `json:"data"`
 }
 
-// ToModels converts the response to a list of genai.Model.
+// ToModels converts the response to a list of [genai.Model].
 func (m *ModelsResponse) ToModels() []genai.Model {
 	if len(m.Models) != len(m.Data) {
 		panic(fmt.Errorf("unexpected response; got different list sizes for models: %d vs %d", len(m.Models), len(m.Data)).Error())
@@ -1392,7 +1392,7 @@ func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("%d (%s): %s", er.ErrorVal.Code, er.ErrorVal.Type, er.ErrorVal.Message)
 }
 
-// IsAPIError implements base.ErrAPI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

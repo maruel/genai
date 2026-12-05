@@ -57,7 +57,7 @@ type GenOptionText struct {
 	ServiceTier ServiceTier
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (o *GenOptionText) Validate() error {
 	return o.ServiceTier.Validate()
 }
@@ -78,7 +78,7 @@ type GenOptionAudio struct {
 	Format string
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (o *GenOptionAudio) Validate() error {
 	return nil
 }
@@ -110,7 +110,7 @@ type RealtimeSession = openaibase.Session
 // RealtimeOption configures OpenAI Realtime beyond the portable session contract.
 type RealtimeOption = openaibase.RealtimeOption
 
-// Client implements genai.Provider.
+// Client implements [genai.Provider].
 type Client struct {
 	base.NotImplemented
 
@@ -121,7 +121,7 @@ type Client struct {
 // New creates a new client to talk to the OpenAI platform API.
 //
 // If ProviderOptionAPIKey is not provided, it tries to load it from the OPENAI_API_KEY environment variable.
-// If none is found, it will still return a client coupled with an base.ErrAPIKeyRequired error.
+// If none is found, it will still return a client coupled with an [base.ErrAPIKeyRequired] error.
 // Get your API key at https://platform.openai.com/settings/organization/api-keys
 //
 // To use multiple models, create multiple clients.
@@ -272,12 +272,12 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, err
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 //
 // It returns the name of the provider.
 func (c *Client) Name() string {
@@ -295,7 +295,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[Ch
 	return c.impl.GenStreamRaw(ctx, in)
 }
 
-// GenAsync implements genai.ProviderGenAsync.
+// GenAsync implements [genai.Provider].
 //
 // It requests the providers' batch API and returns the job ID. It can take up to 24 hours to complete.
 func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Job, error) {
@@ -325,7 +325,7 @@ func (c *Client) GenAsyncRaw(ctx context.Context, b BatchRequest) (Batch, error)
 	return resp, err
 }
 
-// PokeResult implements genai.ProviderGenAsync.
+// PokeResult implements [genai.Provider].
 //
 // It retrieves the result for a job ID.
 func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, error) {
@@ -442,7 +442,7 @@ func (c *Client) FilesListRaw(ctx context.Context) ([]File, error) {
 	return c.shared.FilesListRaw(ctx)
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{Realtime: true, Embed: true,
 		GenAsync: true,
@@ -450,14 +450,14 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 	}
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 //
 // It returns the selected model ID.
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 //
 // It returns the output modalities, i.e. what kind of output the model will generate (text, audio, image,
 // video, etc).
@@ -465,7 +465,7 @@ func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return Scoreboard()
 }
@@ -514,12 +514,12 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	return s, nil
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return c.shared.ListModels(ctx)
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return genai.Result{}, err
@@ -552,7 +552,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	return res, nil
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
@@ -784,7 +784,7 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Rep
 
 var _ genai.Provider = (*Client)(nil)
 
-// Embed implements genai.Provider with the configured model.
+// Embed implements [genai.Provider] with the configured model.
 func (c *Client) Embed(ctx context.Context, in *genai.EmbeddingRequest) (*genai.EmbeddingResponse, error) {
 	return c.shared.Embed(ctx, in)
 }

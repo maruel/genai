@@ -550,7 +550,7 @@ type Annotation struct {
 // Contents is a collection of content blocks.
 type Contents []Content
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 //
 // OpenAI replies with content as a string.
 func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
@@ -871,7 +871,7 @@ type ChatResponse struct {
 	audioFormat string // Set by GenSyncRaw after Init; used by ToResult for Doc filenames.
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -896,7 +896,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:

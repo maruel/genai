@@ -47,19 +47,19 @@ import (
 // Config is a registry entry.
 type Config struct {
 	// APIKeyEnvVar is the environment variable Factory reads when
-	// ProviderOptionAPIKey is absent. Empty means the provider takes no key.
+	// [genai.ProviderOptionAPIKey] is absent. Empty means the provider takes no key.
 	APIKeyEnvVar string
 	// APIKeyOptional is true when Factory succeeds without a key, as for a
 	// local server that only some deployments protect.
 	APIKeyOptional bool
 	Alias          string
 	// IsCLI is true for providers that launch a subprocess instead of making
-	// HTTP requests. CLI providers accept ProviderOptionStarterWrapper but not
-	// ProviderOptionTransportWrapper.
+	// HTTP requests. CLI providers accept [genai.ProviderOptionStarterWrapper] but not
+	// [genai.ProviderOptionTransportWrapper].
 	IsCLI   bool
 	Factory func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error)
 	// Scoreboard returns the provider's scoreboard without constructing a
-	// client, as genai.Provider.Scoreboard would. It is nil when provider
+	// client, as [genai.Provider.Scoreboard] would. It is nil when provider
 	// options select the scoreboard, as alibaba's backend does.
 	Scoreboard func() scoreboard.Score
 }
@@ -67,7 +67,7 @@ type Config struct {
 // All is a easy way to propose the user to load any of the supported provider.
 //
 // The keys are aliases and there can be duplicate aliases. "openai" links to "openairesponses". Use
-// Provider.Name to get the real provider name.
+// [genai.Provider.Name] to get the real provider name.
 var All = map[string]Config{
 	"alibaba": {
 		APIKeyEnvVar: "DASHSCOPE_API_KEY",

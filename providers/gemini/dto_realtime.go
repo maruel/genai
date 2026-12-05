@@ -456,7 +456,7 @@ type GoAway struct {
 	TimeLeft time.Duration
 }
 
-// RealtimeEventName implements genai.RealtimeProviderEvent.
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*GoAway) RealtimeEventName() string { return "goAway" }
 
 // Resumption is a resumable-state update. Handle is empty when the current state
@@ -467,7 +467,7 @@ type Resumption struct {
 	Handle string
 }
 
-// RealtimeEventName implements genai.RealtimeProviderEvent.
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*Resumption) RealtimeEventName() string { return "sessionResumptionUpdate" }
 
 // InteractionStatus reports the Live server's activity state. Status is
@@ -479,7 +479,7 @@ type InteractionStatus struct {
 	Status InteractionStatusKind
 }
 
-// RealtimeEventName implements genai.RealtimeProviderEvent.
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*InteractionStatus) RealtimeEventName() string { return "interactionStatus" }
 
 // InteractionStatusKind is the Live server's activity state.
@@ -592,7 +592,7 @@ type ToolCallCancellation struct {
 	IDs []string
 }
 
-// RealtimeEventName implements genai.RealtimeProviderEvent.
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*ToolCallCancellation) RealtimeEventName() string { return "toolCallCancellation" }
 
 // LiveUsage is documented at https://ai.google.dev/api/live#UsageMetadata

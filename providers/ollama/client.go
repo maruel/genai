@@ -18,7 +18,7 @@
 // model-required query or document prefixes in text. [Client.EmbedRaw] exposes
 // explicit model and dimension controls.
 // Preloaded model capabilities identify embedding output; use
-// genai.ProviderOptionModalities when model metadata is unavailable.
+// [genai.ProviderOptionModalities] when model metadata is unavailable.
 //
 // # Audio
 //
@@ -73,7 +73,7 @@ func Scoreboard() scoreboard.Score {
 // We cannot use ClientChat because GenSync and GenStream try to pull on first failure, and GenStream receives
 // line separated JSON instead of SSE.
 
-// Client implements genai.Provider.
+// Client implements [genai.Provider].
 type Client struct {
 	base.NotImplemented
 
@@ -191,12 +191,12 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, nil
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{Embed: true, SystemOne: true}
 }
@@ -237,21 +237,21 @@ func (c *Client) SystemOneRaw(ctx context.Context, in *SystemOneRequest, out *Sy
 	return err
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 //
 // It returns the name of the provider.
 func (c *Client) Name() string {
 	return "ollama"
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 //
 // It returns the selected model ID.
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 //
 // It returns the output modalities, i.e. what kind of output the model will generate (text, audio, image,
 // video, etc).
@@ -259,7 +259,7 @@ func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return Scoreboard()
 }
@@ -269,7 +269,7 @@ func (c *Client) HTTPClient() *http.Client {
 	return &c.impl.Client
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (res genai.Result, err error) {
 	in := ChatRequest{}
 	if err := in.Init(msgs, c.impl.Model, opts...); err != nil {
@@ -309,7 +309,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 	return err
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	res := genai.Result{}
 	var finalErr error
@@ -417,7 +417,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[Ch
 	}, eg.Wait
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.preloadedModels != nil {
 		return c.preloadedModels, nil
@@ -545,8 +545,8 @@ func yieldNothing[T any](yield func(T) bool) {
 
 var _ genai.Provider = &Client{}
 
-// Embed implements genai.Provider with the configured model.
-// Document inputs return base.ErrNotSupported.
+// Embed implements [genai.Provider] with the configured model.
+// Document inputs return [base.ErrNotSupported].
 func (c *Client) Embed(ctx context.Context, in *genai.EmbeddingRequest) (*genai.EmbeddingResponse, error) {
 	if in == nil {
 		return nil, errors.New("embedding request is required")

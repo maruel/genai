@@ -32,7 +32,7 @@ type DecisionImage struct {
 	Base64      string `json:"base64"`
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (i *DecisionImage) MarshalJSON() ([]byte, error) {
 	if i.DataURL != "" {
 		if i.ContentType != "" || i.Base64 != "" {

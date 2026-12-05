@@ -369,7 +369,7 @@ func (c *Content) FromReply(in *genai.Reply) error {
 // both string and Content struct types.
 type Contents []Content
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 1 && (*c)[0].Type == ContentText {
 		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
@@ -457,7 +457,7 @@ type ChatResponse struct {
 	NVExt            NVExt                     `json:"nvext,omitzero"`
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{
 		// TODO: prompt_tokens_details also has cache_creation_input_tokens,
@@ -567,7 +567,7 @@ func (l *Logprobs) To() [][]genai.Logprob {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:
@@ -745,7 +745,7 @@ type Model struct {
 	} `json:"siblings"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.ID
 }
@@ -754,7 +754,7 @@ func (m *Model) String() string {
 	return fmt.Sprintf("%s (%s) %s Trending: %.1f", m.ID, m.CreatedAt.Format("2006-01-02"), m.PipelineTag, m.TrendingScore)
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return 0
 }
@@ -762,7 +762,7 @@ func (m *Model) Context() int64 {
 // ModelsResponse represents the response structure for Huggingface models listing.
 type ModelsResponse []Model
 
-// ToModels converts Huggingface models to genai.Model interfaces.
+// ToModels converts Huggingface models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(*r))
 	for i := range *r {
@@ -803,7 +803,7 @@ func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("http %d (%s): %s", er.Code, er.Reason, er.Message)
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }

@@ -99,12 +99,12 @@ type Model struct {
 	ReleaseDate string `json:"release_date"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.Name
 }
 
-// String implements genai.Model.
+// String implements [genai.Model].
 func (m *Model) String() string {
 	if t, err := time.Parse(time.RFC3339Nano, m.ReleaseDate); err == nil {
 		return fmt.Sprintf("%s (%s)", m.Name, t.Format("2006-01-02"))
@@ -112,7 +112,7 @@ func (m *Model) String() string {
 	return m.Name
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return 0
 }
@@ -130,7 +130,7 @@ func (er *ErrorResponse) Error() string {
 	return er.Detail.Error()
 }
 
-// IsAPIError implements base.ErrAPI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }
@@ -148,7 +148,7 @@ type ErrorDetail struct {
 	ValidationErrors []ValidationError
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (d *ErrorDetail) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {

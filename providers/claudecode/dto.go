@@ -68,7 +68,7 @@ func NewInputMsg(t InputType) any {
 
 // InputUserMsg sends a user turn to Claude Code (type:"user").
 type InputUserMsg struct {
-	Type            InputType        `json:"type"` // InputUser
+	Type            InputType        `json:"type"` // [InputUser]
 	Message         InputUserContent `json:"message"`
 	UUID            string           `json:"uuid,omitempty"`
 	SessionID       string           `json:"session_id,omitempty"`
@@ -96,7 +96,7 @@ const (
 
 // InputUserContent is the message body within an InputUserMsg.
 type InputUserContent struct {
-	Role    Role                `json:"role"` // RoleUser
+	Role    Role                `json:"role"` // [RoleUser]
 	Content []InputContentBlock `json:"content"`
 }
 
@@ -113,7 +113,7 @@ type InputContentBlock struct {
 // The Request field is a JSON object whose "subtype" discriminator determines
 // its schema. Use one of the ControlReq* structs below as the Request value.
 type InputControlRequestMsg struct {
-	Type      InputType      `json:"type"` // InputControlRequest
+	Type      InputType      `json:"type"` // [InputControlRequest]
 	RequestID string         `json:"request_id"`
 	Request   jsontext.Value `json:"request"`
 }
@@ -168,7 +168,7 @@ const (
 
 // ControlReqInitialize initializes the SDK session.
 type ControlReqInitialize struct {
-	Subtype                     ControlSubtype             `json:"subtype"` // ControlInitialize
+	Subtype                     ControlSubtype             `json:"subtype"` // [ControlInitialize]
 	Hooks                       HooksConfig                `json:"hooks,omitempty"`
 	SDKMcpServers               []string                   `json:"sdkMcpServers,omitempty"`
 	SDKMcpServerConfigs         map[string]jsontext.Value  `json:"sdkMcpServerConfigs,omitempty"`
@@ -194,18 +194,18 @@ type ControlReqInitialize struct {
 
 // ControlReqInterrupt interrupts the currently running conversation turn.
 type ControlReqInterrupt struct {
-	Subtype      ControlSubtype `json:"subtype"` // ControlInterrupt
+	Subtype      ControlSubtype `json:"subtype"` // [ControlInterrupt]
 	CancelQueued bool           `json:"cancel_queued,omitzero"`
 }
 
 // ControlReqCanUseTool requests permission to use a tool.
 type ControlReqCanUseTool struct {
-	Subtype   ControlSubtype            `json:"subtype"` // ControlCanUseTool
+	Subtype   ControlSubtype            `json:"subtype"` // [ControlCanUseTool]
 	ToolName  string                    `json:"tool_name"`
 	MCPServer *MCPServerProvenance      `json:"mcp_server,omitzero"`
 	Input     map[string]jsontext.Value `json:"input"`
 	// RequiresUserInteraction is true when the tool needs an interactive user
-	// response (e.g. AskUserQuestion).
+	// response (e.g. [AskUserQuestion]).
 	RequiresUserInteraction bool                         `json:"requires_user_interaction,omitzero"`
 	PermissionSuggestions   []PermissionUpdate           `json:"permission_suggestions,omitempty"`
 	BlockedPath             string                       `json:"blocked_path,omitempty"`
@@ -268,33 +268,33 @@ type ControlResponsePayload struct {
 
 // ControlReqSetPermissionMode changes the tool permission mode.
 type ControlReqSetPermissionMode struct {
-	Subtype   ControlSubtype `json:"subtype"` // ControlSetPermissionMode
+	Subtype   ControlSubtype `json:"subtype"` // [ControlSetPermissionMode]
 	Mode      string         `json:"mode"`
 	Ultraplan bool           `json:"ultraplan,omitzero"`
 }
 
 // ControlReqSetModel switches the model for subsequent turns.
 type ControlReqSetModel struct {
-	Subtype ControlSubtype `json:"subtype"`         // ControlSetModel
+	Subtype ControlSubtype `json:"subtype"`         // [ControlSetModel]
 	Model   string         `json:"model,omitempty"` // empty = reset to default
 }
 
 // ControlReqSetMaxThinkingTokens configures extended thinking token limit.
 type ControlReqSetMaxThinkingTokens struct {
-	Subtype           ControlSubtype `json:"subtype"`             // ControlSetMaxThinking
+	Subtype           ControlSubtype `json:"subtype"`             // [ControlSetMaxThinking]
 	MaxThinkingTokens *int           `json:"max_thinking_tokens"` // null resets to the session default.
 	ThinkingDisplay   *string        `json:"thinking_display,omitzero"`
 }
 
 // ControlReqMcpStatus queries status of all MCP server connections.
 type ControlReqMcpStatus struct {
-	Subtype   ControlSubtype `json:"subtype"` // ControlMcpStatus
+	Subtype   ControlSubtype `json:"subtype"` // [ControlMcpStatus]
 	LiveReply bool           `json:"liveReply,omitzero"`
 }
 
 // ControlReqGetContextUsage returns a context window usage breakdown.
 type ControlReqGetContextUsage struct {
-	Subtype ControlSubtype `json:"subtype"` // ControlGetContextUsage
+	Subtype ControlSubtype `json:"subtype"` // [ControlGetContextUsage]
 	Detail  string         `json:"detail,omitempty"`
 }
 
@@ -357,7 +357,7 @@ type ControlReqRegisterRepoRoot struct {
 
 // ControlReqHookCallback delivers a hook callback with its input data.
 type ControlReqHookCallback struct {
-	Subtype    ControlSubtype    `json:"subtype"` // ControlHookCallback
+	Subtype    ControlSubtype    `json:"subtype"` // [ControlHookCallback]
 	CallbackID string            `json:"callback_id"`
 	Input      HookCallbackInput `json:"input"`
 	ToolUseID  string            `json:"tool_use_id,omitempty"`
@@ -365,14 +365,14 @@ type ControlReqHookCallback struct {
 
 // ControlReqMcpMessage sends a JSON-RPC message to a specific MCP server.
 type ControlReqMcpMessage struct {
-	Subtype    ControlSubtype `json:"subtype"` // ControlMcpMessage
+	Subtype    ControlSubtype `json:"subtype"` // [ControlMcpMessage]
 	ServerName string         `json:"server_name"`
 	Message    JSONRPCMessage `json:"message"`
 }
 
 // ControlReqRewindFiles reverts file changes since a given user message.
 type ControlReqRewindFiles struct {
-	Subtype       ControlSubtype `json:"subtype"` // ControlRewindFiles
+	Subtype       ControlSubtype `json:"subtype"` // [ControlRewindFiles]
 	UserMessageID string         `json:"user_message_id"`
 	DryRun        bool           `json:"dry_run,omitzero"`
 }
@@ -380,27 +380,27 @@ type ControlReqRewindFiles struct {
 // ControlReqCancelAsyncMessage drops a pending async user message from
 // the command queue by UUID.
 type ControlReqCancelAsyncMessage struct {
-	Subtype     ControlSubtype `json:"subtype"` // ControlCancelAsyncMessage
+	Subtype     ControlSubtype `json:"subtype"` // [ControlCancelAsyncMessage]
 	MessageUUID string         `json:"message_uuid"`
 }
 
 // ControlReqSeedReadState seeds the readFileState cache with a path+mtime
 // entry so Edit validation succeeds after a prior Read was removed from context.
 type ControlReqSeedReadState struct {
-	Subtype ControlSubtype `json:"subtype"` // ControlSeedReadState
+	Subtype ControlSubtype `json:"subtype"` // [ControlSeedReadState]
 	Path    string         `json:"path"`
 	Mtime   int64          `json:"mtime"`
 }
 
 // ControlReqMcpSetServers replaces the set of dynamically managed MCP servers.
 type ControlReqMcpSetServers struct {
-	Subtype ControlSubtype            `json:"subtype"` // ControlMcpSetServers
+	Subtype ControlSubtype            `json:"subtype"` // [ControlMcpSetServers]
 	Servers map[string]jsontext.Value `json:"servers"`
 }
 
 // ControlReqReloadPlugins reloads plugins from disk.
 type ControlReqReloadPlugins struct {
-	Subtype           ControlSubtype `json:"subtype"` // ControlReloadPlugins
+	Subtype           ControlSubtype `json:"subtype"` // [ControlReloadPlugins]
 	HoldOnCacheImpact bool           `json:"hold_on_cache_impact,omitzero"`
 	AddPlugins        []PluginConfig `json:"add_plugins,omitempty"`
 	// RefuseIfBusy fails the request with error_code reload_plugins_busy
@@ -427,34 +427,34 @@ type ControlReqReloadOutputStyles struct {
 
 // ControlReqMcpReconnect reconnects a disconnected or failed MCP server.
 type ControlReqMcpReconnect struct {
-	Subtype    ControlSubtype `json:"subtype"` // ControlMcpReconnect
+	Subtype    ControlSubtype `json:"subtype"` // [ControlMcpReconnect]
 	ServerName string         `json:"serverName"`
 }
 
 // ControlReqMcpReadResource reads a ui:// resource from a connected MCP server.
 // The returned content is untrusted and must be rendered in a sandbox.
 type ControlReqMcpReadResource struct {
-	Subtype    ControlSubtype `json:"subtype"` // ControlMcpReadResource
+	Subtype    ControlSubtype `json:"subtype"` // [ControlMcpReadResource]
 	ServerName string         `json:"serverName"`
 	URI        string         `json:"uri"`
 }
 
 // ControlReqMcpToggle enables or disables an MCP server.
 type ControlReqMcpToggle struct {
-	Subtype    ControlSubtype `json:"subtype"` // ControlMcpToggle
+	Subtype    ControlSubtype `json:"subtype"` // [ControlMcpToggle]
 	ServerName string         `json:"serverName"`
 	Enabled    bool           `json:"enabled"`
 }
 
 // ControlReqStopTask stops a running background task.
 type ControlReqStopTask struct {
-	Subtype ControlSubtype `json:"subtype"` // ControlStopTask
+	Subtype ControlSubtype `json:"subtype"` // [ControlStopTask]
 	TaskID  string         `json:"task_id"`
 }
 
 // ControlReqGetTaskOutput reads the end of a background shell or Monitor task's output.
 type ControlReqGetTaskOutput struct {
-	Subtype ControlSubtype `json:"subtype"` // ControlGetTaskOutput
+	Subtype ControlSubtype `json:"subtype"` // [ControlGetTaskOutput]
 	TaskID  string         `json:"task_id"`
 }
 
@@ -466,13 +466,13 @@ type ControlReqBackgroundTasks struct {
 
 // ControlReqApplyFlagSettings merges settings into the flag settings layer.
 type ControlReqApplyFlagSettings struct {
-	Subtype  ControlSubtype            `json:"subtype"` // ControlApplyFlagSettings
+	Subtype  ControlSubtype            `json:"subtype"` // [ControlApplyFlagSettings]
 	Settings map[string]jsontext.Value `json:"settings"`
 }
 
 // ControlReqGetSettings returns the effective and per-source settings.
 type ControlReqGetSettings struct {
-	Subtype ControlSubtype `json:"subtype"` // ControlGetSettings
+	Subtype ControlSubtype `json:"subtype"` // [ControlGetSettings]
 }
 
 // ControlReqGetHooksListing requests the effective hook configuration.
@@ -489,7 +489,7 @@ type ControlReqUpdateSettings struct {
 
 // ControlReqElicitation requests the SDK consumer to handle an MCP elicitation.
 type ControlReqElicitation struct {
-	Subtype         ControlSubtype `json:"subtype"` // ControlElicitation
+	Subtype         ControlSubtype `json:"subtype"` // [ControlElicitation]
 	MCPServerName   string         `json:"mcp_server_name"`
 	Message         string         `json:"message"`
 	Mode            string         `json:"mode,omitempty"` // "form" or "url"
@@ -532,7 +532,7 @@ type ControlReqListPermissionRules struct {
 // ControlReqSetHasSubscribers tells Claude Code whether anybody watches the
 // stream-json output the host relays.
 type ControlReqSetHasSubscribers struct {
-	Subtype ControlSubtype `json:"subtype"` // ControlSetHasSubscribers
+	Subtype ControlSubtype `json:"subtype"` // [ControlSetHasSubscribers]
 	// HasSubscribers is nil when the host does not know, which counts as true.
 	HasSubscribers *bool `json:"has_subscribers"`
 }
@@ -837,13 +837,13 @@ const (
 
 // InputControlResponseMsg responds to a control request from Claude Code (type:"control_response").
 type InputControlResponseMsg struct {
-	Type     InputType       `json:"type"` // InputControlResponse
+	Type     InputType       `json:"type"` // [InputControlResponse]
 	Response ControlResponse `json:"response"`
 }
 
 // ControlResponse is the inner response, either success or error.
 type ControlResponse struct {
-	Subtype                   ControlResponseSubtype `json:"subtype"` // ControlResponseSuccess or ControlResponseError
+	Subtype                   ControlResponseSubtype `json:"subtype"` // [ControlResponseSuccess] or [ControlResponseError]
 	RequestID                 string                 `json:"request_id"`
 	Response                  ControlResponsePayload `json:"response,omitzero"`                     // success only
 	Error                     string                 `json:"error,omitempty"`                       // error only
@@ -855,12 +855,12 @@ type ControlResponse struct {
 
 // InputKeepAliveMsg is a heartbeat (type:"keep_alive").
 type InputKeepAliveMsg struct {
-	Type InputType `json:"type"` // InputKeepAlive
+	Type InputType `json:"type"` // [InputKeepAlive]
 }
 
 // InputUpdateEnvVarsMsg pushes env vars at runtime (type:"update_environment_variables").
 type InputUpdateEnvVarsMsg struct {
-	Type      InputType         `json:"type"` // InputUpdateEnvVars
+	Type      InputType         `json:"type"` // [InputUpdateEnvVars]
 	Variables map[string]string `json:"variables"`
 }
 
@@ -913,7 +913,7 @@ const (
 	OutputUser OutputType = "user"
 	// OutputResult is a terminal message with final status and usage.
 	OutputResult OutputType = "result"
-	// OutputSystem is a system event; dispatch further on SystemSubtype.
+	// OutputSystem is a system event; dispatch further on [SystemSubtype].
 	OutputSystem OutputType = "system"
 	// OutputStreamEvent is a partial assistant message (streaming delta).
 	OutputStreamEvent OutputType = "stream_event"
@@ -1035,7 +1035,7 @@ const (
 // OutputTypeProbe extracts the type discriminator from a Claude Code JSONL record.
 type OutputTypeProbe struct {
 	Type OutputType `json:"type"`
-	// Subtype is untyped because its meaning varies by Type: SystemSubtype for
+	// Subtype is untyped because its meaning varies by Type: [SystemSubtype] for
 	// system messages, but free-form strings like "success" or "error_max_turns"
 	// for result messages.
 	Subtype string `json:"subtype"`
@@ -1131,7 +1131,7 @@ func newSystemMsg(s SystemSubtype) any {
 
 // OutputControlRequestMsg is a host control request emitted by Claude Code.
 type OutputControlRequestMsg struct {
-	Type      OutputType     `json:"type"` // OutputControlRequest
+	Type      OutputType     `json:"type"` // [OutputControlRequest]
 	RequestID string         `json:"request_id"`
 	Request   jsontext.Value `json:"request"`
 }
@@ -1364,8 +1364,8 @@ type OutputSystemMsg struct {
 	Mode                string              `json:"mode,omitempty"`
 	Memories            []MemoryRecallEntry `json:"memories,omitempty"`
 
-	// vcs_state_changed and dev_intent fields. Kind holds a VCSStateKind or a
-	// DevIntentKind depending on Subtype; dev_intent puts its DevIntentTrigger
+	// vcs_state_changed and dev_intent fields. Kind holds a [VCSStateKind] or a
+	// [DevIntentKind] depending on Subtype; dev_intent puts its [DevIntentTrigger]
 	// in Trigger.
 	VCSKind VCSStateKind `json:"kind,omitempty"`
 	Branch  string       `json:"branch,omitempty"`
@@ -1383,8 +1383,8 @@ type OutputSystemMsg struct {
 
 // OutputVCSStateChangedMsg reports a version-control state change.
 type OutputVCSStateChangedMsg struct {
-	Type      OutputType    `json:"type"`    // OutputSystem
-	Subtype   SystemSubtype `json:"subtype"` // SystemVCSStateChanged
+	Type      OutputType    `json:"type"`    // [OutputSystem]
+	Subtype   SystemSubtype `json:"subtype"` // [SystemVCSStateChanged]
 	Kind      VCSStateKind  `json:"kind"`
 	Branch    string        `json:"branch"`
 	Cwd       string        `json:"cwd"`
@@ -1395,8 +1395,8 @@ type OutputVCSStateChangedMsg struct {
 // OutputDevIntentMsg reports the kind of app development a session shows.
 // The runtime CLI emits it; SDK 0.3.325 does not declare it.
 type OutputDevIntentMsg struct {
-	Type      OutputType       `json:"type"`    // OutputSystem
-	Subtype   SystemSubtype    `json:"subtype"` // SystemDevIntent
+	Type      OutputType       `json:"type"`    // [OutputSystem]
+	Subtype   SystemSubtype    `json:"subtype"` // [SystemDevIntent]
 	Kind      DevIntentKind    `json:"kind"`
 	Trigger   DevIntentTrigger `json:"trigger,omitempty"`
 	UUID      string           `json:"uuid"`
@@ -1434,8 +1434,8 @@ const (
 // review change the session acted on. The runtime CLI emits it; SDK 0.3.325
 // does not declare it.
 type OutputCodeChangePublishedMsg struct {
-	Type    OutputType    `json:"type"`    // OutputSystem
-	Subtype SystemSubtype `json:"subtype"` // SystemCodeChangePublished
+	Type    OutputType    `json:"type"`    // [OutputSystem]
+	Subtype SystemSubtype `json:"subtype"` // [SystemCodeChangePublished]
 	// Provider is the forge derived from URL, e.g. "github", "gitlab" or
 	// "gerrit".
 	Provider   string           `json:"provider"`
@@ -1471,8 +1471,8 @@ const (
 // OutputSessionWritesLostMsg reports transcript or global config writes the
 // CLI could not save. Sent at most once, as the CLI exits with status 0.
 type OutputSessionWritesLostMsg struct {
-	Type                 OutputType          `json:"type"`    // OutputSystem
-	Subtype              SystemSubtype       `json:"subtype"` // SystemSessionWritesLost
+	Type                 OutputType          `json:"type"`    // [OutputSystem]
+	Subtype              SystemSubtype       `json:"subtype"` // [SystemSessionWritesLost]
 	ErrorCode            WritesLostErrorCode `json:"error_code"`
 	Lost                 []WritesLostKind    `json:"lost"`
 	TranscriptSessionIDs []string            `json:"transcript_session_ids,omitempty"`
@@ -2134,7 +2134,7 @@ type UserMessageContent struct {
 	Blocks []OutputUserContentBlock
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (m *UserMessageContent) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	data, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -2151,7 +2151,7 @@ func (m *UserMessageContent) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return json.Unmarshal(data, &m.Blocks, dec.Options())
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (m UserMessageContent) MarshalJSON() ([]byte, error) {
 	if m.Blocks == nil {
 		return json.Marshal(m.Text, internal.JSONMarshalOptions)
@@ -2480,7 +2480,7 @@ type MsgUsage struct {
 // To copies the usage into out, leaving the fields it does not report intact.
 //
 // Claude Code relays Anthropic's usage, whose input_tokens excludes the prompt
-// tokens read from or written to the cache. genai.Usage.InputTokens is the
+// tokens read from or written to the cache. [genai.Usage].InputTokens is the
 // whole prompt.
 func (m *MsgUsage) To(out *genai.Usage) {
 	in := m.InputTokens + m.CacheReadInputTokens + m.CacheCreationInputTokens
@@ -2742,7 +2742,7 @@ type RateLimitInfo struct {
 
 // OutputToolProgressMsg is emitted periodically while a tool is running.
 type OutputToolProgressMsg struct {
-	Type            OutputType     `json:"type"` // OutputToolProgress
+	Type            OutputType     `json:"type"` // [OutputToolProgress]
 	ToolUseID       string         `json:"tool_use_id"`
 	ToolName        string         `json:"tool_name"`
 	ParentToolUseID string         `json:"parent_tool_use_id"` // nullable
@@ -2772,7 +2772,7 @@ func (s SubagentRetry) IsZero() bool { return s.AgentID == "" }
 
 // OutputAuthStatusMsg reports authentication state changes.
 type OutputAuthStatusMsg struct {
-	Type             OutputType `json:"type"` // OutputAuthStatus
+	Type             OutputType `json:"type"` // [OutputAuthStatus]
 	IsAuthenticating bool       `json:"isAuthenticating"`
 	Output           []string   `json:"output"`
 	Error            string     `json:"error,omitempty"`
@@ -2784,7 +2784,7 @@ type OutputAuthStatusMsg struct {
 
 // OutputToolUseSummaryMsg summarizes a group of preceding tool calls.
 type OutputToolUseSummaryMsg struct {
-	Type                OutputType `json:"type"` // OutputToolUseSummary
+	Type                OutputType `json:"type"` // [OutputToolUseSummary]
 	Summary             string     `json:"summary"`
 	PrecedingToolUseIDs []string   `json:"preceding_tool_use_ids"`
 	UUID                string     `json:"uuid"`
@@ -2795,7 +2795,7 @@ type OutputToolUseSummaryMsg struct {
 
 // OutputPromptSuggestionMsg is a predicted next user prompt.
 type OutputPromptSuggestionMsg struct {
-	Type       OutputType `json:"type"` // OutputPromptSuggestion
+	Type       OutputType `json:"type"` // [OutputPromptSuggestion]
 	Suggestion string     `json:"suggestion"`
 	UUID       string     `json:"uuid"`
 	SessionID  string     `json:"session_id"`
@@ -2813,7 +2813,7 @@ type OutputConversationResetMsg struct {
 // then "started", then one terminal state. The runtime CLI emits it; SDK
 // 0.3.325 does not declare it.
 type OutputCommandLifecycleMsg struct {
-	Type OutputType `json:"type"` // OutputCommandLifecycle
+	Type OutputType `json:"type"` // [OutputCommandLifecycle]
 	// CommandUUID is the client-supplied uuid of the inbound message.
 	CommandUUID  string                `json:"command_uuid"`
 	State        CommandLifecycleState `json:"state"`
@@ -2851,7 +2851,7 @@ const (
 
 // OutputControlCancelRequestMsg cancels a pending control request.
 type OutputControlCancelRequestMsg struct {
-	Type      OutputType `json:"type"` // OutputControlCancelRequest
+	Type      OutputType `json:"type"` // [OutputControlCancelRequest]
 	RequestID string     `json:"request_id"`
 }
 
@@ -2859,8 +2859,8 @@ type OutputControlCancelRequestMsg struct {
 
 // OutputSessionStateChangedMsg reports idle/running/requires_action transitions.
 type OutputSessionStateChangedMsg struct {
-	Type      OutputType    `json:"type"`    // OutputSystem
-	Subtype   SystemSubtype `json:"subtype"` // SystemSessionStateChanged
+	Type      OutputType    `json:"type"`    // [OutputSystem]
+	Subtype   SystemSubtype `json:"subtype"` // [SystemSessionStateChanged]
 	State     string        `json:"state"`   // "idle", "running", "requires_action"
 	UUID      string        `json:"uuid"`
 	SessionID string        `json:"session_id"`
@@ -2868,8 +2868,8 @@ type OutputSessionStateChangedMsg struct {
 
 // OutputPostTurnSummaryMsg is an AI-generated summary after each assistant turn.
 type OutputPostTurnSummaryMsg struct {
-	Type           OutputType    `json:"type"`    // OutputSystem
-	Subtype        SystemSubtype `json:"subtype"` // SystemPostTurnSummary
+	Type           OutputType    `json:"type"`    // [OutputSystem]
+	Subtype        SystemSubtype `json:"subtype"` // [SystemPostTurnSummary]
 	SummarizesUUID string        `json:"summarizes_uuid"`
 	StatusCategory string        `json:"status_category"` // "blocked","waiting","completed","review_ready","failed"
 	StatusDetail   string        `json:"status_detail"`
@@ -2897,8 +2897,8 @@ func (m *OutputPostTurnSummaryMsg) Reasoning() string {
 
 // OutputCommandsChangedMsg reports the full available slash command set.
 type OutputCommandsChangedMsg struct {
-	Type      OutputType    `json:"type"`    // OutputSystem
-	Subtype   SystemSubtype `json:"subtype"` // SystemCommandsChanged
+	Type      OutputType    `json:"type"`    // [OutputSystem]
+	Subtype   SystemSubtype `json:"subtype"` // [SystemCommandsChanged]
 	Commands  []CommandWire `json:"commands"`
 	UUID      string        `json:"uuid"`
 	SessionID string        `json:"session_id"`
@@ -2906,8 +2906,8 @@ type OutputCommandsChangedMsg struct {
 
 // OutputTurnDurationMsg reports per-turn duration, budget, and pending work.
 type OutputTurnDurationMsg struct {
-	Type                        OutputType      `json:"type"`    // OutputSystem
-	Subtype                     SystemSubtype   `json:"subtype"` // SystemTurnDuration
+	Type                        OutputType      `json:"type"`    // [OutputSystem]
+	Subtype                     SystemSubtype   `json:"subtype"` // [SystemTurnDuration]
 	Duration                    base.DurationMS `json:"duration_ms"`
 	BudgetTokens                int             `json:"budget_tokens,omitzero"`
 	BudgetLimit                 int             `json:"budget_limit,omitzero"`
@@ -2921,8 +2921,8 @@ type OutputTurnDurationMsg struct {
 
 // OutputLocalCommandOutputMsg is output from a local slash command (e.g. /cost).
 type OutputLocalCommandOutputMsg struct {
-	Type      OutputType    `json:"type"`    // OutputSystem
-	Subtype   SystemSubtype `json:"subtype"` // SystemLocalCommandOutput
+	Type      OutputType    `json:"type"`    // [OutputSystem]
+	Subtype   SystemSubtype `json:"subtype"` // [SystemLocalCommandOutput]
 	Content   string        `json:"content"`
 	UUID      string        `json:"uuid"`
 	SessionID string        `json:"session_id"`
@@ -2930,8 +2930,8 @@ type OutputLocalCommandOutputMsg struct {
 
 // OutputHookStartedMsg signals a hook has started executing.
 type OutputHookStartedMsg struct {
-	Type      OutputType    `json:"type"`    // OutputSystem
-	Subtype   SystemSubtype `json:"subtype"` // SystemHookStarted
+	Type      OutputType    `json:"type"`    // [OutputSystem]
+	Subtype   SystemSubtype `json:"subtype"` // [SystemHookStarted]
 	HookID    string        `json:"hook_id"`
 	HookName  string        `json:"hook_name"`
 	HookEvent string        `json:"hook_event"`
@@ -2941,8 +2941,8 @@ type OutputHookStartedMsg struct {
 
 // OutputHookProgressMsg reports partial output from a running hook.
 type OutputHookProgressMsg struct {
-	Type      OutputType    `json:"type"`    // OutputSystem
-	Subtype   SystemSubtype `json:"subtype"` // SystemHookProgress
+	Type      OutputType    `json:"type"`    // [OutputSystem]
+	Subtype   SystemSubtype `json:"subtype"` // [SystemHookProgress]
 	HookID    string        `json:"hook_id"`
 	HookName  string        `json:"hook_name"`
 	HookEvent string        `json:"hook_event"`
@@ -2955,8 +2955,8 @@ type OutputHookProgressMsg struct {
 
 // OutputHookResponseMsg reports a hook's final result.
 type OutputHookResponseMsg struct {
-	Type      OutputType    `json:"type"`    // OutputSystem
-	Subtype   SystemSubtype `json:"subtype"` // SystemHookResponse
+	Type      OutputType    `json:"type"`    // [OutputSystem]
+	Subtype   SystemSubtype `json:"subtype"` // [SystemHookResponse]
 	HookID    string        `json:"hook_id"`
 	HookName  string        `json:"hook_name"`
 	HookEvent string        `json:"hook_event"`
@@ -2971,8 +2971,8 @@ type OutputHookResponseMsg struct {
 
 // OutputFilesPersistedMsg reports files uploaded to cloud storage.
 type OutputFilesPersistedMsg struct {
-	Type    OutputType    `json:"type"`    // OutputSystem
-	Subtype SystemSubtype `json:"subtype"` // SystemFilesPersisted
+	Type    OutputType    `json:"type"`    // [OutputSystem]
+	Subtype SystemSubtype `json:"subtype"` // [SystemFilesPersisted]
 	Files   []struct {
 		Filename string `json:"filename"`
 		FileID   string `json:"file_id"`
@@ -2988,8 +2988,8 @@ type OutputFilesPersistedMsg struct {
 
 // OutputElicitationCompleteMsg signals an MCP URL-mode elicitation is done.
 type OutputElicitationCompleteMsg struct {
-	Type          OutputType    `json:"type"`    // OutputSystem
-	Subtype       SystemSubtype `json:"subtype"` // SystemElicitationComplete
+	Type          OutputType    `json:"type"`    // [OutputSystem]
+	Subtype       SystemSubtype `json:"subtype"` // [SystemElicitationComplete]
 	MCPServerName string        `json:"mcp_server_name"`
 	ElicitationID string        `json:"elicitation_id"`
 	UUID          string        `json:"uuid"`
@@ -3007,11 +3007,11 @@ type OutputElicitationCompleteMsg struct {
 //nolint:recvcheck // Preserve marshaling for non-addressable values.
 type OutputUserMessage struct {
 	Role       Role
-	Content    UserMessageContent // Set when Role is RoleUser.
-	ToolResult OutputToolResult   // Set when Role is not RoleUser.
+	Content    UserMessageContent // Set when Role is [RoleUser].
+	ToolResult OutputToolResult   // Set when Role is not [RoleUser].
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (m *OutputUserMessage) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	data, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -3036,7 +3036,7 @@ func (m *OutputUserMessage) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return json.Unmarshal(p.Content, &m.Content, dec.Options())
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (m OutputUserMessage) MarshalJSON() ([]byte, error) { //nolint:gocritic // hugeParam: a value receiver marshals non-addressable OutputUserMsg values too.
 	if m.Role != RoleUser {
 		return json.Marshal(m.ToolResult, internal.JSONMarshalOptions)
@@ -3082,7 +3082,7 @@ type OutputToolUseResult struct {
 	Object map[string]jsontext.Value
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (t *OutputToolUseResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	data, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -3114,7 +3114,7 @@ type ToolResultPayload struct {
 	Blocks []anthropic.Content
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (t *ToolResultPayload) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	data, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -3144,7 +3144,7 @@ func (t *ToolResultPayload) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (t ToolResultPayload) MarshalJSON() ([]byte, error) {
 	if t.Text != "" || t.Blocks == nil {
 		return json.Marshal(t.Text, internal.JSONMarshalOptions)

@@ -205,7 +205,7 @@ type ChatRequestFormat struct {
 	Schema genai.JSONSchema
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (c *ChatRequestFormat) MarshalJSON() ([]byte, error) {
 	if c.Type != "" {
 		return json.Marshal(c.Type, internal.JSONMarshalOptions)
@@ -221,7 +221,7 @@ func (c *ChatRequestFormat) MarshalJSON() ([]byte, error) {
 //nolint:recvcheck // Preserve marshaling for non-addressable values.
 type ReasoningEffort string
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 //
 // "off" is serialized as boolean false to match the Ollama API.
 func (r ReasoningEffort) MarshalJSON() ([]byte, error) {
@@ -234,7 +234,7 @@ func (r ReasoningEffort) MarshalJSON() ([]byte, error) {
 	return json.Marshal(string(r), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (r *ReasoningEffort) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -256,7 +256,7 @@ func (r *ReasoningEffort) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return r.Validate()
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (r ReasoningEffort) Validate() error {
 	switch r {
 	case "", ReasoningEffortOn, ReasoningEffortOff, ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortHigh:
@@ -419,7 +419,7 @@ func (m *Message) From(in *genai.Message) error {
 	return nil
 }
 
-// To converts the provider Message to a genai.Message.
+// To converts the provider Message to a [genai.Message].
 func (m *Message) To(out *genai.Message) error {
 	if m.Thinking != "" {
 		out.Replies = append(out.Replies, genai.Reply{Reasoning: m.Thinking})
@@ -452,7 +452,7 @@ type ToolCall struct {
 	} `json:"function"`
 }
 
-// From converts a genai.ToolCall to the provider ToolCall.
+// From converts a [genai.ToolCall] to the provider ToolCall.
 func (t *ToolCall) From(in *genai.ToolCall) error {
 	if len(in.Opaque) != 0 {
 		return &internal.BadError{Err: errors.New("field ToolCall.Opaque not supported")}
@@ -462,7 +462,7 @@ func (t *ToolCall) From(in *genai.ToolCall) error {
 	return json.Unmarshal([]byte(in.Arguments), &t.Function.Arguments)
 }
 
-// To converts the provider ToolCall to a genai.ToolCall.
+// To converts the provider ToolCall to a [genai.ToolCall].
 func (t *ToolCall) To(out *genai.ToolCall) error {
 	out.ID = t.ID
 	out.Name = t.Function.Name
@@ -545,7 +545,7 @@ type ChatResponse struct {
 	PeakMemory uint64 `json:"peak_memory,omitzero"`
 }
 
-// ToResult converts the ChatResponse to a genai.Result.
+// ToResult converts the ChatResponse to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{Logprobs: ToGenaiLogprobs(c.Logprobs)}
 	c.To(&out.Usage)
@@ -582,7 +582,7 @@ func (m *Metrics) To(out *genai.Usage) {
 // DoneReason is not documented.
 type DoneReason string
 
-// ToFinishReason converts the DoneReason to a genai.FinishReason.
+// ToFinishReason converts the DoneReason to a [genai.FinishReason].
 func (d DoneReason) ToFinishReason() genai.FinishReason {
 	switch d {
 	case DoneStop:
@@ -638,7 +638,7 @@ type Model struct {
 	Capabilities []string `json:"capabilities,omitzero"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.Name
 }
@@ -647,7 +647,7 @@ func (m *Model) String() string {
 	return fmt.Sprintf("%s (%s)", m.Name, m.Details.QuantizationLevel)
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return 0
 }
@@ -657,7 +657,7 @@ type ModelsResponse struct {
 	Models []Model `json:"models"`
 }
 
-// ToModels converts the ModelsResponse to a slice of genai.Model.
+// ToModels converts the ModelsResponse to a slice of [genai.Model].
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Models))
 	for i := range r.Models {
@@ -725,7 +725,7 @@ func (er *ErrorResponse) Error() string {
 	return er.ErrorVal
 }
 
-// IsAPIError implements base.APIError.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }
@@ -750,7 +750,7 @@ type EmbeddingRequest struct {
 	Dimensions int      `json:"dimensions,omitzero"`
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (r *EmbeddingRequest) Validate() error {
 	if r.Model == "" {
 		return errors.New("embedding model is required")

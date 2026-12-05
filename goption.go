@@ -36,7 +36,7 @@ type GenOption interface {
 
 // Modality is a modality supported by the provider.
 //
-// It is aliased from scoreboard.Modality to avoid a circular dependency.
+// It is aliased from [scoreboard.Modality] to avoid a circular dependency.
 type Modality = scoreboard.Modality
 
 const (
@@ -199,14 +199,14 @@ type GenOptionText struct {
 	ReplyAsJSON bool
 	// DecodeAs enforces a reply with a specific JSON structure. It must be either a JSON object or array
 	// that can be decoded by encoding/json and can have jsonschema tags, usually a pointer to a struct, or
-	// a JSONSchema.
+	// a [JSONSchema].
 	//
 	// Not every provider accepts an array at the root of the reply, e.g. OpenAI and Anthropic require an
 	// object. Wrap the slice in a struct with a single field when the provider rejects it.
 	//
 	// It is important to request the model to "reply in JSON" in the prompt itself.
 	//
-	// If you use a JSONSchema, it will be used to validate the reply.
+	// If you use a [JSONSchema], it will be used to validate the reply.
 	//
 	// If you use a pointer to a struct, it is recommended to use jsonschema_description tags to describe each
 	// field or argument. Use jsonschema:"enum=..." to enforce a specific value within a set. Use omitempty to
@@ -314,7 +314,7 @@ type ToolDef struct {
 	// Description must be a LLM-friendly short description of the tool.
 	Description string
 	// Callback is the function to call with the inputs.
-	// It must accept a context.Context one struct pointer as input: (ctx context.Context, input *struct{}). The
+	// It must accept a [context.Context] and one struct pointer as input: (ctx context.Context, input *struct{}). The
 	// struct must use json_schema to be serializable as JSON.
 	// It must return the result and an error: (string, error).
 	Callback any

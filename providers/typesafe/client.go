@@ -10,7 +10,7 @@
 //
 // TypeSafe does not generate text. Every request evaluates one state
 // with a set of typed questions about it, and returns one typed answer per question. Set the named
-// questions in genai.Questions and read the same names from SystemOneResponse.Answers.
+// questions in [genai.Questions] and read the same names from SystemOneResponse.Answers.
 //
 // SystemOne accepts text or JSON state and typed questions. The API evaluates a string as text,
 // so it never parses JSON passed as one. GenSync and GenStream are not supported.
@@ -51,7 +51,7 @@ func Scoreboard() scoreboard.Score {
 	return s
 }
 
-// Client implements genai.Provider.
+// Client implements [genai.Provider].
 type Client struct {
 	base.NotImplemented
 
@@ -64,7 +64,7 @@ type Client struct {
 //
 // If ProviderOptionAPIKey is not provided, it tries to load it from the TYPESAFE_API_KEY environment
 // variable. If not found, it will still return a client
-// coupled with a base.ErrAPIKeyRequired error. Get your API key at
+// coupled with a [base.ErrAPIKeyRequired] error. Get your API key at
 // https://console.typesafe.ai/settings/keys
 //
 // ProviderOptionModel accepts a model ID or alias, e.g. "jev-latest", "jev-preview" or "jev-1.13.0".
@@ -147,21 +147,21 @@ func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 //
 // It returns the name of the provider.
 func (c *Client) Name() string {
 	return "typesafe"
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 //
 // It returns the selected model ID.
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 //
 // It returns the output modalities, i.e. what kind of output the model will generate. TypeSafe only
 // returns typed decision answers.
@@ -169,7 +169,7 @@ func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return Scoreboard()
 }
@@ -179,12 +179,12 @@ func (c *Client) HTTPClient() *http.Client {
 	return &c.impl.Client
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{SystemOne: true}
 }
 
-// SystemOne implements genai.Provider using TypeSafe's typed decision API.
+// SystemOne implements [genai.Provider] using TypeSafe's typed decision API.
 func (c *Client) SystemOne(ctx context.Context, in *genai.SystemOneRequest) (*genai.SystemOneResponse, error) {
 	req := SystemOneRequest{Model: c.impl.Model}
 	if err := req.From(in); err != nil {
@@ -216,7 +216,7 @@ func (c *Client) SystemOneRaw(ctx context.Context, in *SystemOneRequest, out *Sy
 	return c.impl.DoRequest(ctx, "POST", c.remote+"/v1/systemone", in, out)
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if len(c.preloadedModels) != 0 {
 		return c.preloadedModels, nil

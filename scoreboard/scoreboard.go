@@ -333,7 +333,7 @@ func (t TriState) String() string {
 	return triStateName[triStateIndex[t]:triStateIndex[t+1]]
 }
 
-// GoString implements fmt.GoStringer.
+// GoString implements [fmt.GoStringer].
 func (t TriState) GoString() string {
 	return t.String()
 }
@@ -348,7 +348,7 @@ func (t TriState) Validate() error {
 	}
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (t TriState) MarshalJSON() ([]byte, error) {
 	switch t {
 	case False:
@@ -363,7 +363,7 @@ func (t TriState) MarshalJSON() ([]byte, error) {
 	}
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (t *TriState) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	s := ""
 	if err := json.UnmarshalDecode(dec, &s); err != nil {
@@ -539,7 +539,7 @@ func (t Reason) Validate() error {
 	}
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (t Reason) MarshalJSON() ([]byte, error) {
 	switch t {
 	case ReasonNone:
@@ -554,7 +554,7 @@ func (t Reason) MarshalJSON() ([]byte, error) {
 	}
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (t *Reason) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	s := ""
 	if err := json.UnmarshalDecode(dec, &s); err != nil {

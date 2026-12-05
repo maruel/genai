@@ -43,7 +43,7 @@ import (
 // ServiceTier is the quality of service to determine the request's priority.
 type ServiceTier string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (s ServiceTier) Validate() error {
 	switch s {
 	case "", ServiceTierAuto, ServiceTierDefault, ServiceTierFlex:
@@ -123,7 +123,7 @@ func ThinkingEffort(l genai.EffortLevel, model string) (ReasoningEffort, error) 
 	}
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (r ReasoningEffort) Validate() error {
 	switch r {
 	case "", ReasoningEffortNone, ReasoningEffortMinimal, ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortHigh, ReasoningEffortXHigh, ReasoningEffortMax:
@@ -147,7 +147,7 @@ const (
 // Background is only supported on gpt-image-1.
 type Background string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (b Background) Validate() error {
 	switch b {
 	case "", BackgroundAuto, BackgroundTransparent, BackgroundOpaque:
@@ -268,7 +268,7 @@ type GenOptionImage struct {
 	Background Background
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (o *GenOptionImage) Validate() error {
 	return o.Background.Validate()
 }
@@ -301,7 +301,7 @@ type Model struct {
 	ShutdownDate string     `json:"shutdown_date"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.ID
 }
@@ -310,7 +310,7 @@ func (m *Model) String() string {
 	return fmt.Sprintf("%s (%s)", m.ID, m.Created.AsTime().Format("2006-01-02"))
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return 0
 }
@@ -321,7 +321,7 @@ type ModelsResponse struct {
 	Data   []Model `json:"data"`
 }
 
-// ToModels converts OpenAI models to genai.Model interfaces.
+// ToModels converts OpenAI models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Data))
 	for i := range r.Data {
@@ -343,17 +343,17 @@ type File struct {
 	StatusDetails string     `json:"status_details"` // Deprecated
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (f *File) GetID() string {
 	return f.ID
 }
 
-// GetDisplayName implements genai.CacheItem.
+// GetDisplayName implements [genai.CacheEntry].
 func (f *File) GetDisplayName() string {
 	return f.Filename
 }
 
-// GetExpiry implements genai.CacheItem.
+// GetExpiry implements [genai.CacheEntry].
 func (f *File) GetExpiry() time.Time {
 	return f.ExpiresAt.AsTime()
 }
@@ -468,7 +468,7 @@ func (er *ErrorResponse) Error() string {
 	return out
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }
@@ -494,7 +494,7 @@ type EmbeddingInput struct {
 	TokenSequences [][]int64
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (i *EmbeddingInput) Validate() error {
 	n := 0
 	if i.Text != "" {
@@ -546,7 +546,7 @@ func (i *EmbeddingInput) Validate() error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (i EmbeddingInput) MarshalJSON() ([]byte, error) { //nolint:gocritic // hugeParam: value receiver preserves JSON encoding of non-addressable inputs.
 	if err := i.Validate(); err != nil {
 		return nil, err
@@ -573,7 +573,7 @@ type EmbeddingRequest struct {
 	User       string         `json:"user,omitzero"`
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (r *EmbeddingRequest) Validate() error {
 	if r.Model == "" {
 		return errors.New("embedding model is required")

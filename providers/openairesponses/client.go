@@ -60,7 +60,7 @@ type GenOptionText struct {
 	PreviousResponseID string
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (o *GenOptionText) Validate() error {
 	return o.ServiceTier.Validate()
 }
@@ -91,7 +91,7 @@ type Client struct {
 // supports text output and function tools, without realtime, embedding, or jobs.
 //
 // If ProviderOptionAPIKey is not provided, it tries to load it from the OPENAI_API_KEY environment variable.
-// If none is found, it will still return a client coupled with an base.ErrAPIKeyRequired error.
+// If none is found, it will still return a client coupled with an [base.ErrAPIKeyRequired] error.
 // Get your API key at https://platform.openai.com/settings/organization/api-keys
 //
 // To use multiple models, create multiple clients.
@@ -287,7 +287,7 @@ func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 //
 // It returns the name of the provider.
 func (c *Client) Name() string {
@@ -357,7 +357,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *Response) (iter.Seq[Respo
 	}
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	if c.auth == AuthCodex {
 		return genai.ProviderCapabilities{}
@@ -365,7 +365,7 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{Realtime: true, Embed: true, GenAsync: true}
 }
 
-// GenAsync implements genai.Provider.
+// GenAsync implements [genai.Provider].
 //
 // It uses the OpenAI Responses API background mode to submit a request that is processed asynchronously.
 // The returned Job is the response ID that can be polled with PokeResult.
@@ -396,7 +396,7 @@ func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...gena
 	return genai.Job(resp.ID), nil
 }
 
-// PokeResult implements genai.Provider.
+// PokeResult implements [genai.Provider].
 //
 // It polls the status of a background response by its ID.
 //
@@ -441,14 +441,14 @@ func (c *Client) PokeResultRaw(ctx context.Context, job genai.Job) (*Response, e
 	return resp, nil
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 //
 // It returns the selected model ID.
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 //
 // It returns the output modalities, i.e. what kind of output the model will generate (text, audio, image,
 // video, etc).
@@ -456,7 +456,7 @@ func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return Scoreboard()
 }
@@ -466,7 +466,7 @@ func (c *Client) HTTPClient() *http.Client {
 	return &c.impl.Client
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.auth == AuthCodex {
 		if c.impl.PreloadedModels != nil {
@@ -477,7 +477,7 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return c.shared.ListModels(ctx)
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 //
 // It handles delta detection: if msgs contains metadata from a prior call (via Reply.Opaque),
 // only new messages are sent. The response ID is captured and emitted as metadata for the next call.
@@ -530,7 +530,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	return res, nil
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 //
 // It handles delta detection: if msgs contains metadata from a prior call (via Reply.Opaque),
 // only new messages are sent. The response ID is captured and emitted as metadata for the next call.
@@ -1066,7 +1066,7 @@ func streamWithRespID(src iter.Seq[ResponseStreamChunkResponse], respID *string)
 
 var _ genai.Provider = &Client{}
 
-// Embed implements genai.Provider with the configured model.
+// Embed implements [genai.Provider] with the configured model.
 func (c *Client) Embed(ctx context.Context, in *genai.EmbeddingRequest) (*genai.EmbeddingResponse, error) {
 	if c.auth == AuthCodex {
 		return nil, &base.ErrNotSupported{}

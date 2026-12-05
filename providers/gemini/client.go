@@ -101,7 +101,7 @@ type GenOption struct {
 	FileSearch *FileSearch
 }
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (o *GenOption) Validate() error {
 	return nil
 }
@@ -109,7 +109,7 @@ func (o *GenOption) Validate() error {
 // functionResponseSchema is the fixed JSON Schema for the tool function response wrapper.
 var functionResponseSchema = genai.JSONSchema(`{"type":"object","properties":{"response":{"type":"string"}},"required":["response"]}`)
 
-// Client implements genai.Provider.
+// Client implements [genai.Provider].
 type Client struct {
 	base.NotImplemented
 
@@ -119,7 +119,7 @@ type Client struct {
 // New creates a new client to talk to Google's Gemini platform API.
 //
 // If ProviderOptionAPIKey is not provided, it tries to load it from the GEMINI_API_KEY environment variable.
-// If none is found, it will still return a client coupled with an base.ErrAPIKeyRequired error.
+// If none is found, it will still return a client coupled with an [base.ErrAPIKeyRequired] error.
 // Get your API key at https://ai.google.dev/gemini-api/docs/getting-started
 //
 // To use multiple models, create multiple clients.
@@ -274,26 +274,26 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, err
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 //
 // It returns the name of the provider.
 func (c *Client) Name() string {
 	return "gemini"
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 //
 // It returns the selected model ID.
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 //
 // It returns the output modalities, i.e. what kind of output the model will generate (text, audio, image,
 // video, etc).
@@ -301,7 +301,7 @@ func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return Scoreboard()
 }
@@ -331,7 +331,7 @@ func (c *Client) HTTPClient() *http.Client {
 // models require non-blocking calls, which may emit filler turns before the
 // tool call. Return one RealtimeInputContent batch with ToolResults; the provider resumes
 // automatically, so Generate is ignored for tool results. A batch that includes a provider-cancelled
-// call is rejected in full with *genai.RealtimeToolCallCancelledError, which lists the
+// call is rejected in full with *[genai.RealtimeToolCallCancelledError], which lists the
 // cancelled calls. Cancelled tool IDs cannot be reused.
 //
 // RealtimeOption adds trusted proxy endpoints, idle ping timing, resumption
@@ -551,7 +551,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	return s, nil
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (res genai.Result, err error) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return genai.Result{}, err
@@ -611,7 +611,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 	return c.impl.GenSyncRaw(ctx, in, out)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
@@ -820,7 +820,7 @@ func (c *Client) CacheDelete(ctx context.Context, name string) error {
 	return c.impl.DoRequest(ctx, "DELETE", u, nil, &out)
 }
 
-// GenAsync implements genai.ProviderGenAsync.
+// GenAsync implements [genai.Provider].
 //
 // It requests the providers' asynchronous API and returns the job ID.
 //
@@ -852,7 +852,7 @@ func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...gena
 	return genai.Job(resp.Name), err
 }
 
-// PokeResult implements genai.ProviderGenAsync.
+// PokeResult implements [genai.Provider].
 //
 // It retrieves the result for a job ID.
 func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, error) {
@@ -913,7 +913,7 @@ func (c *Client) PokeResultRaw(ctx context.Context, id genai.Job) (Operation, er
 	return res, err
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.impl.PreloadedModels != nil {
 		return c.impl.PreloadedModels, nil
@@ -1352,7 +1352,7 @@ func (c *Client) FileSearchStoreDocumentDelete(ctx context.Context, name string,
 // https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/batch-prediction-api
 // This may require creating a whole new provider with Vertex AI API surface.
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	// GenAsync (predictLongRunning) is only supported for video generation models.
 	// Text models use generateContent, which doesn't support async operations.
@@ -1562,9 +1562,9 @@ func yieldNothing[T any](yield func(T) bool) {
 
 var _ genai.Provider = &Client{}
 
-// Embed implements genai.Provider without selecting a task type.
+// Embed implements [genai.Provider] without selecting a task type.
 // Document inputs use native content conversion and require a compatible model;
-// a text-only model returns base.ErrNotSupported.
+// a text-only model returns [base.ErrNotSupported].
 func (c *Client) Embed(ctx context.Context, in *genai.EmbeddingRequest) (*genai.EmbeddingResponse, error) {
 	if in == nil {
 		return nil, errors.New("embedding request is required")

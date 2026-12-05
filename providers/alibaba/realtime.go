@@ -41,7 +41,7 @@ type RealtimeOption struct {
 	Endpoint string
 }
 
-// Validate implements genai.RealtimeOption.
+// Validate implements [genai.RealtimeOption].
 func (o *RealtimeOption) Validate() error {
 	if o.Endpoint == "" {
 		return nil

@@ -58,7 +58,7 @@
 //
 // # Bare
 //
-// genai.ProviderOptionBare adds profile patches that disable every built-in
+// [genai.ProviderOptionBare] adds profile patches that disable every built-in
 // tool, instruction file loading (agent-instructions), skills, and MCP
 // resources, and that drop the harness identity and optional runtime context.
 // What remains:
@@ -104,7 +104,7 @@ func Scoreboard() scoreboard.Score {
 	return s
 }
 
-// ProviderOption configures the dsh process. It implements genai.ProviderOption.
+// ProviderOption configures the dsh process. It implements [genai.ProviderOption].
 //
 // All fields are opt-in. By default the provider rejects every permission
 // request the agent makes.
@@ -119,7 +119,7 @@ type ProviderOption struct {
 	_ struct{}
 }
 
-// Validate implements genai.ProviderOption.
+// Validate implements [genai.ProviderOption].
 func (p *ProviderOption) Validate() error {
 	return msgutil.CheckExtraArgs(p.ExtraArgs, "profile")
 }
@@ -190,34 +190,34 @@ func New(_ context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, nil
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 func (c *Client) Name() string { return "dsh" }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 func (c *Client) ModelID() string { return c.model }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 func (c *Client) OutputModalities() genai.Modalities {
 	return genai.Modalities{genai.ModalityText}
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{}
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score { return Scoreboard() }
 
-// HTTPClient implements genai.Provider. The CLI provider does not use HTTP.
+// HTTPClient implements [genai.Provider]. The CLI provider does not use HTTP.
 func (c *Client) HTTPClient() *http.Client { return nil }
 
-// Ping implements genai.ProviderPing by running `dsh --version`.
+// Ping implements [genai.ProviderPing] by running `dsh --version`.
 func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
@@ -232,7 +232,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	return nil
 }
 
-// ListModels implements genai.Provider by querying the DeepSeek Harness ACP
+// ListModels implements [genai.Provider] by querying the DeepSeek Harness ACP
 // server's model selector. It launches a subprocess, performs the handshake,
 // and returns the routes from session/new.
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
@@ -268,7 +268,7 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return out, nil
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (r genai.Result, err error) {
 	if err := c.ensureBin(); err != nil {
 		return genai.Result{}, err
@@ -313,7 +313,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	return r, wrapACP(err)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	if err := c.ensureBin(); err != nil {
 		return yieldNothing, errFinish(err)

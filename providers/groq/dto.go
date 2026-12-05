@@ -31,7 +31,7 @@ import (
 // https://console.groq.com/docs/flex-processing
 type ServiceTier string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (s ServiceTier) Validate() error {
 	switch s {
 	case "", ServiceTierAuto, ServiceTierFlex, ServiceTierOnDemand, ServiceTierPerformance:
@@ -61,7 +61,7 @@ const (
 // See https://console.groq.com/docs/reasoning
 type ReasoningFormat string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (r ReasoningFormat) Validate() error {
 	switch r {
 	case "", ReasoningFormatHidden, ReasoningFormatParsed, ReasoningFormatRaw:
@@ -83,7 +83,7 @@ const (
 // See https://console.groq.com/docs/reasoning. Supported values depend on the model.
 type ReasoningEffort string
 
-// Validate implements genai.Validatable.
+// Validate implements [genai.Validatable].
 func (r ReasoningEffort) Validate() error {
 	switch r {
 	case "", ReasoningEffortDefault, ReasoningEffortHigh, ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortNone, ReasoningEffortXHigh:
@@ -478,7 +478,7 @@ func (c *Contents) IsZero() bool {
 	return len(*c) == 0
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (c *Contents) MarshalJSON() ([]byte, error) {
 	if len(*c) == 0 {
 		// It's important otherwise Qwen3 fails with:
@@ -491,7 +491,7 @@ func (c *Contents) MarshalJSON() ([]byte, error) {
 	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
 	if readErr != nil {
@@ -702,7 +702,7 @@ type ChatResponse struct {
 	} `json:"x_groq"`
 }
 
-// ToResult converts the response to a genai.Result.
+// ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{
 		// At the moment, Groq does not support cached tokens.
@@ -720,7 +720,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason is a provider-specific finish reason.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:
@@ -841,7 +841,7 @@ type Model struct {
 	MaxOutputLength             int64             `json:"max_output_length"`
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 func (m *Model) GetID() string {
 	return m.ID
 }
@@ -854,7 +854,7 @@ func (m *Model) String() string {
 	return fmt.Sprintf("%s (%s) Context: %d/%d%s", m.ID, m.Created.AsTime().Format("2006-01-02"), m.Context(), m.MaxOutputLength, suffix)
 }
 
-// Context implements genai.Model.
+// Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return max(m.ContextLength, m.ContextWindow)
 }
@@ -865,7 +865,7 @@ type ModelsResponse struct {
 	Data   []Model `json:"data"`
 }
 
-// ToModels converts Groq models to genai.Model interfaces.
+// ToModels converts Groq models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	models := make([]genai.Model, len(r.Data))
 	for i := range r.Data {
@@ -899,7 +899,7 @@ func (er *ErrorResponse) Error() string {
 	return fmt.Sprintf("%s (%s): %s%s", er.ErrorVal.Code, er.ErrorVal.Type, er.ErrorVal.Message, suffix)
 }
 
-// IsAPIError implements base.ErrorResponseI.
+// IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }
@@ -924,7 +924,7 @@ type TranscriptionRequest struct {
 	MaxResponseBytes int64 `json:"-"`
 }
 
-// Validate implements genai.Validatable for the supported native request fields.
+// Validate implements [genai.Validatable] for the supported native request fields.
 func (r *TranscriptionRequest) Validate() error {
 	if r.Model == "" || (r.File == nil) == (r.URL == "") || r.File != nil && r.Filename == "" {
 		return errors.New("transcription model and either file with filename or URL are required")

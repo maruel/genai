@@ -30,7 +30,7 @@
 // # Speech generation
 //
 // [Client.SpeechRaw] writes WAV or 16-bit PCM audio from /v1/audio/speech to an
-// io.Writer.
+// [io.Writer].
 // [Client.SpeechStreamRaw] exposes native response headers and streamed audio.
 // Load an audio generation model and projector in llama-server. Discover predefined
 // voices with [Client.GetPropsRaw]. [SpeechRequest] supports reference transcripts,
@@ -103,7 +103,7 @@ type Model struct {
 	OpenAI ModelOpenAI
 }
 
-// GetID implements genai.Model.
+// GetID implements [genai.Model].
 //
 // It returns the base path name otherwise it's overwhelming and breaks our test cases.
 func (m *Model) GetID() string {
@@ -179,7 +179,7 @@ type Metrics struct {
 
 //
 
-// Client implements genai.Provider.
+// Client implements [genai.Provider].
 type Client struct {
 	base.NotImplemented
 
@@ -295,26 +295,26 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, err
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 //
 // It returns the name of the provider.
 func (c *Client) Name() string {
 	return "llamacpp"
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 //
 // It returns the selected model ID or what was discovered from the server.
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 //
 // It returns the output modalities, i.e. what kind of output the model will generate (text, audio, image,
 // video, etc).
@@ -322,7 +322,7 @@ func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return Scoreboard()
 }
@@ -332,7 +332,7 @@ func (c *Client) HTTPClient() *http.Client {
 	return &c.impl.Client
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	return c.impl.GenSync(ctx, msgs, opts...)
 }
@@ -345,12 +345,12 @@ func (c *Client) SystemOneRaw(ctx context.Context, in *SystemOneRequest, out *Sy
 	return c.impl.DoRequest(ctx, "POST", c.baseURL+"/v1/systemone", in, out)
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{Realtime: true, Embed: true, SystemOne: true}
 }
 
-// SystemOne implements genai.Provider using /v1/systemone.
+// SystemOne implements [genai.Provider] using /v1/systemone.
 // Docs currently accepts only inline images. Each image is read with a 10 MiB bound and encoded
 // as a data URL string, as required by the native endpoint. The model and projector must support images.
 func (c *Client) SystemOne(ctx context.Context, in *genai.SystemOneRequest) (*genai.SystemOneResponse, error) {
@@ -377,7 +377,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 	return c.impl.GenSyncRaw(ctx, in, out)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (fragments iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	return c.impl.GenStream(ctx, msgs, opts...)
 }
@@ -676,7 +676,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	return nil, errors.Join(errors.New("llama.cpp setup exceeded event limit"), ws.Close())
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.impl.PreloadedModels != nil {
 		return c.impl.PreloadedModels, nil
@@ -688,9 +688,9 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return resp.ToModels(), nil
 }
 
-// Embed implements genai.Provider with pooled, compact vectors from the loaded model.
+// Embed implements [genai.Provider] with pooled, compact vectors from the loaded model.
 // Document inputs require a compatible multimodal model and projector;
-// a missing projector returns base.ErrNotSupported.
+// a missing projector returns [base.ErrNotSupported].
 // Use EmbedRaw for token inputs and explicit normalization controls.
 func (c *Client) Embed(ctx context.Context, in *genai.EmbeddingRequest) (*genai.EmbeddingResponse, error) {
 	if in == nil {

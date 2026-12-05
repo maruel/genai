@@ -12,7 +12,7 @@
 //   - US: https://dashscope-us.aliyuncs.com/compatible-mode/v1
 //   - China: https://dashscope.aliyuncs.com/compatible-mode/v1
 //
-// Select qwen-audio-3.1-realtime-flash with genai.ProviderOptionModel to open a
+// Select qwen-audio-3.1-realtime-flash with [genai.ProviderOptionModel] to open a
 // Qwen-Audio-Realtime conversation through Client.ConnectRealtime. Realtime
 // uses native WebSocket endpoints in Singapore and Beijing.
 package alibaba
@@ -64,7 +64,7 @@ func ScoreboardForBackend(b ProviderOptionBackend) scoreboard.Score {
 	return s
 }
 
-// Client implements genai.Provider for Alibaba Cloud DashScope.
+// Client implements [genai.Provider] for Alibaba Cloud DashScope.
 type Client struct {
 	base.NotImplemented
 
@@ -204,32 +204,32 @@ func (c *Client) Close() error {
 	return nil
 }
 
-// Name implements genai.Provider.
+// Name implements [genai.Provider].
 func (c *Client) Name() string {
 	return "alibaba"
 }
 
-// ModelID implements genai.Provider.
+// ModelID implements [genai.Provider].
 func (c *Client) ModelID() string {
 	return c.impl.Model
 }
 
-// OutputModalities implements genai.Provider.
+// OutputModalities implements [genai.Provider].
 func (c *Client) OutputModalities() genai.Modalities {
 	return c.impl.OutputModalities
 }
 
-// Scoreboard implements genai.Provider.
+// Scoreboard implements [genai.Provider].
 func (c *Client) Scoreboard() scoreboard.Score {
 	return ScoreboardForBackend(c.backend)
 }
 
-// Capabilities implements genai.Provider.
+// Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{Realtime: c.backend != BackendUS}
 }
 
-// ScoreboardVariants implements genai.ProviderScoreboardVariants.
+// ScoreboardVariants implements [genai.ProviderScoreboardVariants].
 func (c *Client) ScoreboardVariants() []genai.ScoreboardVariant {
 	return []genai.ScoreboardVariant{
 		{Name: "Intl", Score: ScoreboardForBackend(BackendIntl)},
@@ -359,7 +359,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	return s, nil
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	return c.impl.GenSync(ctx, msgs, opts...)
 }
@@ -369,7 +369,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 	return c.impl.GenSyncRaw(ctx, in, out)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	return c.impl.GenStream(ctx, msgs, opts...)
 }
@@ -379,7 +379,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[Ch
 	return c.impl.GenStreamRaw(ctx, in)
 }
 
-// ListModels implements genai.Provider.
+// ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.impl.PreloadedModels != nil {
 		return c.impl.PreloadedModels, nil
@@ -474,7 +474,7 @@ func (c *Client) selectBestTextModel(ctx context.Context, preference string) (st
 // ProviderOptionBackend selects a DashScope regional endpoint.
 type ProviderOptionBackend string
 
-// Validate implements genai.ProviderOption.
+// Validate implements [genai.ProviderOption].
 func (p ProviderOptionBackend) Validate() error {
 	switch p {
 	case BackendIntl, BackendUS, BackendCN:
@@ -493,7 +493,7 @@ const (
 	BackendCN ProviderOptionBackend = "dashscope"
 )
 
-// ProcessStream converts raw stream chunks to genai.Reply fragments.
+// ProcessStream converts raw stream chunks to [genai.Reply] fragments.
 func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Reply], func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
 	u := genai.Usage{}

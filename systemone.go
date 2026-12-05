@@ -127,19 +127,19 @@ type Question struct {
 	Type QuestionType
 	// Instructions is what the model should decide or rate. Providers may require it.
 	Instructions DecisionContent
-	// Noul describes what the yes and the no outcomes mean. It can only be set for QuestionNoul, where it
+	// Noul describes what the yes and the no outcomes mean. It can only be set for [QuestionNoul], where it
 	// is optional.
 	//
 	// Recommended reading: https://docs.typesafe.ai/primitives/noul
 	Noul *NoulCriteria
 	// Choice maps the options of a choice question to their descriptions. It can only be set for
-	// QuestionChoice, where at least one option is required. Use nil for an option that needs no extra
+	// [QuestionChoice], where at least one option is required. Use nil for an option that needs no extra
 	// detail.
 	//
 	// Recommended reading: https://docs.typesafe.ai/primitives/choice
 	Choice map[string]DecisionContent
 	// Score lists the levels of a score question rubric, in order, starting at level 0. It can only be set
-	// for QuestionScore, where at least one level is required. Use nil for an undescribed level.
+	// for [QuestionScore], where at least one level is required. Use nil for an undescribed level.
 	// Providers may impose stricter limits.
 	//
 	// Recommended reading: https://docs.typesafe.ai/primitives/score
@@ -201,7 +201,7 @@ func (q *Question) Validate() error {
 	return errors.Join(errs...)
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 func (q *Question) MarshalJSON() ([]byte, error) {
 	// Criteria stays nil, and so is omitted, for a noul question without criteria.
 	var criteria jsontext.Value
@@ -291,21 +291,21 @@ type Answers map[string]*Answer
 type Answer struct {
 	// Type is the type of the question this is the answer to.
 	Type QuestionType `json:"type"`
-	// Noul is the probability that the answer is yes, from 0 to 1. It is set for QuestionNoul.
+	// Noul is the probability that the answer is yes, from 0 to 1. It is set for [QuestionNoul].
 	Noul float64 `json:"noul,omitzero"`
-	// Choice is the highest probability option. It is set for QuestionChoice.
+	// Choice is the highest probability option. It is set for [QuestionChoice].
 	Choice string `json:"choice,omitzero"`
 	// Score is the probability weighted value across the levels. It can land between levels. It is set for
-	// QuestionScore.
+	// [QuestionScore].
 	Score float64 `json:"score,omitzero"`
-	// Confidence is how certain the model is, derived from Probabilities. It is set for QuestionChoice and
-	// QuestionScore.
+	// Confidence is how certain the model is, derived from Probabilities. It is set for [QuestionChoice] and
+	// [QuestionScore].
 	Confidence float64 `json:"confidence,omitzero"`
 	// Probabilities maps each option, or each level as a string key, to its probability. It is set for
-	// QuestionChoice and QuestionScore.
+	// [QuestionChoice] and [QuestionScore].
 	Probabilities map[string]float64 `json:"probabilities,omitzero"`
-	// Legend maps each level as a string key to the description passed in Question.Score for that level.
-	// It is set for QuestionScore.
+	// Legend maps each level as a string key to the description passed in [Question].Score for that level.
+	// It is set for [QuestionScore].
 	Legend ScoreLegend `json:"legend,omitzero"`
 
 	// raw is the answer as returned by the API. It is only set when Type is not one of the known types, so
@@ -342,7 +342,7 @@ func (a *Answer) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON implements [json.Marshaler].
 //
 // The fields of the union that do not match Type are omitted, even when they are zero, so that a score
 // of 0 or a probability of 0 is preserved.
@@ -373,7 +373,7 @@ func (a *Answer) MarshalJSON() ([]byte, error) {
 // Text, Object or Array; a nil value is a level the caller left undescribed.
 type ScoreLegend map[string]DecisionContent
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 //
 // DecisionContent is an interface, so encoding/json cannot decode it on its own; each level is decoded into the
 // variant matching its JSON token here.

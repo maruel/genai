@@ -170,7 +170,7 @@ type ProviderUsage struct {
 	accumUsage genai.Usage
 }
 
-// Embed implements genai.Provider and accumulates embedding token usage.
+// Embed implements [genai.Provider] and accumulates embedding token usage.
 func (c *ProviderUsage) Embed(ctx context.Context, in *genai.EmbeddingRequest) (*genai.EmbeddingResponse, error) {
 	res, err := c.Provider.Embed(ctx, in)
 	if res != nil {
@@ -181,7 +181,7 @@ func (c *ProviderUsage) Embed(ctx context.Context, in *genai.EmbeddingRequest) (
 	return res, err
 }
 
-// SystemOne implements genai.Provider and accumulates decision token usage.
+// SystemOne implements [genai.Provider] and accumulates decision token usage.
 func (c *ProviderUsage) SystemOne(ctx context.Context, req *genai.SystemOneRequest) (*genai.SystemOneResponse, error) {
 	res, err := c.Provider.SystemOne(ctx, req)
 	if res != nil {
@@ -253,7 +253,7 @@ type ProviderAppend struct {
 	Append genai.Request
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (c *ProviderAppend) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	if len(msgs[len(msgs)-1].Requests) != 0 {
 		msgs = slices.Clone(msgs)
@@ -263,7 +263,7 @@ func (c *ProviderAppend) GenSync(ctx context.Context, msgs genai.Messages, opts 
 	return c.Provider.GenSync(ctx, msgs, opts...)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (c *ProviderAppend) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	if i := len(msgs) - 1; len(msgs[i].Requests) != 0 {
 		msgs = slices.Clone(msgs)

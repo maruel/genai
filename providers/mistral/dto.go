@@ -318,29 +318,29 @@ func (m *Message) From(in *genai.Message) error {
 type Content struct {
 	Type ContentType `json:"type"`
 
-	// Type == ContentThinking
+	// Type == [ContentThinking].
 	Thinking  []ThinkingContent `json:"thinking,omitzero"`
 	Signature string            `json:"signature,omitzero"`
 	Closed    *bool             `json:"closed,omitzero"`
 
-	// Type == ContentText
+	// Type == [ContentText].
 	Text string `json:"text,omitzero"`
 
-	// Type == ContentImageURL
+	// Type == [ContentImageURL].
 	ImageURL struct {
 		URL    string `json:"url,omitzero"`    // Can be inline.
 		Detail string `json:"detail,omitzero"` // undocumented, likely "auto" like OpenAI
 	} `json:"image_url,omitzero"`
 	ModelConfig base.Unknown `json:"model_config,omitzero"`
 
-	// Type == ContentDocumentURL
+	// Type == [ContentDocumentURL].
 	DocumentURL  string `json:"document_url,omitzero"`
 	DocumentName string `json:"document_name,omitzero"`
 
-	// Type == ContentReference
+	// Type == [ContentReference].
 	ReferenceIDs []int64 `json:"reference_ids,omitzero"`
 
-	// Type == ContentInputAudio
+	// Type == [ContentInputAudio].
 	InputAudio []byte `json:"input_audio,omitzero"`
 }
 
@@ -371,7 +371,7 @@ func (c *Content) ToReply(out *genai.Reply) error {
 	return nil
 }
 
-// FromRequest converts a genai.Request to a Content.
+// FromRequest converts a [genai.Request] to a Content.
 func (c *Content) FromRequest(in *genai.Request) error {
 	if in.Text != "" {
 		c.Type = ContentText
@@ -420,7 +420,7 @@ func (c *Content) FromRequest(in *genai.Request) error {
 	return errors.New("unknown Request type")
 }
 
-// FromReply converts a genai.Reply to a Content.
+// FromReply converts a [genai.Reply] to a Content.
 func (c *Content) FromReply(in *genai.Reply) error {
 	if in.Reasoning != "" || len(in.Opaque) != 0 {
 		c.Type = ContentThinking
@@ -545,7 +545,7 @@ type ChatResponse struct {
 	Usage Usage `json:"usage"`
 }
 
-// ToResult converts the ChatResponse to a genai.Result.
+// ToResult converts the ChatResponse to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.Usage.To(&out.Usage)
@@ -560,7 +560,7 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // FinishReason represents the reason a generation finished.
 type FinishReason string
 
-// ToFinishReason converts to a genai.FinishReason.
+// ToFinishReason converts to a [genai.FinishReason].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:
@@ -686,7 +686,7 @@ func (m *MessageResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// To converts a MessageResponse to a genai.Message.
+// To converts a MessageResponse to a [genai.Message].
 func (m *MessageResponse) To(out *genai.Message) error {
 	if m.Content != "" {
 		out.Replies = []genai.Reply{{Text: m.Content}}
@@ -718,7 +718,7 @@ type ToolCall struct {
 	Index int64 `json:"index,omitzero"`
 }
 
-// From converts a genai.ToolCall to a ToolCall.
+// From converts a [genai.ToolCall] to a ToolCall.
 func (t *ToolCall) From(in *genai.ToolCall) error {
 	if len(in.Opaque) != 0 {
 		return errors.New("field ToolCall.Opaque not supported")
@@ -730,7 +730,7 @@ func (t *ToolCall) From(in *genai.ToolCall) error {
 	return nil
 }
 
-// To converts a ToolCall to a genai.ToolCall.
+// To converts a ToolCall to a [genai.ToolCall].
 func (t *ToolCall) To(out *genai.ToolCall) {
 	out.ID = t.ID
 	out.Name = t.Function.Name
@@ -912,7 +912,7 @@ type ModelsResponse struct {
 	Data   []Model `json:"data"`
 }
 
-// ToModels converts Mistral models to genai.Model interfaces.
+// ToModels converts Mistral models to [genai.Model] interfaces.
 func (r *ModelsResponse) ToModels() []genai.Model {
 	// As of 2025-08, Mistral returns duplicate models voxtral-mini-latest and voxtral-mini-2507. Filter them
 	// out so the client is not confused.

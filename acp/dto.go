@@ -417,11 +417,20 @@ type SessionListParams struct {
 	Meta                  jsontext.Value `json:"_meta,omitzero"`
 }
 
+// MCPServerType identifies the transport of an [MCPServer]. Empty means stdio.
+type MCPServerType string
+
+// MCP server transport types.
+const (
+	MCPServerHTTP MCPServerType = "http"
+	MCPServerSSE  MCPServerType = "sse"
+)
+
 // MCPServer describes an MCP server to register with the session.
 // ACP supports three variants (stdio, http, sse) discriminated by the Type
 // field. Only stdio is used by genai (for testing).
 type MCPServer struct {
-	Type    string         `json:"type,omitzero"` // "http", "sse", or empty for stdio.
+	Type    MCPServerType  `json:"type,omitzero"` // Empty for stdio.
 	Name    string         `json:"name"`
 	Command string         `json:"command,omitzero"` // Stdio only.
 	Args    []string       `json:"args,omitzero"`    // Stdio only.
@@ -659,15 +668,25 @@ type EditInput struct {
 	NewString string `json:"newString"`
 }
 
+// ToolCallContentType is the discriminator for [ToolCallContent].
+type ToolCallContentType string
+
+// Tool call content types.
+const (
+	ToolCallContentBlock    ToolCallContentType = "content"
+	ToolCallContentDiff     ToolCallContentType = "diff"
+	ToolCallContentTerminal ToolCallContentType = "terminal"
+)
+
 // ToolCallContent is a content entry in a tool call update result. This is a
 // flat union discriminated by Type:
 //
-//   - "content":       Content (standard content block)
-//   - "diff":          Path, OldText, NewText
-//   - "terminal":      TerminalID
+//   - [ToolCallContentBlock]:    Content (standard content block)
+//   - [ToolCallContentDiff]:     Path, OldText, NewText
+//   - [ToolCallContentTerminal]: TerminalID
 type ToolCallContent struct {
-	Type    string       `json:"type"`
-	Content ContentBlock `json:"content,omitzero"`
+	Type    ToolCallContentType `json:"type"`
+	Content ContentBlock        `json:"content,omitzero"`
 	// Diff fields.
 	Path    string `json:"path,omitzero"`
 	OldText string `json:"oldText,omitzero"`

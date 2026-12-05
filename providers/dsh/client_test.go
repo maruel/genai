@@ -229,8 +229,8 @@ func TestClient(t *testing.T) {
 			}
 			return c
 		}
-		// dsh cannot interpret image, audio, or video media, and its tools can
-		// read this repository's answer files. Only test document URLs.
+		// dsh's tools can read this repository's answer files, so skip URL media
+		// probes other than document URLs.
 		smoketest.Run(t, smoke.Subprocess(getClient), models, &smoketest.RunOptions{SkipURLMedia: true})
 	})
 

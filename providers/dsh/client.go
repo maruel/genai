@@ -393,8 +393,8 @@ func (c *Client) ensureBin() error {
 }
 
 // start launches the ACP subprocess in a fresh temporary directory and returns
-// the ACP session working directory. The profile patches for systemPrompt and
-// bare mode are written there.
+// the ACP session working directory. The profile patches for the selected
+// model, systemPrompt, and bare mode are written there.
 func (c *Client) start(ctx context.Context, systemPrompt string) (io.WriteCloser, io.ReadCloser, func() error, string, error) {
 	dir, err := os.MkdirTemp("", "genai-dsh-*")
 	if err != nil {
@@ -436,39 +436,49 @@ func (c *Client) args(patch string) []string {
 // AGENTS.md. dsh rejects a patch for a missing ID ("patch: entry ... not
 // found"), so a release that renames an entry fails bare calls until this
 // list is updated.
-var bareDisabled = []string{
-	"agent-instructions",
-	"mcp-resources",
-	"skill",
-	"skill-filesystem",
-	"tool-bash",
-	"tool-fs",
-	"tool-fs-search",
-	"tool-goal",
-	"tool-jobs",
-	"tool-pwsh",
-	"tool-skill",
-	"tool-subagent",
-	"tool-subagent-control",
-	"tool-subagent-fork",
-	"tool-todo",
-	"tool-web",
-	"tool-workflow",
-	"tool-working-directory",
+var bareDisabled = []PatchID{
+	PatchIDAgentInstructions,
+	PatchIDMCPResources,
+	PatchIDSkill,
+	PatchIDSkillFilesystem,
+	PatchIDToolBash,
+	PatchIDToolFS,
+	PatchIDToolFSSearch,
+	PatchIDToolGoal,
+	PatchIDToolJobs,
+	PatchIDToolPwsh,
+	PatchIDToolSkill,
+	PatchIDToolSubagent,
+	PatchIDToolSubagentControl,
+	PatchIDToolSubagentFork,
+	PatchIDToolTodo,
+	PatchIDToolWeb,
+	PatchIDToolWorkflow,
+	PatchIDToolWorkingDirectory,
 }
 
-// patches returns the profile patches for systemPrompt and bare mode.
+// patches returns the profile patches for the selected model, systemPrompt,
+// and bare mode.
 func (c *Client) patches(systemPrompt string) []Patch {
-	if systemPrompt == "" && !c.bare {
-		return nil
+	var out []Patch
+	if provider, model, ok := strings.Cut(c.model, "/"); ok {
+		// Patching the acp plugin's initial route lets initialize evaluate
+		// promptCapabilities.image against the requested model (such as
+		// deepseek-flash) instead of the shipped deepseek-v4-flash default.
+		out = append(out, Patch{
+			ID:     PatchIDACP,
+			Config: &ACPConfig{Provider: provider, Model: model},
+		})
 	}
-	out := []Patch{{
-		ID: patchIDSystemPrompt,
-		Config: &SystemPromptConfig{
-			IncludeRuntimeContext: !c.bare,
-			PersonaPrefix:         systemPrompt,
-		},
-	}}
+	if systemPrompt != "" || c.bare {
+		out = append(out, Patch{
+			ID: PatchIDSystemPrompt,
+			Config: &SystemPromptConfig{
+				IncludeRuntimeContext: !c.bare,
+				PersonaPrefix:         systemPrompt,
+			},
+		})
+	}
 	if c.bare {
 		for _, id := range bareDisabled {
 			out = append(out, Patch{ID: id, Disabled: true})

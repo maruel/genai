@@ -115,6 +115,42 @@ func TestClient(t *testing.T) {
 		internaltest.TestCapabilities(t, c)
 	})
 
+	t.Run("patches", func(t *testing.T) {
+		t.Run("default_model", func(t *testing.T) {
+			c, err := New(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := c.patches(""); len(got) != 0 {
+				t.Errorf("patches = %#v, want empty", got)
+			}
+		})
+		t.Run("selected_model", func(t *testing.T) {
+			c, err := New(t.Context(), genai.ProviderOptionModel("deepseek-official/deepseek-flash"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := c.patches("")
+			if len(got) != 1 || got[0].ID != PatchIDACP {
+				t.Fatalf("patches = %#v, want single acp patch", got)
+			}
+			cfg, ok := got[0].Config.(*ACPConfig)
+			if !ok || cfg.Provider != "deepseek-official" || cfg.Model != "deepseek-flash" {
+				t.Errorf("acp config = %#v, want deepseek-official/deepseek-flash", got[0].Config)
+			}
+		})
+		t.Run("selected_model_with_system_prompt", func(t *testing.T) {
+			c, err := New(t.Context(), genai.ProviderOptionModel("deepseek-official/deepseek-flash"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := c.patches("be brief")
+			if len(got) != 2 || got[0].ID != PatchIDACP || got[1].ID != PatchIDSystemPrompt {
+				t.Fatalf("patches = %#v, want acp + system-prompt patches", got)
+			}
+		})
+	})
+
 	t.Run("Scoreboard", func(t *testing.T) {
 		c := newTestClient(t, "ListModels")
 		genaiModels, err := c.ListModels(t.Context())

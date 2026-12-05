@@ -24,20 +24,160 @@ const (
 	EffortMax  Effort = "max"
 )
 
+// PatchID identifies an entry in a dsh Cordis profile patch list.
+//
+// Profiles are extensible via user-installed plugins; the constants below list
+// the shipped ACP profile entries that genai and its callers target.
+type PatchID string
+
+// Known shipped ACP profile entry IDs.
+const (
+	PatchIDACP                     PatchID = "acp"
+	PatchIDAgentDefaultModel       PatchID = "agent-default-model"
+	PatchIDAgentInstructions       PatchID = "agent-instructions"
+	PatchIDApproval                PatchID = "approval"
+	PatchIDCompactionBasic         PatchID = "compaction-basic"
+	PatchIDMCPResources            PatchID = "mcp-resources"
+	PatchIDSandboxPolicy           PatchID = "sandbox-policy"
+	PatchIDSessionPersistenceJSONL PatchID = "session-persistence-jsonl"
+	PatchIDSkill                   PatchID = "skill"
+	PatchIDSkillFilesystem         PatchID = "skill-filesystem"
+	PatchIDSystemPrompt            PatchID = "system-prompt"
+	PatchIDToolBash                PatchID = "tool-bash"
+	PatchIDToolFS                  PatchID = "tool-fs"
+	PatchIDToolFSSearch            PatchID = "tool-fs-search"
+	PatchIDToolGoal                PatchID = "tool-goal"
+	PatchIDToolJobs                PatchID = "tool-jobs"
+	PatchIDToolPwsh                PatchID = "tool-pwsh"
+	PatchIDToolSkill               PatchID = "tool-skill"
+	PatchIDToolSubagent            PatchID = "tool-subagent"
+	PatchIDToolSubagentControl     PatchID = "tool-subagent-control"
+	PatchIDToolSubagentFork        PatchID = "tool-subagent-fork"
+	PatchIDToolTodo                PatchID = "tool-todo"
+	PatchIDToolWeb                 PatchID = "tool-web"
+	PatchIDToolWorkflow            PatchID = "tool-workflow"
+	PatchIDToolWorkingDirectory    PatchID = "tool-working-directory"
+)
+
 // Patch is one entry of a Cordis patch list passed with --patch. It targets
-// the profile entry with the same ID. A non-nil Config replaces that entry's
-// whole config.
+// the profile entry with the same ID.
 type Patch struct {
-	ID       string              `json:"id"`
-	Disabled bool                `json:"disabled,omitzero"`
-	Config   *SystemPromptConfig `json:"config,omitzero"`
+	ID       PatchID `json:"id"`
+	Disabled bool    `json:"disabled,omitzero"`
+	// Config replaces the targeted entry's whole config when non-nil. Use the
+	// typed struct matching ID (*ACPConfig, *AgentDefaultModelConfig,
+	// *ApprovalConfig, *CompactionBasicConfig, *SandboxPolicyConfig,
+	// *SessionPersistenceJSONLConfig, *SystemPromptConfig, *ToolWebConfig).
+	Config any `json:"config,omitzero"`
 }
 
-// patchIDSystemPrompt is the ID of the @deepseek-ai/dsh-system-prompt entry.
-const patchIDSystemPrompt = "system-prompt"
+// ACPConfig is the @deepseek-ai/dsh-acp plugin config, from
+// packages/acp/acp/src/index.ts. Used with PatchIDACP.
+type ACPConfig struct {
+	Provider            string `json:"provider,omitzero"`
+	Model               string `json:"model,omitzero"`
+	SessionListPageSize int    `json:"sessionListPageSize,omitzero"`
+}
+
+// AgentDefaultModelConfig is the @deepseek-ai/dsh-agent-default-model plugin
+// config, from packages/core/agent-default-model/src/index.ts. Used with
+// PatchIDAgentDefaultModel.
+type AgentDefaultModelConfig struct {
+	Provider        string `json:"provider"`
+	Model           string `json:"model"`
+	ReasoningEffort Effort `json:"reasoningEffort,omitzero"`
+}
+
+// ApprovalPolicy is the @deepseek-ai/dsh-user-approval default stance, from
+// packages/interaction/user-approval/src/index.ts.
+type ApprovalPolicy string
+
+// Approval policy values.
+const (
+	ApprovalPolicyAsk   ApprovalPolicy = "ask"
+	ApprovalPolicyNever ApprovalPolicy = "never"
+)
+
+// ApprovalConfig is the @deepseek-ai/dsh-user-approval plugin config, from
+// packages/interaction/user-approval/src/index.ts. Used with PatchIDApproval.
+type ApprovalConfig struct {
+	Policy ApprovalPolicy `json:"policy,omitzero"`
+}
+
+// CompactionPolicyConfig holds shared compaction thresholds and budgets, from
+// packages/compaction/compaction-basic/src/types.ts.
+type CompactionPolicyConfig struct {
+	ThresholdRatio        float64 `json:"thresholdRatio,omitzero"`
+	HeadroomTokens        *int    `json:"headroomTokens,omitzero"`
+	RetainRatio           float64 `json:"retainRatio,omitzero"`
+	RetainTokens          int     `json:"retainTokens,omitzero"`
+	SummarizationProvider string  `json:"summarizationProvider,omitzero"`
+	SummarizationModel    string  `json:"summarizationModel,omitzero"`
+	MaxTokens             int     `json:"maxTokens,omitzero"`
+	CompactionRetries     *int    `json:"compactionRetries,omitzero"`
+	MaxOverflowRetries    *int    `json:"maxOverflowRetries,omitzero"`
+}
+
+// ModelCompactPolicyConfig overrides CompactionBasicConfig for one exact
+// provider/model target.
+type ModelCompactPolicyConfig struct {
+	CompactionPolicyConfig
+
+	Provider string `json:"provider"`
+	Model    string `json:"model"`
+}
+
+// CompactionBasicConfig is the @deepseek-ai/dsh-compaction-basic plugin config,
+// from packages/compaction/compaction-basic/src/types.ts. Used with
+// PatchIDCompactionBasic.
+type CompactionBasicConfig struct {
+	CompactionPolicyConfig
+
+	ModelPolicies []ModelCompactPolicyConfig `json:"modelPolicies,omitzero"`
+	Auto          *bool                      `json:"auto,omitzero"`
+}
+
+// SandboxMode is the file-sandbox confinement stance, from
+// packages/sandbox/sandbox/src/index.ts.
+type SandboxMode string
+
+// Sandbox mode values.
+const (
+	SandboxModeDangerFullAccess SandboxMode = "danger-full-access"
+	SandboxModeReadOnly         SandboxMode = "read-only"
+	SandboxModeWorkspaceWrite   SandboxMode = "workspace-write"
+)
+
+// SandboxPolicyConfig is the @deepseek-ai/dsh-sandbox-policy plugin config,
+// from packages/sandbox/sandbox-policy/src/index.ts. Used with
+// PatchIDSandboxPolicy.
+type SandboxPolicyConfig struct {
+	Mode                    SandboxMode `json:"mode,omitzero"`
+	WorkspaceRoot           string      `json:"workspaceRoot,omitzero"`
+	AdditionalWritableRoots []string    `json:"additionalWritableRoots,omitzero"`
+}
+
+// JSONLCompression selects the physical encoding of persisted JSONL sessions,
+// from packages/session/session-persistence-jsonl/src/format.ts.
+type JSONLCompression string
+
+// JSONL compression values.
+const (
+	JSONLCompressionNone JSONLCompression = "none"
+	JSONLCompressionZstd JSONLCompression = "zstd"
+)
+
+// SessionPersistenceJSONLConfig is the @deepseek-ai/dsh-session-persistence-jsonl
+// plugin config, from packages/session/session-persistence-jsonl/src/index.ts.
+// Used with PatchIDSessionPersistenceJSONL.
+type SessionPersistenceJSONLConfig struct {
+	Root            string           `json:"root"`
+	Compression     JSONLCompression `json:"compression,omitzero"`
+	ListConcurrency int              `json:"listConcurrency,omitzero"`
+}
 
 // SystemPromptConfig is the @deepseek-ai/dsh-system-prompt plugin config,
-// from packages/core/system-prompt/src/index.ts.
+// from packages/core/system-prompt/src/index.ts. Used with PatchIDSystemPrompt.
 type SystemPromptConfig struct {
 	// IncludeHarnessIdentity includes the fixed harness identity before the
 	// persona. dsh defaults it to true.
@@ -48,4 +188,21 @@ type SystemPromptConfig struct {
 	// PersonaPrefix is the persona template before first-party guidance. dsh
 	// replaces {{name}} references and fails on unknown or malformed ones.
 	PersonaPrefix string `json:"personaPrefix,omitzero"`
+	// PersonaSuffix is the persona template after first-party guidance.
+	PersonaSuffix string `json:"personaSuffix,omitzero"`
+	// ToolOrder orders model-facing tool names, with the rest marker once.
+	ToolOrder []string `json:"toolOrder,omitzero"`
+}
+
+// ToolWebConfig is the @deepseek-ai/dsh-tool-web plugin config, from
+// packages/web/tool-web/src/index.ts. Used with PatchIDToolWeb.
+type ToolWebConfig struct {
+	Search                *bool `json:"search,omitzero"`
+	Fetch                 *bool `json:"fetch,omitzero"`
+	SearchMaxResults      int   `json:"searchMaxResults,omitzero"`
+	SearchMaxQueries      int   `json:"searchMaxQueries,omitzero"`
+	SearchSummaryMaxChars int   `json:"searchSummaryMaxChars,omitzero"`
+	FetchTimeoutMs        int   `json:"fetchTimeoutMs,omitzero"`
+	SearchTimeoutMs       int   `json:"searchTimeoutMs,omitzero"`
+	FetchMaxOutputChars   int   `json:"fetchMaxOutputChars,omitzero"`
 }

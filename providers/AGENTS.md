@@ -24,10 +24,13 @@ investigate more efficiently. Only then look at the online documentation to conf
    - Handle provider-specific limitations gracefully
    - Implement `Raw` suffix methods for raw API access
 
-### Wire DTOs
+### Provider DTOs
 
-Source wire DTOs from an official SDK commit or provider source. Record the repository and commit in the
-file header.
+Source wire, config, and launch-patch DTOs from a stable released tag of the official SDK or provider
+source (skip `-alpha`, `-beta`, and `-rc` prerelease tags unless explicitly requested). Record the
+repository, tag, and commit in the file header. Provide typed structs for known payloads and typed
+string enums for known identifiers, while keeping extensible payload fields open (e.g. `any`) so
+callers can pass upstream types genai has not modeled yet.
 
 ### CLI provider options
 

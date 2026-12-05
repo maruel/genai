@@ -239,7 +239,7 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if err := c.ensureBin(); err != nil {
 		return nil, err
 	}
-	stdin, stdout, wait, cwd, err := c.start(ctx, "")
+	stdin, stdout, wait, cwd, err := c.start(ctx, callOpts{})
 	if err != nil {
 		return nil, err
 	}
@@ -290,7 +290,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	}
 	req := c.sessionRequest(msgs, co)
 
-	stdin, stdout, wait, cwd, err := c.start(ctx, co.systemPrompt)
+	stdin, stdout, wait, cwd, err := c.start(ctx, co)
 	if err != nil {
 		return genai.Result{}, err
 	}
@@ -335,7 +335,7 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 		finalErr error
 	)
 	seq := func(yield func(genai.Reply) bool) {
-		stdin, stdout, wait, cwd, startErr := c.start(ctx, co.systemPrompt)
+		stdin, stdout, wait, cwd, startErr := c.start(ctx, co)
 		if startErr != nil {
 			finalErr = startErr
 			return
@@ -394,14 +394,14 @@ func (c *Client) ensureBin() error {
 
 // start launches the ACP subprocess in a fresh temporary directory and returns
 // the ACP session working directory. The profile patches for the selected
-// model, systemPrompt, and bare mode are written there.
-func (c *Client) start(ctx context.Context, systemPrompt string) (io.WriteCloser, io.ReadCloser, func() error, string, error) {
+// model, call options, and bare mode are written there.
+func (c *Client) start(ctx context.Context, co callOpts) (io.WriteCloser, io.ReadCloser, func() error, string, error) {
 	dir, err := os.MkdirTemp("", "genai-dsh-*")
 	if err != nil {
 		return nil, nil, nil, "", fmt.Errorf("create temp dir: %w", err)
 	}
 	patch := ""
-	if p := c.patches(systemPrompt); len(p) != 0 {
+	if p := c.patches(co); len(p) != 0 {
 		patch = filepath.Join(dir, "genai.patch.yml")
 		if err := writePatch(patch, p); err != nil {
 			return nil, nil, nil, "", errors.Join(err, os.RemoveAll(dir))
@@ -457,9 +457,9 @@ var bareDisabled = []PatchID{
 	PatchIDToolWorkingDirectory,
 }
 
-// patches returns the profile patches for the selected model, systemPrompt,
+// patches returns the profile patches for the selected model, call options,
 // and bare mode.
-func (c *Client) patches(systemPrompt string) []Patch {
+func (c *Client) patches(co callOpts) []Patch {
 	var out []Patch
 	if provider, model, ok := strings.Cut(c.model, "/"); ok {
 		// Patching the acp plugin's initial route lets initialize evaluate
@@ -470,17 +470,30 @@ func (c *Client) patches(systemPrompt string) []Patch {
 			Config: &ACPConfig{Provider: provider, Model: model},
 		})
 	}
-	if systemPrompt != "" || c.bare {
+	if co.systemPrompt != "" || c.bare {
 		out = append(out, Patch{
 			ID: PatchIDSystemPrompt,
 			Config: &SystemPromptConfig{
 				IncludeRuntimeContext: !c.bare,
-				PersonaPrefix:         systemPrompt,
+				PersonaPrefix:         co.systemPrompt,
+			},
+		})
+	}
+	keepWeb := co.web != nil && (co.web.Search || co.web.Fetch)
+	if co.web != nil && (!c.bare || keepWeb) {
+		out = append(out, Patch{
+			ID: PatchIDToolWeb,
+			Config: &ToolWebConfig{
+				Search: &co.web.Search,
+				Fetch:  &co.web.Fetch,
 			},
 		})
 	}
 	if c.bare {
 		for _, id := range bareDisabled {
+			if keepWeb && id == PatchIDToolWeb {
+				continue
+			}
 			out = append(out, Patch{ID: id, Disabled: true})
 		}
 	}
@@ -513,6 +526,7 @@ func (c *Client) sessionRequest(msgs genai.Messages, co callOpts) acp.SessionReq
 type callOpts struct {
 	effort       Effort
 	systemPrompt string
+	web          *genai.GenOptionWeb
 }
 
 // parseOpts collects per-call generation settings.
@@ -542,6 +556,9 @@ func parseOpts(opts []genai.GenOption) (callOpts, error) {
 				return callOpts{}, &base.ErrNotSupported{Options: []string{"EffortLevel"}}
 			}
 		case genai.ReasoningOutput:
+		case *genai.GenOptionWeb:
+			w := *v
+			co.web = &w
 		case *genai.GenOptionText:
 			co.systemPrompt = v.SystemPrompt
 			if v.Temperature != 0 {

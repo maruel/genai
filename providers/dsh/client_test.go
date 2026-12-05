@@ -121,7 +121,7 @@ func TestClient(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := c.patches(""); len(got) != 0 {
+			if got := c.patches(callOpts{}); len(got) != 0 {
 				t.Errorf("patches = %#v, want empty", got)
 			}
 		})
@@ -130,7 +130,7 @@ func TestClient(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := c.patches("")
+			got := c.patches(callOpts{})
 			if len(got) != 1 || got[0].ID != PatchIDACP {
 				t.Fatalf("patches = %#v, want single acp patch", got)
 			}
@@ -144,9 +144,47 @@ func TestClient(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := c.patches("be brief")
+			got := c.patches(callOpts{systemPrompt: "be brief"})
 			if len(got) != 2 || got[0].ID != PatchIDACP || got[1].ID != PatchIDSystemPrompt {
 				t.Fatalf("patches = %#v, want acp + system-prompt patches", got)
+			}
+		})
+		t.Run("web_options", func(t *testing.T) {
+			c, err := New(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := c.patches(callOpts{web: &genai.GenOptionWeb{Search: true, Fetch: false}})
+			if len(got) != 1 || got[0].ID != PatchIDToolWeb {
+				t.Fatalf("patches = %#v, want single tool-web patch", got)
+			}
+			cfg, ok := got[0].Config.(*ToolWebConfig)
+			if !ok || cfg.Search == nil || !*cfg.Search || cfg.Fetch == nil || *cfg.Fetch {
+				t.Errorf("tool-web config = %#v, want search=true fetch=false", got[0].Config)
+			}
+		})
+		t.Run("bare_with_web", func(t *testing.T) {
+			c, err := New(t.Context(), genai.ProviderOptionBare{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := c.patches(callOpts{web: &genai.GenOptionWeb{Search: true}})
+			var webCfg *ToolWebConfig
+			for _, p := range got {
+				if p.ID != PatchIDToolWeb {
+					continue
+				}
+				if p.Disabled {
+					t.Fatalf("bare with web disabled %s", PatchIDToolWeb)
+				}
+				cfg, ok := p.Config.(*ToolWebConfig)
+				if !ok {
+					t.Fatalf("tool-web config = %T, want *ToolWebConfig", p.Config)
+				}
+				webCfg = cfg
+			}
+			if webCfg == nil || webCfg.Search == nil || !*webCfg.Search || webCfg.Fetch == nil || *webCfg.Fetch {
+				t.Errorf("tool-web config = %#v, want search=true fetch=false", webCfg)
 			}
 		})
 	})
@@ -611,7 +649,6 @@ func TestGenOption(t *testing.T) {
 				TopK: 2, Stop: []string{"stop"}, ReplyAsJSON: true, DecodeAs: &struct{}{},
 			},
 			&genai.GenOptionTools{},
-			&genai.GenOptionWeb{},
 			genai.GenOptionPollInterval(time.Millisecond),
 			&genai.GenOptionAudio{},
 			&genai.GenOptionImage{},
@@ -626,7 +663,7 @@ func TestGenOption(t *testing.T) {
 			"GenOptionText.Temperature", "GenOptionText.TopP", "GenOptionText.MaxTokens", "GenOptionText.TopLogprobs",
 			"GenOptionText.TopK", "GenOptionText.Stop", "GenOptionText.ReplyAsJSON",
 			"GenOptionText.DecodeAs",
-			"GenOptionTools", "GenOptionWeb", "GenOptionPollInterval", "GenOptionAudio", "GenOptionImage", "GenOptionVideo",
+			"GenOptionTools", "GenOptionPollInterval", "GenOptionAudio", "GenOptionImage", "GenOptionVideo",
 		}
 		if !slices.Equal(uerr.Options, want) {
 			t.Errorf("options: got %v, want %v", uerr.Options, want)

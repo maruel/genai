@@ -41,24 +41,24 @@ const SessionIDKey = "session_id"
 
 // Options configures the ACP client for one provider.
 type Options struct {
-	// ClientName identifies the client in the initialize request.
+	// ClientName identifies the client in [MethodInitialize].
 	ClientName string
-	// ClientVersion is the initialize request client version.
+	// ClientVersion is the [MethodInitialize] request client version.
 	ClientVersion string
-	// Cwd is the absolute working directory for the session. Handshake rejects
+	// Cwd is the absolute working directory for the session. [Handshake] rejects
 	// an empty value.
 	Cwd string
-	// AuthMethod is the authMethods ID sent in an authenticate request after
-	// initialize; empty sends none.
+	// AuthMethod is the [InitializeResult.AuthMethods] ID sent in a
+	// [MethodAuthenticate] request after [MethodInitialize]; empty sends none.
 	AuthMethod AuthMethodID
 	// ResumeMethod creates the session from a previous session ID. Use
-	// MethodSessionLoad or MethodSessionResume.
+	// [MethodSessionLoad] or [MethodSessionResume].
 	ResumeMethod Method
 	// SetModelMethod selects the model when the session exposes no model
 	// configuration option. Leave empty to reject the request.
 	SetModelMethod Method
 	// ModelID, EffortID, and ModeID name the session configuration options used
-	// to apply SessionRequest. An empty ID disables that option.
+	// to apply [SessionRequest]. An empty ID disables that option.
 	ModelID  ConfigOptionID
 	EffortID ConfigOptionID
 	ModeID   ConfigOptionID
@@ -88,7 +88,7 @@ type ModelChoice struct {
 type Session struct {
 	// ID is the server-assigned session ID.
 	ID string
-	// InputModalities lists the prompt kinds the agent reports. SendPrompt
+	// InputModalities lists the prompt kinds the agent reports. [Session.SendPrompt]
 	// rejects inline images and audio when the agent does not advertise them.
 	InputModalities []genai.Modality
 

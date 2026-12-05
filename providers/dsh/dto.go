@@ -70,14 +70,14 @@ type Patch struct {
 	ID       PatchID `json:"id"`
 	Disabled bool    `json:"disabled,omitzero"`
 	// Config replaces the targeted entry's whole config when non-nil. Use the
-	// typed struct matching ID (*ACPConfig, *AgentDefaultModelConfig,
-	// *ApprovalConfig, *CompactionBasicConfig, *SandboxPolicyConfig,
-	// *SessionPersistenceJSONLConfig, *SystemPromptConfig, *ToolWebConfig).
+	// typed struct matching ID ([ACPConfig], [AgentDefaultModelConfig],
+	// [ApprovalConfig], [CompactionBasicConfig], [SandboxPolicyConfig],
+	// [SessionPersistenceJSONLConfig], [SystemPromptConfig], [ToolWebConfig]).
 	Config any `json:"config,omitzero"`
 }
 
 // ACPConfig is the @deepseek-ai/dsh-acp plugin config, from
-// packages/acp/acp/src/index.ts. Used with PatchIDACP.
+// packages/acp/acp/src/index.ts. Used with [PatchIDACP].
 type ACPConfig struct {
 	Provider            string `json:"provider,omitzero"`
 	Model               string `json:"model,omitzero"`
@@ -86,7 +86,7 @@ type ACPConfig struct {
 
 // AgentDefaultModelConfig is the @deepseek-ai/dsh-agent-default-model plugin
 // config, from packages/core/agent-default-model/src/index.ts. Used with
-// PatchIDAgentDefaultModel.
+// [PatchIDAgentDefaultModel].
 type AgentDefaultModelConfig struct {
 	Provider        string `json:"provider"`
 	Model           string `json:"model"`
@@ -104,7 +104,7 @@ const (
 )
 
 // ApprovalConfig is the @deepseek-ai/dsh-user-approval plugin config, from
-// packages/interaction/user-approval/src/index.ts. Used with PatchIDApproval.
+// packages/interaction/user-approval/src/index.ts. Used with [PatchIDApproval].
 type ApprovalConfig struct {
 	Policy ApprovalPolicy `json:"policy,omitzero"`
 }
@@ -123,7 +123,7 @@ type CompactionPolicyConfig struct {
 	MaxOverflowRetries    *int    `json:"maxOverflowRetries,omitzero"`
 }
 
-// ModelCompactPolicyConfig overrides CompactionBasicConfig for one exact
+// ModelCompactPolicyConfig overrides [CompactionBasicConfig] for one exact
 // provider/model target.
 type ModelCompactPolicyConfig struct {
 	CompactionPolicyConfig
@@ -134,7 +134,7 @@ type ModelCompactPolicyConfig struct {
 
 // CompactionBasicConfig is the @deepseek-ai/dsh-compaction-basic plugin config,
 // from packages/compaction/compaction-basic/src/types.ts. Used with
-// PatchIDCompactionBasic.
+// [PatchIDCompactionBasic].
 type CompactionBasicConfig struct {
 	CompactionPolicyConfig
 
@@ -155,7 +155,7 @@ const (
 
 // SandboxPolicyConfig is the @deepseek-ai/dsh-sandbox-policy plugin config,
 // from packages/sandbox/sandbox-policy/src/index.ts. Used with
-// PatchIDSandboxPolicy.
+// [PatchIDSandboxPolicy].
 type SandboxPolicyConfig struct {
 	Mode                    SandboxMode `json:"mode,omitzero"`
 	WorkspaceRoot           string      `json:"workspaceRoot,omitzero"`
@@ -174,7 +174,7 @@ const (
 
 // SessionPersistenceJSONLConfig is the @deepseek-ai/dsh-session-persistence-jsonl
 // plugin config, from packages/session/session-persistence-jsonl/src/index.ts.
-// Used with PatchIDSessionPersistenceJSONL.
+// Used with [PatchIDSessionPersistenceJSONL].
 type SessionPersistenceJSONLConfig struct {
 	Root            string           `json:"root"`
 	Compression     JSONLCompression `json:"compression,omitzero"`
@@ -182,7 +182,7 @@ type SessionPersistenceJSONLConfig struct {
 }
 
 // SystemPromptConfig is the @deepseek-ai/dsh-system-prompt plugin config,
-// from packages/core/system-prompt/src/index.ts. Used with PatchIDSystemPrompt.
+// from packages/core/system-prompt/src/index.ts. Used with [PatchIDSystemPrompt].
 type SystemPromptConfig struct {
 	// IncludeHarnessIdentity includes the fixed harness identity before the
 	// persona. dsh defaults it to true.
@@ -200,7 +200,7 @@ type SystemPromptConfig struct {
 }
 
 // ToolWebConfig is the @deepseek-ai/dsh-tool-web plugin config, from
-// packages/web/tool-web/src/index.ts. Used with PatchIDToolWeb.
+// packages/web/tool-web/src/index.ts. Used with [PatchIDToolWeb].
 type ToolWebConfig struct {
 	Search                *bool `json:"search,omitzero"`
 	Fetch                 *bool `json:"fetch,omitzero"`

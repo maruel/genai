@@ -456,19 +456,20 @@ type HTTPHeader struct {
 
 // ---------- Prompt request params ----------
 
-// PromptContent is a single item in the session/prompt content array.
+// PromptContent is a single item in the [MethodSessionPrompt] content array.
 // This is a flat union discriminated by Type:
 //
-//   - ContentText:         Text
-//   - ContentImage:        Data (base64), MimeType
-//   - ContentResource:     Resource (embedded resource)
-//   - ContentResourceLink: URI, Name, MimeType, Title, Description, Size
+//   - [ContentText]:         Text
+//   - [ContentImage]:        Data (base64), MimeType
+//   - [ContentAudio]:        Data (base64), MimeType
+//   - [ContentResource]:     Resource (embedded resource)
+//   - [ContentResourceLink]: URI, Name, MimeType, Title, Description, Size
 //
 // The ACP agent converts these blocks in its content layer.
 type PromptContent struct {
 	Type        ContentType    `json:"type"`
 	Text        string         `json:"text,omitzero"`
-	Data        string         `json:"data,omitzero"`     // Base64 image data.
+	Data        string         `json:"data,omitzero"`     // Base64 media data.
 	MimeType    string         `json:"mimeType,omitzero"` // e.g. "image/png".
 	URI         string         `json:"uri,omitzero"`
 	Name        string         `json:"name,omitzero"`
@@ -591,10 +592,11 @@ type SessionUpdateParams struct {
 // ContentBlock is a content block in message chunks. This is a flat union:
 // fields are populated depending on Type.
 //
-//   - ContentText:         Text, Annotations
-//   - ContentImage:        Data, MimeType, URI
-//   - ContentResource:     Resource
-//   - ContentResourceLink: URI, Name, MimeType, Title, Description, Size
+//   - [ContentText]:         Text, Annotations
+//   - [ContentImage]:        Data, MimeType, URI
+//   - [ContentAudio]:        Data, MimeType
+//   - [ContentResource]:     Resource
+//   - [ContentResourceLink]: URI, Name, MimeType, Title, Description, Size
 type ContentBlock struct {
 	Type        ContentType    `json:"type"`
 	Text        string         `json:"text,omitzero"`
@@ -795,8 +797,8 @@ type SessionInfoUpdate struct {
 // PermissionToolCall describes the tool call in a permission request.
 type PermissionToolCall struct {
 	ToolCallID string `json:"toolCallId"`
-	// SessionUpdate, Name, and Args are agy extensions repeating the tool_call
-	// envelope fields inside session/request_permission.
+	// SessionUpdate, Name, and Args are agy extensions repeating the [UpdateToolCall]
+	// envelope fields inside [MethodSessionRequestPermission].
 	SessionUpdate UpdateType         `json:"sessionUpdate,omitzero"`
 	Name          string             `json:"name,omitzero"`
 	Args          jsontext.Value     `json:"args,omitzero"`
@@ -892,7 +894,7 @@ type SessionCapabilities struct {
 	Close                 MarkerCapabilities `json:"close,omitzero"`
 	Fork                  MarkerCapabilities `json:"fork,omitzero"`
 	List                  MarkerCapabilities `json:"list,omitzero"`
-	// Load is sent by agy 1.5.9 beside AgentCapabilities.LoadSession.
+	// Load is sent by agy 1.5.9 beside [AgentCapabilities.LoadSession].
 	Load   MarkerCapabilities `json:"load,omitzero"`
 	Resume MarkerCapabilities `json:"resume,omitzero"`
 	Meta   jsontext.Value     `json:"_meta,omitzero"`

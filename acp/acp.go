@@ -48,6 +48,9 @@ type Options struct {
 	// Cwd is the absolute working directory for the session. Handshake rejects
 	// an empty value.
 	Cwd string
+	// AuthMethod is the authMethods ID sent in an authenticate request after
+	// initialize; empty sends none.
+	AuthMethod AuthMethodID
 	// ResumeMethod creates the session from a previous session ID. Use
 	// MethodSessionLoad or MethodSessionResume.
 	ResumeMethod Method
@@ -137,6 +140,25 @@ func Handshake(stdin io.Writer, stdout io.Reader, o *Options, req SessionRequest
 	}
 	if initResult.AgentCapabilities.PromptCapabilities.Audio {
 		s.InputModalities = append(s.InputModalities, genai.ModalityAudio)
+	}
+
+	if o.AuthMethod != "" {
+		s.nextID++
+		params, err := marshalJSONRaw(AuthenticateParams{MethodID: o.AuthMethod})
+		if err != nil {
+			return nil, fmt.Errorf("marshal authenticate params: %w", err)
+		}
+		if err := msgutil.WriteNDJSON(s.stdin, JSONRPCRequest{
+			JSONRPC: "2.0",
+			ID:      s.nextID,
+			Method:  MethodAuthenticate,
+			Params:  params,
+		}); err != nil {
+			return nil, fmt.Errorf("write authenticate: %w", err)
+		}
+		if _, err := s.readResponse(s.nextID); err != nil {
+			return nil, fmt.Errorf("read authenticate response: %w", err)
+		}
 	}
 
 	s.nextID++

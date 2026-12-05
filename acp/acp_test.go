@@ -110,6 +110,33 @@ func TestSession(t *testing.T) {
 					})
 				}
 			})
+			t.Run("authenticate", func(t *testing.T) {
+				o := newOptions()
+				o.AuthMethod = "oauth-personal"
+				responses := strings.Join([]string{
+					`{"jsonrpc":"2.0","id":1,"result":{}}`,
+					`{"jsonrpc":"2.0","id":2,"result":{}}`,
+					strings.Replace(sessionResponse, `"id":2`, `"id":3`, 1),
+				}, "\n")
+				_, written := newSession(t, responses, o, SessionRequest{})
+				var auth AuthenticateParams
+				found := false
+				for line := range strings.SplitSeq(strings.TrimSpace(written.String()), "\n") {
+					var req JSONRPCRequest
+					if err := json.Unmarshal([]byte(line), &req); err != nil {
+						t.Fatalf("unmarshal request: %v", err)
+					}
+					if req.Method == MethodAuthenticate {
+						if err := json.Unmarshal(req.Params, &auth); err != nil {
+							t.Fatalf("unmarshal authenticate params: %v", err)
+						}
+						found = true
+					}
+				}
+				if !found || auth.MethodID != "oauth-personal" {
+					t.Errorf("authenticate = %+v (found=%v), want oauth-personal", auth, found)
+				}
+			})
 			t.Run("cwd", func(t *testing.T) {
 				o := newOptions()
 				o.Cwd = "/work"

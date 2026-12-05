@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/acp"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/internal/msgutil"
 	"github.com/maruel/genai/scoreboard"
@@ -25,8 +26,8 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-// testModel is the cheapest model, used for the recorded unit tests.
-const testModel = "gemini-3.8-flash-low"
+// testModel is the cheapest Gemini 4 model, used for the recorded unit tests.
+const testModel = "gemini-4-hydrogen"
 
 func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
 	rec := internaltest.NewSubprocessRecorder(t, name, "agy", nil)
@@ -41,17 +42,16 @@ func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Cli
 	return c
 }
 
-// newOutputClient returns a client whose subprocess prints output and records
-// its arguments into args.
-func newOutputClient(t *testing.T, output string, args *[]string, opts ...genai.ProviderOption) *Client {
+// newCaptureClient returns a client whose subprocess prints output and records
+// its arguments and stdin into args and the returned buffer.
+func newCaptureClient(t *testing.T, output string, args *[]string, opts ...genai.ProviderOption) (*Client, *bytes.Buffer) {
+	var written bytes.Buffer
 	opts = append(opts, genai.ProviderOptionModel(testModel), genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
 		return func(_ context.Context, a []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
 			if args != nil {
 				*args = slices.Clone(a)
 			}
-			pr, pw := io.Pipe()
-			go func() { _, _ = io.Copy(io.Discard, pr) }()
-			return pw, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
+			return nopWriteCloser{&written}, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
 		}
 	}))
 	c, err := New(t.Context(), opts...)
@@ -61,8 +61,12 @@ func newOutputClient(t *testing.T, output string, args *[]string, opts ...genai.
 	if err != nil {
 		t.Fatal(err)
 	}
-	return c
+	return c, &written
 }
+
+type nopWriteCloser struct{ io.Writer }
+
+func (nopWriteCloser) Close() error { return nil }
 
 func replyText(res *genai.Result) string {
 	var sb strings.Builder
@@ -123,14 +127,16 @@ func TestClient(t *testing.T) {
 			}
 			return c
 		}
-		smoketest.Run(t, smoke.Subprocess(getClient), models, nil)
+		// agy's tools can read this repository's answer files, so skip URL media
+		// probes other than document URLs.
+		smoketest.Run(t, smoke.Subprocess(getClient), models, &smoketest.RunOptions{SkipURLMedia: true})
 	})
 
 	t.Run("model_markers", func(t *testing.T) {
 		for m, want := range map[genai.ProviderOptionModel]string{
-			genai.ModelCheap: "gemini-3.8-flash-low",
-			genai.ModelGood:  "gemini-3.8-flash-medium",
-			genai.ModelSOTA:  "gemini-3.1-pro-high",
+			genai.ModelCheap: "gemini-4-hydrogen",
+			genai.ModelGood:  "gemini-4-carbon",
+			genai.ModelSOTA:  "gemini-4-neon",
 		} {
 			if got := newTestClient(t, "ListModels", m).ModelID(); got != want {
 				t.Errorf("%s: ModelID() = %q, want %q", m, got, want)
@@ -159,7 +165,7 @@ func TestClient(t *testing.T) {
 	t.Run("GenSync", func(t *testing.T) {
 		t.Run("hello", func(t *testing.T) {
 			c := newTestClient(t, "GenSync_hello", genai.ProviderOptionModel(testModel))
-			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello. Reply with one word.")})
+			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello. Reply with one word.")}, genai.EffortLow)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -172,20 +178,20 @@ func TestClient(t *testing.T) {
 			if res.Usage.FinishReason != genai.FinishedStop {
 				t.Errorf("FinishReason = %q, want %q", res.Usage.FinishReason, genai.FinishedStop)
 			}
-			if msgutil.ExtractOpaqueID(genai.Messages{res.Message}, conversationIDKey) == "" {
-				t.Error("missing conversation ID")
+			if msgutil.ExtractOpaqueID(genai.Messages{res.Message}, acp.SessionIDKey) == "" {
+				t.Error("missing session ID")
 			}
 		})
 		t.Run("session", func(t *testing.T) {
 			c1 := newTestClient(t, "GenSync_session_turn1", genai.ProviderOptionModel(testModel))
 			first := genai.NewTextMessage("Remember the number 42. Reply with OK.")
-			res, err := c1.GenSync(t.Context(), genai.Messages{first})
+			res, err := c1.GenSync(t.Context(), genai.Messages{first}, genai.EffortLow)
 			if err != nil {
 				t.Fatal(err)
 			}
 			msgs := genai.Messages{first, res.Message, genai.NewTextMessage("Which number did I ask you to remember? Reply with only the number.")}
 			c2 := newTestClient(t, "GenSync_session_turn2", genai.ProviderOptionModel(testModel))
-			res, err = c2.GenSync(t.Context(), msgs)
+			res, err = c2.GenSync(t.Context(), msgs, genai.EffortLow)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -196,6 +202,7 @@ func TestClient(t *testing.T) {
 		t.Run("SystemPrompt", func(t *testing.T) {
 			c := newTestClient(t, "GenSync_SystemPrompt", genai.ProviderOptionModel(testModel))
 			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello.")},
+				genai.EffortLow,
 				&genai.GenOptionText{SystemPrompt: "Whatever the user says, reply only with the word PINEAPPLE."})
 			if err != nil {
 				t.Fatal(err)
@@ -206,7 +213,7 @@ func TestClient(t *testing.T) {
 		})
 		t.Run("Bare", func(t *testing.T) {
 			c := newTestClient(t, "GenSync_Bare", genai.ProviderOptionModel(testModel), genai.ProviderOptionBare{})
-			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello. Reply with one word.")})
+			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello. Reply with one word.")}, genai.EffortLow)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -217,30 +224,11 @@ func TestClient(t *testing.T) {
 				t.Errorf("InputTokens = %d, want under 1000 without agy's default prompt", res.Usage.InputTokens)
 			}
 		})
-		t.Run("DecodeAs", func(t *testing.T) {
-			type answer struct {
-				Color string `json:"color"`
-				N     int    `json:"n"`
-			}
-			c := newTestClient(t, "GenSync_DecodeAs", genai.ProviderOptionModel(testModel))
-			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Reply in JSON with the color of a clear daytime sky and the number 7.")},
-				&genai.GenOptionText{DecodeAs: &answer{}})
-			if err != nil {
-				t.Fatal(err)
-			}
-			var got answer
-			if err := res.Decode(&got); err != nil {
-				t.Fatal(err)
-			}
-			if got.N != 7 || !strings.EqualFold(got.Color, "blue") {
-				t.Errorf("Decode() = %+v, want blue and 7", got)
-			}
-		})
 	})
 
 	t.Run("GenStream", func(t *testing.T) {
 		c := newTestClient(t, "GenStream_hello", genai.ProviderOptionModel(testModel))
-		seq, finish := c.GenStream(t.Context(), genai.Messages{genai.NewTextMessage("Say hello. Reply with one word.")})
+		seq, finish := c.GenStream(t.Context(), genai.Messages{genai.NewTextMessage("Say hello. Reply with one word.")}, genai.EffortLow)
 		var sb strings.Builder
 		for r := range seq {
 			sb.WriteString(r.Text)
@@ -273,9 +261,9 @@ func TestProviderOption(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
 			for _, p := range []ProviderOption{
 				{Mode: "auto"},
-				{ExtraArgs: []string{"--output-format=json"}},
-				{ExtraArgs: []string{"-input-format", "text"}},
-				{ExtraArgs: []string{"-p"}},
+				{ExtraArgs: []string{"--login"}},
+				{ExtraArgs: []string{"--stdio"}},
+				{ExtraArgs: []string{"--worker"}},
 			} {
 				if err := p.Validate(); err == nil {
 					t.Errorf("%+v: expected error", p)
@@ -287,51 +275,40 @@ func TestProviderOption(t *testing.T) {
 
 func TestGenSync(t *testing.T) {
 	t.Run("valid", func(t *testing.T) {
-		t.Run("args", func(t *testing.T) {
-			out := `{"event":"result","result":{"conversation_id":"c1","status":"SUCCESS","response":"","duration_seconds":0,"num_turns":1,"usage":{"input_tokens":0,"output_tokens":0,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":0}}}`
+		t.Run("args_and_handshake", func(t *testing.T) {
+			cfgOpts := `[{"id":"model","name":"Model","category":"model","type":"select","currentValue":"gemini-4-hydrogen","options":[{"value":"gemini-4-hydrogen","name":"Hydrogen"}]},{"id":"thought_level","name":"Thinking Level","category":"thought_level","type":"select","currentValue":"high","options":[{"value":"low","name":"Low"},{"value":"high","name":"High"}]},{"id":"mode","name":"Mode","category":"mode","type":"select","currentValue":"default","options":[{"value":"default","name":"Default"},{"value":"plan","name":"Plan"}]}]`
+			out := strings.Join([]string{
+				`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}`,
+				`{"jsonrpc":"2.0","id":2,"result":{}}`,
+				`{"jsonrpc":"2.0","id":3,"result":{"sessionId":"prev","configOptions":` + cfgOpts + `}}`,
+				`{"jsonrpc":"2.0","id":4,"result":{"configOptions":` + cfgOpts + `}}`,
+				`{"jsonrpc":"2.0","id":5,"result":{"configOptions":` + cfgOpts + `}}`,
+				`{"jsonrpc":"2.0","id":6,"result":{"configOptions":` + cfgOpts + `}}`,
+				`{"jsonrpc":"2.0","id":7,"result":{"stopReason":"end_turn"}}`,
+			}, "\n")
 			resumed := genai.Messages{
 				genai.NewTextMessage("first"),
-				{Replies: []genai.Reply{{Opaque: map[string]any{"conversation_id": "prev"}}}},
+				{Replies: []genai.Reply{{Opaque: map[string]any{conversationIDKey: "prev"}}}},
 				genai.NewTextMessage("second"),
 			}
-			for _, tc := range []struct {
-				name    string
-				msgs    genai.Messages
-				opt     ProviderOption
-				want    []string
-				notWant []string
-			}{
-				{
-					name: "options",
-					msgs: resumed,
-					opt: ProviderOption{
-						Mode: ModePlan, DangerouslySkipPermissions: true, Sandbox: true, Skills: true,
-						ExtraArgs: []string{"--add-dir", "/tmp/x"},
-					},
-					want: []string{
-						"--agent " + agentName, "--conversation prev", "--dangerously-skip-permissions", "--effort high",
-						"--mode " + string(ModePlan), "--sandbox", "--add-dir /tmp/x",
-					},
-					notWant: []string{"--disable-slash-commands"},
-				},
-			} {
-				t.Run(tc.name, func(t *testing.T) {
-					var args []string
-					if _, err := newOutputClient(t, out, &args, &tc.opt).GenSync(t.Context(), tc.msgs, genai.EffortHigh, &genai.GenOptionText{SystemPrompt: "sys"}); err != nil {
-						t.Fatal(err)
-					}
-					joined := " " + strings.Join(args, " ") + " "
-					for _, w := range tc.want {
-						if !strings.Contains(joined, " "+w+" ") {
-							t.Errorf("args = %q, want %q", args, w)
-						}
-					}
-					for _, w := range tc.notWant {
-						if slices.Contains(args, w) {
-							t.Errorf("args = %q, want no %q", args, w)
-						}
-					}
-				})
+			var args []string
+			c, written := newCaptureClient(t, out, &args, &ProviderOption{
+				Mode: ModePlan, DangerouslySkipPermissions: true, Sandbox: true,
+				ExtraArgs: []string{"--add-dir", "/tmp/x"},
+			})
+			if _, err := c.GenSync(t.Context(), resumed, genai.EffortHigh, &genai.GenOptionText{SystemPrompt: "sys"}); err != nil {
+				t.Fatal(err)
+			}
+			joined := " " + strings.Join(args, " ") + " "
+			for _, w := range []string{"acp", "--agent " + agentName, "--dangerously-skip-permissions", "--sandbox", "--add-dir /tmp/x"} {
+				if !strings.Contains(joined, " "+w+" ") {
+					t.Errorf("args = %q, want %q", args, w)
+				}
+			}
+			for _, want := range []string{`"method":"authenticate"`, `"method":"session/resume"`, `"sessionId":"prev"`, `"configId":"mode","value":"plan"`} {
+				if !strings.Contains(written.String(), want) {
+					t.Errorf("stdin missing %s:\n%s", want, written.String())
+				}
 			}
 		})
 	})
@@ -341,93 +318,18 @@ func TestGenSync(t *testing.T) {
 			out  string
 			want string
 		}{
-			{
-				"status",
-				`{"event":"result","result":{"conversation_id":"","status":"ERROR","response":"","error":"invalid model selection","duration_seconds":0,"num_turns":0,"usage":{"input_tokens":0,"output_tokens":0,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":0}}}`,
-				"agy error: invalid model selection",
-			},
-			{"unknown event", `{"event":"surprise"}`, `unexpected agy event "surprise"`},
-			{"no result", "", "agy exited without a result event"},
+			{"auth_failed", `{"jsonrpc":"2.0","id":1,"result":{}}` + "\n" + `{"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"Run agy acp --login"}}`, "Run agy acp --login"},
+			{"no_result", "", "exited during handshake"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
-				_, err := newOutputClient(t, tc.out, nil).GenSync(t.Context(), genai.Messages{genai.NewTextMessage("hi")})
+				c, _ := newCaptureClient(t, tc.out, nil)
+				_, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("hi")})
 				if err == nil || !strings.Contains(err.Error(), tc.want) {
 					t.Errorf("err = %v, want %q", err, tc.want)
 				}
 			})
 		}
 	})
-}
-
-func TestGenStream(t *testing.T) {
-	const usage = `"usage":{"input_tokens":1,"output_tokens":1,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":2}`
-	t.Run("stop early", func(t *testing.T) {
-		out := strings.Join([]string{
-			`{"event":"step_update","step_update":{"conversation_id":"c","step_index":1,"state":"ACTIVE","step_type":"agent_response","text_delta":"a"}}`,
-			`{"event":"step_update","step_update":{"conversation_id":"c","step_index":1,"state":"DONE","step_type":"agent_response","text_delta":"b",` + usage + `}}`,
-			`{"event":"result","result":{"conversation_id":"c","status":"SUCCESS","response":"ab","duration_seconds":1,"num_turns":1,` + usage + `}}`,
-		}, "\n")
-		seq, finish := newOutputClient(t, out, nil).GenStream(t.Context(), genai.Messages{genai.NewTextMessage("hi")})
-		for r := range seq {
-			if r.Text != "a" {
-				t.Errorf("first reply = %q, want a", r.Text)
-			}
-			break
-		}
-		if _, err := finish(); err != nil {
-			t.Fatal(err)
-		}
-	})
-	t.Run("DecodeAs", func(t *testing.T) {
-		// The streamed text carries extra keys; only structured_output is yielded.
-		out := `{"event":"step_update","step_update":{"conversation_id":"c","step_index":1,"state":"DONE","step_type":"agent_response","text_delta":"{\"n\":7,\"toolAction\":\"x\"}",` + usage + `}}` + "\n" + `{"event":"result","result":{"conversation_id":"c","status":"SUCCESS","response":"","duration_seconds":1,"num_turns":1,"structured_output":{"n":7},"json_schema":{"type":"object"},` + usage + `}}`
-		var args []string
-		seq, finish := newOutputClient(t, out, &args).GenStream(t.Context(), genai.Messages{genai.NewTextMessage("hi")},
-			&genai.GenOptionText{DecodeAs: genai.JSONSchema(`{"type":"object"}`)})
-		var got []string
-		for r := range seq {
-			got = append(got, r.Text)
-		}
-		res, err := finish()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !slices.Equal(got, []string{`{"n":7}`}) || replyText(&res) != `{"n":7}` {
-			t.Errorf("streamed = %q, result = %q, want structured output once", got, replyText(&res))
-		}
-		if i := slices.Index(args, "--json-schema"); i < 0 || args[i+1] != `{"type":"object"}` {
-			t.Errorf("args = %q, want --json-schema", args)
-		}
-	})
-}
-
-func TestStreamEvent(t *testing.T) {
-	// Every recorded stdout line must decode without unknown fields, so the
-	// DTOs stay in sync with real agy output.
-	files, err := filepath.Glob(filepath.Join("testdata", "*.ndjson"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	more, err := filepath.Glob(filepath.Join("testdata", "TestClient", "Scoreboard", "*", "*.ndjson"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	files = append(files, more...)
-	if len(files) == 0 {
-		t.Fatal("no fixtures")
-	}
-	for _, f := range files {
-		raw, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for i, line := range bytes.Split(bytes.TrimSpace(raw), []byte("\n")) {
-			var ev StreamEvent
-			if err := json.Unmarshal(line, &ev, json.RejectUnknownMembers(true)); err != nil {
-				t.Errorf("%s:%d: %v", f, i+1, err)
-			}
-		}
-	}
 }
 
 func TestStreamInputUserMessage(t *testing.T) {
@@ -460,54 +362,23 @@ func TestStreamInputUserMessage(t *testing.T) {
 	})
 }
 
-func TestAgentErrorWriter(t *testing.T) {
-	t.Run("Write", func(t *testing.T) {
-		for _, tc := range []struct {
-			name string
-			text string
-			want string
-		}{
-			{"malformed", "AGY_ERROR: {\n", "parse agy error diagnostic"},
-			{"oversized diagnostic", "AGY_ERROR: " + strings.Repeat("x", 70<<10) + "\n", "exceeds 64 KiB"},
-			{"first diagnostic", "AGY_ERROR: {\"short_error\":\"first\"}\nAGY_ERROR: {\"short_error\":\"second\"}\n", "agy error: first"},
-		} {
-			t.Run(tc.name, func(t *testing.T) {
-				var w agentErrorWriter
-				for chunk := range slices.Chunk([]byte(tc.text), 7) {
-					if n, err := w.Write(chunk); err != nil || n != len(chunk) {
-						t.Fatalf("Write = %d, %v", n, err)
-					}
-				}
-				err := w.finish()
-				if tc.want == "" {
-					if err != nil {
-						t.Fatal(err)
-					}
-				} else if err == nil || !strings.Contains(err.Error(), tc.want) {
-					t.Errorf("error = %v, want %q", err, tc.want)
-				}
-			})
-		}
-	})
-}
-
 func TestParseOpts(t *testing.T) {
 	t.Run("thinking", func(t *testing.T) {
 		for _, tc := range []struct {
 			level genai.EffortLevel
-			want  string
+			want  Effort
 		}{
-			{genai.EffortOff, "low"},
-			{genai.EffortMedium, "medium"},
-			{genai.EffortXHigh, "max"},
+			{genai.EffortOff, EffortLow},
+			{genai.EffortMedium, EffortMedium},
+			{genai.EffortXHigh, EffortXHigh},
 		} {
 			t.Run(string(tc.level), func(t *testing.T) {
 				got, err := parseOpts([]genai.GenOption{tc.level})
 				if err != nil {
 					t.Fatal(err)
 				}
-				if string(got.effort) != tc.want {
-					t.Errorf("native effort = %q, want %q", string(got.effort), tc.want)
+				if got.effort != tc.want {
+					t.Errorf("native effort = %q, want %q", got.effort, tc.want)
 				}
 			})
 		}

@@ -4,10 +4,19 @@
   "chat": [
     {
       "models": [
-        "gemini-3.1-pro-high"
+        "gemini-4-neon"
       ],
       "sota": true,
       "in": {
+        "image": {
+          "inline": true,
+          "supportedFormats": [
+            "image/gif",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
         "text": {
           "inline": true
         }
@@ -21,25 +30,27 @@
       },
       "GenSync": {
         "reportTokenUsage": "true",
-        "reportFinishReason": "true",
-        "jsonSchema": {
-          "object": "true"
-        }
+        "reportFinishReason": "true"
       },
       "GenStream": {
         "reportTokenUsage": "true",
-        "reportFinishReason": "true",
-        "jsonSchema": {
-          "object": "true"
-        }
+        "reportFinishReason": "true"
       }
     },
     {
       "models": [
-        "gemini-3.8-flash-medium"
+        "gemini-4-carbon"
       ],
       "good": true,
       "in": {
+        "image": {
+          "inline": true,
+          "supportedFormats": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
         "text": {
           "inline": true
         }
@@ -53,25 +64,28 @@
       },
       "GenSync": {
         "reportTokenUsage": "true",
-        "reportFinishReason": "true",
-        "jsonSchema": {
-          "object": "true"
-        }
+        "reportFinishReason": "true"
       },
       "GenStream": {
         "reportTokenUsage": "true",
-        "reportFinishReason": "true",
-        "jsonSchema": {
-          "object": "true"
-        }
+        "reportFinishReason": "true"
       }
     },
     {
       "models": [
-        "gemini-3.8-flash-low"
+        "gemini-4-hydrogen"
       ],
       "cheap": true,
       "in": {
+        "image": {
+          "inline": true,
+          "supportedFormats": [
+            "image/gif",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
         "text": {
           "inline": true
         }
@@ -85,32 +99,20 @@
       },
       "GenSync": {
         "reportTokenUsage": "true",
-        "reportFinishReason": "true",
-        "jsonSchema": {
-          "object": "true"
-        }
+        "reportFinishReason": "true"
       },
       "GenStream": {
         "reportTokenUsage": "true",
-        "reportFinishReason": "true",
-        "jsonSchema": {
-          "object": "true"
-        }
+        "reportFinishReason": "true"
       }
     },
     {
       "models": [
-        "claude-opus-4-6-thinking",
-        "claude-sonnet-4-6",
-        "gemini-3.1-pro-low",
-        "gemini-3.6-flash-high",
-        "gemini-3.6-flash-low",
-        "gemini-3.6-flash-medium",
-        "gemini-3.7-flash-high",
-        "gemini-3.7-flash-low",
-        "gemini-3.7-flash-medium",
-        "gemini-3.8-flash-high",
-        "gpt-oss-120b-medium"
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
+        "gemini-pro-orchestrator",
+        "gemini-pro-orchestrator-argon",
+        "gemini-pro-orchestrator-neon"
       ],
       "wire": "subprocess"
     }

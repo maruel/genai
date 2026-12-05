@@ -15,8 +15,8 @@
 //	  ships @agentclientprotocol/sdk 0.21.0, commit 74372b59f8f56eb30e72f2538df2671a0adb376f.
 //	DeepSeek Harness dsh-v0.2.2-rc.3, commit 38a6a5c965aa99ab525161efb7cc5cf1fe62fced,
 //	  ships @agentclientprotocol/sdk 1.4.0, commit e6463f444093ed7c5f1cc937c3f32afb5853e906.
-//	Antigravity CLI agy 1.5.9 (closed source), checked against its recorded
-//	  initialize, session/new, session/resume, and session/update records.
+//	Antigravity CLI agy 1.5.24 (closed source), checked against its recorded
+//	  initialize, authenticate, session/new, session/resume, and session/update records.
 //
 // Sources: https://github.com/anomalyco/opencode
 //          https://github.com/deepseek-ai/deepseek-harness
@@ -504,9 +504,12 @@ type SetSessionModeParams struct {
 	Meta      jsontext.Value `json:"_meta,omitzero"`
 }
 
+// AuthMethodID identifies an agent-advertised authentication method.
+type AuthMethodID string
+
 // AuthenticateParams holds the params for authenticate.
 type AuthenticateParams struct {
-	MethodID string         `json:"methodId"`
+	MethodID AuthMethodID   `json:"methodId"`
 	Meta     jsontext.Value `json:"_meta,omitzero"`
 }
 
@@ -772,15 +775,20 @@ type SessionInfoUpdate struct {
 
 // PermissionToolCall describes the tool call in a permission request.
 type PermissionToolCall struct {
-	ToolCallID string             `json:"toolCallId"`
-	Status     ToolStatus         `json:"status,omitzero"`
-	Title      string             `json:"title,omitzero"`
-	Kind       ToolKind           `json:"kind,omitzero"`
-	RawInput   jsontext.Value     `json:"rawInput,omitzero"`
-	Locations  []ToolCallLocation `json:"locations,omitzero"`
-	RawOutput  jsontext.Value     `json:"rawOutput,omitzero"`
-	Content    []ToolCallContent  `json:"content,omitzero"`
-	Meta       jsontext.Value     `json:"_meta,omitzero"`
+	ToolCallID string `json:"toolCallId"`
+	// SessionUpdate, Name, and Args are agy extensions repeating the tool_call
+	// envelope fields inside session/request_permission.
+	SessionUpdate UpdateType         `json:"sessionUpdate,omitzero"`
+	Name          string             `json:"name,omitzero"`
+	Args          jsontext.Value     `json:"args,omitzero"`
+	Status        ToolStatus         `json:"status,omitzero"`
+	Title         string             `json:"title,omitzero"`
+	Kind          ToolKind           `json:"kind,omitzero"`
+	RawInput      jsontext.Value     `json:"rawInput,omitzero"`
+	Locations     []ToolCallLocation `json:"locations,omitzero"`
+	RawOutput     jsontext.Value     `json:"rawOutput,omitzero"`
+	Content       []ToolCallContent  `json:"content,omitzero"`
+	Meta          jsontext.Value     `json:"_meta,omitzero"`
 }
 
 // PermissionOption is a single option in a permission request.
@@ -823,7 +831,7 @@ type InitializeResult struct {
 
 // AuthMethod describes an agent-managed authentication choice advertised by the ACP agent.
 type AuthMethod struct {
-	ID          string         `json:"id"`
+	ID          AuthMethodID   `json:"id"`
 	Name        string         `json:"name"`
 	Description string         `json:"description,omitzero"`
 	Meta        jsontext.Value `json:"_meta,omitzero"`
@@ -831,7 +839,7 @@ type AuthMethod struct {
 
 // AgentCapabilities holds the agent's declared capabilities from the initialize response.
 type AgentCapabilities struct {
-	Auth                base.Unknown        `json:"auth,omitzero"`
+	Auth                AuthCapabilities    `json:"auth,omitzero"`
 	LoadSession         bool                `json:"loadSession,omitzero"`
 	MCPCapabilities     MCPCapabilities     `json:"mcpCapabilities,omitzero"`
 	Nes                 base.Unknown        `json:"nes,omitzero"`
@@ -844,6 +852,12 @@ type AgentCapabilities struct {
 	LoadSessionSnake         bool                `json:"load_session,omitzero"`
 	SessionCapabilitiesSnake SessionCapabilities `json:"session_capabilities,omitzero"`
 	Meta                     jsontext.Value      `json:"_meta,omitzero"`
+}
+
+// AuthCapabilities describes optional authentication lifecycle methods supported by the agent.
+type AuthCapabilities struct {
+	Logout MarkerCapabilities `json:"logout,omitzero"`
+	Meta   jsontext.Value     `json:"_meta,omitzero"`
 }
 
 // MCPCapabilities describes the optional MCP transports supported by the agent.
@@ -1036,15 +1050,21 @@ type PromptUsage struct {
 
 // To copies the token counts into out, leaving the other fields intact.
 //
-// ACP's inputTokens excludes cachedReadTokens and cachedWriteTokens, and
-// outputTokens excludes thoughtTokens; totalTokens includes all of them.
+// ACP's inputTokens excludes cachedReadTokens and cachedWriteTokens. Most ACP
+// servers exclude thoughtTokens from outputTokens, while agy includes
+// thoughtTokens in outputTokens; totalTokens distinguishes the two.
 // genai.Usage.InputTokens is the whole prompt and OutputTokens includes the
 // reasoning tokens.
 func (u *PromptUsage) To(out *genai.Usage) {
-	out.InputTokens = int64(u.InputTokens + u.CachedReadTokens + u.CachedWriteTokens)
+	in := u.InputTokens + u.CachedReadTokens + u.CachedWriteTokens
+	outTokens := u.OutputTokens + u.ThoughtTokens
+	if u.TotalTokens > 0 && u.ThoughtTokens > 0 && in+u.OutputTokens == u.TotalTokens {
+		outTokens = u.OutputTokens
+	}
+	out.InputTokens = int64(in)
 	out.InputCachedTokens = int64(u.CachedReadTokens)
 	out.InputCacheWriteTokens = int64(u.CachedWriteTokens)
-	out.OutputTokens = int64(u.OutputTokens + u.ThoughtTokens)
+	out.OutputTokens = int64(outTokens)
 	out.ReasoningTokens = int64(u.ThoughtTokens)
 	out.TotalTokens = int64(u.TotalTokens)
 }

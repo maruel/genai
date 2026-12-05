@@ -1,7 +1,9 @@
 # Antigravity CLI Provider
 
-Implements `genai.Provider` backed by the Google Antigravity CLI (`agy`). The package documentation in
-`client.go` describes the protocol, sessions, and side effects; `dto.go` documents the wire types.
+Implements `genai.Provider` backed by the Google Antigravity CLI (`agy acp`). The package documentation in
+`client.go` describes the protocol, sessions, and side effects; [`acp`](../../acp/acp.go) owns the shared
+ACP engine and [`acp/dto.go`](../../acp/dto.go) owns the ACP wire types. `dto.go` retains the legacy
+stream-json wire types for callers that still decode historical stream-json logs.
 
 ## Install
 

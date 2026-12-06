@@ -22,7 +22,11 @@ func mainImpl() error {
 		return fmt.Errorf("usage: %s <root>", os.Args[0])
 	}
 	root := os.Args[1]
-	c := exec.Command("go", "run", filepath.Join(root, "cmd", "scoreboard"), "-table")
+	path := filepath.Join(root, "cmd", "scoreboard")
+	if !filepath.IsAbs(path) {
+		path = "./" + path
+	}
+	c := exec.Command("go", "run", path, "-table")
 	rawNewTable, err := c.Output()
 	if err != nil {
 		return fmt.Errorf("go run failed: %w", err)

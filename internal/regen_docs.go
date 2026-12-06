@@ -22,7 +22,11 @@ import (
 
 func run(root, name string) error {
 	dst := filepath.Join(root, "docs", name+".md")
-	c := exec.Command("go", "run", filepath.Join(root, "cmd", "scoreboard"), "-table", "-provider", name)
+	path := filepath.Join(root, "cmd", "scoreboard")
+	if !filepath.IsAbs(path) {
+		path = "./" + path
+	}
+	c := exec.Command("go", "run", path, "-table", "-provider", name)
 	rawNew, err := c.Output()
 	if err != nil {
 		return fmt.Errorf("go run failed: %w: %s", err, string(rawNew))

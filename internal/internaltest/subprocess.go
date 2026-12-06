@@ -23,7 +23,7 @@ import (
 // SubprocessRecorder provides recording and replay of subprocess I/O for
 // testing CLI-based providers.
 //
-// It wraps subprocessrecord.Recorder with test-specific logic: it checks the
+// It wraps [subprocessrecord.Recorder] with test-specific logic: it checks the
 // RECORD environment variable and ensures the binary is available.
 //
 // Use it as a ProviderOptionStarterWrapper:
@@ -83,7 +83,7 @@ func NewSubprocessRecorder(t testing.TB, name, binaryName string, sanitize subpr
 
 // Wrap returns a starter wrapper that either records or replays subprocess I/O.
 //
-// It implements the genai.ProviderOptionStarterWrapper signature.
+// It implements the [genai.ProviderOptionStarterWrapper] signature.
 func (s *SubprocessRecorder) Wrap(inner genai.Starter) genai.Starter {
 	if s.missing != "" {
 		return func(context.Context, []string) (io.WriteCloser, io.ReadCloser, func() error, error) {

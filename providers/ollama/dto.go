@@ -743,7 +743,7 @@ type errorResponseWire struct {
 }
 
 // EmbeddingRequest is the /v1/embeddings request.
-// Model is explicit; use Client.PullModel before calling EmbedRaw if needed.
+// Model is explicit; use [Client.PullModel] before calling EmbedRaw if needed.
 type EmbeddingRequest struct {
 	Model      string   `json:"model"`
 	Input      []string `json:"input"`

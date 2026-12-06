@@ -684,7 +684,7 @@ const (
 )
 
 // TokenIDs is a slice of token IDs returned by the API. Values are nullable and
-// can be int or float, so we use *jsonv1.Number to handle both nulls and varying
+// can be int or float, so we use *[jsonv1.Number] to handle both nulls and varying
 // numeric types.
 type TokenIDs []*jsonv1.Number
 

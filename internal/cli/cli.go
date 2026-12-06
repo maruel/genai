@@ -15,7 +15,7 @@ import (
 	"github.com/maruel/genai"
 )
 
-// NewStarter returns a genai.Starter that runs bin in dir. The caller owns dir
+// NewStarter returns a [genai.Starter] that runs bin in dir. The caller owns dir
 // and its cleanup. env holds "KEY=value" entries added to the inherited
 // environment; a later entry overrides an inherited one.
 func NewStarter(bin, dir string, env []string) genai.Starter {

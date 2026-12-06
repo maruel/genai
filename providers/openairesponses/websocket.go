@@ -46,7 +46,7 @@ import (
 //   - 60-minute connection limit
 //   - Compatible with store=false and ZDR
 //
-// Create via Client.WebSocket().
+// Create via [Client.WebSocket]().
 //
 // https://developers.openai.com/api/docs/guides/websocket-mode
 type WebSocketConn struct {

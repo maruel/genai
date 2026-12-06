@@ -98,13 +98,13 @@ func Receive(t *testing.T, s genai.RealtimeSession, k genai.RealtimeEventKind) g
 	return e
 }
 
-// FakeSession is a scripted genai.RealtimeSession that records accepted inputs.
+// FakeSession is a scripted [genai.RealtimeSession] that records accepted inputs.
 //
 // Receive yields the events Reply queues for each accepted input and blocks
 // otherwise. End ends the stream as a provider disconnect would, without closing
 // the session. Close ends the stream and returns CloseErr. Call Close once. Send
-// serializes concurrent calls, rejects input after End with io.EOF and after
-// Close with io.ErrClosedPipe.
+// serializes concurrent calls, rejects input after End with [io.EOF] and after
+// Close with [io.ErrClosedPipe].
 type FakeSession struct {
 	// SessionInfo is returned by Info.
 	SessionInfo genai.RealtimeSessionInfo
@@ -139,7 +139,7 @@ func NewFakeSession(info genai.RealtimeSessionInfo) *FakeSession { //nolint:gocr
 // IsReplay reports whether the session replays a recording.
 func (s *FakeSession) IsReplay() bool { return s.Replay }
 
-// Close implements genai.RealtimeSession.
+// Close implements [genai.RealtimeSession].
 func (s *FakeSession) Close() error {
 	close(s.closed)
 	return s.CloseErr
@@ -150,12 +150,12 @@ func (s *FakeSession) End() {
 	close(s.ended)
 }
 
-// Info implements genai.RealtimeSession.
+// Info implements [genai.RealtimeSession].
 func (s *FakeSession) Info() genai.RealtimeSessionInfo {
 	return s.SessionInfo
 }
 
-// Receive implements genai.RealtimeSession.
+// Receive implements [genai.RealtimeSession].
 func (s *FakeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
 		for {
@@ -189,7 +189,7 @@ func (s *FakeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent
 	}
 }
 
-// Send implements genai.RealtimeSession.
+// Send implements [genai.RealtimeSession].
 func (s *FakeSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	if err := in.Validate(); err != nil {
 		return err

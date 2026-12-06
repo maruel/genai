@@ -154,11 +154,11 @@ func getRelease(ctx context.Context, u, owner, repo, label string) (*Release, er
 //
 // Only files matching one of wantedFiles globs are extracted. When
 // preserveDir is false, the directory structure is flattened: only
-// filepath.Base of each entry is matched and used as the output name.
+// [filepath.Base] of each entry is matched and used as the output name.
 // When preserveDir is true, the full archive path is matched against
 // patterns and the directory structure is preserved under dstDir.
 //
-// Patterns are filepath.Match globs. Additionally, a pattern ending
+// Patterns are [filepath.Match] globs. Additionally, a pattern ending
 // with "/..." matches any entry whose archive path starts with that
 // prefix (recursive directory match).
 //

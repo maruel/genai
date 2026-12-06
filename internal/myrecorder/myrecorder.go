@@ -168,7 +168,7 @@ func (e *orphanedError) Error() string {
 
 // Recorder wraps the POST body in the error message.
 //
-// It is a http.RoundTripper.
+// It is a [http.RoundTripper].
 type Recorder struct {
 	*recorder.Recorder
 
@@ -186,7 +186,7 @@ func (r *Recorder) Name() string {
 	return r.name
 }
 
-// RoundTrip implements http.RoundTripper.
+// RoundTrip implements [http.RoundTripper].
 func (r *Recorder) RoundTrip(req *http.Request) (*http.Response, error) {
 	resp, err := r.Recorder.RoundTrip(req)
 	if err != nil && req.GetBody != nil {

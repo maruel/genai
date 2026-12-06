@@ -40,7 +40,7 @@ import (
 
 // Unknown preserves JSON for a provider field whose structure is not yet implemented.
 //
-// When internal.BeLenient is false, decoding panics unless the value is null or
+// When [internal.BeLenient] is false, decoding panics unless the value is null or
 // an empty object. This makes populated placeholder fields visible in tests.
 // JSON null resets the value to nil without allocating.
 // Fields that intentionally accept arbitrary JSON should use [jsontext.Value] instead.
@@ -599,8 +599,8 @@ func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkRespo
 }
 
 // ValidateUsage checks the token accounting contract of u when
-// internal.BeLenient is false, for providers without a per-client Lenient
-// option. A violation is a provider mapping bug, reported as internal.BadError.
+// [internal.BeLenient] is false, for providers without a per-client Lenient
+// option. A violation is a provider mapping bug, reported as [internal.BadError].
 func ValidateUsage(u *genai.Usage) error {
 	if internal.BeLenient {
 		return nil

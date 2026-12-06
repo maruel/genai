@@ -36,7 +36,7 @@ type DecisionContent interface {
 // Text is DecisionContent that is a JSON string.
 type Text string
 
-// Validate implements internal.Validatable.
+// Validate implements [internal.Validatable].
 //
 // Any text is valid, including the empty string, the API is the one that decides whether a specific field
 // may be empty.
@@ -54,7 +54,7 @@ func (Text) content() {}
 // with JSON tags is passed as is. It is the equivalent of the SDKs' Mapping[str, JSONValue | None].
 type Object map[string]any
 
-// Validate implements internal.Validatable.
+// Validate implements [internal.Validatable].
 //
 // Every value is validated so that the error names the offending key.
 func (o Object) Validate() error {
@@ -79,7 +79,7 @@ func (Object) content() {}
 // The values are any, like Object: they must be JSON encodable. They are not restricted to DecisionContent items.
 type Array []any
 
-// Validate implements internal.Validatable.
+// Validate implements [internal.Validatable].
 //
 // Every item is validated so that the error names the offending index.
 func (a Array) Validate() error {

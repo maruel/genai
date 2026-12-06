@@ -92,7 +92,7 @@ func CheckExtraArgs(args []string, reserved ...string) error {
 //
 // The tiers follow the Codex model list descriptions: luna is "fast and
 // affordable" (genai.ModelCheap), terra is balanced (genai.ModelGood), and
-// astra is "frontier intelligence" (genai.ModelSOTA). IDs with a further
+// astra is "frontier intelligence" ([genai.ModelSOTA]). IDs with a further
 // suffix, such as "-fast" service tiers, do not match.
 func SelectGPTTier(models []genai.Model, prefix string, marker genai.ProviderOptionModel) (string, error) {
 	var tier string

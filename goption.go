@@ -26,7 +26,7 @@ import (
 // JSONSchema is a JSON Schema document encoded as raw JSON bytes.
 type JSONSchema = jsontext.Value
 
-// GenOption is options that can be provided to Provider.GenSync and Provider.GenStream.
+// GenOption is options that can be provided to [Provider.GenSync] and [Provider.GenStream].
 //
 //nolint:iface // Separate option categories are distinct public contracts.
 type GenOption interface {

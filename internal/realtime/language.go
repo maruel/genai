@@ -16,7 +16,7 @@ import (
 
 // PrimaryLanguage returns the ISO-639-1 primary language of a BCP 47 tag that
 // genai.RealtimeOptionAudio.Validate accepted, or "" for an empty tag. A
-// language without a two-letter code is base.ErrNotSupported; provider names
+// language without a two-letter code is [base.ErrNotSupported]; provider names
 // the caller in that error.
 func PrimaryLanguage(provider, tag string) (string, error) {
 	if tag == "" {

@@ -35,7 +35,7 @@ type Validatable interface {
 	Validate() error
 }
 
-// Logger retrieves a slog.Logger from the context if any, otherwise returns slog.Default().
+// Logger retrieves a [slog.Logger] from the context if any, otherwise returns [slog.Default]().
 func Logger(ctx context.Context) *slog.Logger {
 	v := ctx.Value(contextKey{})
 	switch v := v.(type) {
@@ -46,7 +46,7 @@ func Logger(ctx context.Context) *slog.Logger {
 	}
 }
 
-// WithLogger injects a slog.Logger into the context. It can be retrieved with Logger().
+// WithLogger injects a [slog.Logger] into the context. It can be retrieved with Logger().
 func WithLogger(ctx context.Context, logger *slog.Logger) context.Context {
 	return context.WithValue(ctx, contextKey{}, logger)
 }
@@ -117,7 +117,7 @@ func IsUnknownJSONField(err error) bool {
 
 //
 
-// SameOriginRedirect is an http.Client CheckRedirect policy for a client whose
+// SameOriginRedirect is an [http.Client] CheckRedirect policy for a client whose
 // transport attaches credentials to every request. It refuses a redirect that
 // changes the scheme or host, so the credentials stay with the configured
 // server, and keeps net/http's default limit of 10 redirects.

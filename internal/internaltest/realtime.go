@@ -53,7 +53,7 @@ type RealtimeRecorder struct {
 	calls int
 }
 
-// ConnectRealtime implements genai.Provider.
+// ConnectRealtime implements [genai.Provider].
 func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	r.mu.Lock()
 	r.calls++

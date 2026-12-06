@@ -329,7 +329,7 @@ func (u *Usage) InputCacheMissTokens() int64 {
 // subset of OutputTokens, and a reported TotalTokens is InputTokens +
 // OutputTokens.
 //
-// Result.Validate does not call it: upstream APIs break this contract, so
+// [Result.Validate] does not call it: upstream APIs break this contract, so
 // providers call it only when strict, to catch mapping bugs in tests.
 func (u *Usage) Validate() error {
 	var errs []error
@@ -1149,7 +1149,7 @@ func (t *ToolCall) Validate() error {
 // Call invokes the ToolDef.Callback with arguments from the ToolCall, returning the result string.
 //
 // It decodes ToolCall.Arguments using the callback input type and the same
-// JSON field matching and number handling as Message.Decode.
+// JSON field matching and number handling as [Message.Decode].
 func (t *ToolCall) Call(ctx context.Context, tools []ToolDef) (string, error) {
 	i := 0
 	for ; i < len(tools); i++ {
@@ -1401,7 +1401,7 @@ func (r *EmbeddingResponse) Validate() error {
 
 // Model represents a served model by the provider.
 //
-// Use Provider.ListModels() to get a list of models.
+// Use [Provider.ListModels]() to get a list of models.
 type Model interface {
 	GetID() string
 	String() string

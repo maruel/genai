@@ -181,7 +181,7 @@ func ValidateWordResponse(t testing.TB, resp *genai.Result, want ...string) {
 
 //
 
-// Log returns a slog.Logger that redirects to testing.TB.Log() and adds it to the Context.
+// Log returns a [slog.Logger] that redirects to [testing.TB].Log() and adds it to the Context.
 func Log(tb testing.TB) (context.Context, *slog.Logger) {
 	level := &slog.LevelVar{}
 	if *superVerbose {
@@ -275,12 +275,12 @@ type InjectOptions struct {
 	Skip func(opts []genai.GenOption) bool
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (i *InjectOptions) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	return i.Provider.GenSync(ctx, msgs, i.inject(opts)...)
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (i *InjectOptions) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	return i.Provider.GenStream(ctx, msgs, i.inject(opts)...)
 }
@@ -307,7 +307,7 @@ type InjectRealtimeOptions struct {
 	Opts []genai.RealtimeOption
 }
 
-// ConnectRealtime implements genai.Provider.
+// ConnectRealtime implements [genai.Provider].
 func (i *InjectRealtimeOptions) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	injected := make([]genai.RealtimeOption, 0, len(opts)+len(i.Opts))
 	injected = append(injected, opts...)
@@ -372,7 +372,7 @@ type RetryOnRateLimit struct {
 	FallbackOpts []genai.GenOption
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (r *RetryOnRateLimit) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	res, err := r.Provider.GenSync(ctx, msgs, opts...)
 	if err != nil && isRateLimited(err) {
@@ -381,7 +381,7 @@ func (r *RetryOnRateLimit) GenSync(ctx context.Context, msgs genai.Messages, opt
 	return res, err
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (r *RetryOnRateLimit) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	fragments, finish := r.Provider.GenStream(ctx, msgs, opts...)
 	return fragments, func() (genai.Result, error) {
@@ -423,7 +423,7 @@ func (h *HideHTTPCode) Unwrap() genai.Provider {
 	return h.Provider
 }
 
-// GenSync implements genai.Provider.
+// GenSync implements [genai.Provider].
 func (h *HideHTTPCode) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	resp, err := h.Provider.GenSync(ctx, msgs, opts...)
 	if err != nil {
@@ -434,7 +434,7 @@ func (h *HideHTTPCode) GenSync(ctx context.Context, msgs genai.Messages, opts ..
 	return resp, err
 }
 
-// GenStream implements genai.Provider.
+// GenStream implements [genai.Provider].
 func (h *HideHTTPCode) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	fragments, finish := h.Provider.GenStream(ctx, msgs, opts...)
 	return fragments, func() (genai.Result, error) {
@@ -450,7 +450,7 @@ func (h *HideHTTPCode) GenStream(ctx context.Context, msgs genai.Messages, opts 
 
 //
 
-// WriterToLog wraps t.Log() to implement io.Writer.
+// WriterToLog wraps t.Log() to implement [io.Writer].
 type WriterToLog struct {
 	T testing.TB
 }

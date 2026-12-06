@@ -13,7 +13,7 @@
 //   - China: https://dashscope.aliyuncs.com/compatible-mode/v1
 //
 // Select qwen-audio-3.1-realtime-flash with [genai.ProviderOptionModel] to open a
-// Qwen-Audio-Realtime conversation through Client.ConnectRealtime. Realtime
+// Qwen-Audio-Realtime conversation through [Client.ConnectRealtime]. Realtime
 // uses native WebSocket endpoints in Singapore and Beijing.
 package alibaba
 

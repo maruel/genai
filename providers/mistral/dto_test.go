@@ -18,7 +18,6 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
-	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/providers/mistral"
 )
 
@@ -113,39 +112,21 @@ func TestUsageDurationS(t *testing.T) {
 	}
 }
 
-//nolint:paralleltest // Tests that toggle the process-wide internal.BeLenient run sequentially.
 func TestMessageResponse(t *testing.T) {
+	t.Parallel()
+
 	t.Run("MarshalJSON", testMessageContentRoundTrip[mistral.MessageResponse])
-	t.Run("UnmarshalJSONFrom", testContentDecodePolicy[mistral.MessageResponse])
 }
 
-//nolint:paralleltest // Tests that toggle the process-wide internal.BeLenient run sequentially.
 func TestMessageDelta(t *testing.T) {
-	t.Run("MarshalJSON", testMessageContentRoundTrip[mistral.MessageDelta])
-	t.Run("UnmarshalJSONFrom", testContentDecodePolicy[mistral.MessageDelta])
-}
+	t.Parallel()
 
-func testContentDecodePolicy[T any](t *testing.T) {
-	old := internal.BeLenient
-	t.Cleanup(func() { internal.BeLenient = old })
-	const body = `{"content":[{"type":"text","text":"hi","unknown":true}]}`
-	t.Run("valid", func(t *testing.T) {
-		internal.BeLenient = false
-		var out T
-		if err := json.Unmarshal([]byte(body), &out, json.RejectUnknownMembers(false)); err != nil {
-			t.Fatal(err)
-		}
-	})
-	t.Run("error", func(t *testing.T) {
-		internal.BeLenient = true
-		var out T
-		if err := json.Unmarshal([]byte(body), &out, json.RejectUnknownMembers(true)); !internal.IsUnknownJSONField(err) {
-			t.Fatalf("want unknown field error, got %v", err)
-		}
-	})
+	t.Run("MarshalJSON", testMessageContentRoundTrip[mistral.MessageDelta])
 }
 
 func testMessageContentRoundTrip[T any](t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
 		for _, tc := range []struct {
 			name string

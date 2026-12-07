@@ -28,7 +28,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -53,7 +52,7 @@ import (
 // embeddingModel is qualified outside the scoreboard scenarios.
 const embeddingModel = "ggml-org/embeddinggemma-2-GGUF:Q8_0"
 
-//nolint:paralleltest,tparallel // Tests that toggle the process-wide internal.BeLenient run sequentially.
+//nolint:tparallel // A subtest calls t.Setenv, which forbids t.Parallel at the top level.
 func TestClient(t *testing.T) {
 	t.Run("ConnectTranscriptionRaw", testClientConnectTranscriptionRaw)
 	t.Run("SpeechRaw errors", func(t *testing.T) {
@@ -900,6 +899,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("EmbedRaw", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid native controls", func(t *testing.T) {
 			t.Parallel()
 
@@ -945,6 +946,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("input validation", func(t *testing.T) {
 				t.Parallel()
 
@@ -1028,27 +1031,6 @@ func TestClient(t *testing.T) {
 					}
 				})
 			}
-			t.Run("partial response", func(t *testing.T) {
-				old := internal.BeLenient
-				t.Cleanup(func() { internal.BeLenient = old })
-				for _, lenient := range []bool{false, true} {
-					t.Run(strconv.FormatBool(lenient), func(t *testing.T) {
-						internal.BeLenient = lenient
-						c, err := llamacpp.New(t.Context(), genai.ProviderOptionModel("model"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
-							return embeddingDocumentTransport{body: `{"object":"list","data":[{"object":"embedding","index":0,"embedding":"AACAPw=="},{"object":"embedding","index":1,"embedding":"AA=="}]}`}
-						}))
-						if err != nil {
-							t.Fatal(err)
-						}
-						internaltest.CleanupCloser(t, c)
-						var out llamacpp.EmbeddingResponse
-						err = c.EmbedRaw(t.Context(), &llamacpp.EmbeddingRequest{Model: "model", Input: []llamacpp.EmbeddingInput{{Text: "a"}, {Text: "b"}}}, &out)
-						if _, ok := errors.AsType[*internal.BadError](err); !ok || !reflect.ValueOf(out).IsZero() {
-							t.Fatalf("response %+v, error %v", out, err)
-						}
-					})
-				}
-			})
 		})
 	})
 

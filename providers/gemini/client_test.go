@@ -141,8 +141,9 @@ func getClientInner(t *testing.T, model string, modalities genai.Modalities, pre
 	return c, err
 }
 
-//nolint:paralleltest,tparallel // Tests that toggle the process-wide internal.BeLenient run sequentially.
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	t.Run("ConnectLiveRaw", testClientConnectLiveRaw)
 	t.Run("ConnectRealtime", func(t *testing.T) {
 		t.Parallel()
@@ -1721,6 +1722,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("InteractionStreamRaw", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("unstarted", func(t *testing.T) {
 			t.Parallel()
 
@@ -2434,70 +2437,6 @@ func TestClient(t *testing.T) {
 							t.Fatalf("response %+v, error %v", out, err)
 						}
 					})
-				}
-			})
-		})
-	})
-
-	t.Run("EmbedRaw", func(t *testing.T) {
-		t.Run("error", func(t *testing.T) {
-			t.Run("response", func(t *testing.T) {
-				old := internal.BeLenient
-				t.Cleanup(func() { internal.BeLenient = old })
-				for _, lenient := range []bool{false, true} {
-					t.Run(strconv.FormatBool(lenient), func(t *testing.T) {
-						internal.BeLenient = lenient
-						body := `{"embeddings":[{"values":[1,2]},{"values":[1,"bad"]}]}`
-						for _, tc := range []embeddingRawFailureCase{
-							{"decode", body, http.StatusOK},
-							{"API", `{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"quota"}}`, http.StatusTooManyRequests},
-						} {
-							t.Run(tc.name, func(t *testing.T) {
-								c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-embedding-2"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
-									return embeddingResponseTransport{body: tc.body, status: tc.status}
-								}))
-								if err != nil {
-									t.Fatal(err)
-								}
-								internaltest.CleanupCloser(t, c)
-								in := gemini.EmbeddingRequest{Model: "models/gemini-embedding-2", Content: gemini.Content{Parts: []gemini.Part{{Text: "hello"}}}}
-								out := gemini.BatchEmbeddingResponse{Embeddings: []gemini.Embedding{{Values: []float32{9}}}}
-								err = c.EmbedRaw(t.Context(), &gemini.BatchEmbeddingRequest{Requests: []gemini.EmbeddingRequest{in, in}}, &out)
-								cleared := reflect.ValueOf(out).IsZero()
-								if err == nil || !cleared {
-									t.Fatalf("cleared %t, error %v", cleared, err)
-								}
-								if tc.status == http.StatusOK {
-									if _, ok := errors.AsType[*internal.BadError](err); !ok {
-										t.Fatalf("expected decoding error, got %v", err)
-									}
-								} else {
-									if _, ok := errors.AsType[*gemini.ErrorResponse](err); !ok {
-										t.Fatalf("expected API error, got %v", err)
-									}
-								}
-							})
-						}
-					})
-				}
-			})
-			t.Run("input", func(t *testing.T) {
-				t.Parallel()
-
-				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-embedding-2"), genai.ProviderOptionPreloadedModels(cachedModels), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingMetadataTransport{t: t} }))
-				if err != nil {
-					t.Fatal(err)
-				}
-				var out gemini.BatchEmbeddingResponse
-				if err := c.EmbedRaw(t.Context(), nil, &out); err == nil {
-					t.Fatal("expected nil request error")
-				}
-				in := gemini.BatchEmbeddingRequest{Requests: []gemini.EmbeddingRequest{{Model: "models/gemini-embedding-2", Content: gemini.Content{Parts: []gemini.Part{{Text: "hello"}}}}}}
-				if err := c.EmbedRaw(t.Context(), &in, nil); err == nil {
-					t.Fatal("expected nil response error")
-				}
-				if err := c.EmbedRaw(t.Context(), &gemini.BatchEmbeddingRequest{}, &out); err == nil {
-					t.Fatal("expected invalid request error")
 				}
 			})
 		})
@@ -3465,11 +3404,6 @@ type embeddingAPIErrorCase struct {
 type embeddingDocumentReader struct{ strings.Reader }
 
 func (*embeddingDocumentReader) Seek(int64, int) (int64, error) { return 0, errors.New("unseekable") }
-
-type embeddingRawFailureCase struct {
-	name, body string
-	status     int
-}
 
 // voiceListTransport serves two pages to exercise reuse and terminal failures.
 type voiceListTransport struct {

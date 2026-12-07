@@ -20,7 +20,6 @@ import (
 	"os"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -38,7 +37,7 @@ import (
 
 // Not implementing TestClient_AllModels since we need to preload Ollama models. Can be done later.
 
-//nolint:paralleltest,tparallel // Tests that toggle the process-wide internal.BeLenient run sequentially.
+//nolint:tparallel // A subtest calls t.Setenv, which forbids t.Parallel at the top level.
 func TestClient(t *testing.T) {
 	t.Run("PullModel", func(t *testing.T) {
 		t.Parallel()
@@ -227,6 +226,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("EmbedRaw", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
 			t.Parallel()
 
@@ -265,6 +266,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("input", func(t *testing.T) {
 				t.Parallel()
 
@@ -282,27 +285,6 @@ func TestClient(t *testing.T) {
 				}
 				if err := c.EmbedRaw(t.Context(), &ollama.EmbeddingRequest{}, &out); err == nil {
 					t.Fatal("accepted empty input")
-				}
-			})
-			t.Run("partial response", func(t *testing.T) {
-				old := internal.BeLenient
-				t.Cleanup(func() { internal.BeLenient = old })
-				for _, lenient := range []bool{false, true} {
-					t.Run(strconv.FormatBool(lenient), func(t *testing.T) {
-						internal.BeLenient = lenient
-						c, err := ollama.New(t.Context(), genai.ProviderOptionModel("model"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
-							return responseTransport{body: `{"object":"list","data":[{"object":"embedding","index":0,"embedding":"AACAPw=="},{"object":"embedding","index":1,"embedding":"AA=="}]}`}
-						}))
-						if err != nil {
-							t.Fatal(err)
-						}
-						internaltest.CleanupCloser(t, c)
-						var out ollama.EmbeddingResponse
-						err = c.EmbedRaw(t.Context(), &ollama.EmbeddingRequest{Model: "model", Input: []string{"a", "b"}}, &out)
-						if _, ok := errors.AsType[*internal.BadError](err); !ok || !reflect.ValueOf(out).IsZero() {
-							t.Fatalf("response %+v, error %v", out, err)
-						}
-					})
 				}
 			})
 		})

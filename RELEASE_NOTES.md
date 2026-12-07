@@ -26,6 +26,13 @@
   `cmd/llama-serve` create directories with mode `0o750` instead of `0o755`.
   `smoke.EncodePCM16WAV` rejects a sample rate or data size that does not fit
   the 32-bit WAV header.
+- Streaming responses now decode complete SSE events, including multiline
+  payloads. At clean EOF, the final event must end with a blank line to be
+  delivered. The reader ignores unknown SSE fields. llama.cpp native
+  completion streams return typed provider errors
+  when an error envelope arrives in the stream.
+- Anthropic's stream finish functions now return the typed `*anthropic.ErrorResponse`
+  for server-sent error events, preserving the error type and message.
 - Anthropic's `ListModels`, `ListBatches`, and `FileList` now follow all pages.
   The raw batch and file list methods still return the first page.
 - Anthropic exposes automatic prompt caching and TTL through

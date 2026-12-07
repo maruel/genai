@@ -2,134 +2,79 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// Tests for the SSE processing utilities.
+// Tests for SSE event framing.
 
 package sse
 
 import (
 	"errors"
+	"io"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
-type testResponse struct {
-	Text string `json:"text"`
-}
-
-func TestProcess(t *testing.T) {
+func TestReader(t *testing.T) {
 	t.Parallel()
-
-	t.Run("valid", func(t *testing.T) {
+	t.Run("Next", func(t *testing.T) {
 		t.Parallel()
-
-		tests := []struct {
-			name  string
-			input string
-			want  []testResponse
-		}{
-			{
-				name:  "basic processing",
-				input: "data: {\"text\":\"message 1\"}\n\ndata: {\"text\":\"message 2\"}\n\ndata: [DONE]\n\n",
-				want: []testResponse{
-					{Text: "message 1"},
-					{Text: "message 2"},
-				},
-			},
-			{
-				name:  "with keep-alive",
-				input: "data: {\"text\":\"message 1\"}\n\n: keep-alive\n\ndata: {\"text\":\"message 2\"}\n\n",
-				want: []testResponse{
-					{Text: "message 1"},
-					{Text: "message 2"},
-				},
-			},
-			{
-				name:  "event prefix is ignored",
-				input: "event: message\n\ndata: {\"text\":\"message\"}\n\n",
-				want:  []testResponse{{Text: "message"}},
-			},
-		}
-
-		for _, tt := range tests {
-			t.Run(tt.name, func(t *testing.T) {
-				t.Parallel()
-
-				it, finish := Process[testResponse](strings.NewReader(tt.input), nil, false)
-				got := make([]testResponse, 0, len(tt.want))
-				for msg := range it {
-					got = append(got, msg)
-				}
-				if err := finish(); err != nil {
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			input := "\uFEFF: keep-alive\r\n" +
+				"data: first \r\n" +
+				"ignored: field\r" +
+				"data:  second\r" +
+				"event:late_name\r\r" +
+				"event: label_without_data\n\n" +
+				"data\n\n" +
+				"data: unterminated\n"
+			r := NewReader(iotest.OneByteReader(strings.NewReader(input)))
+			for _, want := range []struct {
+				name string
+				data string
+			}{
+				{"late_name", "first \n second"},
+				{"", ""},
+			} {
+				event, err := r.Next()
+				if err != nil {
 					t.Fatal(err)
 				}
-				if len(got) != len(tt.want) {
-					t.Fatalf("got %d messages, want %d", len(got), len(tt.want))
+				if event.Name != want.name || string(event.Data) != want.data {
+					t.Errorf("event = {%q %q}, want {%q %q}", event.Name, event.Data, want.name, want.data)
 				}
-				for i, expected := range tt.want {
-					if got[i].Text != expected.Text {
-						t.Errorf("unexpected message\ngot:  [%d] %v\nwant: %v", i, got[i], expected)
-					}
-				}
-			})
-		}
-	})
-
-	t.Run("errors", func(t *testing.T) {
-		t.Parallel()
-
-		tests := []struct {
-			name  string
-			input string
-			want  string
-		}{
-			{
-				name:  "invalid json",
-				input: "data: {invalid json}\n\n",
-				want:  "sse: failed to decode server response \"data: {invalid json}\": jsontext: invalid character 'i' at start of value after offset 1",
-			},
-			{
-				name:  "unexpected format",
-				input: "unexpected: {\"text\":\"message\"}\n\n",
-				want:  "sse: unexpected line. expected \"data: \", got \"unexpected: {\\\"text\\\":\\\"message\\\"}\"",
-			},
-		}
-		for _, tt := range tests {
-			t.Run(tt.name, func(t *testing.T) {
+			}
+			if _, err := r.Next(); !errors.Is(err, io.EOF) {
+				t.Fatalf("unterminated event: got %v, want EOF", err)
+			}
+			t.Run("long_line", func(t *testing.T) {
 				t.Parallel()
-
-				it, finish := Process[testResponse](strings.NewReader(tt.input), nil, false)
-				for range it {
+				data := strings.Repeat("text ", 20_000)
+				r := NewReader(strings.NewReader("data: " + data + "\n\n"))
+				event, err := r.Next()
+				if err != nil {
+					t.Fatal(err)
 				}
-				if err := finish(); err == nil {
-					t.Fatal("expected error")
-				} else if s := err.Error(); s != tt.want {
-					t.Fatalf("unexpected error\ngot:  %q\nwant: %q", err, tt.want)
+				if string(event.Data) != data {
+					t.Fatalf("data length = %d, want %d unmodified bytes", len(event.Data), len(data))
 				}
 			})
-		}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			want := errors.New("broken stream")
+			r := NewReader(io.MultiReader(strings.NewReader("data: incomplete"), iotest.ErrReader(want)))
+			if _, err := r.Next(); !errors.Is(err, want) {
+				t.Fatalf("got %v, want %v", err, want)
+			}
+			t.Run("drop_inside_data_line", func(t *testing.T) {
+				t.Parallel()
+				input := io.MultiReader(strings.NewReader("data: first\ndata: incomplete"), iotest.ErrReader(io.ErrUnexpectedEOF))
+				event, err := NewReader(input).Next()
+				if !errors.Is(err, io.ErrUnexpectedEOF) || event.Data != nil {
+					t.Fatalf("event = %+v, error = %v", event, err)
+				}
+			})
+		})
 	})
-
-	t.Run("ReaderError", func(t *testing.T) {
-		t.Parallel()
-
-		// Test with a reader that returns an error
-		errorReader := &errorReaderMock{err: errors.New("read error")}
-		it, finish := Process[testResponse](errorReader, nil, false)
-		for range it {
-		}
-		if err := finish(); err == nil {
-			t.Fatal("expected error")
-		} else if !errors.Is(err, errorReader.err) {
-			t.Fatal("incorrect error")
-		}
-	})
-}
-
-// Mock implementation of io.Reader that returns an error.
-type errorReaderMock struct {
-	err error
-}
-
-func (e *errorReaderMock) Read(p []byte) (n int, err error) {
-	return 0, e.err
 }

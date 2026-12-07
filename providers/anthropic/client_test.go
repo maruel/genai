@@ -11,12 +11,14 @@ import (
 	_ "embed"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -731,6 +733,54 @@ func TestClient(t *testing.T) {
 		})
 	})
 
+	t.Run("GenStream", func(t *testing.T) {
+		t.Parallel()
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			c := streamErrorClient(t)
+			msgs := genai.Messages{genai.NewTextMessage("Hello")}
+			fragments, finish := c.GenStream(t.Context(), msgs)
+			var text strings.Builder
+			for f := range fragments {
+				text.WriteString(f.Text)
+			}
+			res, err := finish()
+			if text.String() != "partial" || res.String() != "partial" {
+				t.Fatalf("streamed text = %q, accumulated result = %q", text.String(), res.String())
+			}
+			er, ok := errors.AsType[*anthropic.ErrorResponse](err)
+			if !ok || er.ErrorVal.Type != "overloaded_error" || er.ErrorVal.Message != "Overloaded" || er.RequestID != "req_stream" {
+				t.Fatalf("stream error = %#v", err)
+			}
+		})
+	})
+
+	t.Run("GenStreamRaw", func(t *testing.T) {
+		t.Parallel()
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			c := streamErrorClient(t)
+			msgs := genai.Messages{genai.NewTextMessage("Hello")}
+			var req anthropic.ChatRequest
+			if err := req.Init(msgs, c.ModelID()); err != nil {
+				t.Fatal(err)
+			}
+			chunks, finish := c.GenStreamRaw(t.Context(), &req)
+			var types []anthropic.ChunkType
+			for pkt := range chunks {
+				types = append(types, pkt.Type)
+			}
+			err := finish()
+			if !slices.Equal(types, []anthropic.ChunkType{anthropic.ChunkMessageStart, anthropic.ChunkContentBlockStart}) {
+				t.Fatalf("raw chunk types = %v", types)
+			}
+			er, ok := errors.AsType[*anthropic.ErrorResponse](err)
+			if !ok || er.ErrorVal.Type != "overloaded_error" {
+				t.Fatalf("stream error = %#v", err)
+			}
+		})
+	})
+
 	t.Run("TextOutputDocInput", func(t *testing.T) {
 		t.Parallel()
 
@@ -879,6 +929,37 @@ func (f anthropicRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, erro
 		defer func() { _ = r.Body.Close() }()
 	}
 	return f(r)
+}
+
+func streamErrorClient(t *testing.T) *anthropic.Client {
+	const body = "event: message_start\n" +
+		"data: {\"type\":\"message_start\",\"message\":{\"role\":\"assistant\"}}\n\n" +
+		"event: content_block_start\n" +
+		"data: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"partial\"}}\n\n" +
+		"data: {\"type\":\"error\",\n" +
+		"data: \"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"},\"request_id\":\"req_stream\"}\n" +
+		"event: error\n\n" +
+		"event: content_block_delta\n" +
+		"data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"unexpected\"}}\n\n"
+	c, err := anthropic.New(t.Context(), genai.ProviderOptionAPIKey("test"),
+		genai.ProviderOptionModel("claude-haiku-4-5-20251001"),
+		genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+			return anthropicRoundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if r.Method != http.MethodPost || r.URL.Path != "/v1/messages" {
+					return nil, fmt.Errorf("unexpected request: %s %s", r.Method, r.URL)
+				}
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": {"text/event-stream"}},
+					Body:       io.NopCloser(strings.NewReader(body)),
+				}, nil
+			})
+		}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	internaltest.CleanupCloser(t, c)
+	return c
 }
 
 type pageExchange struct {

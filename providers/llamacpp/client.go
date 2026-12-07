@@ -873,13 +873,19 @@ func (c *Client) CompletionStreamRaw(ctx context.Context, in *CompletionRequest)
 	go func() {
 		defer func() { _ = resp.Body.Close() }()
 		er := ErrorResponse{}
-		it, finish := sse.Process[CompletionStreamChunkResponse](resp.Body, &er, c.impl.Lenient)
-		for pkt := range it {
+		decoder := sse.NewJSONDecoder[CompletionStreamChunkResponse](sse.NewReader(resp.Body), &er, c.impl.Lenient)
+		for {
+			pkt, err := decoder.Next()
+			if err != nil {
+				close(out)
+				if errors.Is(err, io.EOF) {
+					err = nil
+				}
+				ch <- err
+				return
+			}
 			out <- pkt
 		}
-		err := finish()
-		close(out)
-		ch <- err
 	}()
 
 	return func(yield func(CompletionStreamChunkResponse) bool) {

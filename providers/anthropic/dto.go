@@ -1587,6 +1587,12 @@ type ChatStreamChunkResponse struct {
 	Usage Usage `json:"usage"`
 }
 
+// streamChunk enables Anthropic's error-event decoding for the wire stream.
+type streamChunk ChatStreamChunkResponse
+
+// DecodeNamedSSEErrors opts into decoding named error events as [ErrorResponse].
+func (*streamChunk) DecodeNamedSSEErrors() {}
+
 // StreamMessage is the message payload in a message_start streaming chunk.
 type StreamMessage struct {
 	Diagnostics  *Diagnostics       `json:"diagnostics,omitzero"`

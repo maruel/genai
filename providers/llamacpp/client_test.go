@@ -1033,6 +1033,41 @@ func TestClient(t *testing.T) {
 		})
 	})
 
+	t.Run("CompletionStreamRaw", func(t *testing.T) {
+		t.Parallel()
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodPost || r.URL.Path != "/completions" {
+					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				}
+				w.Header().Set("Content-Type", "text/event-stream")
+				const body = "data: {\"content\":\"partial\"}\n\n" +
+					"data: {\"error\":{\"code\":500,\"message\":\"completion failed\",\"type\":\"server_error\"}}\n\n"
+				if _, err := io.WriteString(w, body); err != nil {
+					t.Error(err)
+				}
+			}))
+			t.Cleanup(srv.Close)
+			c, err := llamacpp.New(t.Context(), genai.ProviderOptionRemote(srv.URL))
+			if err != nil {
+				t.Fatal(err)
+			}
+			internaltest.CleanupCloser(t, c)
+			var req llamacpp.CompletionRequest
+			chunks, finish := c.CompletionStreamRaw(t.Context(), &req)
+			got := slices.Collect(chunks)
+			err = finish()
+			if len(got) != 1 || got[0].Content != "partial" {
+				t.Fatalf("chunks = %+v", got)
+			}
+			e, ok := errors.AsType[*llamacpp.ErrorResponse](err)
+			if !ok || e.ErrorVal.Code != 500 || e.ErrorVal.Type != "server_error" || e.ErrorVal.Message != "completion failed" {
+				t.Fatalf("stream error = %#v", err)
+			}
+		})
+	})
+
 	t.Run("SpeechRaw", func(t *testing.T) {
 		t.Parallel()
 

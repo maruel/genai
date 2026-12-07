@@ -663,13 +663,19 @@ func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkRespo
 	go func() {
 		defer func() { _ = resp.Body.Close() }()
 		er := reflect.New(c.errorResponse).Interface().(PErrorResponse) //nolint:forcetypeassert // The reflected type comes from the corresponding generic parameter.
-		it, finish := sse.Process[GenStreamChunkResponse](resp.Body, er, c.Lenient)
-		for pkt := range it {
+		decoder := sse.NewJSONDecoder[GenStreamChunkResponse](sse.NewReader(resp.Body), er, c.Lenient)
+		for {
+			pkt, err := decoder.Next()
+			if err != nil {
+				close(out)
+				if errors.Is(err, io.EOF) {
+					err = nil
+				}
+				ch <- err
+				return
+			}
 			out <- pkt
 		}
-		close(out)
-		err := finish()
-		ch <- err
 	}()
 
 	return func(yield func(GenStreamChunkResponse) bool) {

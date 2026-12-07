@@ -620,16 +620,25 @@ func (c *Client) PokeStreamRaw(ctx context.Context, id string, opts *PokeStreamO
 		closed = true
 		return resp.Body.Close()
 	}
-	it, end := sse.Process[ResponseStreamChunkResponse](resp.Body, &ErrorResponse{}, c.impl.Lenient)
+	decoder := sse.NewJSONDecoder[ResponseStreamChunkResponse](sse.NewReader(resp.Body), &ErrorResponse{}, c.impl.Lenient)
+	var streamErr error
 	return func(yield func(ResponseStreamChunkResponse) bool) {
 			defer func() { _ = closeBody() }()
-			for pkt := range it {
+			for {
+				pkt, err := decoder.Next()
+				if errors.Is(err, io.EOF) {
+					return
+				}
+				if err != nil {
+					streamErr = err
+					return
+				}
 				if !yield(pkt) {
 					return
 				}
 			}
 		}, func() error {
-			err := end()
+			err := streamErr
 			if cerr := closeBody(); err == nil {
 				err = cerr
 			}

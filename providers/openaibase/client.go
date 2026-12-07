@@ -213,13 +213,21 @@ func (c *Client) GenDocStream(ctx context.Context, msg *genai.Message, opts ...g
 	}
 
 	limits := ProcessHeaders(httpResp.Header)
-	it, finishSSE := sse.Process[ImageStreamEvent](httpResp.Body, &ErrorResponse{}, c.Impl.Lenient)
+	decoder := sse.NewJSONDecoder[ImageStreamEvent](sse.NewReader(httpResp.Body), &ErrorResponse{}, c.Impl.Lenient)
 	res := genai.Result{}
 	var finalErr error
 
 	fnFragments := func(yield func(genai.Reply) bool) {
 		defer func() { _ = closeBody() }()
-		for ev := range it {
+		for {
+			ev, err := decoder.Next()
+			if errors.Is(err, io.EOF) {
+				return
+			}
+			if err != nil {
+				finalErr = err
+				return
+			}
 			ext := imageFormatExt(ev.OutputFormat)
 			switch ev.Type {
 			case ImageStreamEventGenerationPartial, ImageStreamEventEditPartial:
@@ -278,9 +286,6 @@ func (c *Client) GenDocStream(ctx context.Context, msg *genai.Message, opts ...g
 		}
 	}
 	fnFinish := func() (genai.Result, error) {
-		if err := finishSSE(); finalErr == nil {
-			finalErr = err
-		}
 		if cerr := closeBody(); finalErr == nil {
 			finalErr = cerr
 		}

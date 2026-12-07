@@ -106,7 +106,7 @@ func (o *GenOptionText) Validate() error {
 type Client struct {
 	base.NotImplemented
 
-	impl base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, ChatStreamChunkResponse]
+	impl base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, streamChunk]
 	// multipartBoundary overrides the multipart boundary for deterministic HTTP
 	// recordings. Leave empty for production use.
 	multipartBoundary string
@@ -172,9 +172,11 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	// Anthropic allows Opaque fields for thinking signatures
 	c := &Client{
 		multipartBoundary: multipartBoundary,
-		impl: base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, ChatStreamChunkResponse]{
-			GenSyncURL:      "https://api.anthropic.com/v1/messages",
-			ProcessStream:   ProcessStream,
+		impl: base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, streamChunk]{
+			GenSyncURL: "https://api.anthropic.com/v1/messages",
+			ProcessStream: func(chunks iter.Seq[streamChunk]) (iter.Seq[genai.Reply], func() (genai.Usage, [][]genai.Logprob, error)) {
+				return ProcessStream(streamChunks(chunks))
+			},
 			PreloadedModels: preloadedModels,
 			ProcessHeaders:  processHeaders,
 			ProviderBase: base.ProviderBase[*ErrorResponse]{
@@ -513,14 +515,19 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 }
 
 // GenStream implements [genai.Provider].
+//
+// Its finish function returns an [ErrorResponse] when the stream sends an SSE error event.
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	c.ensureModelData(ctx)
 	return c.impl.GenStream(ctxWithWebFetchBeta(ctx, opts), msgs, opts...)
 }
 
 // GenStreamRaw provides access to the raw API.
+//
+// Its finish function returns an [ErrorResponse] when the stream sends an SSE error event.
 func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (events iter.Seq[ChatStreamChunkResponse], finish func() error) {
-	return c.impl.GenStreamRaw(ctx, in)
+	chunks, finish := c.impl.GenStreamRaw(ctx, in)
+	return streamChunks(chunks), finish
 }
 
 // ListModels implements [genai.Provider].
@@ -790,6 +797,16 @@ func ctxWithWebFetchBeta(ctx context.Context, opts []genai.GenOption) context.Co
 	return ctx
 }
 
+func streamChunks(chunks iter.Seq[streamChunk]) iter.Seq[ChatStreamChunkResponse] {
+	return func(yield func(ChatStreamChunkResponse) bool) {
+		for c := range chunks {
+			if !yield(ChatStreamChunkResponse(c)) {
+				return
+			}
+		}
+	}
+}
+
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
 func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
@@ -973,8 +990,7 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 					// Doesn't contain anything.
 					continue
 				case ChunkError:
-					// TODO: Preserve the API error envelope here. The lenient SSE
-					// decoder can see only the type and skip decoding ErrorResponse.
+					// The transport decodes named SSE error events before yielding chunks.
 					finalErr = fmt.Errorf("got error: %+v", pkt)
 					return
 				default:

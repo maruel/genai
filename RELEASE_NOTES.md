@@ -1,5 +1,7 @@
 # Pending genai release notes
 
+- Anthropic's `ListModels`, `ListBatches`, and `FileList` now follow all pages.
+  The raw batch and file list methods still return the first page.
 - Anthropic exposes automatic prompt caching and TTL through
   `GenOptionText.CacheControl`. Raw requests also expose cache diagnostics, inference
   speed and tool settings. Use `anthropic.WithBeta` to opt a request into additional

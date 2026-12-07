@@ -565,6 +565,98 @@ func TestClient(t *testing.T) {
 		}
 	})
 
+	t.Run("ListModels", func(t *testing.T) {
+		t.Run("valid", func(t *testing.T) {
+			c := paginationClient(t, "/v1/models", []pageExchange{
+				{"limit=1000", `{"data":[{"id":"model_1"}],"has_more":true,"last_id":"model/1+"}`},
+				{"after_id=model%2F1%2B&limit=1000", `{"data":[{"id":"model_2"}],"has_more":false}`},
+			})
+			models, err := c.ListModels(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(models) != 2 || models[0].GetID() != "model_1" || models[1].GetID() != "model_2" {
+				t.Fatalf("models = %v", models)
+			}
+		})
+	})
+
+	t.Run("ListBatches", func(t *testing.T) {
+		t.Run("valid", func(t *testing.T) {
+			const first = `{"data":[{"id":"batch_1"}],"has_more":true,"last_id":"batch_1"}`
+			c := paginationClient(t, "/v1/messages/batches", []pageExchange{
+				{"limit=1000", first},
+				{"limit=1000", first},
+				{"after_id=batch_1&limit=1000", `{"data":[{"id":"batch_2"}],"has_more":false}`},
+			})
+			p, err := c.ListBatchesRaw(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !p.HasMore || p.LastID != "batch_1" {
+				t.Fatalf("first page = %+v", p)
+			}
+			batches, err := c.ListBatches(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(batches) != 2 || batches[0].ID != "batch_1" || batches[1].ID != "batch_2" {
+				t.Fatalf("batches = %v", batches)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Run("missing_cursor", func(t *testing.T) {
+				c := paginationClient(t, "/v1/messages/batches", []pageExchange{
+					{"limit=1000", `{"data":[{"id":"batch_1"}],"has_more":true}`},
+				})
+				out, err := c.ListBatches(t.Context())
+				if err == nil || !strings.Contains(err.Error(), "missing after_id cursor") || out != nil {
+					t.Fatalf("batches = %v, err = %v", out, err)
+				}
+			})
+			t.Run("later_page_error", func(t *testing.T) {
+				c := paginationClient(t, "/v1/messages/batches", []pageExchange{
+					{"limit=1000", `{"data":[{"id":"batch_1"}],"has_more":true,"last_id":"batch_1"}`},
+					{"after_id=batch_1&limit=1000", "invalid JSON"},
+				})
+				out, err := c.ListBatches(t.Context())
+				if err == nil || out != nil {
+					t.Fatalf("batches = %v, err = %v", out, err)
+				}
+			})
+		})
+	})
+
+	t.Run("FileList", func(t *testing.T) {
+		t.Run("valid", func(t *testing.T) {
+			c := paginationClient(t, "/v1/files", []pageExchange{
+				{"beta=true&limit=1000", `{"data":[{"id":"file_1"}],"has_more":true,"last_id":"file_1"}`},
+				{"after_id=file_1&beta=true&limit=1000", `{"data":[{"id":"file_2"}],"next_page":"page/a+b"}`},
+				{"beta=true&limit=1000&page=page%2Fa%2Bb", `{"data":[{"id":"file_3"}],"next_page":null}`},
+			})
+			files, err := c.FileList(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(files) != 3 || files[0].ID != "file_1" || files[1].ID != "file_2" || files[2].ID != "file_3" {
+				t.Fatalf("files = %v", files)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Run("repeated_cursor", func(t *testing.T) {
+				c := paginationClient(t, "/v1/files", []pageExchange{
+					{"beta=true&limit=1000", `{"data":[],"next_page":"page_1"}`},
+					{"beta=true&limit=1000&page=page_1", `{"data":[],"next_page":"page_2"}`},
+					{"beta=true&limit=1000&page=page_2", `{"data":[],"next_page":"page_1"}`},
+				})
+				out, err := c.FileList(t.Context())
+				if err == nil || !strings.Contains(err.Error(), "repeated page cursor") || out != nil {
+					t.Fatalf("files = %v, err = %v", out, err)
+				}
+			})
+		})
+	})
+
 	t.Run("Preferred", func(t *testing.T) {
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
@@ -722,6 +814,42 @@ func (f anthropicRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, erro
 		defer func() { _ = r.Body.Close() }()
 	}
 	return f(r)
+}
+
+type pageExchange struct {
+	query string
+	body  string
+}
+
+func paginationClient(t *testing.T, path string, pages []pageExchange) *anthropic.Client {
+	c, err := anthropic.New(t.Context(), genai.ProviderOptionAPIKey("test"),
+		genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+			return anthropicRoundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if len(pages) == 0 {
+					return nil, fmt.Errorf("unexpected request: %s", r.URL)
+				}
+				p := pages[0]
+				pages = pages[1:]
+				if r.Method != http.MethodGet || r.URL.Path != path || r.URL.RawQuery != p.query {
+					return nil, fmt.Errorf("request = %s %s, want GET %s?%s", r.Method, r.URL, path, p.query)
+				}
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": {"application/json"}},
+					Body:       io.NopCloser(strings.NewReader(p.body)),
+				}, nil
+			})
+		}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	internaltest.CleanupCloser(t, c)
+	t.Cleanup(func() {
+		if len(pages) != 0 {
+			t.Errorf("%d page requests were skipped", len(pages))
+		}
+	})
+	return c
 }
 
 func TestThinking(t *testing.T) {

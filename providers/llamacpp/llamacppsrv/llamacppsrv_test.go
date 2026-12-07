@@ -26,8 +26,9 @@ import (
 	"github.com/maruel/genai/internal/ghrelease"
 )
 
-//nolint:paralleltest // A helper calls t.Setenv, which forbids t.Parallel in this test chain.
 func TestDownloadRelease(t *testing.T) {
+	t.Parallel()
+
 	t.Run("extraction", testDownloadReleaseExtraction)
 }
 
@@ -285,7 +286,7 @@ func TestDownloadVersion(t *testing.T) {
 			}
 			return nil, errUnexpectedHTTPRequest
 		}}}
-		if _, err := DownloadVersion(t.Context(), hc, cache, "v0.5.0"); !errors.Is(err, errUnexpectedHTTPRequest) {
+		if _, err := downloadVersion(t.Context(), hc, cache, "v0.5.0", toolServer, false); !errors.Is(err, errUnexpectedHTTPRequest) {
 			t.Fatalf("repair error = %v", err)
 		}
 		if n != 1 {
@@ -307,7 +308,7 @@ func TestDownloadVersion(t *testing.T) {
 					t.Fatal(err)
 				}
 				hc := &http.Client{Transport: forbidRoundTrip{t: t}}
-				if _, err := DownloadVersion(t.Context(), hc, cache, "v0.5.0"); err == nil {
+				if _, err := downloadVersion(t.Context(), hc, cache, "v0.5.0", toolServer, false); err == nil {
 					t.Fatal("accepted invalid cached resolution")
 				}
 			})
@@ -326,7 +327,7 @@ func TestDownloadVersion(t *testing.T) {
 			}
 			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
 		}}}
-		if _, err := DownloadVersion(t.Context(), hc, cache, "v0.5.0"); err == nil {
+		if _, err := downloadVersion(t.Context(), hc, cache, "v0.5.0", toolServer, false); err == nil {
 			t.Fatal("accepted failed installation")
 		}
 		if _, err := os.Lstat(filepath.Join(cache, "v0.5.0")); !errors.Is(err, os.ErrNotExist) {
@@ -352,7 +353,7 @@ func TestDownloadVersion(t *testing.T) {
 					}
 					return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
 				}}}
-				if _, err := DownloadVersion(t.Context(), hc, t.TempDir(), "v0.5.0"); err == nil {
+				if _, err := downloadVersion(t.Context(), hc, t.TempDir(), "v0.5.0", toolServer, false); err == nil {
 					t.Fatal("accepted invalid stable release")
 				}
 			})
@@ -363,7 +364,7 @@ func TestDownloadVersion(t *testing.T) {
 
 		hc := &http.Client{Transport: forbidRoundTrip{t: t}}
 		for _, version := range []string{"", "0.5.0", "v0.5", "b0", "b-1", "../v0.5.0"} {
-			if _, err := DownloadVersion(t.Context(), hc, t.TempDir(), version); err == nil {
+			if _, err := downloadVersion(t.Context(), hc, t.TempDir(), version, toolServer, false); err == nil {
 				t.Fatalf("accepted invalid release tag %q", version)
 			}
 		}
@@ -379,9 +380,12 @@ func (r releaseRoundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 func testDownloadReleaseExtraction(t *testing.T) {
+	t.Parallel()
+
 	for _, valid := range []bool{true, false} {
 		t.Run(strconv.FormatBool(valid), func(t *testing.T) {
-			t.Setenv("PATH", "") // Select the Windows CPU archive on CUDA hosts.
+			t.Parallel()
+
 			cache := t.TempDir()
 			exe := "llama-server"
 			if runtime.GOOS == "windows" {
@@ -451,7 +455,7 @@ func testDownloadReleaseExtraction(t *testing.T) {
 				}
 				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(bytes.NewReader(body)), Header: make(http.Header)}, nil
 			}}}
-			got, err := DownloadRelease(t.Context(), hc, cache, 1234)
+			got, err := downloadRelease(t.Context(), hc, cache, 1234, toolServer, false)
 			if !valid {
 				if err == nil || got != "" {
 					t.Fatalf("missing server: got %q, %v", got, err)
@@ -478,13 +482,16 @@ func testDownloadReleaseExtraction(t *testing.T) {
 	}
 }
 
-//nolint:paralleltest // installTestRelease calls t.Setenv, which forbids t.Parallel in this test chain.
 func TestDownloadTTSVersion(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		cache := t.TempDir()
 		archive := testReleaseArchive(t, toolServer, toolTTS)
 		hc := installTestRelease(t, archive)
-		got, err := DownloadTTSVersion(t.Context(), hc, cache, "b1234")
+		got, err := downloadVersion(t.Context(), hc, cache, "b1234", toolTTS, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -498,10 +505,14 @@ func TestDownloadTTSVersion(t *testing.T) {
 	})
 
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("missing", func(t *testing.T) {
+			t.Parallel()
+
 			cache := t.TempDir()
 			hc := installTestRelease(t, testReleaseArchive(t, toolServer))
-			if _, err := DownloadTTSVersion(t.Context(), hc, cache, "b1234"); err == nil || !strings.Contains(err.Error(), "did not contain llama-tts") {
+			if _, err := downloadVersion(t.Context(), hc, cache, "b1234", toolTTS, false); err == nil || !strings.Contains(err.Error(), "did not contain llama-tts") {
 				t.Fatalf("err=%v", err)
 			}
 		})
@@ -511,7 +522,6 @@ func TestDownloadTTSVersion(t *testing.T) {
 // installTestRelease returns a client that serves a b1234 release whose
 // archives all contain archive.
 func installTestRelease(t *testing.T, archive []byte) *http.Client {
-	t.Setenv("PATH", "") // Select the CPU archive on CUDA hosts.
 	rel := &ghrelease.Release{TagName: "b1234"}
 	for _, suffix := range []string{"macos-arm64.tar.gz", "macos-x64.tar.gz", "ubuntu-arm64.tar.gz", "ubuntu-x64.tar.gz", "win-cpu-arm64.zip", "win-cpu-x64.zip"} {
 		rel.Assets = append(rel.Assets, ghrelease.Asset{Name: "llama-b1234-bin-" + suffix, URL: "https://example.com/" + suffix})

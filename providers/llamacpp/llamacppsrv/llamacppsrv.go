@@ -296,7 +296,7 @@ func (c *Config) args(exe string, port int) []string {
 // A cached resolution and matching executable need no GitHub requests.
 // Missing or invalid executables are downloaded again for the resolved build.
 func DownloadVersion(ctx context.Context, hc *http.Client, cache, version string) (string, error) {
-	return downloadVersion(ctx, hc, cache, version, toolServer)
+	return downloadVersion(ctx, hc, cache, version, toolServer, hasCUDA(ctx))
 }
 
 // DownloadTTSVersion downloads a stable release (vX.Y.Z) or nightly build
@@ -305,7 +305,7 @@ func DownloadVersion(ctx context.Context, hc *http.Client, cache, version string
 //
 // Stable releases use the same cached resolution as DownloadVersion.
 func DownloadTTSVersion(ctx context.Context, hc *http.Client, cache, version string) (string, error) {
-	return downloadVersion(ctx, hc, cache, version, toolTTS)
+	return downloadVersion(ctx, hc, cache, version, toolTTS, hasCUDA(ctx))
 }
 
 // DownloadRelease downloads a specific release from GitHub with hc into the
@@ -313,7 +313,7 @@ func DownloadTTSVersion(ctx context.Context, hc *http.Client, cache, version str
 //
 // Returns the file path to the executable.
 func DownloadRelease(ctx context.Context, hc *http.Client, cache string, version int) (string, error) {
-	return downloadRelease(ctx, hc, cache, version, toolServer)
+	return downloadRelease(ctx, hc, cache, version, toolServer, hasCUDA(ctx))
 }
 
 type tool string
@@ -323,20 +323,21 @@ const (
 	toolTTS    tool = "llama-tts"
 )
 
-func downloadVersion(ctx context.Context, hc *http.Client, cache, version string, tool tool) (string, error) {
+// downloadVersion selects the Windows CUDA archive when cuda is true.
+func downloadVersion(ctx context.Context, hc *http.Client, cache, version string, tool tool, cuda bool) (string, error) {
 	if regexp.MustCompile(`^b[1-9]\d*$`).MatchString(version) {
 		n, err := strconv.Atoi(version[1:])
 		if err != nil {
 			return "", fmt.Errorf("invalid build tag %q: %w", version, err)
 		}
-		return downloadRelease(ctx, hc, filepath.Join(cache, version), n, tool)
+		return downloadRelease(ctx, hc, filepath.Join(cache, version), n, tool, cuda)
 	}
 	if !regexp.MustCompile(`^v\d+\.\d+\.\d+$`).MatchString(version) {
 		return "", fmt.Errorf("invalid llama.cpp release tag %q", version)
 	}
 	link := filepath.Join(cache, version)
 	if tag, err := readReleaseAlias(link); err == nil {
-		return downloadVersion(ctx, hc, cache, tag, tool)
+		return downloadVersion(ctx, hc, cache, tag, tool, cuda)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("reading cached release %s: %w", version, err)
 	}
@@ -371,7 +372,7 @@ func downloadVersion(ctx context.Context, hc *http.Client, cache, version string
 	if !regexp.MustCompile(`^b[1-9]\d*$`).MatchString(tag) {
 		return "", fmt.Errorf("invalid nightly tag %q in release %s", tag, version)
 	}
-	exe, err := downloadVersion(ctx, hc, cache, tag, tool)
+	exe, err := downloadVersion(ctx, hc, cache, tag, tool, cuda)
 	if err != nil {
 		return "", err
 	}
@@ -393,7 +394,8 @@ func downloadVersion(ctx context.Context, hc *http.Client, cache, version string
 	return exe, nil
 }
 
-func downloadRelease(ctx context.Context, hc *http.Client, cache string, version int, tool tool) (string, error) {
+// downloadRelease selects the Windows CUDA archive when cuda is true.
+func downloadRelease(ctx context.Context, hc *http.Client, cache string, version int, tool tool, cuda bool) (string, error) {
 	if version <= 0 {
 		return "", fmt.Errorf("invalid llama.cpp build number %d", version)
 	}
@@ -420,12 +422,6 @@ func downloadRelease(ctx context.Context, hc *http.Client, cache string, version
 	rel, err := ghrelease.GetRelease(ctx, hc, "ggml-org", "llama.cpp", build)
 	if err != nil {
 		return "", fmt.Errorf("failed to get llama.cpp release %s: %w", build, err)
-	}
-	cuda := false
-	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
-		cmd := exec.CommandContext(ctx, "nvcc", "--version")
-		hideConsole(cmd)
-		cuda = cmd.Run() == nil
 	}
 	assets, err := releaseAssets(rel, runtime.GOOS, runtime.GOARCH, cuda)
 	if err != nil {
@@ -478,6 +474,17 @@ func downloadRelease(ctx context.Context, hc *http.Client, cache string, version
 
 // readReleaseAlias reads only the two supported alias types, without following
 // a symlink whose target could be outside the cache.
+// hasCUDA reports whether the CUDA build applies: Windows on amd64 with nvcc
+// runnable from PATH. Other platforms have no CUDA archive.
+func hasCUDA(ctx context.Context) bool {
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" {
+		return false
+	}
+	cmd := exec.CommandContext(ctx, "nvcc", "--version")
+	hideConsole(cmd)
+	return cmd.Run() == nil
+}
+
 func readReleaseAlias(path string) (string, error) {
 	info, err := os.Lstat(path) //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 	if err != nil {

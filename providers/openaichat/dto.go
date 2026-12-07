@@ -1048,13 +1048,13 @@ func (u *Usage) To(out *genai.Usage) {
 
 // TokenLogprob is log probability information for one output or refusal token.
 type TokenLogprob struct {
-	Token       string  `json:"token"`
-	Bytes       []byte  `json:"bytes"`
-	Logprob     float64 `json:"logprob"`
+	Token       string       `json:"token"`
+	Bytes       []base.Uint8 `json:"bytes"`
+	Logprob     float64      `json:"logprob"`
 	TopLogprobs []struct {
-		Token   string  `json:"token"`
-		Bytes   []byte  `json:"bytes"`
-		Logprob float64 `json:"logprob"`
+		Token   string       `json:"token"`
+		Bytes   []base.Uint8 `json:"bytes"`
+		Logprob float64      `json:"logprob"`
 	} `json:"top_logprobs"`
 }
 

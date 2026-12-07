@@ -538,13 +538,13 @@ type ChatStreamChunkResponse struct {
 // Logprobs is the provider-specific log probabilities.
 type Logprobs struct {
 	Content []struct {
-		Token       string  `json:"token"`
-		Bytes       []byte  `json:"bytes"`
-		Logprob     float64 `json:"logprob"`
+		Token       string       `json:"token"`
+		Bytes       []base.Uint8 `json:"bytes"`
+		Logprob     float64      `json:"logprob"`
 		TopLogprobs []struct {
-			Token   string  `json:"token"`
-			Bytes   []byte  `json:"bytes"`
-			Logprob float64 `json:"logprob"`
+			Token   string       `json:"token"`
+			Bytes   []base.Uint8 `json:"bytes"`
+			Logprob float64      `json:"logprob"`
 		} `json:"top_logprobs"`
 	} `json:"content"`
 }

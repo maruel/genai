@@ -475,13 +475,13 @@ func (l *Logprobs) To() [][]genai.Logprob {
 
 // LogprobEntry is a single log probability entry.
 type LogprobEntry struct {
-	Token       string  `json:"token"`
-	Bytes       []byte  `json:"bytes"`
-	Logprob     float64 `json:"logprob"`
+	Token       string       `json:"token"`
+	Bytes       []base.Uint8 `json:"bytes"`
+	Logprob     float64      `json:"logprob"`
 	TopLogprobs []struct {
-		Token   string  `json:"token"`
-		Bytes   []byte  `json:"bytes"`
-		Logprob float64 `json:"logprob"`
+		Token   string       `json:"token"`
+		Bytes   []base.Uint8 `json:"bytes"`
+		Logprob float64      `json:"logprob"`
 	} `json:"top_logprobs"`
 }
 

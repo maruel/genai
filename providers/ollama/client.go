@@ -34,7 +34,6 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
-	jsonv1 "encoding/json"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -484,7 +483,7 @@ func processJSONStream(body io.Reader, out chan<- ChatStreamChunkResponse, lenie
 			continue
 		}
 		msg := ChatStreamChunkResponse{}
-		if err := json.Unmarshal(line, &msg, json.RejectUnknownMembers(!lenient), internal.UseNumber, jsonv1.FormatDurationAsNano(true), jsonv1.FormatBytesWithLegacySemantics(true)); err != nil {
+		if err := json.Unmarshal(line, &msg, json.RejectUnknownMembers(!lenient), internal.UseNumber); err != nil {
 			er := ErrorResponse{}
 			if err := json.Unmarshal(line, &er, json.RejectUnknownMembers(!lenient), internal.UseNumber); err != nil {
 				return &internal.BadError{Err: fmt.Errorf("failed to decode server response %q: %w", string(line), err)}

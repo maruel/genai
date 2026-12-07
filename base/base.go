@@ -747,6 +747,18 @@ func (d *DurationS) AsDuration() time.Duration {
 	return time.Duration(float64(*d) * float64(time.Second))
 }
 
+// DurationNS is a JSON encoded duration in nanoseconds.
+type DurationNS int64
+
+// AsDuration returns the duration.
+func (d *DurationNS) AsDuration() time.Duration {
+	return time.Duration(*d)
+}
+
+// Uint8 is a uint8 encoded as a JSON number. A []Uint8 is a JSON array of
+// numbers, unlike a []uint8 which encoding/json/v2 encodes as base64.
+type Uint8 uint8
+
 // Float64 is a float64 that can be unmarshalled from both JSON numbers and strings.
 type Float64 float64
 

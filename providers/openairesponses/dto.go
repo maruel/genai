@@ -1228,13 +1228,13 @@ type Annotation struct {
 
 // Logprobs is the provider-specific log probabilities.
 type Logprobs struct {
-	Token       string  `json:"token,omitzero"`
-	Bytes       []byte  `json:"bytes,omitzero"`
-	Logprob     float64 `json:"logprob,omitzero"`
+	Token       string       `json:"token,omitzero"`
+	Bytes       []base.Uint8 `json:"bytes,omitzero"`
+	Logprob     float64      `json:"logprob,omitzero"`
 	TopLogprobs []struct {
-		Token   string  `json:"token,omitzero"`
-		Bytes   []byte  `json:"bytes,omitzero"`
-		Logprob float64 `json:"logprob,omitzero"`
+		Token   string       `json:"token,omitzero"`
+		Bytes   []base.Uint8 `json:"bytes,omitzero"`
+		Logprob float64      `json:"logprob,omitzero"`
 	} `json:"top_logprobs,omitzero"`
 }
 

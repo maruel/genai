@@ -18,7 +18,6 @@ package llamacpp
 import (
 	"bytes"
 	"encoding/base64"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -455,15 +454,15 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 // Logprobs contains per-token log-probability information.
 type Logprobs struct {
 	Content []struct {
-		ID          int64   `json:"id"`
-		Token       string  `json:"token"`
-		Bytes       []byte  `json:"bytes"`
-		Logprob     float64 `json:"logprob"`
+		ID          int64        `json:"id"`
+		Token       string       `json:"token"`
+		Bytes       []base.Uint8 `json:"bytes"`
+		Logprob     float64      `json:"logprob"`
 		TopLogprobs []struct {
-			ID      int64   `json:"id"`
-			Token   string  `json:"token"`
-			Bytes   []byte  `json:"bytes"`
-			Logprob float64 `json:"logprob"`
+			ID      int64        `json:"id"`
+			Token   string       `json:"token"`
+			Bytes   []base.Uint8 `json:"bytes"`
+			Logprob float64      `json:"logprob"`
 		} `json:"top_logprobs"`
 	} `json:"content"`
 }
@@ -632,11 +631,15 @@ func (t *Token) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	*t = Token{ID: w.ID}
 	if len(w.Piece) != 0 && w.Piece[0] == '[' {
-		var raw []byte
-		if err := json.Unmarshal(w.Piece, &raw, jsonv1.FormatBytesWithLegacySemantics(true)); err != nil {
+		var raw []base.Uint8
+		if err := json.Unmarshal(w.Piece, &raw); err != nil {
 			return fmt.Errorf("token %d piece: %w", w.ID, err)
 		}
-		t.Piece = string(raw)
+		b := make([]byte, len(raw))
+		for i, c := range raw {
+			b[i] = byte(c)
+		}
+		t.Piece = string(b)
 		return nil
 	}
 	return json.Unmarshal(w.Piece, &t.Piece)

@@ -711,9 +711,9 @@ func (l *Logprobs) To() [][]genai.Logprob {
 
 // LogprobToken is a token and its log probability in the alternative format.
 type LogprobToken struct {
-	Token   string  `json:"token"`
-	Logprob float64 `json:"logprob"`
-	Bytes   []byte  `json:"bytes"`
+	Token   string       `json:"token"`
+	Logprob float64      `json:"logprob"`
+	Bytes   []base.Uint8 `json:"bytes"`
 }
 
 // LogprobContent includes the most likely alternatives for a token.

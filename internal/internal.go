@@ -90,7 +90,7 @@ func JSONDecoderOptions(d *jsontext.Decoder) json.Options {
 // DecodeJSON decodes a provider message. Strict decoding collects all extra
 // keys for diagnostics when the target's fields can be inspected.
 func DecodeJSON(data []byte, out any, opts json.Options) error {
-	err := json.Unmarshal(data, out, UseNumber, jsonv1.FormatBytesWithLegacySemantics(true), jsonv1.FormatDurationAsNano(true), opts)
+	err := json.Unmarshal(data, out, UseNumber, opts)
 	strict, _ := json.GetOption(opts, json.RejectUnknownMembers)
 	if err == nil || !strict {
 		return err

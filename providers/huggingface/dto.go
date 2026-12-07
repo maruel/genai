@@ -513,7 +513,7 @@ type SpeculativeDecodingMetrics struct {
 type Logprobs struct {
 	Content []struct {
 		Token                 string        `json:"token"`
-		Bytes                 []byte        `json:"bytes"`
+		Bytes                 []base.Uint8  `json:"bytes"`
 		Logprob               float64       `json:"logprob"`
 		TokenID               jsonv1.Number `json:"token_id,omitzero"`
 		TextOffset            jsonv1.Number `json:"text_offset,omitzero"`
@@ -525,7 +525,7 @@ type Logprobs struct {
 		ExtraSamplingLogprobs base.Unknown  `json:"extra_sampling_logprobs,omitzero"`
 		TopLogprobs           []struct {
 			Token   string        `json:"token"`
-			Bytes   []byte        `json:"bytes"`
+			Bytes   []base.Uint8  `json:"bytes"`
 			Logprob float64       `json:"logprob"`
 			TokenID jsonv1.Number `json:"token_id,omitzero"`
 		} `json:"top_logprobs"`

@@ -488,7 +488,7 @@ type Tool struct {
 type Logprob struct {
 	Token       string         `json:"token"`
 	Logprob     float64        `json:"logprob"`
-	Bytes       []byte         `json:"bytes,omitzero"`
+	Bytes       []base.Uint8   `json:"bytes,omitzero"`
 	TopLogprobs []TokenLogprob `json:"top_logprobs"`
 }
 
@@ -496,9 +496,9 @@ type Logprob struct {
 //
 // See https://pkg.go.dev/github.com/ollama/ollama/api#TokenLogprob
 type TokenLogprob struct {
-	Token   string  `json:"token"`
-	Logprob float64 `json:"logprob"`
-	Bytes   []byte  `json:"bytes,omitzero"`
+	Token   string       `json:"token"`
+	Logprob float64      `json:"logprob"`
+	Bytes   []base.Uint8 `json:"bytes,omitzero"`
 }
 
 // ToGenaiLogprobs converts a slice of Logprob to the genai equivalent.
@@ -560,13 +560,13 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 
 // Metrics is https://pkg.go.dev/github.com/ollama/ollama/api#Metrics.
 type Metrics struct {
-	TotalDuration         time.Duration `json:"total_duration"`
-	LoadDuration          time.Duration `json:"load_duration"`
-	PromptEvalCount       int64         `json:"prompt_eval_count"`
-	PromptEvalDuration    time.Duration `json:"prompt_eval_duration"`
-	PromptEvalCachedCount int64         `json:"prompt_eval_cached_count,omitzero"`
-	EvalCount             int64         `json:"eval_count"`
-	EvalDuration          time.Duration `json:"eval_duration"`
+	TotalDuration         base.DurationNS `json:"total_duration"`
+	LoadDuration          base.DurationNS `json:"load_duration"`
+	PromptEvalCount       int64           `json:"prompt_eval_count"`
+	PromptEvalDuration    base.DurationNS `json:"prompt_eval_duration"`
+	PromptEvalCachedCount int64           `json:"prompt_eval_cached_count,omitzero"`
+	EvalCount             int64           `json:"eval_count"`
+	EvalDuration          base.DurationNS `json:"eval_duration"`
 }
 
 // To copies the token counts into out, leaving the other fields intact.

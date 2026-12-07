@@ -1,5 +1,11 @@
 # Pending genai release notes
 
+- Breaking: logprob `Bytes` fields in the baseten, cerebras, deepseek,
+  huggingface, llamacpp, ollama, openaichat, openairesponses and togetherai DTOs
+  are `[]base.Uint8` instead of `[]byte`, and `ollama.Metrics` durations are
+  `base.DurationNS` instead of `time.Duration`; call `AsDuration()` to convert.
+  Provider decoding no longer uses the encoding/json v1 byte and duration
+  options.
 - `httprecord`, `subprocessrecord`, `websocketrecord`, `llamacppsrv` and
   `cmd/llama-serve` create directories with mode `0o750` instead of `0o755`.
   `smoke.EncodePCM16WAV` rejects a sample rate or data size that does not fit

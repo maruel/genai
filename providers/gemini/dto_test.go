@@ -131,6 +131,7 @@ func TestChatRequest(t *testing.T) {
 				{"flash_budget", "gemini-2.5-flash", []genai.GenOption{genai.EffortOff}, ThinkingConfig{ThinkingBudget: new(int64(0))}},
 				{"pro_budget", "gemini-2.5-pro", []genai.GenOption{genai.EffortMax}, ThinkingConfig{ThinkingBudget: new(int64(32768))}},
 				{"pro_minimum", "gemini-3.8-pro", []genai.GenOption{genai.EffortOff}, ThinkingConfig{ThinkingLevel: ThinkingLevelLow}},
+				{"live_minimal", "gemini-4-live", []genai.GenOption{genai.EffortOff}, ThinkingConfig{ThinkingLevel: ThinkingLevelMinimal}},
 				{"summaries_before_level", "gemini-3.8-flash", []genai.GenOption{genai.IncludeReasoning, genai.EffortMedium}, ThinkingConfig{ThinkingLevel: ThinkingLevelMedium, IncludeThoughts: true}},
 				{"level_before_summaries", "gemini-3.8-flash", []genai.GenOption{genai.EffortLow, genai.IncludeReasoning}, ThinkingConfig{ThinkingLevel: ThinkingLevelLow, IncludeThoughts: true}},
 			} {

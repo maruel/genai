@@ -126,11 +126,12 @@ type RealtimeSession struct {
 	info genai.RealtimeSessionInfo
 	// pending holds events from one bounded wire message and is receiver-owned.
 	pending []genai.RealtimeEvent
-	// model, liveTools and toolChoice are owned by Send under sendMu. liveTools
-	// are the declarations that toolChoice auto restores after a none update.
-	model      string
-	liveTools  LiveTools
-	toolChoice genai.ToolCallRequest
+	// toolBehavior, liveTools and toolChoice are owned by Send under sendMu.
+	// liveTools are the declarations that toolChoice auto restores after a none
+	// update.
+	toolBehavior LiveFunctionBehavior
+	liveTools    LiveTools
+	toolChoice   genai.ToolCallRequest
 	// Transcript builders are receiver-owned and bounded by the message limit.
 	inputTranscript  strings.Builder
 	outputTranscript strings.Builder
@@ -666,7 +667,7 @@ func (s *RealtimeSession) updateMessage(u *genai.RealtimeUpdate) (LiveContextUpd
 	}
 	tools, choice := s.liveTools, s.toolChoice
 	if u.Tools != nil {
-		if err := tools.Init(*u.Tools, s.model); err != nil {
+		if err := tools.From(*u.Tools, s.toolBehavior); err != nil {
 			return LiveContextUpdate{}, nil, genai.ToolCallAny, err
 		}
 	}

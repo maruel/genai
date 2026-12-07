@@ -1659,12 +1659,16 @@ func TestClient(t *testing.T) {
 				// The scoreboard covers Gemini 3 and later.
 				continue
 			}
-			if i := slices.IndexFunc(sb.Realtime, func(sc scoreboard.Realtime) bool {
-				return sc.Realtime != nil && slices.Contains(sc.Models, id)
-			}); i != -1 {
-				// Realtime sessions have no reasoning mode; the scoreboard owns their
-				// Reason value so qualification selects the realtime scenario.
-				models = append(models, scoreboard.Model{Model: id, Reason: sb.Realtime[i].Reason})
+			// Realtime sessions have no reasoning mode; the scoreboard owns their
+			// Reason value so qualification selects each realtime scenario.
+			realtime := false
+			for i := range sb.Realtime {
+				if sb.Realtime[i].Realtime != nil && slices.Contains(sb.Realtime[i].Models, id) {
+					models = append(models, scoreboard.Model{Model: id, Reason: sb.Realtime[i].Reason})
+					realtime = true
+				}
+			}
+			if realtime {
 				continue
 			}
 			if strings.Contains(id, "embedding") {
@@ -1731,7 +1735,7 @@ func TestClient(t *testing.T) {
 					return append(out, &gemini.RealtimeOption{Endpoint: endpoint})
 				},
 			}
-			if model.Model == "gemini-3.8-live-extended-thinking" && model.Reason {
+			if (model.Model == "gemini-3.8-live-extended-thinking" || model.Model == "gemini-4-live") && model.Reason {
 				// The non-thinking live model keeps its fixed latency profile.
 				return &internaltest.InjectRealtimeOptions{
 					Provider: rec,

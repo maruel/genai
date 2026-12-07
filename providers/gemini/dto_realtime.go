@@ -69,6 +69,26 @@ type LiveSetup struct {
 	Labels                   map[string]string        `json:"labels,omitempty"`
 }
 
+// toolBehavior returns the function behavior that the setup's model and
+// thinking level accept. Model must be set.
+//
+// Extended-thinking models reject blocking calls. gemini-4-live accepts them
+// only at the minimal thinking level, its default:
+// https://aistudio.google.com/docs/live-api/thinking
+func (s *LiveSetup) toolBehavior() LiveFunctionBehavior {
+	if strings.Contains(s.Model, "extended-thinking") {
+		return LiveFunctionNonBlocking
+	}
+	if strings.Contains(s.Model, "gemini-4-live") && s.GenerationConfig.ThinkingConfig != nil {
+		switch s.GenerationConfig.ThinkingConfig.ThinkingLevel {
+		case ThinkingLevelLow, ThinkingLevelMedium, ThinkingLevelHigh:
+			return LiveFunctionNonBlocking
+		case "", ThinkingLevelMinimal:
+		}
+	}
+	return LiveFunctionBlocking
+}
+
 // LiveAvatarConfig configures an avatar model. It is modeled from go-genai
 // types.go; the Developer API conversion forwards it unchanged.
 type LiveAvatarConfig struct {
@@ -206,16 +226,6 @@ type LiveTool struct {
 
 // LiveTools is the Gemini Live tool list.
 type LiveTools []LiveTool
-
-// Init converts portable tool declarations for model.
-func (t *LiveTools) Init(tools []genai.ToolDef, model string) error {
-	behavior := LiveFunctionBlocking
-	if strings.Contains(model, "extended-thinking") {
-		// Gemini extended-thinking models reject blocking calls.
-		behavior = LiveFunctionNonBlocking
-	}
-	return t.From(tools, behavior)
-}
 
 // From converts portable tool declarations to Gemini Live declarations.
 func (t *LiveTools) From(tools []genai.ToolDef, behavior LiveFunctionBehavior) error {

@@ -2051,6 +2051,10 @@ func thinkingConfig(model string, l genai.EffortLevel) (ThinkingConfig, error) {
 		case "":
 		case genai.EffortOff, genai.EffortMinimal:
 			c.ThinkingLevel = ThinkingLevelMinimal
+			if strings.HasPrefix(model, "gemini-4-live") {
+				// Minimal is gemini-4-live's fast mode, the gemini-3.8-live profile.
+				break
+			}
 			if strings.Contains(model, "pro") || strings.Contains(model, "live") ||
 				l == genai.EffortMinimal && (strings.HasPrefix(model, "gemini-4") || strings.HasPrefix(model, "gemini-3.7-") || strings.HasPrefix(model, "gemini-3.8-")) {
 				c.ThinkingLevel = ThinkingLevelLow

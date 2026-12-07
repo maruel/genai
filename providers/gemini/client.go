@@ -326,9 +326,10 @@ func (c *Client) HTTPClient() *http.Client {
 // unsupported.
 //
 // Text with Generate=false appends passive context; Generate=true submits a
-// completed user turn. Empty text generation is ignored. Standard models use
-// blocking calls. Extended-thinking
-// models require non-blocking calls, which may emit filler turns before the
+// completed user turn. Empty text generation is ignored. Standard models and
+// gemini-4-live at the minimal thinking level use blocking calls.
+// Extended-thinking models, and gemini-4-live at a low, medium or high thinking
+// level, require non-blocking calls, which may emit filler turns before the
 // tool call. Return one RealtimeInputContent batch with ToolResults; the provider resumes
 // automatically, so Generate is ignored for tool results. A batch that includes a provider-cancelled
 // call is rejected in full with *[genai.RealtimeToolCallCancelledError], which lists the
@@ -363,6 +364,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	// conversation lists options a transcription session rejects.
 	var conversation []string
 	var providerOpts []genai.RealtimeOption
+	var tools []genai.ToolDef
 	seen := make(map[reflect.Type]struct{}, len(opts))
 	for _, opt := range opts {
 		if opt == nil || (reflect.ValueOf(opt).Kind() == reflect.Pointer && reflect.ValueOf(opt).IsNil()) {
@@ -400,9 +402,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			setup.SystemInstruction = &LiveContent{Parts: []LivePart{{Text: string(o)}}}
 		case *genai.RealtimeOptionTools:
 			conversation = append(conversation, "tools")
-			if err := setup.Tools.Init(o.Tools, c.impl.Model); err != nil {
-				return nil, err
-			}
+			tools = o.Tools
 		case *genai.RealtimeOptionAudio:
 			// Gemini Live resamples input at any rate declared in the blob MIME type:
 			// https://aistudio.google.com/docs/live-api/capabilities
@@ -490,6 +490,10 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			setup.GenerationConfig.ThinkingConfig.ThinkingLevel = ThinkingLevelLow
 		}
 	}
+	behavior := setup.toolBehavior()
+	if err := setup.Tools.From(tools, behavior); err != nil {
+		return nil, err
+	}
 	if o.SessionResumption || o.ResumeHandle != "" {
 		setup.SessionResumption = &LiveSessionResumption{Handle: o.ResumeHandle}
 	}
@@ -526,7 +530,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		// modality, token limits, voice and turn detection stay connection-scoped.
 		info.Capabilities.Update = genai.RealtimeUpdateCapabilities{Instructions: true, Tools: true, ToolChoice: true}
 	}
-	s := &RealtimeSession{ws: ws, info: info, model: c.impl.Model, liveTools: setup.Tools, toolChoice: genai.ToolCallAny, tools: make(map[string]realtimePendingTool), sendMu: make(chan struct{}, 1), transcription: transcription}
+	s := &RealtimeSession{ws: ws, info: info, toolBehavior: behavior, liveTools: setup.Tools, toolChoice: genai.ToolCallAny, tools: make(map[string]realtimePendingTool), sendMu: make(chan struct{}, 1), transcription: transcription}
 	if err := ws.Write(ctx, data); err != nil {
 		return nil, errors.Join(err, ws.Close())
 	}

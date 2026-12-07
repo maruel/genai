@@ -303,6 +303,7 @@
         "gemma-3n-e4b-it",
         "gemma-4-26b-a4b-it",
         "gemma-4-31b-it",
+        "genie-4",
         "lyria-3-clip-preview",
         "lyria-3.5",
         "lyria-realtime-exp",
@@ -339,8 +340,14 @@
         "gemini-3.8-flash-tts",
         "gemini-3.8-live-extended-thinking",
         "gemini-4-argon",
+        "gemini-4-carbon",
+        "gemini-4-hydrogen",
+        "gemini-4-live-translate",
+        "gemini-4-neon",
+        "gemini-decision-1",
         "gemini-nano-banana-2.1",
         "gemini-omni-1.1-flash",
+        "gemini-omni-1.2-flash",
         "gemini-omni-flash-preview",
         "gemini-robotics-er-2-preview",
         "gemini-robotics-er-2-streaming-preview"
@@ -483,6 +490,129 @@
       },
       "wire": "session",
       "reason": true,
+      "out": {
+        "audio": {
+          "inline": true
+        }
+      },
+      "Realtime": {
+        "voices": [
+          "achernar",
+          "achird",
+          "algenib",
+          "algieba",
+          "alnilam",
+          "aoede",
+          "autonoe",
+          "callirrhoe",
+          "charon",
+          "despina",
+          "enceladus",
+          "erinome",
+          "fenrir",
+          "gacrux",
+          "iapetus",
+          "kore",
+          "laomedeia",
+          "leda",
+          "orus",
+          "puck",
+          "pulcherrima",
+          "rasalgethi",
+          "sadachbia",
+          "sadaltager",
+          "schedar",
+          "sulafat",
+          "umbriel",
+          "vindemiatrix",
+          "zephyr",
+          "zubenelgenubi"
+        ],
+        "inputSampleRate": 16000,
+        "outputSampleRate": 24000,
+        "tools": "true",
+        "reportTokenUsage": "true"
+      }
+    },
+    {
+      "comments": "Realtime thinking mode: ThinkingLevelHigh raises latency and requires non-blocking tools.",
+      "models": [
+        "gemini-4-live"
+      ],
+      "in": {
+        "audio": {
+          "inline": true
+        },
+        "image": {
+          "inline": true
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "session",
+      "reason": true,
+      "out": {
+        "audio": {
+          "inline": true
+        }
+      },
+      "Realtime": {
+        "voices": [
+          "achernar",
+          "achird",
+          "algenib",
+          "algieba",
+          "alnilam",
+          "aoede",
+          "autonoe",
+          "callirrhoe",
+          "charon",
+          "despina",
+          "enceladus",
+          "erinome",
+          "fenrir",
+          "gacrux",
+          "iapetus",
+          "kore",
+          "laomedeia",
+          "leda",
+          "orus",
+          "puck",
+          "pulcherrima",
+          "rasalgethi",
+          "sadachbia",
+          "sadaltager",
+          "schedar",
+          "sulafat",
+          "umbriel",
+          "vindemiatrix",
+          "zephyr",
+          "zubenelgenubi"
+        ],
+        "inputSampleRate": 16000,
+        "outputSampleRate": 24000,
+        "tools": "true",
+        "reportTokenUsage": "true"
+      }
+    },
+    {
+      "comments": "Realtime fast mode: the minimal thinking level, gemini-3.8-live's latency profile.",
+      "models": [
+        "gemini-4-live"
+      ],
+      "in": {
+        "audio": {
+          "inline": true
+        },
+        "image": {
+          "inline": true
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "session",
       "out": {
         "audio": {
           "inline": true

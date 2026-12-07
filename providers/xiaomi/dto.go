@@ -46,7 +46,7 @@ type GenOptionAudio struct {
 	OptimizeTextPreview bool
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (g *GenOptionAudio) Validate() error {
 	return nil
 }

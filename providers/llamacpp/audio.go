@@ -71,7 +71,7 @@ type SpeechRequest struct {
 	RepeatPenalty *float64 `json:"repeat_penalty,omitzero"`
 }
 
-// Validate implements genai.Validatable.
+// Validate checks for invalid fields.
 func (s *SpeechRequest) Validate() error {
 	if s.Input == "" {
 		return errors.New("input is required")

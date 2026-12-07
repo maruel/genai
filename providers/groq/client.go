@@ -52,7 +52,7 @@ type GenOption struct {
 	ServiceTier ServiceTier
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (o *GenOption) Validate() error {
 	return o.ServiceTier.Validate()
 }

@@ -31,7 +31,7 @@ import (
 // https://console.groq.com/docs/flex-processing
 type ServiceTier string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (s ServiceTier) Validate() error {
 	switch s {
 	case "", ServiceTierAuto, ServiceTierFlex, ServiceTierOnDemand, ServiceTierPerformance:
@@ -61,7 +61,7 @@ const (
 // See https://console.groq.com/docs/reasoning
 type ReasoningFormat string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (r ReasoningFormat) Validate() error {
 	switch r {
 	case "", ReasoningFormatHidden, ReasoningFormatParsed, ReasoningFormatRaw:
@@ -83,7 +83,7 @@ const (
 // See https://console.groq.com/docs/reasoning. Supported values depend on the model.
 type ReasoningEffort string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (r ReasoningEffort) Validate() error {
 	switch r {
 	case "", ReasoningEffortDefault, ReasoningEffortHigh, ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortNone, ReasoningEffortXHigh:
@@ -924,7 +924,7 @@ type TranscriptionRequest struct {
 	MaxResponseBytes int64 `json:"-"`
 }
 
-// Validate implements [genai.Validatable] for the supported native request fields.
+// Validate checks the supported native request fields.
 func (r *TranscriptionRequest) Validate() error {
 	if r.Model == "" || (r.File == nil) == (r.URL == "") || r.File != nil && r.Filename == "" {
 		return errors.New("transcription model and either file with filename or URL are required")

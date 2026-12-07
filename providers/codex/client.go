@@ -84,7 +84,7 @@ func Scoreboard() scoreboard.Score {
 // ProviderOption configures the codex process. It implements
 // [genai.ProviderOption].
 //
-// All fields are opt-in. By default turns run at ReasoningEffortMedium and
+// All fields are opt-in. By default turns run at [ReasoningEffortMedium] and
 // Codex fails the call when it requests an approval.
 type ProviderOption struct {
 	// DangerouslySkipPermissions starts or resumes the thread with approval

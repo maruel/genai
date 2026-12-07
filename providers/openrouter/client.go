@@ -52,7 +52,7 @@ type GenOption struct {
 	Provider *ProviderPreferences
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (o *GenOption) Validate() error {
 	if o.Provider != nil {
 		return o.Provider.Validate()

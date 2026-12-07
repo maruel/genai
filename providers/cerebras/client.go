@@ -76,7 +76,7 @@ type GenOption struct {
 	QueueThreshold time.Duration
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (o *GenOption) Validate() error {
 	if len(o.PromptCacheKey) > 1024 {
 		return errors.New("prompt cache key exceeds the maximum length of 1024 bytes")

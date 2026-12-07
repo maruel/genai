@@ -154,7 +154,7 @@ func (o *RealtimeOptionAudio) Validate() error {
 // transcript, error and TurnDone events.
 //
 // Commit ends the utterance: the session emits its complete transcript as a
-// final RealtimeEventTranscriptInput, then RealtimeEventTurnDone. Each provider
+// final [RealtimeEventTranscriptInput], then RealtimeEventTurnDone. Each provider
 // documents whether the session accepts another utterance afterwards.
 //
 // RealtimeOptionAudio may select InputFormat and InputLanguage. Providers
@@ -282,7 +282,7 @@ func (e *RealtimeToolCallCancelledError) Error() string {
 //
 // Doc adds a user turn carrying the document. Text, when set, follows it in the
 // same turn and Generate requests the response. Each provider bounds the document
-// size. A model that turns the document down reports a RealtimeEventError for the
+// size. A model that turns the document down reports a [RealtimeEventError] for the
 // command.
 //
 // Text adds a user text turn, or follows the document when Doc is set.

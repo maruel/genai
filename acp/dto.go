@@ -894,7 +894,7 @@ type SessionCapabilities struct {
 	Close                 MarkerCapabilities `json:"close,omitzero"`
 	Fork                  MarkerCapabilities `json:"fork,omitzero"`
 	List                  MarkerCapabilities `json:"list,omitzero"`
-	// Load is sent by agy 1.5.9 beside [AgentCapabilities.LoadSession].
+	// Load is sent by agy 1.5.9 beside [AgentCapabilities].LoadSession.
 	Load   MarkerCapabilities `json:"load,omitzero"`
 	Resume MarkerCapabilities `json:"resume,omitzero"`
 	Meta   jsontext.Value     `json:"_meta,omitzero"`

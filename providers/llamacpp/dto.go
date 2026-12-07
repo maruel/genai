@@ -43,7 +43,7 @@ type EmbeddingInput struct {
 	Content Contents
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (e *EmbeddingInput) Validate() error {
 	n := 0
 	if e.Text != "" {
@@ -93,7 +93,7 @@ type EmbeddingRequest struct {
 	Normalize *int `json:"embd_normalize,omitzero"`
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (e *EmbeddingRequest) Validate() error {
 	if len(e.Input) == 0 {
 		return errors.New("embedding input must not be empty")

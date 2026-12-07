@@ -19,7 +19,7 @@ const apiURL = "https://chatgpt.com/backend-api/codex"
 // Auth selects the credential source for OpenAI Responses.
 type Auth string
 
-// Validate implements genai.Validatable.
+// Validate checks for invalid fields.
 func (a Auth) Validate() error {
 	switch a {
 	case AuthAPIKey, AuthCodex:

@@ -256,7 +256,7 @@ func (r *ReasoningEffort) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return r.Validate()
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (r ReasoningEffort) Validate() error {
 	switch r {
 	case "", ReasoningEffortOn, ReasoningEffortOff, ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortHigh:
@@ -750,7 +750,7 @@ type EmbeddingRequest struct {
 	Dimensions int      `json:"dimensions,omitzero"`
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (r *EmbeddingRequest) Validate() error {
 	if r.Model == "" {
 		return errors.New("embedding model is required")

@@ -243,7 +243,7 @@ func (c *Client) HTTPClient() *http.Client {
 }
 
 // ConnectRealtime opens a session for qwen-audio-3.1-realtime-flash.
-// It uses the selected BackendIntl or BackendCN region, independently of the
+// It uses the selected [BackendIntl] or [BackendCN] region, independently of the
 // chat URL. Server VAD is the default. Audio output includes a transcript.
 // The native formats are mono PCM16LE at 16 kHz input and 24 kHz output.
 // See https://docs.qwencloud.com/api-reference/qwen-audio-realtime/websocket-access.

@@ -54,7 +54,7 @@ var scoreboardJSON []byte
 // Get your account ID at https://dash.cloudflare.com/profile/api-tokens
 type AccountID string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (a AccountID) Validate() error {
 	if a == "" {
 		return errors.New("cloudflare.AccountID cannot be empty")

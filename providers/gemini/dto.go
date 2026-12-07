@@ -1943,7 +1943,7 @@ type EmbedContentConfig struct {
 	AudioTrackExtraction *bool `json:"audioTrackExtraction,omitzero"`
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (c *EmbedContentConfig) Validate() error {
 	if c.OutputDimensionality < 0 {
 		return errors.New("embedding dimensionality must be positive when specified")
@@ -1968,7 +1968,7 @@ type EmbeddingRequest struct {
 	EmbedContentConfig EmbedContentConfig `json:"embedContentConfig,omitzero"`
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (r *EmbeddingRequest) Validate() error {
 	if !strings.HasPrefix(r.Model, "models/") || len(r.Model) == len("models/") || strings.Contains(strings.TrimPrefix(r.Model, "models/"), "/") {
 		return errors.New("embedding model must be a models/<model> resource name")
@@ -1991,7 +1991,7 @@ type BatchEmbeddingRequest struct {
 	Requests []EmbeddingRequest `json:"requests"`
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (r *BatchEmbeddingRequest) Validate() error {
 	if len(r.Requests) == 0 {
 		return errors.New("embedding batch is empty")
@@ -2084,7 +2084,7 @@ func thinkingConfig(model string, l genai.EffortLevel) (ThinkingConfig, error) {
 // See https://ai.google.dev/gemini-api/docs/generate-content/thinking
 type ThinkingLevel string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (t ThinkingLevel) Validate() error {
 	switch t {
 	case "", ThinkingLevelHigh, ThinkingLevelLow, ThinkingLevelMedium, ThinkingLevelMinimal:

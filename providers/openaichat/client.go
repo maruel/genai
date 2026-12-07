@@ -57,7 +57,7 @@ type GenOptionText struct {
 	ServiceTier ServiceTier
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (o *GenOptionText) Validate() error {
 	return o.ServiceTier.Validate()
 }
@@ -78,7 +78,7 @@ type GenOptionAudio struct {
 	Format string
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (o *GenOptionAudio) Validate() error {
 	return nil
 }

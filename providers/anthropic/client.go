@@ -54,7 +54,7 @@ func Scoreboard() scoreboard.Score {
 // deterministic HTTP recordings in tests. Leave unset for production use.
 type ProviderOptionMultipartBoundary string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (p ProviderOptionMultipartBoundary) Validate() error {
 	if p == "" {
 		return errors.New("ProviderOptionMultipartBoundary cannot be empty")
@@ -77,7 +77,7 @@ type GenOptionText struct {
 	InferenceGeo string
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (o *GenOptionText) Validate() error {
 	return nil
 }

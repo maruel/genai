@@ -60,7 +60,7 @@ type GenOptionText struct {
 	PreviousResponseID string
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (o *GenOptionText) Validate() error {
 	return o.ServiceTier.Validate()
 }
@@ -85,9 +85,9 @@ type Client struct {
 
 // New creates a new client to talk to the OpenAI Responses API.
 //
-// ProviderOption selects API-key authentication (default) or AuthCodex, which reads
+// ProviderOption selects API-key authentication (default) or [AuthCodex], which reads
 // the existing file-backed Codex login and uses the subscription HTTP endpoint.
-// AuthCodex always streams with store=false and full conversation history. It
+// [AuthCodex] always streams with store=false and full conversation history. It
 // supports text output and function tools, without realtime, embedding, or jobs.
 //
 // If ProviderOptionAPIKey is not provided, it tries to load it from the OPENAI_API_KEY environment variable.

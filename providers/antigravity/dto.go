@@ -164,8 +164,8 @@ type ExpandedCommand struct {
 // emitting it.
 type StepState string
 
-// Step states observed in agy 1.5.9. StepDone and StepError are terminal: a
-// failed tool step goes from StepActive to StepError, with ToolInfo.Error set,
+// Step states observed in agy 1.5.9. [StepDone] and [StepError] are terminal: a
+// failed tool step goes from [StepActive] to [StepError], with ToolInfo.Error set,
 // and is never followed by StepDone.
 const (
 	StepActive StepState = "ACTIVE"
@@ -176,10 +176,10 @@ const (
 // StepType is the step discriminator.
 //
 // localharness StepUpdate holds one field per action (view_file, run_command,
-// finish, error, ...); agy collapses tool actions into StepTool with ToolName.
+// finish, error, ...); agy collapses tool actions into [StepTool] with ToolName.
 type StepType string
 
-// Step types observed in agy 1.5.9. StepErrorMessage precedes a failed
+// Step types observed in agy 1.5.9. [StepErrorMessage] precedes a failed
 // result and carries no payload.
 const (
 	StepAgentResponse StepType = "agent_response"

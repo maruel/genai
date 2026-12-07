@@ -43,7 +43,7 @@ import (
 // ServiceTier is the quality of service to determine the request's priority.
 type ServiceTier string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (s ServiceTier) Validate() error {
 	switch s {
 	case "", ServiceTierAuto, ServiceTierDefault, ServiceTierFlex:
@@ -123,7 +123,7 @@ func ThinkingEffort(l genai.EffortLevel, model string) (ReasoningEffort, error) 
 	}
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (r ReasoningEffort) Validate() error {
 	switch r {
 	case "", ReasoningEffortNone, ReasoningEffortMinimal, ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortHigh, ReasoningEffortXHigh, ReasoningEffortMax:
@@ -147,7 +147,7 @@ const (
 // Background is only supported on gpt-image-1.
 type Background string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (b Background) Validate() error {
 	switch b {
 	case "", BackgroundAuto, BackgroundTransparent, BackgroundOpaque:
@@ -268,7 +268,7 @@ type GenOptionImage struct {
 	Background Background
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (o *GenOptionImage) Validate() error {
 	return o.Background.Validate()
 }
@@ -494,7 +494,7 @@ type EmbeddingInput struct {
 	TokenSequences [][]int64
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (i *EmbeddingInput) Validate() error {
 	n := 0
 	if i.Text != "" {
@@ -573,7 +573,7 @@ type EmbeddingRequest struct {
 	User       string         `json:"user,omitzero"`
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (r *EmbeddingRequest) Validate() error {
 	if r.Model == "" {
 		return errors.New("embedding model is required")

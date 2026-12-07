@@ -48,7 +48,7 @@ type Options struct {
 	// Cwd is the absolute working directory for the session. [Handshake] rejects
 	// an empty value.
 	Cwd string
-	// AuthMethod is the [InitializeResult.AuthMethods] ID sent in a
+	// AuthMethod is the [InitializeResult].AuthMethods ID sent in a
 	// [MethodAuthenticate] request after [MethodInitialize]; empty sends none.
 	AuthMethod AuthMethodID
 	// ResumeMethod creates the session from a previous session ID. Use

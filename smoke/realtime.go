@@ -31,7 +31,7 @@ import (
 // The runner opens the core session with no tools, then opens separate sessions
 // with tools for the tool probes and a separate session for the image probe.
 // The factory must select the output modality the probe needs: text for
-// RealtimeProbeTools, and for RealtimeProbeImage text output when the model
+// [RealtimeProbeTools], and for [RealtimeProbeImage] text output when the model
 // supports it or audio output with output transcription otherwise. The
 // audio-tool probe needs audio output.
 type RealtimeSessionFactory func(ctx context.Context, probe RealtimeProbe, tools []genai.ToolDef) (genai.RealtimeSession, error)

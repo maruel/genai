@@ -30,7 +30,7 @@ import (
 // for model-specific support. Gemma 4 treats low, medium, and high identically.
 type ReasoningEffort string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (r ReasoningEffort) Validate() error {
 	switch r {
 	case "", ReasoningEffortNone, ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortHigh, ReasoningEffortMax:
@@ -60,7 +60,7 @@ const (
 // for model-specific support.
 type ReasoningFormat string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (r ReasoningFormat) Validate() error {
 	switch r {
 	case "", ReasoningFormatParsed, ReasoningFormatTextParsed, ReasoningFormatRaw, ReasoningFormatHidden, ReasoningFormatNone:
@@ -90,7 +90,7 @@ const (
 // for availability and behavior.
 type ServiceTier string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (s ServiceTier) Validate() error {
 	switch s {
 	case "", ServiceTierPriority, ServiceTierDefault, ServiceTierAuto, ServiceTierFlex:
@@ -138,7 +138,7 @@ func (t ToolChoice) IsZero() bool {
 	return t.Mode == "" && t.Function == ""
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (t ToolChoice) Validate() error {
 	if t.Function != "" {
 		if t.Mode != "" {
@@ -180,7 +180,7 @@ type PredictionContent struct {
 	Text string `json:"text"`
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (p PredictionContent) Validate() error {
 	if p.Type != "" && p.Type != ContentText {
 		return fmt.Errorf("unsupported PredictionContent.Type %q", p.Type)
@@ -204,7 +204,7 @@ func (p Prediction) IsZero() bool {
 	return p.Text == "" && len(p.Content) == 0
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (p Prediction) Validate() error {
 	if p.Text != "" && len(p.Content) != 0 {
 		return errors.New("Prediction.Text and Prediction.Content are mutually exclusive")

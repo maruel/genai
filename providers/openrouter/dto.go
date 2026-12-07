@@ -53,7 +53,7 @@ type ProviderPreferences struct {
 	EnforceDistillableText bool `json:"enforce_distillable_text,omitzero"`
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (p *ProviderPreferences) Validate() error {
 	return p.Sort.Validate()
 }

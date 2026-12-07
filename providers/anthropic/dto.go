@@ -355,7 +355,7 @@ type Message struct {
 	} `json:"cache_control,omitzero"`
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (m *Message) Validate() error {
 	return m.validate(true)
 }
@@ -1236,7 +1236,7 @@ func (c *Citation) To(dst *genai.Citation) error {
 // https://platform.claude.com/docs/en/build-with-claude/extended-thinking
 type ThinkingType string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (t ThinkingType) Validate() error {
 	switch t {
 	case "", ThinkingEnabled, ThinkingDisabled, ThinkingAdaptive:
@@ -1259,7 +1259,7 @@ const (
 // ThinkingDisplay controls adaptive thinking visibility.
 type ThinkingDisplay string
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (d ThinkingDisplay) Validate() error {
 	switch d {
 	case "", ThinkingDisplaySummarized, ThinkingDisplayOmitted:

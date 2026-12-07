@@ -27,9 +27,9 @@ import (
 // it, and how to measure one row. The scoreboard section carries the rest, so a family
 // never has to decide which suite a row belongs to.
 //
-// Chat fills [scoreboard.Score.Chat], over HTTP, WebSocket or a subprocess. Embed
-// fills [scoreboard.Score.Embed], over HTTP or a subprocess. SystemOne fills
-// [scoreboard.Score.SystemOne] and Realtime fills [scoreboard.Score.Realtime], each
+// Chat fills [scoreboard.Score].Chat, over HTTP, WebSocket or a subprocess. Embed
+// fills [scoreboard.Score].Embed, over HTTP or a subprocess. SystemOne fills
+// [scoreboard.Score].SystemOne and Realtime fills [scoreboard.Score].Realtime, each
 // over its own wire alone.
 type Family[T any] interface {
 	// Wires reports the wires that can carry this family.

@@ -107,7 +107,7 @@ type GenOption struct {
 	FileSearch *FileSearch
 }
 
-// Validate implements [genai.Validatable].
+// Validate checks for invalid fields.
 func (o *GenOption) Validate() error {
 	return nil
 }

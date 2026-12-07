@@ -3000,7 +3000,7 @@ type OutputElicitationCompleteMsg struct {
 
 // OutputUserMessage is the body of an OutputUserMsg.
 //
-// A body with RoleUser is a prompt or carries inline tool results; its content
+// A body with [RoleUser] is a prompt or carries inline tool results; its content
 // is text or blocks. A role-less body is the result of the tool named by
 // OutputUserMsg.ParentToolUseID.
 //

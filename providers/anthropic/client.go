@@ -381,11 +381,8 @@ func (c *Client) FileUpload(ctx context.Context, filename string, r io.Reader) (
 		return nil, err
 	}
 	u := "https://api.anthropic.com/v1/files?beta=true"
-	resp, err := c.fileDo(ctx, "POST", u, &buf, w.FormDataContentType())
+	resp, err := c.fileDo(ctx, "POST", u, &buf, w.FormDataContentType()) //nolint:bodyclose // DecodeResponse closes the body.
 	if err != nil {
-		if resp != nil {
-			_ = resp.Body.Close()
-		}
 		return nil, err
 	}
 	f := FileMetadata{}
@@ -712,11 +709,8 @@ func (c *Client) fileDo(ctx context.Context, method, u string, body io.Reader, c
 // fileDoJSON executes a JSON GET/DELETE request with the files API beta header
 // and decodes the response.
 func (c *Client) fileDoJSON(ctx context.Context, method, u string, out any) error {
-	resp, err := c.fileDo(ctx, method, u, nil, "")
+	resp, err := c.fileDo(ctx, method, u, nil, "") //nolint:bodyclose // DecodeResponse closes the body.
 	if err != nil {
-		if resp != nil {
-			_ = resp.Body.Close()
-		}
 		return err
 	}
 	return c.impl.DecodeResponse(resp, u, out)

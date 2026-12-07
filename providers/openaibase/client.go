@@ -194,9 +194,6 @@ func (c *Client) GenDocStream(ctx context.Context, msg *genai.Message, opts ...g
 		httpResp, err = c.doImageEditRequest(ctx, u, &req, images) //nolint:bodyclose // Body is closed when iteration ends or in finish.
 	}
 	if err != nil {
-		if httpResp != nil {
-			_ = httpResp.Body.Close()
-		}
 		return fail(&internal.BadError{Err: fmt.Errorf("failed to get server response: %w", err)})
 	}
 	if httpResp.StatusCode != http.StatusOK {
@@ -360,11 +357,8 @@ func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker) 
 		return "", err
 	}
 	req.Header.Set("Content-Type", w.FormDataContentType())
-	resp, err := c.Impl.Client.Do(req)
+	resp, err := c.Impl.Client.Do(req) //nolint:bodyclose // DecodeResponse closes the body.
 	if err != nil {
-		if resp != nil {
-			_ = resp.Body.Close()
-		}
 		return "", err
 	}
 	f := File{}
@@ -751,12 +745,5 @@ func (c *Client) doImageEditRequest(ctx context.Context, u string, req *ImageReq
 	if req.Stream {
 		httpReq.Header.Set("Accept", "text/event-stream")
 	}
-	resp, err := c.Impl.Client.Do(httpReq)
-	if err != nil {
-		if resp != nil {
-			_ = resp.Body.Close()
-		}
-		return nil, err
-	}
-	return resp, nil
+	return c.Impl.Client.Do(httpReq)
 }

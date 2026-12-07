@@ -1181,11 +1181,8 @@ func (c *Client) FileUpload(ctx context.Context, displayName, mimeType string, r
 	req.Header.Set("Content-Length", strconv.Itoa(len(data)))
 	req.Header.Set("X-Goog-Upload-Offset", "0")
 	req.Header.Set("X-Goog-Upload-Command", "upload, finalize")
-	resp, err = c.impl.Client.Do(req)
+	resp, err = c.impl.Client.Do(req) //nolint:bodyclose // DecodeResponse closes the body.
 	if err != nil {
-		if resp != nil {
-			_ = resp.Body.Close()
-		}
 		return nil, err
 	}
 	var result UploadFileResponse
@@ -1352,11 +1349,8 @@ func (c *Client) FileSearchStoreUploadDocument(ctx context.Context, store, displ
 	req.Header.Set("Content-Length", strconv.Itoa(len(data)))
 	req.Header.Set("X-Goog-Upload-Offset", "0")
 	req.Header.Set("X-Goog-Upload-Command", "upload, finalize")
-	resp, err = c.impl.Client.Do(req)
+	resp, err = c.impl.Client.Do(req) //nolint:bodyclose // DecodeResponse closes the body.
 	if err != nil {
-		if resp != nil {
-			_ = resp.Body.Close()
-		}
 		return nil, err
 	}
 	var result Operation
@@ -2388,11 +2382,10 @@ func (c *Client) interactionRequest(ctx context.Context, in *InteractionRequest,
 		return nil, err
 	}
 	resp, err = c.impl.Client.Do(req)
-	if err != nil && resp != nil {
-		err = errors.Join(err, resp.Body.Close())
-		resp = nil
+	if err != nil {
+		return nil, err
 	}
-	return resp, err
+	return resp, nil
 }
 
 // openInteractionStream sends one streaming Interactions request. It also

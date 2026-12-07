@@ -549,9 +549,6 @@ func (c *Client) DeleteRaw(ctx context.Context, id string) error {
 	u := c.impl.GenSyncURL + "/" + url.PathEscape(id)
 	resp, err := c.impl.JSONRequest(ctx, http.MethodDelete, u, nil)
 	if err != nil {
-		if resp != nil {
-			_ = resp.Body.Close()
-		}
 		return err
 	}
 	if resp.StatusCode == http.StatusNoContent {
@@ -601,9 +598,6 @@ func (c *Client) PokeStreamRaw(ctx context.Context, id string, opts *PokeStreamO
 	req.Header.Set("Accept", "text/event-stream")
 	resp, err := c.impl.Client.Do(req) //nolint:bodyclose // Body is closed when iteration ends or in finish.
 	if err != nil {
-		if resp != nil {
-			_ = resp.Body.Close()
-		}
 		return func(func(ResponseStreamChunkResponse) bool) {}, func() error {
 			return &internal.BadError{Err: fmt.Errorf("failed to get server response: %w", err)}
 		}

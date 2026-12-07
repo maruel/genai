@@ -912,9 +912,6 @@ func (c *Client) SpeechStreamRaw(ctx context.Context, in *SpeechRequest) (*http.
 	u := c.baseURL + "/v1/audio/speech"
 	resp, err := c.impl.JSONRequest(ctx, http.MethodPost, u, in)
 	if err != nil {
-		if resp != nil {
-			return nil, errors.Join(err, resp.Body.Close())
-		}
 		return nil, err
 	}
 	if resp.StatusCode != http.StatusOK {

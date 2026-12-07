@@ -289,7 +289,7 @@ type ProviderBase[PErrorResponse ErrAPI] struct {
 //
 // In is optional.
 //
-// It initiates the requests and returns the response back for further processing.
+// As with [http.Client.Do], the caller owns the response body only on success.
 // Buffers post data in memory.
 func (c *ProviderBase[PErrorResponse]) JSONRequest(ctx context.Context, method, url string, in any) (*http.Response, error) {
 	var b io.Reader
@@ -330,11 +330,8 @@ func (c *ProviderBase[PErrorResponse]) LastResponseHeaders() http.Header {
 // It takes care of sending the request, decoding the response, and handling errors.
 // All API clients should use this method for their HTTP communication needs.
 func (c *ProviderBase[PErrorResponse]) DoRequest(ctx context.Context, method, url string, in, out any) error {
-	resp, err := c.JSONRequest(ctx, method, url, in)
+	resp, err := c.JSONRequest(ctx, method, url, in) //nolint:bodyclose // DecodeResponse closes the body.
 	if err != nil {
-		if resp != nil {
-			_ = resp.Body.Close()
-		}
 		return err
 	}
 	return c.DecodeResponse(resp, url, out)

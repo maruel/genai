@@ -1,5 +1,7 @@
 # Pending genai release notes
 
+- HTTP requests rejected by a redirect policy preserve the request error and
+  avoid closing the response body a second time.
 - Breaking out of a streamed reply closes the response body in the shared
   provider path and llama.cpp native completions. The finish function returns
   promptly. Final usage or errors in unread events may be unavailable.

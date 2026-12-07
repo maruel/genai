@@ -1,0 +1,79 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 217
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Explain the theory of relativity in great details."}]}],"generationConfig":{"responseModalities":["TEXT"],"maxOutputTokens":16,"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": ""
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "MAX_TOKENS",
+                  "index": 0,
+                  "continuationToken": "AVjVB3tqrAsL1VoII6ANYnXhJaK+lMNR/cOsS26tk0KGXnWRwHc4cKB4bL/VyFC6jnPAZEJkvpr+UieoTVUoMV/WhqTNDacGCLIMnLAMNu/W1fGguXaEyQ0jM1QGcwf6AMcwiPjP6UDRMeUz69QdXqObcyuM5R0LXQTXGqCt8LTHClZcKhIoqJLFv5nF0vLwpvNp3lCz+6dJM0AUEgSS4Zte4UpiXVRGxSxDCK9/qAA2qhFJ9p2USsgymSuMHKvOA7MkmJ8u45pmNRW127069CgoYUeNZYl3ZBeXTEDwUyru8jLIA+A6KiLAZ20pM1dYkjXxJlDCW/8OtwAFwcRHpcgbbiYupHunWVMe2WH2I2Nf+MgC7Y4//wTcbsiENwLgCbxG"
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 43,
+                "totalTokenCount": 59,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 43
+                  }
+                ],
+                "thoughtsTokenCount": 16,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-hydrogen",
+              "responseId": "cygWa7bqMO2IytMPzcfL4AE"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1586
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.593s

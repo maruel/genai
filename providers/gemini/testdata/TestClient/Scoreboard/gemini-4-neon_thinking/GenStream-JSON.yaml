@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 310
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON according to the provided schema: {\"is_fruit\": bool}."}]}],"generationConfig":{"responseMimeType":"application/json","responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"{\\\"is_fruit\\\": true}\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 130,\"candidatesTokenCount\": 7,\"totalTokenCount\": 396,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 130}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7}],\"thoughtsTokenCount\": 259,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"ySoWa8bzFKC7xdIPxfqB2A0\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EvcJCvQJAVjVB3txrgX/OME7VPZAZs8RL6Q0qvRvT3GTPsuoIy/aDOF1juyfbbpzR94JLLaUo3QNvliDtk55iYrjkAkr/fXmKCKJS7jJKfdx0qS4xfZwDjwxjBBGNLSmFy+tKrf0jZ/+6gRPaf88U2crKDEUKX+hs5v6irgS55or5DIYE+tRZuQeiK9mWvbW0n/9aY1loSzNCFQoiwbdMcg79gYkG4eqnTYuqevg6Gg8gzckDsHtADkmyDZhN8uNodMerHV2XsGy2nmwWJm7/cfIVmrwa1dt1xJ0d6LFyyPeF5gn4eE1UWLHIbCQVZ8yEgmirvfwB2l07BOhkSnB1uU1rrl8h1xhHhHjgDoHnEacFhh7uBrMwOUsf19eeJxYZAngV1oJcV97AcjTGBwRPg3sWlYawMESI/mlDd//6lnQ1Otm9atiYIyZdh12i3xmHzad0zUUu/n+rlkRbT5C/ub0PX3POSFdhRrHT2Uqd4yIA7CeyvVIIG0t48HITm4SYNORh4BzMIdNPNvjDW6dWl62qlhDLgGqVQ2n1eGy5p2PxXq2y7U+QOjlTkhdJ2qRMgfnDNXFBFX3wHU8q2dQryPs++fxvc9GWBF1YilejWLk4VZsrwzNvSk+PSKIMXtz1EMNbttHU10vOmofD0dzLCP2/JifTBywAOCCsX5FT02zmLkwETvDZRdRG1eNbweRgFL+xwmIFc01Y3RJdjv2KPw6HD1UvPUyl/vDIt75hia2gYn7uMNhHFBWNXmbzMhfevxqAaWf3yd0e3apoZZi38HnejyEVZmKzRIQ410h9U9M8To2k52t7SEcJfm+0RRbzIdTkLxk7rLQCF5gURG1yiFs2OXtm79/YlETMmIPJ5ZZb/O+OFJQHqLaAoP8IvsfyKS4VRQjVnuuSgOPKjIRw0R21Gfhy1hmCKQnq2i7KyyPdiA++xFmjjqbDQWLODNfA69MDmjLZ4+4+iNAcwy70kA61FWh23WX0zb9zmAyVO2mySz+S8E5ZuHgkJ6hwT8bX0SVyFxF1S6ZL6KOb8vc5yJKXJarxEizZQ9t23jsxou0HTphwvNkaxj02yeuK9Ti4rfw0STrdjYdAqEvYzGuw1oNuwQutXY5xeMx1VZh3oK403ioW5KyBEvY8kJkTLriBDv7N64yceMFteFySGw5YzlypbXCJFmGR1EmFOiZTakBGig9jVS41Jk0i4TzLDmgrlo58yOXn4zIQ3pZCioPASSDGYlGj0+2jWzacIxINJ4eVNOqyX+vxhs7kWjGkl1N+9mBi44h+xREZOArre8tF4eXfHRRTUgJfgOPsomW1aCkymxTUmvvCbiAOTzlt/bDqZoHts0ieg+NRqSPwgIs74Kmt2eVdd3t0dALiEX6bzaMgPwq6nKr4QK5ArTa0I8t6sFO4f6IFDBSASLj/2sdLmU9i13nq7MTJ4++huSzhkykvKkiANOCoGkxPWYpl94/3Pc23qPWnViujiI/OCN33sjAhqtmAPdWrhQfFNBRMKhoTHhqjy4clYcNxWzMD6ty/I8kJwDbS+zqDZo8p+JHaSwNfQySW608lhsBxj1Sy9rQ3Kt6xCiN1FLa0J4rgX4FZv65vN4yWhh3cNvAgAZd21WK2iyqKKRPuDJ22P8kA5YBqBxt+tHu+xxYfkP6+A6YhsvysqhNNJSRgER4cn8NOczYzH7+E42IPBo=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 130,\"candidatesTokenCount\": 8,\"totalTokenCount\": 397,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 130}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8}],\"thoughtsTokenCount\": 259,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"ySoWa8bzFKC7xdIPxfqB2A0\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=4273
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 4.279s

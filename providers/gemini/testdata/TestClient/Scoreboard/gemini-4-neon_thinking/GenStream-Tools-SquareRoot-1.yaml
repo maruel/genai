@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 641
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]}],"tools":[{"functionDeclarations":[{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"properties":{"number":{"type":"NUMBER"}},"required":["number"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"ANY"}},"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"square_root\",\"args\": {\"number\": 132413},\"id\": \"call_15289175885445585837\"},\"thoughtSignature\": \"ErEECq4EAVjVB3u0ZjhTRz6rNH8EyLl95NrABYeVe3KEP16x0wuS5Oj0/WWSnt7msoDyDY7fH5ClZnXws67Jgbk60xFTpKduzEJxa81FfuvBAC7q1LiqPNKeCVHgNXD8sPTKwI6GzEv2rFCW0oYG2YmMx0ruZugLoGBRv88pvJiZPc0eJzW+CxB8fey3rh75F8vBiPVknWvNBq5dwDQlEf9TUXZ5WZVCrnE2xNvXbBkh4e44mA6JbnhERi7enRJMVmsiOiozg7oD8CKDAmRIYPITFA/uZRNF2yGT77KYX/BqFF6LFO+cm80eYuX1EkK6KqhUYc/ZvYeOx6yWfno/BTTDXKqN6/LU3kgSgcQbXEcF2T4SEC6dCsQARJX4ohGDK4829kk8DSC2Wy/bqwQKfjyGWGapG2iFwJ7x8W5rFqtvEqZOzDQRaee25j+A+st2+4QRSpe6o65T8soxLpJnrr1vC143IEeDVcLxA0AcuvMrs+9t5xE6UCQdHO1zBhsVkYwqRMxQeb+DyolETg4eEE3i/Nanh4KiHwd/Me9eN94Mdi+hVsWO89xLEX31aUNiqvvkRZREqt1UO1mQAbOJuwQEEsvE5GcN2C8MijeXOdmO9NmDCAT5rW/nhmN347DZNKskjeJsitpIwToXhIqpH1nmZxhyjxO5dIVl0bNNirF0hQI1PB5vR/YWxQcs7HFvOPfxubZFmTGKUWbFSR2Z/KgkSqBefWGwBmgKlViqBu8cvg3Q\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 145,\"candidatesTokenCount\": 19,\"totalTokenCount\": 259,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 145}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 19}],\"thoughtsTokenCount\": 95,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"1SoWa-KuIeGjiLMP7dnA0Ac\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 145,\"candidatesTokenCount\": 22,\"totalTokenCount\": 262,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 145}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 22}],\"thoughtsTokenCount\": 95,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"1SoWa-KuIeGjiLMP7dnA0Ac\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=3419
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 3.426s

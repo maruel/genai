@@ -1,0 +1,86 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1244
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."}]},{"role":"model","parts":[{"thoughtSignature":"ErACCq0CAVjVB3umD86vbtbX0HgUFrzaW8nc2P2NnTQRkpTY7Fw+8E+gok1Z76f9r6v5XVMVxUrxpXGXvUeUqjYsI3+66MsDlvHmdx77mggQTW6EiSR25dwUT9aiRpJ/zJw7xqE8cdDXOhO49TNRsJ0Q5gq6GN6TSJQhZoH2d6PaHPdF7pAFsF5vHGJ3rQFNG6ekOwWfeLyT7jImpQJ/Nedc06yKGxO06OFS7rBx2eg1Gu9ZzYQTcoK2scHwWcig/0A7Lm5WWo5fVW3Lcu9pnvJHO/93fg8GI+wIKblGdw59V+Qd4YBZUFZkOmaPPEGxkPtR8UWf/BCmpxc2SlFf7hxhYkRWghL9xNaATCT+tQho/0jcKxNZA5LW1ldADT68ER81M2HD6N1z+bd/SwpdLZsZaw==","functionCall":{"id":"call_9828865500053960798","name":"get_hostname","args":{}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_9828865500053960798","name":"get_hostname","response":{"response":"genai-smoke"}}}]}],"tools":[{"functionDeclarations":[{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "genai-smoke",
+                        "thoughtSignature": "EvABCu0BAVjVB3uER2XMdS68eJ4b3AzrhFJuf+keOMxXYaSCFOWFtK4eXiKynWIpgxg8zzXarkK+w2PD1JJ5FqfFRuvg1oQ54AbcfRq4IonAEk24OfK1UadOWZ1VkILwCzRi6JhgY8s321udRNX5JpSxzKV57KCAQUGFOCBPSrsoMlRkZM0eB8xxRXqdqDLTYxbrgCF6ATIkiRhOiST+cxk0ETClSaxVo39BAR+RbYntj2h/JlTjO6CmerqW2HlldCggyeZ2tFDCPTu9L5KbiqNsl3tJ8rKKH7z2sJJz/pJ7MoxC0J3FB5k4XEwaVFwkqdoJ"
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 189,
+                "candidatesTokenCount": 4,
+                "totalTokenCount": 211,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 189
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 4
+                  }
+                ],
+                "thoughtsTokenCount": 18,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-hydrogen",
+              "responseId": "QCoWa-7vMc-tuMYP7_iruAg"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1561
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.568s

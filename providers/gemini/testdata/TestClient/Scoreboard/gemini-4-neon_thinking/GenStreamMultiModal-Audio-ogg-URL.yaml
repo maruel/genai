@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 337
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What is the word said? Reply with only the word."},{"fileData":{"mimeType":"audio/ogg","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/audio.ogg"}}]}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"orange\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 73,\"candidatesTokenCount\": 1,\"totalTokenCount\": 131,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 48},{\"modality\": \"AUDIO\",\"tokenCount\": 25}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1}],\"thoughtsTokenCount\": 57,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"VisWa8HIKteA1sgP5KGo4Qg\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"ErUDCrIDAVjVB3vaiX38Iql3G8e+xoaowWmQG1qvYaY1gDlXUMp2wLCzvn2Ubo5n4R+HrVdcWMSHxL7DwOvf3IHn+9v0Ykxe8kpG1cIMjanMidF6WTeKSa8PTeU9bagFPDhV4bCEuvdJ/TuRLKieEk28W5KKu417P4BxhSfYYentP7BishcBrmWIJ/NIJrtOgbjsmnAlt4XfukdQgN91IrVwYk10qhrwOr/aZwhcvjNL79ncFAYOkpyRQJsUiMWV+aHlhNG+Kw6sonc1W0VLRThUUe3pYZIUtGjk59I/ZvzI6JybBRL9wzkAA+jZl1i23fRNbT6DrIZ+5Lz9Sm1rw+cc3XVnzAr/oktQQ1HJ65dqx2idR8GPY0leqD93BynTJoKeEABwDWGANVhggin28UX/AruQFXxP0gRFau0VQkqVVn9nhkp59xbqQDO4FIzdZ7fMFcwVsc0Zxk1FeQP1P+XLYXMf6khVc1cTM6HNEaJsVB4xREhPdgQUXWZRrCM8wSVFRUA/qC8qNTLsNW2PWAJ/VFip0rkvU0YKuS+KVspVzVEaEd0umHaZH5/S0W5oTueM2FuJs8E=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 73,\"candidatesTokenCount\": 2,\"totalTokenCount\": 132,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 48},{\"modality\": \"AUDIO\",\"tokenCount\": 25}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2}],\"thoughtsTokenCount\": 57,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"VisWa8HIKteA1sgP5KGo4Qg\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2353
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.36s

@@ -1,0 +1,90 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 299
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What is the word? Reply with only the word."},{"fileData":{"mimeType":"application/pdf","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/document.pdf"}}]}],"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "orange",
+                        "thoughtSignature": "EqMCCqACAVjVB3s5p9zmbYVHEWAzVdyoTZDZ1etEm5luZQuO6Io2NUzmFVU0pKcA9hwLHOuY/GrhRYp33UiojK3qTfWXzZ9GFjpQJ1n72+49MJ+ZR2zB/vf0oaOoCMzHb5tjK7SwLgITqMfNYxCFjX7ohNZ01Y4RMm4U7i5jxMhVnT0a3Zjr/ay5M1urbQ2F23b4CLNygS7invO8XbTrnl+Xn89RYJwj7Cs5bwRZ9Xg8eJjPIRV8tDa+a7L1/UxtI1QEnIIt5hjIySybr9EYl3HFo3n1PvxlL1Uy/p+ty7BLuEWPjP9lXt/b6j8l/ojxScd8btKT0lC6g+PE/pwl4jxyrLFWZMUMxmZGQKXyfNyFMA6hOiboHr1M/9C1jFMxJhNKwFWB"
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 611,
+                "candidatesTokenCount": 5,
+                "totalTokenCount": 648,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 91
+                  },
+                  {
+                    "modality": "IMAGE",
+                    "tokenCount": 520
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 5
+                  }
+                ],
+                "thoughtsTokenCount": 32,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-carbon",
+              "responseId": "iykWa_KRKYzl5NoPs-TQqAE"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=3212
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 3.218s

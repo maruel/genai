@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 4280
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","parts":[{"text":"Start the checks together if possible."}]},{"role":"model","parts":[{"thoughtSignature":"ErMDCrADAVjVB3sry/ibZNmgZH2u37Ogrtz9lMgBiWIKv/PlwHFNx8R8/BQlO3vPwlK5iv1IwnmeAwyamGlx6gi5xN+mQ5fSKe2NShEhq66jkCc5S6JDU7G32Bv6OOOvIwkyWYyneuRyHwYDoCYUSyuWiEDgFnzkUXju7axsA5X3Ltap0hDLSC16S3mPXIQSXHpylQC9Rao7qB1TXVnjjTpQ2dTrqj/gNsPl19QXqhlV23d14sSwhUo9JxPnjNinvC/sk2OgWlxmLWrk24KC/w5Ln0VvyPXs97jHtu8l//L5+lTISrvJ+W0uDXJ7iEdtBuavUJJRx713CRNpxbrC7vEO8F/6mX7Cq9NGAF3VQKqeOo8Tubi8uTW6qrnUZExqzKuHhhr/LJgaGFknUQJsn9t0qHy8DEALNe/V9XYL86iTWa+Hg3YAsjvqLi+zo+RP1vfmsdKcKBWnI29KtB5x64DFeW9M415ybQr1eHJv5le3/sTOhBiLzHJqQlzA7E33b7qQ2D1n0iwBScZZVqr/Cig0iWr14ah6e7Cbc+UY4JR+mDeCMhMhbVoy7FYxGkEe+cPzqyeT","functionCall":{"id":"call_5175985055898897910","name":"task_status","args":{"task_id":3}}},{"functionCall":{"id":"call_5175985055898897485","name":"task_status","args":{"task_id":7}}},{"functionCall":{"id":"call_5175985055898897060","name":"task_status","args":{"task_id":11}}}]},{"role":"user","parts":[{"text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","parts":[{"text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]},{"role":"model","parts":[{"text":"Not yet—I'm still waiting on task 7's reference."},{"thoughtSignature":"EosICogIAVjVB3tcfgEtOAX+8nmmDanI0upACguhFOYv2k7DwWiCGZTUp7bd7XkrLa6wLt7bnI3W5fHBK3dt9UyPkKyMDM4MmSFRwQWoWgwyBdCUssjsVlKOq365MtNEwnvcHOKfUcmYdxQU6A1OUTTWI1xV0CGHvCI5bi83azW2gWblayMw6xqVu95LfMGCMLIcZSRfvXgtNSXMtZzo6r1rQ2wQ40P5cubduXE1+ZK5sREASVT9ckS5aDZP5Xy7hObxGSS16z4YsgPhJNvSin6uS1inoKY+PVO+zwOJ+YLetWXkro8JFH5rbZona5t5LXKQEnrVhIuTVPhDmNyNKvefvZ5cSgfPcJnJxbTsta6PlNYAHS5U003lUXsKNY+8pNgsCEqM3sPKRckiwblR48TFLs/7cmMPGDC9lcAOMZwoRFFKck+cYU0lel9QNNuU0wzNXb/ajplYCFCc3UBjKb60ZXEoDkR5C7qQdmSd+XH3Chl5/ZOnkUifFz8NEuviDmjIV9hDaQoWVE6Ge55n8EdVhBT7jWBls0vww0KcEOgL/299ac2S2hJJsuxcdF5Pn3JGUrIps/iz7fOMXOHW9dGOgqXnD6sXL78667ptxCh21V63gBnqOt6dsFmp7QjAEJoIxu96UDMLHhE+Qo870lXPLV0oNHjkEYaIp9n2qr4miv7kLL+IO79T3GWsG2dM44tyzXmxHPjhLtkZAu12UyWOPAcoGxNYWfgxzdc5spRWnDjhyRyxWGCyknYfTdJh34Q8w+N3Rj4hNql/DoZjFcxxLISJg3i5G+EC6jPeIFIuhZGOtBubTmOCtq880G8KHplVsYOiAVutmys2iWghc2gJrCuYFvhKmChRcgwkks09aO5D+9kf50Wc7UWUd3FGLYO8rTkcinQp0PkX7rNaZ9YOykPXpt/ug3SFpcLcKFas79kki4Kcxb2zOgjEIvHDECM3DbcdzvxC5CYDxM83pIJzhd6XWGagdvG86UHe9vHCThVz6cmIkVZRBt93ymlBcNhYiNLt0e9nV94zQcmEmI5kEdPCZUZjmAwDyI5UsUF9m/lO/C8ZihOyC8rSumw8gTwCOzJv5eFJctfp0UXyldwqZfs19K8m3qOA4W/c62z7poZ/PzBaF0MDBkf2NO5IL+9RBDCFwvJNTBzIfBC0jH0gJBcdYtnySKe19/vqZ/RGN+8lemAtQunG2F8Mu9D3RCxTsf08zqtMZMpK6OSovXEpRQNbiBFJFPz7q3nHsLAQEXHzSRA8qzjBmD+wVJIjeTe81ZQ5sH7U0876IJ4DD1uEV4a8Ek2VT3nrmCGQpXLLl/KCGG8C7mr7A548V1RQ9vmuNn1bhlnKztB5xGPAT/4kqCqJwVVK68m+x2GU"}]},{"role":"user","parts":[{"functionResponse":{"id":"call_5175985055898897060","name":"task_status","response":{"response":"{\"id\":11,\"status\":\"paused\",\"reference\":\"cyan\"}"}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_5175985055898897485","name":"task_status","response":{"response":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_5175985055898897910","name":"task_status","response":{"response":"{\"id\":3,\"status\":\"running\",\"reference\":\"amber\"}"}}}]},{"role":"user","parts":[{"text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"functionDeclarations":[{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"properties":{"task_id":{"type":"INTEGER"}},"required":["task_id"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"systemInstruction":{"parts":[{"text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Yes, task 7's reference\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 706,\"candidatesTokenCount\": 8,\"totalTokenCount\": 840,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 706}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8}],\"thoughtsTokenCount\": 126,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"AysWa4W8DaGoytMPmYDu4Q4\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" is violet.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 706,\"candidatesTokenCount\": 11,\"totalTokenCount\": 843,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 706}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"thoughtsTokenCount\": 126,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"AysWa4W8DaGoytMPmYDu4Q4\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EsYFCsMFAVjVB3v+hw8ByRksqnP65hVK9/l80clF+jIt95/b/ERzpj/AhgpHzMuBTS7mpAazLO7mUAqlU23YJJa0wHvyUvQDJRK3fwYZ/wYS1Ta5eGkdZ0vVnzt7eevkH+bnJIxlqANNMuN86MsvfxdcgX/HO3h5QHnyVxHtGbRZNTzpyVU4xDt6sOpC57+OjF+PcCwL0Y7TjdqA1HKf6hPbhsfYB/iSEtBIuuJ7RnkVPV6w1UlBBHi+w86JpTfIoKjwKAkyPhwrxkhAOrBEycY1IXtTq5QJVO8JAExZmwLdv5e61wRK713Mb4i7Ru3dY9CU+2gsiosbD6KfxAxwxONFkCWBWBlURoE6Y3R4luLxnxoN+KLqQlbeV4TTXIr3iLrXsqtTfUm8qcTImCXmt8qRTBwQ7nkLjeq36JFfoWA6eFOpEIfFp6YN6a/EryaoZleB5tDMbVn51keOuAI3MDwubd14Onnr59iP+Sw0X5rq5jeg/MoGljDb4UVCZ/bbf4AXVhbsjZfOIxtPGpWNiV/f3vDAcQc7WpM/6fSmp0/eK1JI72RRY2eu1tCrbHx1p/SuXyvHIT84sPFn2oQaRmlhbC04MNedWwFGZ7hGwNL8Wbkh38/5G/TmqW7j7mss1yCbLnvLR9+K/lgIkCkYfHXesLHWDML49za6VHpt7b9EpEVXpcsug3qYZTbCzzu826SkbAVW+nrxNuA3TOkrFclj7GOSVjL5OuDuF4RoRbikE/VvQzcgLKxFK2fbxt00plFFAaX0hrqWI7UaHpGIpP+GYvMQzqU2pXWF3oMkF0zDO3rtFnOTVw+l/bTmMhbcmohGqBXuYvjIR2GITepAcv2PTugneKWot/4qn8gw/YLG/cnTKDcc+3OGxrkO280bVTBb07YvU1Yxo6bNFNuTDa5TGaoBqk/ee478tkGaH+oG1bDelkbhOlM=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 706,\"candidatesTokenCount\": 12,\"totalTokenCount\": 844,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 706}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 12}],\"thoughtsTokenCount\": 126,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"AysWa4W8DaGoytMPmYDu4Q4\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=4235
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 4.241s

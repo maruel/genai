@@ -1,0 +1,86 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 175
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Explain the theory of relativity in great details."}]}],"generationConfig":{"responseModalities":["TEXT"],"maxOutputTokens":16}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": ""
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "MAX_TOKENS",
+                  "index": 0,
+                  "continuationToken": "AVjVB3t8Xv7PpXxrQ8A01sMCj/xR0XXNjM8KqqQDp7eHyklcU+KmGmV+5OaG+QBWo4b3MoFV92DHM+rrL43lVgSqnGmBCwGN1kpfVJC1+XPE4NcWqGLG69swImPeT+sowf0XnVILuRnaLFpW6vO1tHMXxIfY1uY8lE9+VV7EkuUb9qneUGrBDD0LnpWZXa/I3cpR/Yc9yxBDs55ujRCx3OYbK2R4NkF5oH17hUCCXwGXpCGjKI5ydT5RWPJHUQpAnhb2VDooiGfCYODg3oxe0JFuEmT3N68iesAraW7GU09NEGNaNAMamAy9i+Fk2VK7tZiE8tcozdryupUmtBPRj3nEeLw/GrpqXL+5noHf2BwcNiV4qUKuWvcx"
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 40,
+                "candidatesTokenCount": 3,
+                "totalTokenCount": 56,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 40
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 3
+                  }
+                ],
+                "thoughtsTokenCount": 13,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-carbon",
+              "responseId": "bigWa97kHZXDxdIPzpWDsQw"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1453
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.46s

@@ -1,0 +1,90 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 337
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What is the word said? Reply with only the word."},{"fileData":{"mimeType":"audio/aac","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/audio.aac"}}]}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "orange",
+                        "thoughtSignature": "Eo4DCosDAVjVB3vDp2gFg+vH6JVDm6tXWRf+lgMyT1D1FE7gMFeub58yNotqvaPhjR9VxJ/SFhQG8CzE6cTU0916Md/GPA1SiybwQvGmK11aWA05eHWj7lbeOeytfm7dwIXgRU1B8eqLi75EavXJpNjysfZ0ZADjSIIjBR6X8sgNhwOpbqesDOGcOJUJKPvk8osz4PmQ4kLHa2ZqFEdPvZgJkG2upg/MXsw6kU09xLyB10f6fnqu+mPFlY9ZOA4g3m9VJFrVOi6nbTzObU4PPaFSF/WxTgOs1+XxKaQGXdplpwhNTX7nUKitX9HsVWwBsmOYlFIjSkTlU4atoGeTnHo1ZdyUM+b3aqq7WBVUZnB/c7D6qAvgoVIe/PNj/5xGUfflOPFEKAi8QJarqMBSRJZRzjrGH6Ha4HIWtV5LjsKtdCP8LySAXGzGbP1QvmFvr3grrnJMYee7xToZ1Rup6g6EXwoKwjkFsfE9/lRZUG6PXG3amyWmCwyi+gwBsKBXfuFckJA9FnLIJuaeTGVain8="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 75,
+                "candidatesTokenCount": 2,
+                "totalTokenCount": 138,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 48
+                  },
+                  {
+                    "modality": "AUDIO",
+                    "tokenCount": 27
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 2
+                  }
+                ],
+                "thoughtsTokenCount": 61,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-neon",
+              "responseId": "WisWa__VHrGP1sgPteLW2Qg"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2617
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.625s

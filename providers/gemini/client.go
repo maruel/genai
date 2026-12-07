@@ -17,6 +17,12 @@
 // [Client.ConnectLiveRaw] sends native Live setup and exposes complete server
 // messages without transcript or turn-commit policy.
 //
+// # Decisions
+//
+// Decision models such as gemini-decision-1 use [Client.SystemOne] through
+// /v1beta/decisions. Select the model explicitly; its output modality is
+// [genai.ModalityDecision]. [Client.SystemOneRaw] exposes native content blocks.
+//
 // # Embeddings
 //
 // [Client.Embed] embeds text batches with an explicitly configured embedding model.
@@ -175,11 +181,9 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		// Auto-detect below.
 	case 1:
 		switch modalities[0] {
-		case genai.ModalityAudio, genai.ModalityEmbedding, genai.ModalityImage, genai.ModalityText, genai.ModalityVideo:
-		case genai.ModalityDocument:
-			return nil, fmt.Errorf("unexpected option Modalities %s, only audio, embedding, image, text, or video are supported", modalities)
+		case genai.ModalityAudio, genai.ModalityDecision, genai.ModalityEmbedding, genai.ModalityImage, genai.ModalityText, genai.ModalityVideo:
 		default:
-			return nil, fmt.Errorf("unexpected option Modalities %s, only audio, embedding, image, text, or video are supported", modalities)
+			return nil, fmt.Errorf("unexpected option Modalities %s, only audio, decision, embedding, image, text, or video are supported", modalities)
 		}
 	case 2:
 		// The only combination supported is image + text.
@@ -189,7 +193,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			return nil, fmt.Errorf("unexpected option Modalities %s, only image+text are supported when grouped together", mods)
 		}
 	default:
-		return nil, fmt.Errorf("unexpected option Modalities %s, only audio, embedding, image, text, video, or image+text are supported", modalities)
+		return nil, fmt.Errorf("unexpected option Modalities %s, only audio, decision, embedding, image, text, video, or image+text are supported", modalities)
 	}
 	// Google supports HTTP POST gzip compression!
 	var t http.RoundTripper = &roundtrippers.PostCompressed{
@@ -1361,9 +1365,41 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 	// GenAsync (predictLongRunning) is only supported for video generation models.
 	// Text models use generateContent, which doesn't support async operations.
 	return genai.ProviderCapabilities{Realtime: true, Embed: true,
-		GenAsync: slices.Contains(c.impl.OutputModalities, genai.ModalityVideo),
-		Caching:  true,
+		GenAsync:  slices.Contains(c.impl.OutputModalities, genai.ModalityVideo),
+		Caching:   true,
+		SystemOne: slices.Contains(c.impl.OutputModalities, genai.ModalityDecision),
 	}
+}
+
+// SystemOne implements [genai.Provider] using /v1beta/decisions.
+//
+// It requires a decision model such as gemini-decision-1. Docs accepts inline
+// audio, images, PDFs and video.
+func (c *Client) SystemOne(ctx context.Context, in *genai.SystemOneRequest) (*genai.SystemOneResponse, error) {
+	if !c.Capabilities().SystemOne {
+		return nil, &base.ErrNotSupported{Options: []string{"SystemOne"}}
+	}
+	req := SystemOneRequest{Model: c.impl.Model}
+	if err := req.From(in); err != nil {
+		return nil, err
+	}
+	out := SystemOneResponse{}
+	if err := c.SystemOneRaw(ctx, &req, &out); err != nil {
+		return nil, err
+	}
+	res := &genai.SystemOneResponse{}
+	if err := out.To(res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// SystemOneRaw answers typed questions using the native /v1beta/decisions endpoint.
+func (c *Client) SystemOneRaw(ctx context.Context, in *SystemOneRequest, out *SystemOneResponse) error {
+	if err := in.Validate(); err != nil {
+		return err
+	}
+	return c.impl.DoRequest(ctx, "POST", "https://generativelanguage.googleapis.com/v1beta/decisions", in, out)
 }
 
 // isPinnedModel returns true if the model name ends with a version number (e.g., -001, -002).
@@ -1749,6 +1785,8 @@ func (c *Client) detectModelModalities(ctx context.Context, model string) (genai
 
 	// It's tricky because modalities are not directly returned by ListModels.
 	switch {
+	case strings.HasPrefix(model, "gemini-decision-"):
+		return genai.Modalities{genai.ModalityDecision}, nil
 	case strings.HasPrefix(model, "gemini-") && strings.HasSuffix(model, "-image"):
 		return genai.Modalities{genai.ModalityImage}, nil
 	case strings.HasPrefix(model, "gem"):
@@ -1770,6 +1808,8 @@ func (c *Client) detectModelModalities(ctx context.Context, model string) (genai
 			switch {
 			case m.embeddingOnly():
 				return genai.Modalities{genai.ModalityEmbedding}, nil
+			case slices.Contains(m.SupportedGenerationMethods, "createDecision"):
+				return genai.Modalities{genai.ModalityDecision}, nil
 			case slices.Contains(m.SupportedGenerationMethods, "generateContent"):
 				return genai.Modalities{genai.ModalityText}, nil
 			case slices.Contains(m.SupportedGenerationMethods, "predict"):
@@ -1800,22 +1840,18 @@ func (c *Client) selectBestTextModel(ctx context.Context, preference string) (st
 	}
 	cheap := preference == string(genai.ModelCheap)
 	good := preference == string(genai.ModelGood) || preference == ""
+	preferred := "gemini-4-neon"
 	switch {
 	case cheap:
-		if _, ok := availableModels["gemini-flash-lite-latest"]; ok {
-			return "gemini-flash-lite-latest", nil
-		}
+		preferred = "gemini-4-hydrogen"
 	case good:
-		if _, ok := availableModels["gemini-flash-latest"]; ok {
-			return "gemini-flash-latest", nil
-		}
-	default:
-		if _, ok := availableModels["gemini-pro-latest"]; ok {
-			return "gemini-pro-latest", nil
-		}
+		preferred = "gemini-4-carbon"
+	}
+	if _, ok := availableModels[preferred]; ok {
+		return preferred, nil
 	}
 
-	// If the preferred "-latest" model is not available, find the best from the list.
+	// If the preferred Gemini 4 model is not available, find the best from the list.
 	selectedModel := ""
 	var tokens int64
 	selectedPinned := false

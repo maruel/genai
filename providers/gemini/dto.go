@@ -755,7 +755,7 @@ func (c *Content) To(out *genai.Message) error {
 				continue
 			}
 		}
-		if reflect.ValueOf(part).IsZero() {
+		if reflect.ValueOf(*part).IsZero() {
 			continue
 		}
 		return &internal.BadError{Err: fmt.Errorf("implement support for part %#v", part)}
@@ -1051,6 +1051,9 @@ type ResponseCandidate struct {
 	AvgLogprobs        float64            `json:"avgLogprobs"`
 	LogprobsResult     LogprobsResult     `json:"logprobsResult"`
 	Index              int64              `json:"index"`
+	// ContinuationToken is an opaque token to resume generation. Gemini 4 models
+	// also return it on MAX_TOKENS.
+	ContinuationToken []byte `json:"continuationToken,omitzero"`
 }
 
 // To converts to the genai equivalent.
@@ -1355,6 +1358,7 @@ type ChatStreamChunkResponse struct {
 		Index              int64              `json:"index"`
 		GroundingMetadata  GroundingMetadata  `json:"groundingMetadata"`
 		UrlContextMetadata UrlContextMetadata `json:"urlContextMetadata"`
+		ContinuationToken  []byte             `json:"continuationToken,omitzero"`
 	} `json:"candidates"`
 	UsageMetadata UsageMetadata `json:"usageMetadata"`
 	ModelVersion  string        `json:"modelVersion"`

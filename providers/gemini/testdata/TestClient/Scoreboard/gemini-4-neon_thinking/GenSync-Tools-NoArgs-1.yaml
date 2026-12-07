@@ -1,0 +1,91 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 559
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."}]}],"tools":[{"functionDeclarations":[{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "functionCall": {
+                          "name": "get_hostname",
+                          "args": {},
+                          "id": "call_9787225044490442888"
+                        },
+                        "thoughtSignature": "Es8CCswCAVjVB3udqAIuPjZYfAZoofvxOl9M5kAFqOq08Dc1t6RLCHo02geKXAgnPJItloXTFi68jLVkObV/iLPcW0kKmwAlqIvi57TGzjIPJvUUFeyj6Nwg4H4uJ6XHKTdp9/xyXO5uQS34hpQKxrX7LnyA+Fn3SP3ja9mr2Fj61aIl2Z6iPvJ/SxECrbj0iioPrES3imodAMH1WPG8xZvHBwJLyG8yp4JLXH6G0AzPBR+N+LBVf1dKirs7XWlNWevjB1mdbSvuaRj1uBPUXVIDT/rVjzoOLuw4IjThYufSVO2R/H6AyMJhvRZH78aC8bjao3mj1oEsloLX/qXo0o/XhqkJFZPXelzjJDICpdDjrZoGDm9TWbqizByNJWP95FwQOJGZjbIfzFbNQdl0Zj1/KSEnc0M32epghTjWZ4Qu2/Ad5WOfWHFezVouzwjgIfA="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0,
+                  "finishMessage": "Model generated function call(s)."
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 120,
+                "candidatesTokenCount": 13,
+                "totalTokenCount": 174,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 120
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 13
+                  }
+                ],
+                "thoughtsTokenCount": 41,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-neon",
+              "responseId": "8SoWa76kM-CsiLMP8PyigAE"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=7608
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 7.614s

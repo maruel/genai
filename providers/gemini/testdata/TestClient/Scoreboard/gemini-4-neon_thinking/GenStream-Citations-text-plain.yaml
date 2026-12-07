@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 270
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"text":"What is the capital of Quackiland?"}]}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"The\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 64,\"candidatesTokenCount\": 1,\"totalTokenCount\": 192,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 64}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1}],\"thoughtsTokenCount\": 127,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"FysWa8qBNMiuytMPof_ygAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" capital of Quackiland is Quack.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 64,\"candidatesTokenCount\": 10,\"totalTokenCount\": 201,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 64}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10}],\"thoughtsTokenCount\": 127,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"FysWa8qBNMiuytMPof_ygAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"Ep8FCpwFAVjVB3uNOW4hFKET1JkZjR1mOZS1Wz/SiXNXj2gGMAxeKjtNXAOTuJnjZMr1lt30Cx3Nid5ddXSxaPWClMXJuWRRkpjVdfyPXcuj+OV7B+Q9R7ImEpCfL4lwXh58ScXSNXC8mcQ6p7eQFk0ZqToH6McTjGuRyS0efmsc8aPuhjl3aSG+Zks62ZSto4lMreZqrLvS65InPTlrZKWf3cbKGuHm3H2qON1o9HZtgPE8kx/S9WYroqAekjVYUhk8ZDh7CPYCd9jY9lw01ogt2iXE72BZY+xj2K0vyjaQ87Qp8iFuCWGC3pQQBjGGcPBVT4u28o2OLb+aECP2dMoG0hLDav8E9Gi6H2kXS+3KEd/6gu35goi51bQGm9ABATk4Git+60Fzcq5dQD0i35QNyyQgtYk2Ma4dTXnnWxs/RKakXFN+mJzKIFJ0YoJxkzYKqHWp7g5mXOa3c1iN2vFLslR7/x4FNVnF5Wntj6R98icSH7i7o3lSwSBjVwECoxCEjPU4BGsfZWEQRcfexqePW1wMavJw96HWwUFcrMnZg0kUtVD2ubMRYAYrefpecxcRTJrmcyJYgEKc/s+XppCwJN+fszuZakue0uVh9JczJUvlxFG/Dv0scqQv612NOu9fevES3/BIcPz17FUZxvRspYKsttVb/o4y+54ztgJySb81P4bGw9eiSasG+PXx4FxwD6dxg4I3K+AQ8rKRLpJS5oWQmCxj8ZrHi+l68NbIlQfA5taPeF6QEnlsx3X4idmcforzDEZjxiqYitEze3DC3unvNb7VKhBypkYEHCAoWtyQn0y5L8nERfHFemMhfkZBk9FSC/FKwg22RD4bNXqYeL3NfPmv80/ExmGdKeW57L6PZe9JxdG29K6HT7oV6Ew=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 64,\"candidatesTokenCount\": 11,\"totalTokenCount\": 202,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 64}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"thoughtsTokenCount\": 127,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"FysWa8qBNMiuytMPof_ygAI\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=3205
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 3.211s

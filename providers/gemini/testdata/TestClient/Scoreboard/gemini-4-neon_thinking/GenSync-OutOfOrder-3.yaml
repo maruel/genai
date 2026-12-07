@@ -1,0 +1,86 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 3330
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","parts":[{"text":"Start the checks together if possible."}]},{"role":"model","parts":[{"thoughtSignature":"EtwCCtkCAVjVB3v60bd/Ct2fZIB3fISSynSlaVIFEEjnov0S0OnZHdHKdCpFvMhHgruj2iWXyRf65lzqVIJmbIj53A5oXJCBIqbhlnhzCHxgZYgNWIhtmg7KxoQ+u7Pr4UCjVtQ+c+K3yJH78wrRbur5E6AidC+Z1KZdBaU98gO03pZUzXRI7nUMpSQ1ZBod/PDMAR+Kpj7KrDh159SNgqREiroGTSTBsRAw7YOr9aJbXohLmVTQkrBUqOtNU33b3mAjZEKUy5ofOvg1G30WljRmfQESVZgt/bloRHH4KYG7mKOE3VeGvs1CqV1Edyezl/0ydV6KI4dPKXMm/qXFnUAKQHglvxMxikpZqF/VG4srFkQ2JjOka4k39K/K635OzczDM5WTX1UurqyIj2BHI/RJgfDgH/Ic2JepUCp2rZtC4LXhiankffnuqy+1Wh3vj9ntdkosIUqM10gEhSRR","functionCall":{"id":"call_1715823329197466267","name":"task_status","args":{"task_id":3}}},{"functionCall":{"id":"call_1715823329197467758","name":"task_status","args":{"task_id":7}}},{"functionCall":{"id":"call_1715823329197469249","name":"task_status","args":{"task_id":11}}}]},{"role":"user","parts":[{"text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","parts":[{"text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]},{"role":"model","parts":[{"thoughtSignature":"EpADCo0DAVjVB3smYsNtu3f3T2xmHhA8Ee0Igd1dQ2flV7hHT/lyyLjseJI/y+NACBygdHNcA+g6fck0klg4pgUSqMndt52l+VRIguV1yLyu3oxkpzaZOgFAE52HSnis5njaoiWqX5e6jkI8SrEO5T4p8A3ZzstZF4L6yF04dh8FmKO+hmH3yBmKMoo3FIr2r+OnMCjHas2ky3ISSsLTgsaoGAnutbq3C1e89YqI+r6pgnAPV9zBCGiJLzkGfZADxrOwyv3iFQ+AZwJ+4y4uHud4us/J0RfBrgM0peahTB8i4ZxtvOtgPef4M0urYnFq+I1MTTO/ACvu63MxTJ0lFwKu8cY8zNadkaiLwSbAYMUmhewjYc/geW0mTRjxl3ZG78Jh6qU/Yp0dcW5IvWOcK8OMgoHZDRivgK1hZ+s40exRwVCV0ezHiBpVSX+ECrLQMXEPzAhG1ewcQqZAAdsYttzv/yItkjeMh0Fefd8dZ6wn0U9ef52gkBso9j5OOaeknvkB99NdD+PtoHhet0EtfxScXA==","text":"I don't have task 7's reference yet. I'm still waiting for it."}]},{"role":"user","parts":[{"functionResponse":{"id":"call_1715823329197469249","name":"task_status","response":{"response":"{\"id\":11,\"status\":\"paused\",\"reference\":\"cyan\"}"}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_1715823329197467758","name":"task_status","response":{"response":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_1715823329197466267","name":"task_status","response":{"response":"{\"id\":3,\"status\":\"running\",\"reference\":\"amber\"}"}}}]},{"role":"user","parts":[{"text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"functionDeclarations":[{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"properties":{"task_id":{"type":"INTEGER"}},"required":["task_id"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"systemInstruction":{"parts":[{"text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "Yes, task 7's reference is violet.",
+                        "thoughtSignature": "EqwECqkEAVjVB3uf0JflaDiUsIlEaAy5LZ1TrFETSFYunYJRf3pLfugokjXcM8sL2LCVWHrV+4WcC6buy9wI428V80B7/b9REee3IeVaEf7y2DhmDmKOL3b5gVYqMIUFNQiINPmxk+FRXaYsquDLORoNKRLNVqHLnp+pMHZaROjikJlwy/RJPx5sdu+b/W11GOy7VD6/5EvSRz0gtAS8Rx4d7oool32gawywy3xI8Q2RYBXC9WVnrVUWYAiUtwL53b5XkCbOZNKGgJWfu/eoeLEkEm14rgj9sqj+FxGrvJmlBks01T7QMsgu+RBxq9qgQxqYfAkKtGd4p7DIcYZCiH9B5HKTZnTXzlZsKFy/vENL9WZzY31juNPpngCNcUfYgMt90+W+//XpKtvKcqAJtQ8UkYHbElDuvGfOcWdyyg2R9uK2HpaF9KyWBzGoIDx9TGtmm4N6coOJhTKe0HDGnic2Mxi2IU93dag/v+GFgCHvJgQLr2UEdD5IY5OBehXb4Z5DhkR/oJAF1K1G5BnnjcMhR+8k7h/Rvp5mqyes7xq9k7h1WQ79PxWGZ124qazbdZNN5T1DcNtTO6Az8PN5QYzE+/djqCiq66bKw3tgX6Fblj3cJ4wUo76h4xH6Cmmac7UhuCSMH1I7TRCPfF+39xtwomE/vl5XT8NCrJnZy11KnGPjvJKf6TDw+idfzDmNn78bgmzKvScuDWWnebSOEys0+IJkADk/Z794XaMtGw=="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 578,
+                "candidatesTokenCount": 12,
+                "totalTokenCount": 688,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 578
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 12
+                  }
+                ],
+                "thoughtsTokenCount": 98,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-neon",
+              "responseId": "HisWa52EEv6-uMYP57qu0AQ"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1893
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.899s

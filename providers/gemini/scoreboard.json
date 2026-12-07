@@ -10,14 +10,14 @@
   "dashboardURL": "http://aistudio.google.com",
   "chat": [
     {
-      "comments": "It supports inputs via URL but only when uploaded to its own storage.",
       "models": [
-        "gemini-pro-latest"
+        "gemini-4-neon"
       ],
       "sota": true,
       "in": {
         "audio": {
           "inline": true,
+          "url": true,
           "supportedFormats": [
             "audio/aac",
             "audio/flac",
@@ -28,12 +28,14 @@
         },
         "document": {
           "inline": true,
+          "url": true,
           "supportedFormats": [
             "application/pdf"
           ]
         },
         "image": {
           "inline": true,
+          "url": true,
           "supportedFormats": [
             "image/gif",
             "image/jpeg",
@@ -43,13 +45,6 @@
         },
         "text": {
           "inline": true
-        },
-        "video": {
-          "inline": true,
-          "supportedFormats": [
-            "video/mp4",
-            "video/webm"
-          ]
         }
       },
       "wire": "http",
@@ -78,12 +73,11 @@
       },
       "GenStream": {
         "reportTokenUsage": "true",
-        "reportFinishReason": "flaky",
+        "reportFinishReason": "true",
         "seed": true,
         "outOfOrder": "true",
         "tools": "true",
-        "toolsBiased": "flaky",
-        "toolsIndecisive": "true",
+        "toolsBiased": "true",
         "toolCallRequired": true,
         "webSearch": true,
         "webFetch": true,
@@ -96,14 +90,14 @@
       }
     },
     {
-      "comments": "It supports inputs via URL but only when uploaded to its own storage.",
       "models": [
-        "gemini-flash-latest"
+        "gemini-4-carbon"
       ],
       "good": true,
       "in": {
         "audio": {
           "inline": true,
+          "url": true,
           "supportedFormats": [
             "audio/aac",
             "audio/flac",
@@ -114,12 +108,14 @@
         },
         "document": {
           "inline": true,
+          "url": true,
           "supportedFormats": [
             "application/pdf"
           ]
         },
         "image": {
           "inline": true,
+          "url": true,
           "supportedFormats": [
             "image/gif",
             "image/jpeg",
@@ -132,6 +128,7 @@
         },
         "video": {
           "inline": true,
+          "url": true,
           "supportedFormats": [
             "video/mp4",
             "video/webm"
@@ -151,7 +148,7 @@
         "seed": true,
         "outOfOrder": "true",
         "tools": "true",
-        "toolsBiased": "flaky",
+        "toolsIndecisive": "true",
         "toolCallRequired": true,
         "webSearch": true,
         "webFetch": true,
@@ -164,7 +161,7 @@
       },
       "GenStream": {
         "reportTokenUsage": "true",
-        "reportFinishReason": "flaky",
+        "reportFinishReason": "true",
         "seed": true,
         "outOfOrder": "true",
         "tools": "true",
@@ -182,9 +179,97 @@
     },
     {
       "models": [
-        "gemini-flash-lite-latest"
+        "gemini-4-hydrogen"
       ],
       "cheap": true,
+      "in": {
+        "audio": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "audio/aac",
+            "audio/flac",
+            "audio/mp3",
+            "audio/ogg",
+            "audio/wav"
+          ]
+        },
+        "document": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "application/pdf"
+          ]
+        },
+        "image": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "image/gif",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "text": {
+          "inline": true
+        },
+        "video": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "video/mp4",
+            "video/webm"
+          ]
+        }
+      },
+      "wire": "http",
+      "reason": true,
+      "out": {
+        "text": {
+          "inline": true
+        }
+      },
+      "GenSync": {
+        "reportTokenUsage": "true",
+        "reportFinishReason": "true",
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsIndecisive": "true",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "webFetch": true,
+        "json": true,
+        "jsonSchema": {
+          "object": "true",
+          "array": "true"
+        },
+        "stopSequence": true
+      },
+      "GenStream": {
+        "reportTokenUsage": "true",
+        "reportFinishReason": "true",
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "flaky",
+        "toolsIndecisive": "true",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "webFetch": true,
+        "json": true,
+        "jsonSchema": {
+          "object": "true",
+          "array": "true"
+        },
+        "stopSequence": true
+      }
+    },
+    {
+      "models": [
+        "gemini-flash-lite-latest"
+      ],
       "in": {
         "audio": {
           "inline": true,
@@ -340,15 +425,13 @@
         "gemini-3.8-flash-tts",
         "gemini-3.8-live-extended-thinking",
         "gemini-4-argon",
-        "gemini-4-carbon",
-        "gemini-4-hydrogen",
         "gemini-4-live-translate",
-        "gemini-4-neon",
-        "gemini-decision-1",
+        "gemini-flash-latest",
         "gemini-nano-banana-2.1",
         "gemini-omni-1.1-flash",
         "gemini-omni-1.2-flash",
         "gemini-omni-flash-preview",
+        "gemini-pro-latest",
         "gemini-robotics-er-2-preview",
         "gemini-robotics-er-2-streaming-preview"
       ],
@@ -382,6 +465,40 @@
       "Embed": {
         "dimensions": 3072,
         "requestedDimensions": true,
+        "reportTokenUsage": "true"
+      }
+    }
+  ],
+  "systemone": [
+    {
+      "models": [
+        "gemini-decision-1"
+      ],
+      "in": {
+        "image": {
+          "inline": true,
+          "supportedFormats": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "http",
+      "out": {
+        "decision": {
+          "inline": true
+        }
+      },
+      "SystemOne": {
+        "noul": true,
+        "choice": true,
+        "score": true,
+        "object": true,
+        "array": true,
         "reportTokenUsage": "true"
       }
     }
@@ -659,23 +776,7 @@
     },
     {
       "models": [
-        "gemini-flash-latest"
-      ],
-      "refused": "the session closed without a message",
-      "wire": "session",
-      "reason": true
-    },
-    {
-      "models": [
         "gemini-flash-lite-latest"
-      ],
-      "refused": "the session closed without a message",
-      "wire": "session",
-      "reason": true
-    },
-    {
-      "models": [
-        "gemini-pro-latest"
       ],
       "refused": "the session closed without a message",
       "wire": "session",

@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 338
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What is the word said? Reply with only the word."},{"fileData":{"mimeType":"audio/mpeg","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/audio.mp3"}}]}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"orange\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 73,\"candidatesTokenCount\": 1,\"totalTokenCount\": 168,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 48},{\"modality\": \"AUDIO\",\"tokenCount\": 25}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1}],\"thoughtsTokenCount\": 94,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"kCoWa8i2CvG1xdIP6fGcoAM\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"Eu8ECuwEAVjVB3tKmMrx3vjVZFISjzcwTL+OZtubpj9YlBM+E8Et4zjazr3jMaJowd33lIEVWeofmNqSW8SgsLlYL6ieMpUosimqdqzk5C9FryV8L5AqcN2hvKxPTF/J/vqWoKjlvfAVslE+hDy/aSI2kWZlk27dw+R8NNs2RhKLzRbv06KphgVk065ftCCSL93PcYU+Gj0vxrz4nO4bbsyqvqstN5i3z5fJADvUgbmQaTJ9KaqIUvdhlZuXGIHvew5cmzZVmL6cRrX7P1/DH2we1Qmh0qHMDyPW3xd/xkUfPeHk+fE8UrqRfrEmWg/G5DoHIWY093fj8Rvv93478wVeT0PORPkB39/wXnS1Jz0IdCapaq5wTSPX/cDRWM+wio81JJ4Q9Mc+g/hCnKJe0vT9waLZCAQwY513c7+J+9801fVuW6XkygbX7QMj5qZS64vbWHRJYROKWUIhEhKFmV7KAyJr7m81DjNOWNMVqABdCl1xoEkF+oYvYcgv7+t9Qm5gWom/4dtCD5SDLO5sra0vD8G/96TXbwBYi5gFWsR2f63i+Z4ZDgyOGLsIjVdn7C0eZhVUCTG9B6lsA/MJUdMg9MNKqOj55HfFnBbPATNhdNlue0+4SkMtCUZ7Nmp5+pihHaxQPD6ZtsXBrPurl+bd7DJDa8G2HPrHly7W9HuUEpOT8XmFGD+B44gwjMG+PtREfKjmGc4FtxbgHH7K5xxPz3UnqFFUiwiZau349ItiNfLMsoSff/zFXmeUg2IYkeYiZISLtgCENSe7/U4ZHaAsduX6cBltV/pFPfg6dmtEtq2ntsDNAxpiiTU24OdKvD0=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 73,\"candidatesTokenCount\": 2,\"totalTokenCount\": 169,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 48},{\"modality\": \"AUDIO\",\"tokenCount\": 25}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2}],\"thoughtsTokenCount\": 94,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"kCoWa8i2CvG1xdIP6fGcoAM\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=3298
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 3.304s

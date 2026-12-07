@@ -1,0 +1,86 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 422
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Name two fruits with their color. Do not include an explanation. Reply ONLY as JSON."}]}],"generationConfig":{"responseMimeType":"application/json","responseSchema":{"items":{"properties":{"color":{"type":"STRING"},"name":{"type":"STRING"}},"required":["name","color"],"type":"OBJECT"},"type":"ARRAY"},"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "[\n  {\n    \"name\": \"Apple\",\n    \"color\": \"Red\"\n  },\n  {\n    \"name\": \"Banana\",\n    \"color\": \"Yellow\"\n  }\n]",
+                        "thoughtSignature": "EpkICpYIAVjVB3sABM6VwjzKsqCHSni7Wbbp0KeUkAwiXcgK/MuMIGiAAE9OwOJvxXR14jSBmxnTOdnKuXiyb4OUiMdOUJrr1+BPoALI7DphcEeISrKQ0bjh8JSsHmzmhPnUy4r6D+m53ADnrwm2rccWcuA2C8mpTiRKGwuF/+cvUxwPuvRYbAKfh44hOFCIhZMj9BgGOVeYalKqitBwMvvtts8VWqxPtJetlGikNy9LXsdB8/jTKGvHTI9y/waFUdjBUw6I2sNBjnBeRLyK0OfxOKdLwFvfo6CAxINGYSyBGd9CkjTUk4MjsAnnEWPKRpa5PeoPKnMkb4mZ3xVDnLrVvzw9rnHIHABAMxRVEe2MSJKbTau4pDC3+H+ec9XWWsTz5MJw/yMpDGdMdD20b3Ff5LK6GAXNzqjOVzfc4bH+he3spnKiyCJIdCmsO+2/9KV3/qehwVA5T/9bjgsqE2eOS0QzMC5gBfYae4yWEHrO7xJ1hKtZssf0Py7Js9I4/b+t6e05DqV4TZV2j1dKG6Nn/l4/wTy0T/6Ca1ejSIcXDidF83zZcZQCFmonDNX/pLSZpuMGdL/3tcrWutBP3ItOd3LDn55c4YRzXxY57CVD25k0cQ1vWwBmdD8JgdLEUS/LnDClJc95vFD/JuZUmQVHWpFWqur9350dH/LLWmMSwy8uKJnM1Sxj4G6QnQuDnjF220uVtRbpturt6TjybipxUJ2pVkBoyIfKXUyI/e5V92p/0oj9ssNnWDYw9G6hSzilDnipWEgBzaYHaXYpmfLfs+yxTnW8P9RqgJWuKoUit/tVyHADA7wRL8xX+ea/FZzpD/f8B93NkF98stpe1YX2MKWL61FIukDwSISBV4Q7ujyImPU9sV15ylV855s57QNjN8SKdNZfKabmYojobXxSKqB/47yVboqam5Xs65PkU7Az7bDb6BJ2f+Q0ozqE4uqd9x0cmM6KA5Vg9rHxQFNYmlnZxh06aKS9S4L2J2Jkyj8l8yikdhowedtBGbiPvYiPu+1mnOYWhxHD1aVWE9s4FbYvUq+AV1qpUwroeJl5DN7LJVIQ4tkQv7GV7fmKwd3GpBJWoRtIaMQ/p/BRzNJi2jgXHUZPkkt49wh2T3pHKT1iMjLD+I/ebEe7stFsAk6P/o1OMmxGJ0ZSTDYWAEq/UdLj1Dg+QAxMEZon1qZdd+rUD8BUY1+5zIq/2p6BMFSHHri9eazKvFQlALmcUzFsnrZLx/b3biWUveCc0j8AxcX+0AQQILUQSgsQm4jYiXEinMBqZ4oi7J+dsI/AB5yx0bqFveiHC2WM963Hl8Fz2fxZ6iXfcrYIWFA1nDzT3hScdrvkaZ2+CUqahrkc+Wxn4pkZTJF99qvfhaJleoS34R2Vud5ouLEqIto="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 239,
+                "candidatesTokenCount": 60,
+                "totalTokenCount": 563,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 239
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 60
+                  }
+                ],
+                "thoughtsTokenCount": 264,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-hydrogen",
+              "responseId": "OCoWa-v6AsCOytMPzo_12Qg"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2411
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.416s

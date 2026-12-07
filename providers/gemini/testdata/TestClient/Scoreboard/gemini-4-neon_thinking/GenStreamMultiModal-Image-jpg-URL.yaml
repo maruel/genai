@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 333
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What fruit is it? Reply with only one word."},{"fileData":{"mimeType":"image/jpeg","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.jpg"}}]}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Banana\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 1132,\"candidatesTokenCount\": 1,\"totalTokenCount\": 1211,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 47},{\"modality\": \"IMAGE\",\"tokenCount\": 1085}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1}],\"thoughtsTokenCount\": 78,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"LysWa5_fCvGfo_UP4oGSmQQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpUECpIEAVjVB3tef2jHcVvG+nZHFTpsNGEZ5bTjBr9nGLsUHMCuwqmzyoh2DhfWLeJS07FsEohq+EvGk+Zgsq2B7Q9rUPQ3XDbQ2d7JglVcZnsExEBTsJQvpqE6v60RFaGeHRAmWLs6Wa7NIW12PL5xNUGpokREQYjqz6Now6SII8cqEbqpvO5b5yLIMlTKWtPW8h+C3hQ/NYs5QR2sH5pwX2t4a5FiU71rVQAgIousCgCTT02zuuYdD7GTvXwuVkDrN9633rFMQi21iRp9aeF3ph/toB3fuSYFS09DrxI9mANjohzq3XVSalsi2YfN0ugLHKHOL8HSvChnxpnYQyIAKLVVW1dyQbMMx63N+Gb+gl/hB0ozFCDe+Gv+nC7NHZfgzqHNuDSkd5hpwykmg0+v2scRAmfLDZvotp0FBqFYpo2Dy/RPSJASc3sy4qWUWNkshnwKxQP6vYA3fNCy3pgO2aqIlcujxi8FYsQZvuYl/ORpW5jeZHjZS/YefWz1/vlKBhoXGC6J/KrUuU0NtydQriiplvukBHK9AU6NGEvZk7A5fQ0XI+e96Oq/H3qjn+uDsh9UlrRssyEHw44Ir71DbPonahReh3gmDDoN52lJoGtiU/zEqLy1iAmC6wSr0i+6X2PSi3EEgyy1gyzt/1qM0N0ZD5qpRXvZJ8fgXCKHT1cQVAt5z0UihKOOk4S10VuVkG9Rc/I=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 1132,\"candidatesTokenCount\": 2,\"totalTokenCount\": 1212,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 47},{\"modality\": \"IMAGE\",\"tokenCount\": 1085}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2}],\"thoughtsTokenCount\": 78,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"LysWa5_fCvGfo_UP4oGSmQQ\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2593
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.599s

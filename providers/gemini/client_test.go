@@ -89,8 +89,9 @@ const liveEndpoint = "wss://generativelanguage.googleapis.com/ws/google.ai.gener
 
 var thinkingModels = []string{
 	"gemini-3.8-flash",
+	"gemini-4-hydrogen",
+	"gemini-4-neon",
 	"gemini-flash-lite-latest",
-	"gemini-pro-latest",
 }
 
 func getClientInner(t *testing.T, model string, modalities genai.Modalities, preloadedModels []genai.Model, fn func(http.RoundTripper) http.RoundTripper) (genai.Provider, error) {
@@ -1607,6 +1608,50 @@ func TestClient(t *testing.T) {
 			})
 		}
 	})
+	t.Run("SystemOne", func(t *testing.T) {
+		decisionClient := func(t *testing.T, model string, body string) genai.Provider {
+			c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel(model), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+				return speechTransport(func(r *http.Request) (*http.Response, error) {
+					if r.URL.String() != "https://generativelanguage.googleapis.com/v1beta/decisions" {
+						t.Errorf("unexpected URL %s", r.URL)
+					}
+					if body == "" {
+						t.Error("unexpected request")
+					}
+					return speechResponse(r, http.StatusOK, "application/json", body), nil
+				})
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			internaltest.CleanupCloser(t, c)
+			return c
+		}
+		noul := genai.Questions{"q": {Type: genai.QuestionNoul, Instructions: genai.Text("Is it billing?")}}
+		t.Run("error", func(t *testing.T) {
+			t.Run("blocked", func(t *testing.T) {
+				c := decisionClient(t, "gemini-decision-1", `{"prompt_feedback":{"block_reason":"safety","block_reason_message":"unsafe"}}`)
+				_, err := c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: noul})
+				if err == nil || err.Error() != "prompt blocked: safety: unsafe" {
+					t.Fatalf("unexpected error: %v", err)
+				}
+			})
+			t.Run("score levels", func(t *testing.T) {
+				c := decisionClient(t, "gemini-decision-1", "")
+				q := genai.Questions{"q": {Type: genai.QuestionScore, Instructions: genai.Text("How urgent?"), Score: []genai.DecisionContent{genai.Text("Low")}}}
+				if _, err := c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: q}); err == nil {
+					t.Fatal("expected a score level error")
+				}
+			})
+			t.Run("chat model", func(t *testing.T) {
+				c := decisionClient(t, "gemini-4-carbon", "")
+				_, err := c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: noul})
+				if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
+					t.Fatalf("expected ErrNotSupported, got %v", err)
+				}
+			})
+		})
+	})
 	t.Run("Capabilities", func(t *testing.T) {
 		internaltest.TestCapabilities(t, getClient(t, ""))
 	})
@@ -1619,7 +1664,8 @@ func TestClient(t *testing.T) {
 		// Use a message with sufficient tokens (minimum 1024 tokens required).
 		// This generates approximately 1500+ tokens.
 		longText := "This is a test message for caching. " + strings.Repeat("The quick brown fox jumps over the lazy dog. ", 200)
-		internaltest.TestCapabilitiesCaching(t, getClient(t, string(genai.ModelCheap)), genai.NewTextMessage(longText))
+		// gemini-4-hydrogen rejects explicit caching with INVALID_ARGUMENT.
+		internaltest.TestCapabilitiesCaching(t, getClient(t, "gemini-flash-lite-latest"), genai.NewTextMessage(longText))
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
@@ -1669,6 +1715,11 @@ func TestClient(t *testing.T) {
 				}
 			}
 			if realtime {
+				continue
+			}
+			if strings.HasPrefix(id, "gemini-decision-") {
+				// Decision models have no reasoning mode.
+				models = append(models, scoreboard.Model{Model: id})
 				continue
 			}
 			if strings.Contains(id, "embedding") {
@@ -1755,9 +1806,7 @@ func TestClient(t *testing.T) {
 			{Model: "gemini-embedding-2"},
 			// A model that declines a session records why, so the harness does not ask
 			// again on every run.
-			{Model: "gemini-flash-latest", Reason: true},
 			{Model: "gemini-flash-lite-latest", Reason: true},
-			{Model: "gemini-pro-latest", Reason: true},
 		}})
 	})
 

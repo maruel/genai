@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1336
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."}]},{"role":"model","parts":[{"thoughtSignature":"EvUCCvICAVjVB3svjy9KjWd1y2klfmS7PU10f4qH+Mu3BL1p6SENSmnxO6qhy6PJ3oKzSsUn4fm+jxWKCfEhsHxr7D7vRvac62qcpZYjhF7XOcwW8Mhh7eaXNyu5hltvVpS7zaIlUW7Osns3hsjFa1StPK8IXCEu58pQPH+FVYMm8mTLXStNggJPKzb1ibRML5WMS5RjfiYolPwugYzTZ6OmvNQLYPqkjdy0JMhTDT9ZgkBbcd3ZYClK8YZy0823lcxkhIitKDXVuSgvSq3MJiU9ZtjvQluGsX1gzk2IWnpQlyQzDq/HhExb8x9gmKAtrNqk/T9jn5vHCk6Va5OsRhg3CyGPFXVCh9+E2FrBZB1OxkTUSg+8gGJSXJNVQ4X7epdVissu0OAxaT3DXKsx0nh09QQ4qSdOOZirAoVwy2smXiJcc+uYTqDatVYkW4MVrJnXG5wO/SCgo9/tGhIOCPebnUNzBN6LZL5XMG+dffECdFdvJEJWow==","functionCall":{"id":"call_1135332496596762781","name":"get_hostname","args":{}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_1135332496596762781","name":"get_hostname","response":{"response":"genai-smoke"}}}]}],"tools":[{"functionDeclarations":[{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"genai-smoke\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 199,\"candidatesTokenCount\": 3,\"totalTokenCount\": 221,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 199}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3}],\"thoughtsTokenCount\": 19,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"3ioWa_raDr-f5NoP3s68sQQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EogCCoUCAVjVB3tZ8Cw8wYkaN1/++s2YgqTkzuFFL6QL4fNykcobmeoOcO4/As5JNta92r7T9ZHbuJsfxfO/nRPI1TJ+HcpD6/FmtO0YqT/oGS0zfY6lpMUuRdioOcJ2pT5/lkTPGsNCyVTBp8GGwhIIUS39Mfy0J4ILJLl2gosfShkm42vz1spuCBcmkFBjLFpcKPtNhVafvaTNhcFmEoJV5RfuJ0OAUXw7INEHwZGSpBNImqqMHArIGi0n56YPX2fPL1tCoEgVViEcmHPffP24R4Asha1JCrgBI6gtr7y5PonFbLZsaogPOznYmslS2njLSUdfDD8skFg5w5Rm49GpyL8eM12iS09P\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 199,\"candidatesTokenCount\": 4,\"totalTokenCount\": 222,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 199}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4}],\"thoughtsTokenCount\": 19,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"3ioWa_raDr-f5NoP3s68sQQ\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2201
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.207s

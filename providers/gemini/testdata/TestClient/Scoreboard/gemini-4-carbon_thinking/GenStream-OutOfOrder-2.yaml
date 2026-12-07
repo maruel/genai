@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1668
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","parts":[{"text":"Start the checks together if possible."}]},{"role":"model","parts":[{"thoughtSignature":"EqkBCqYBAVjVB3s+zZYg9F8FRNI/kpeW4OIzDLdTASdwfUENPN97era+9i5j4W/yhIaEfAixXn8VVAhh1KHwMGAW6T8WQrR8rad5H3DWtQ4HSVLYlZL29Zg04MCZCF6g5YlK5qwkcnT9ZmW5XZK3XGX9aUzuoHDAr9jspESVJUOm89QA5uhrtzANVEMPQGFZ6O+VVnFWrRM0137KrRdFh1zpZarwDT7N6tjWUQ==","functionCall":{"id":"call_8274527101766799646","name":"task_status","args":{"task_id":3}}},{"functionCall":{"id":"call_8274527101766801315","name":"task_status","args":{"task_id":7}}},{"functionCall":{"id":"call_8274527101766802984","name":"task_status","args":{"task_id":11}}}]},{"role":"user","parts":[{"text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","parts":[{"text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"functionDeclarations":[{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"properties":{"task_id":{"type":"INTEGER"}},"required":["task_id"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"systemInstruction":{"parts":[{"text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"task_status\",\"args\": {\"task_id\": 7},\"id\": \"call_3293642970541074501\"},\"thoughtSignature\": \"EqoBCqcBAVjVB3vto+23j6cfweo/r/MwSCzI38ysDN1fVlkSrjpOdoURw2twAw8NE21e5UKd/XmiIxCwfPwC5Tw3B9e9KcNhH01Zp2T4ltCz14Yr9zub4V1nU5r0QMOIVes37W8anJOXnQUePGOMqo2seefATBFMnvxjEDnuD1S5KW5UqusNBrF5tzMo0E2mTBB2eBR19iInNj3x3txqRhLBbSDmvNEKh2ZwHT4=\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 298,\"candidatesTokenCount\": 16,\"totalTokenCount\": 314,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 298}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 16}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"hSkWa4ruEO-P1sgPzdPUmAw\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 298,\"candidatesTokenCount\": 22,\"totalTokenCount\": 320,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 298}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 22}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"hSkWa4ruEO-P1sgPzdPUmAw\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2714
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.721s

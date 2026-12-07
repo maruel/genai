@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1022
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."}]},{"role":"model","parts":[{"thoughtSignature":"EqoBCqcBAVjVB3sGmNYh3aLSvEaMJDP8MuMMhVF+i3pO0dn9alu8bBzGAW+kR8QbKA+LAvT6oWJiWS5TyEkEay1kJgWEeXe9SY04KpHDKtMctW6GhADSZDetzjAAFUj1ujyvAQvothD8Kms1zALSWsSYLfYogp7o93Y4mEzdcOqBpAEodj8p6iROI9+EKuCHMBs1rtsL6SZrF+2wBkKS6geo/VMLO9vWkln59as=","functionCall":{"id":"call_7980051809761366228","name":"get_hostname","args":{}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_7980051809761366228","name":"get_hostname","response":{"response":"genai-smoke"}}}]}],"tools":[{"functionDeclarations":[{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"genai-smoke\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 153,\"candidatesTokenCount\": 3,\"totalTokenCount\": 156,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 153}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"aykWa7HbIoDviLMP6ruYQQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqsBCqgBAVjVB3tDmpdn5uvQDiO3K1/BGmflwbzzSTRIUcAoLM3Lj7Opjzsb584/PkF+J9hxzzDNaHJDKZ5nmyvXSi3JC7e/ZO1Jn1knVeH1nC8J2LLeS3lETnqal1Hl0hupndhErC7JEzPW0eMT/WgyeSL80JHXECsKLxJqSxkC0waccyageRWwW7yiTH6hq1ggXw65oqVjkOY/UONgBO1CYIgoqkjzgOqyM1yZ\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 153,\"candidatesTokenCount\": 7,\"totalTokenCount\": 160,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 153}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"aykWa7HbIoDviLMP6ruYQQ\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1799
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.806s

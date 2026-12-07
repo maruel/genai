@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 2049
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","parts":[{"text":"Start the checks together if possible."}]},{"role":"model","parts":[{"thoughtSignature":"EqYDCqMDAVjVB3tkRwlBE/SFFXKJbFj17dyicNIfp7n1mNDTgXq7NIoj9AUx+x4MPQTeUrVJex844jJUcd8/MZSfeFVxXYCiz/+THCNOALxmaPEecWsfO9yuCIp1S3PM7fTaDdf5RdGPpWp1+I7zGodR8K3iRwnA6hpqWAhuUMkpm9+0nfbs3SKNo33jNY7jTZmTBlKGz84vXjBSAdkPEiPVbzBbePDm0GKKV9SuRRDZAVMSCM/ScUKKK5g7DQikPznB3/oGTNnHDN7kWJ9P7yeYIuhvuM5bxA/mYI6b4mhHazYZkF7eR+oJwlbLPIIHSFqXqqu/Xz4tDxM3V4kJkFBC6tuJCIv4CCgdO93ixz+uefH50kHnp8xSJ3iLenLZ6swdFThY7Wj8oxlvLfFP7aVsIjkjSRwkiTylwBQBWn0BS5hM9a23Eis1OVwFkpBCacZMpWT/UsxTCSJ4sGDi68OCUdiULWHXUOUW6zZAs0OovCKbz3xCe7v05dn6ODlUC1jaEMn+GU8u5oWpnf2ejgauE/sJTioSGMvL0lz2bPMX/g+2MmQ7g7o=","functionCall":{"id":"call_10362561040806216676","name":"task_status","args":{"task_id":3}}},{"functionCall":{"id":"call_10362561040806216961","name":"task_status","args":{"task_id":7}}},{"functionCall":{"id":"call_10362561040806217018","name":"task_status","args":{"task_id":11}}}]},{"role":"user","parts":[{"text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","parts":[{"text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"functionDeclarations":[{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"properties":{"task_id":{"type":"INTEGER"}},"required":["task_id"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"systemInstruction":{"parts":[{"text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"I'm still waiting\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 368,\"candidatesTokenCount\": 5,\"totalTokenCount\": 654,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 368}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 5}],\"thoughtsTokenCount\": 281,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"WioWa6yVA7iNytMP_crVkA4\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" for task 7's result.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 368,\"candidatesTokenCount\": 13,\"totalTokenCount\": 662,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 368}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 13}],\"thoughtsTokenCount\": 281,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"WioWa6yVA7iNytMP_crVkA4\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqgLCqULAVjVB3sbASfYOJLsHqEaDrxqY3oFwhEzFquIcvbedxyxE+DF/4ah28dv2ce43UBr0lq6bHWYtOfChQooUadtwzjAJcvZ5omQk8peX23eeBk3U8Wp40knobMqx/p3VS1RQ3ouVR4/eR3222hmtxkmLCmbQfcHjW1lkB4dyniRwoSdsSbWjQslrfkcxnYPfWBUNEDZVhDLryeEko8e0D5Yfhr/NouLgBXryQjvWi+5kpLZ73T168rtQ0sPp1MsTeyz3QYASi4DnPE0kLU44MXyPkEWjgynBECK46SyRDrf6o5Loz5OvGbMhilCr5YHMOArUhr2qHYrLCcjJkP6iK7WE9uamp6BLdXc7po+tOg1bygvggHJkJ+JcHrbfye25EJ/eX2JlIEcytUWUby4VPcyAnCvv7DzOT21ssJg0Nh3qowoK8ZsS6s6UxF37J4mvDjH7w6nS15ZiGBEI+C9jnk5HzS2U7bKInij0vVdv7/GFrzOnJ3DdPwjkvzL736MIT3B0yWt0SF4FjkZSnX5u3WV6YWeihmD4lee0tiyh3nLhKrmk2d3cCI7nwq6NGEMjWYiE05h64sJOXTPktHAvGyAzsDd2mfsIJUm6APtLrHzHJpURIObACSIumIl/Z50v5sRFfySpfkuYuPb1qiaPfL3VhqL6mOOLsO47GWj3ESHpXRg01kBkhwRRk+OPwXm1LxW/mCmcrzr9Sz66fz86X9Y76Y5zNeREeEJoa7ROkhbGSWQK7nK8RGwgjE38tnis+d3DfKtmrMKa2d4cFkAwmDbX52AXw0g0+TTAzUEoHtnIozozPew0JRhyP1gNWmsj+zVLZ+4jMcIjKmBREZT5OY4uP2W9ngAMu0318oENfHZrrCT1alJ0dlSrq4pr4o/LTop81URcnklQmaE1/HitF97VUx9wv7PI/farYqlabPBBynk3dre3i+yOyYYj4dTl3cQPEEQO1PrDXFdepj+ugNaPrZODJw+9a3ulxaLYq4IYGkqG8LpJcCXcfU9qj1wQaDd+KgcrU+W+vIJMGOpKGILt1lYAq/24Qz7EDUKJ14eN2iforTnC/ZVfBZV2ucdQ8w8HxSe4xg/POXuddTgGLRwcxl0M7iZqTjZndXtoFoW2e1sZVETH/iXtaerWZz4Z0IZPs0YIb+SRp7isf2or2T6zMGlMzqF4o2JdrMmSpA9op33mP0TenKV1c7z1YiGaDZjFVDg3IfIJyq7DTg9S0pQOsWbMj9a9+iHW6WXCuxS+iNd75PdX4reaPLuiNc0GfQbTEw3shOza1iqN1kbb0YHBMqwZVs6DGfmbAMV5BxQbsnv6gCLL/vpHIBsrCRomAYVzKMqBPf5RyufOencmT2fKnnkruYmfhJncER1i11sX8qDZiwf1nHN97u0LhLtUqGrvKW0nHxyImCK5RF4+GdwpP7C6Wt+NyjrrNwfhcV4SH8F+4kWUil8g/rEucDslFAbQ/AEyUS3X1bdfJl4xiPXICgOfYs5PYV7SYRzctxFgtNknaZmW6OtPqCXwgBbskJEc0crrQa3oPfYXEIDlGV/9hhccsRFpB8qYUiumOawoXj0I3R2tHUukLv9+UkF+uvOboGx1oUGhvHiJ2nolbHFlAw0+dq53+fuxEur1VgCFudmNam6zepij/Mj55cpQp3YJhDzlkEv95XTX2I3KB5Dj7h2zzdYWmGYJUFvVdQHQLpylgC5j4hPwdTWx84AwkaEfvymAmIwY+96nUY8TqmVTCiXT8Pbo9J4fcFwlCorZonxDZOWi6QHJc0fBZLY6LzPLfeFP2jNxSp+davsOHX7CLESzGOKhZvVhvMfXcUVXR0NhTACNoSeE8YnCNVu+3cLleWczCsf74SMFKAXgXeV/2/qlWy8CP2hN453WCMeO//0CM135H4hfugvZtwFRMODWQb8U1I=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 368,\"candidatesTokenCount\": 14,\"totalTokenCount\": 663,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 368}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14}],\"thoughtsTokenCount\": 281,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"WioWa6yVA7iNytMP_crVkA4\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2417
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.424s

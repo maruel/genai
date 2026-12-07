@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 286
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"# Quackiland\n\nThe capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"text":"What is the capital of Quackiland?"}]}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"The capital of Quackiland is Quack.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 69,\"candidatesTokenCount\": 10,\"totalTokenCount\": 218,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 69}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10}],\"thoughtsTokenCount\": 139,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"GysWa-eZEIOj5NoPosSOoQE\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"Eq4GCqsGAVjVB3tkoSoGNLzG7CVWigDisZi6HuX6lsUW1/je325SjaMjlC89e5gwQbg6KNqrjDmSGSCwx5lNeONNwD3RwvMf/89Z4d/fUWjl5bEcaVtD00P90vPA6tz+c9PFvIKRgjCb5mR1oWkleYwkvFxsUrztkT7zPAdwWQFZTurS0LdtX/IOg6gALV2pFV87Fq6laivE0yqqP9jrAxccTbNUdgpmX1oTvp93o7d/qbmA8mPj4HGduKGat4oZHVKepU3lM1jXcE4y2VLvLuHub9V52EqL+NVVBq+XXvkQ5CfGJ63bhIhOJFc99xFIztt/zZRvUQZV3nOIpiwlx7rsDjCGNYfTlsYpgvYdsjQF2E1xLy9rRp1SDcGxxuQZIPAITfk1+HnzXwhhE63nwguOdwItmgbOFHjhGZULK41Mo80+xZicEkBXE/nczqfKSOi5apTUbr+3NvtShd39L48/v0/yGPpUPi2Qe1urpMacA7/o4zEIfOnupc+3Xg6+DYeHvAKf5OUQqMiB8+aNLhvghBcZl/6RtgZEurD+eQmWKGMVw7LA/Ib6DyUj/VoxvsertvR+dyFYkYEmAjpq7j7XnY0n9nDXpe76pzOVIwYFiH5KbOtXpbVUhPVCg2ypbd9mwQsugdM9qvmn/FSN2BUnYVDJezGIkuZAVTq0J8dPcqgWPC9YIGx12xEpkT4glFnG/bqMpwhwu7XMAEM+mvH4a86YMC7GK55zYQEqv/8g2zwvdPtOmmL/5BBZxNLLkwc20FkPtgElx6SavolpX1kOJK2SqKnTDX0UXx0TC7Kz71BGEhOsRbt4bAFnhqj2GphM5zH9lpRBlhIJ8qUCtHG/rbLM/ignd21zfhTCRw/ucNN8H5SJnbi2c8pcFTpZ8uJebSEAj5pxGdhM8HEEfVcqUBCLaPQ3pqTnoFwsmHl7cW1AJwFoQ+2M42qUCZ/Yd5z+U+0EMsStxyTHPjAyX84WRMtNKqxcGdNgmBTlK0FpceVCnsoYMRrXBpOzSzSfi8aB9pvuwRk/4TJwLOPqdRmdJUy9ob8XIIBmjWHHyIIob6UEBX2//6QfHsCIHyCYZg==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 69,\"candidatesTokenCount\": 11,\"totalTokenCount\": 219,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 69}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"thoughtsTokenCount\": 139,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"GysWa-eZEIOj5NoPosSOoQE\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=12295
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 12.302s

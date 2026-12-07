@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 218
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Tell me what is written on https://perdu.com"}]}],"tools":[{"urlContext":{}}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"The webpage `https://perdu.com` displays the following text in French (with the\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 374,\"candidatesTokenCount\": 19,\"totalTokenCount\": 503,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 374}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 19}],\"thoughtsTokenCount\": 110,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"aSoWa9vdGLq5xdIP8YfggQM\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" page title **\\\"Vous Etes Perdu ?\\\"**):\\n\\n\\u003e **Perdu sur l'\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 374,\"candidatesTokenCount\": 19,\"totalTokenCount\": 503,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 374}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 19}],\"thoughtsTokenCount\": 110,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"aSoWa9vdGLq5xdIP8YfggQM\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Internet ?**\\n\\u003e\\n\\u003e Pas de panique, on va vous aider\\n\\u003e\\n\\u003e `* \\u003c----- vous êtes ici`\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 374,\"candidatesTokenCount\": 49,\"totalTokenCount\": 533,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 374}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 49}],\"thoughtsTokenCount\": 110,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"aSoWa9vdGLq5xdIP8YfggQM\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n\\n*(Translation: \\\"Are you lost? / Lost on the Internet? / Don't panic, we're\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 374,\"candidatesTokenCount\": 49,\"totalTokenCount\": 533,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 374}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 49}],\"thoughtsTokenCount\": 110,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"aSoWa9vdGLq5xdIP8YfggQM\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" going to help you / \\\\* \\u003c----- you are here\\\")*\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 374,\"candidatesTokenCount\": 62,\"totalTokenCount\": 546,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 374}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 62}],\"thoughtsTokenCount\": 110,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"aSoWa9vdGLq5xdIP8YfggQM\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpEFCo4FAVjVB3uvYFrfoleb8n1dDL+d2SDme+/nYDPPL8hQX3HB2s8zTHN+CRKN+/tYQyshghdjZi+myv7yqdfO4DkwhLneQDQN6FsvSgulUD+syhk7108rrzW+JplGg5yUb3QTnc9QCty6XrQXXE8ECV9sShTQ1pRhNkYFtO5RfpwxamjwUm5gHdXdmF7cIlhwtfdTYLqTPnokpHP0cX8aW1k8NVY7t8wvMFEDu9kINtg4twHNgfKNPkVjFPOHfMftO/yKDjTBRjrx0mnt8U4LLDIV2B1xa/V4lyZ1JDDPJnjGpyPLWEtkEsocayXYvb1LgufmVcq3/O1C8M01xWVfTo+/BImDj5kraXkVS2W215t/M+Zz3WsZOuzw6HfbDp4NevrhNEJQ5nG5mKghgNyRl+l6xm80NAqAyOI8O25yPP35ZiFbOALNB+E7NY8FJlpUD+w9tZ+WftbqIC0psE3nlO7GMtIWyhUgKAyK1c/CbPErG16RJCPnwFFW2Vt2SpsDVG8Bo1zOdG5SpCI6DWCU5uLnM8xJETRX/Znnro/3Y+pfhyzY0Xff0RxF0ACCbZjZ/ariqmQlu/mKbRW5GfYzAIe5OB1ApfS8EEi5bBRRusZN1vzyD+USO8PoufgMKTxNldOwSiFan43vvbNtNSipp3LDJdx4K5kChJh/VVlsR1b0s5ReOn3+1koYlE0A3hHLFbhFFSCOKhrYnksr9Yvk3e85wGVHekS2bMpuOKPz+yy8Bl/ziD3KLJPSQOhi1NzGk0MiPKb/ITBFzLAeeHGC7tSPSoFa8DSAfZ5mH59iLteMrshKSHjMF0wo3JkrV7TTUPdv99aQS7ZVnCF6+OXQ1v2FKu4epHhlBciOha2AHLpJ\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0,\"groundingMetadata\": {\"groundingChunks\": [{\"web\": {\"uri\": \"http://www.perdu.com/\",\"title\": \"Vous Etes Perdu ?\"}}],\"groundingSupports\": [{\"segment\": {\"startIndex\": 112,\"endIndex\": 115,\"text\": \"**)\"},\"groundingChunkIndices\": [0]},{\"segment\": {\"startIndex\": 188,\"endIndex\": 213,\"text\": \"`* \\u003c----- vous êtes ici`\"},\"groundingChunkIndices\": [0]}]},\"urlContextMetadata\": {\"urlMetadata\": [{\"retrievedUrl\": \"http://www.perdu.com/\",\"urlRetrievalStatus\": \"URL_RETRIEVAL_STATUS_SUCCESS\"}]}}],\"usageMetadata\": {\"promptTokenCount\": 213,\"candidatesTokenCount\": 133,\"totalTokenCount\": 870,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 213}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 133}],\"toolUsePromptTokenCount\": 374,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 374}],\"thoughtsTokenCount\": 150,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"aSoWa9vdGLq5xdIP8YfggQM\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=3652
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 3.658s

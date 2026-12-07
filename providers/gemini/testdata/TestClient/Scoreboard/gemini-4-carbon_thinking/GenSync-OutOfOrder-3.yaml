@@ -1,0 +1,85 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 2984
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","parts":[{"text":"Start the checks together if possible."}]},{"role":"model","parts":[{"thoughtSignature":"EqkBCqYBAVjVB3scxpb42rbEhC0zSr9M9plafGHHo5FVPmWyhaFFgLbXL1ulJpNSS/qjpTCi8JxNcfJf7498REKBLBQXNla+anXHieuxQvZFkDUE9ZfmqnnOOkKnhuJU4r+ol049JGnI+xRaZy3RitEn+9OFZsE0bEuQAJk0bX+r2qBPnR12wvSxwa6/aG2oI10RounN9Gts9b35wCratBdbDyxuRmaBmm/U1Q==","functionCall":{"id":"call_8113465201670791984","name":"task_status","args":{"task_id":3}}},{"functionCall":{"id":"call_8113465201670794389","name":"task_status","args":{"task_id":7}}},{"functionCall":{"id":"call_8113465201670792698","name":"task_status","args":{"task_id":11}}}]},{"role":"user","parts":[{"text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","parts":[{"text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]},{"role":"model","parts":[{"thoughtSignature":"EsEBCr4BAVjVB3smVkd2czEYKiVyrZhXjs2TsE0TzVekIvEwQpLK9FMGmsmIyYTx02DBn/sJEsxSDztfc2/mGOF2XOsjEpD2aLxzMtRDYGhc2hcL+gaCSMiG5aXXmM4DnbPTFKC8ZLeP/yc4u4REeDzUGj2a+cowM6mGE2HnDd8if8RgsyAIbRK9Nh4IH+9SJ6WTsJyog6lkf/LV9mU817y13yTRDMPolcbHNfN9BTmB19yqXMK1jTGrg7eAjtAdDeFGYQ==","functionCall":{"id":"call_16745405378512666476","name":"task_status","args":{"task_id":7}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_16745405378512666476","name":"task_status","response":{"response":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_8113465201670792698","name":"task_status","response":{"response":"{\"id\":11,\"status\":\"paused\",\"reference\":\"cyan\"}"}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_8113465201670794389","name":"task_status","response":{"response":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_8113465201670791984","name":"task_status","response":{"response":"{\"id\":3,\"status\":\"running\",\"reference\":\"amber\"}"}}}]},{"role":"user","parts":[{"text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"functionDeclarations":[{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"properties":{"task_id":{"type":"INTEGER"}},"required":["task_id"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"systemInstruction":{"parts":[{"text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "Task 7's reference is violet.",
+                        "thoughtSignature": "EqsBCqgBAVjVB3uYFakzKqF4pUOknCB97ip/VYePJ3HfDuS/gCfR0ovFo5UNW99qxcVszHCzetN6V99pYlKMo4udNTe+DrTfQQPZ/lX7Eo8MCNEJRvsyueN1yK4D92vmrJvRSQaobB1At/a95w8gHwngdjwjEOzXgao4Y3mXGCkCLNhuwFqZmPzyhsvbITAE62dj0g+wvhvrD1VCWQPyfkRaWD021mApvdeayS5L"
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 486,
+                "candidatesTokenCount": 13,
+                "totalTokenCount": 499,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 486
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 13
+                  }
+                ],
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-carbon",
+              "responseId": "TSkWa9noKJa5xdIP0Za40As"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=916
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 923ms

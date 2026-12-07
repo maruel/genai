@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 380
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Name two fruits with their color. Do not include an explanation. Reply ONLY as JSON."}]}],"generationConfig":{"responseMimeType":"application/json","responseSchema":{"items":{"properties":{"color":{"type":"STRING"},"name":{"type":"STRING"}},"required":["name","color"],"type":"OBJECT"},"type":"ARRAY"},"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"[{\\\"name\\\": \\\"Apple\\\", \\\"color\\\": \\\"\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 236,\"candidatesTokenCount\": 10,\"totalTokenCount\": 246,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 236}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"9SgWa-rSJu_jytMPvMHnmAk\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Red\\\"}, {\\\"name\\\": \\\"Banana\\\", \\\"color\\\": \\\"Yellow\\\"}]\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 236,\"candidatesTokenCount\": 24,\"totalTokenCount\": 260,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 236}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"9SgWa-rSJu_jytMPvMHnmAk\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqoBCqcBAVjVB3uoNOdQnKkm108JisHC6hz0VIbUwRny/QbpwIMlpTmo8NbcAsbeZKOGRET+5r/Z14zdzKorTOxpywJpaNSnxeh3xnfzEbPflwOH1t/2i/0cnSf+FO/mpDlXqHJQ9Bmgl2ImRonJYHul61za0uuYXwhrtJpRjyIKBzXKKulOojx7HlqOmRVzat/lio7SZYPLyyul1HG/cjphsqHOeyw7iXalyCQ=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 236,\"candidatesTokenCount\": 40,\"totalTokenCount\": 276,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 236}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 40}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"9SgWa-rSJu_jytMPvMHnmAk\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=108723
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1m48.729s

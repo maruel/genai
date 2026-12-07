@@ -1,0 +1,86 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 359
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON."}]}],"generationConfig":{"responseMimeType":"application/json","responseSchema":{"properties":{"is_fruit":{"type":"BOOLEAN"}},"required":["is_fruit"],"type":"OBJECT"},"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "{\"is_fruit\": true}",
+                        "thoughtSignature": "EroGCrcGAVjVB3tj4QHrdzMDqSm2atgvgYtBS0Z1h4V0odOly8PG8dO/AB+FzfGfwWgoTVzqjI35n6qA5VA97RcfYTRqRU6jaDUhutKLjT27vPS6pUWwovadqikZF2Z/b+csIUwaoc9azf8NE21wgusEH/WlJ8qoTeMcjddGtbuDNTCJ5NhhX7/DMh+FJfz2ImKATmiI4X3wXMG6RiWgp1hg8oDgpVjRaevgzVHwzHxeZs3+fSnz1tXioULmxODk1wVufNP3GyCg5ZWyf1NlbZaoQGQQq6kjme01rr2L9KdIOwdkRAGehPqdXPpc5E1Mb3zqnpKjEU2FdwUOhzO71izjUU0r5xMbpySUfDoYrYbWpmclUo3M0kFwXfhU6RPOfb4JnFPlF/MleybLd4V7KCr8Jx5aZt8nSaMcf63c7jW37YX2bT+Ymb2kQA/eIlSt6Ie/X5i8H/e/Ld8IZONifmGOvhKyGzMJgr+rfEeY9n0mPqtfpvJdyYIV6feQI2xsBJs8j1j1vdFibuYKz4KrkPjOI5LQ+nA7B0aR1OoOrKGbDIxUsRriaXbmDIygviATtxvl6KtKWMuMu2FlGoioJPS5Z4+mmjpFwZIIqvKahVw0kt6Vndl1s57Z1cVRsXHPQMtbdIreyp7eau1ZFs+oPhu5WLaXcJOvtsH/jdFlF0b3QhrrcN8jLmiCJ1xaMOP4lu8r3lebqPLJ3+FaGvTywPJPkr3KC9NSxX3TwRVhoq0Izofqr648g7LI4xykkqKh36Wx7rxoMozEOOLtR6yQIPmbFS4DdzW2uTwpFMJGJ/hkOY/2dnBGGJsHHc8zgGTS602uNbeRhyBkc+iBiNNJDt7OTxl0x93ANajDImd6Vfak2nezYrF/cr6OSyA1lDbSqyFyiRtTsS/YShmRMBQZ5/qccTr1wvGN2UnPR446WHSIr9ApJ5MNLAvj9deDWqXhkAhQM4A7NKI8mYoTRC+QXzvHT9eDOH8ibtApWHpuaoDfeFCR8WKTrxHpt2VJwMC8jafB2xM7W3zTNw0yan7KoImyS1QUyU+uMBWJTUQnu3NswQfULDNfbWIjGmmfodF81lJ9NSzye10kgX89Tw=="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 205,
+                "candidatesTokenCount": 20,
+                "totalTokenCount": 410,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 205
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 20
+                  }
+                ],
+                "thoughtsTokenCount": 185,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-hydrogen",
+              "responseId": "NioWa8_SHMuho_UP0uy_iAE"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1557
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.563s

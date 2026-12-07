@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 422
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Name two fruits with their color. Do not include an explanation. Reply ONLY as JSON."}]}],"generationConfig":{"responseMimeType":"application/json","responseSchema":{"items":{"properties":{"color":{"type":"STRING"},"name":{"type":"STRING"}},"required":["name","color"],"type":"OBJECT"},"type":"ARRAY"},"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"[{\\\"name\\\":\\\"Apple\\\",\\\"color\\\":\\\"Red\\\"},{\\\"name\\\":\\\"Banana\\\",\\\"color\\\":\\\"Yellow\\\"}]\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 239,\"candidatesTokenCount\": 17,\"totalTokenCount\": 528,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 239}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 17}],\"thoughtsTokenCount\": 272,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"0CoWa76wIo27xdIP1ZGpgAE\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EvIJCu8JAVjVB3uOkeKuEjeY+DyQFxd+wYivKan1xen66FpteGjA5/FPQJm8fXN1LKM69mSF9YsbeKxygI+Wu5k8OW0fg0mhCn7FbHAtPqSV0+1xOed3VdFIhIUsoUIJFgSiAe0scCvSLYMOT+gxYq5GrGEBgSjJn4rlLXQfWi8ptdgwraVlLXHAZ4QEs4PrEgCzR+iXaDreGjghbFPrEWx8n991evjj6wynYRrnB+ofQaBV5V6HuoMC75qJbduP66p0c8iGoqEnZnFzrG83y27qsU4UCe3lNChMLA/l70Ls0TREFAWnQjO0h7/dXQlYJRujI1rU76wre2U56w1ou2ww5VUSX1tIgXDQD7+0P3NB8RIGfSP+X0J58NtaERtuSmI6kmY1fSRf4CayYjJZyKUgySKRphQLveKrseFk/5uIvl/f6gDXw+736QIaA2nw8izsWC7/HiVC3GqzP7oG+JzWwN7nWz+/jal9XHfro9jDN5MHEXyTgp5dPkpM6I1O28ULKguMWtWR/O8/PBolR14ogXO3fs+qct6sKsvxjr/RPScvEgVs6mKyrGcyy85sFIXST2jjzMAzQ64Oqr+Pq0uaCuoU8vs4W2LHu1btNPaFjwP0QU2aQi7r2WgIqEnPy24tFinA9oJ4B8b8ABUgdl4e631HL4RMwj3i9yRXXfrvLL2CodGm+2N5fxY1FoQxaduKq9v6pOD+MJzyym0uLALR4w5OuN3CXCbRewMF/Ts6cBiyaKknAJ4mXYZX0rUWH563LwDRzO0wgKPBXRmk+PZVfFTZn38ApX4WDneMQts3hoA1PTnBgMsDKZ+KQDFnZLPEPU7a6o9KT1mbTIa4kZQqj0ZqRZLO2rpkrdutLPT8tOlVRtb8B8yO31Ccv5o+cnv1VgAtTeFjkkLf1HNoCjmh9mLsDOb0FLSZRDU2891Du8j1HTlG9w+KB22UJuFG+D7tB7GwDtFbmS3hNQWw7KgMTXoQDIStev3YPzj1JoHhKj1dzTsUGv3UGUEaNR1qOAiRtPCjvKxLZlI0cDuUyoHFjBopcDQjNz9NejHgBMpItfX6eOhAe4VFuUSl4z79W0Is4is7DR8mIPbYJJDXz8zCX0d/N5bplOVf4r9Bqcuu82A5Ja55OSLVhJQw/T0aauxcL1ZbrLdI3vY3vISna8Tu/05SGcm/+vgAvs6nztC/BBRomre8WF1NkmiGBb4zRObEeBi0C/+zAvIL5Ki5ASZHhM9UVTHcSARBTfB7R6R0RLtU2t51Oi6z+BefrtwCleNX5Izg4lFcKZtfrgl1PIpnrXyBaJylnm8XBlML10fwhqWFDaYCWxjnfYGDr6+4OtFJizujRQkSopS2leDuqG53FnvFYeFLpkeCJ0QLti1Bm3IokoRpqSE5D6IeHZhiXnTqsy3qpsGYU8uXXwaG1dTaQcscOB5VWPpkFxZpX7RKVXU2S4iep6oRN93lC4TDywqA8RULk9evyahABd22pZF8fko/oZweBspnaPXLHLG++rT8ntDU4NDv6ySTZwtwJug686JRagDIddSxwffWgPFDFJ51CUBn7eP8Ebo32Y1J+qtQAfJB2pI2cbT+X03+c9TwhqOwf9Dutl+6nF0SblzEH0meq+aUGMYiDSuvgSqjWxQ/Xwz/KiZC0+lrpYwYBHiuqtIXEqja3A19ZmSn6x0b1BWW\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 239,\"candidatesTokenCount\": 30,\"totalTokenCount\": 541,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 239}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 30}],\"thoughtsTokenCount\": 272,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"0CoWa76wIo27xdIP1ZGpgAE\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=4980
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 4.986s

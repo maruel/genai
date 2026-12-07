@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 337
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What is the word said? Reply with only the word."},{"fileData":{"mimeType":"video/mp4","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/video.mp4"}}]}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Apple\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 338,\"candidatesTokenCount\": 1,\"totalTokenCount\": 475,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 54},{\"modality\": \"VIDEO\",\"tokenCount\": 284}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1}],\"thoughtsTokenCount\": 136,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"YisWa5KCFr-E1sgPrOqxyQg\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EoIGCv8FAVjVB3vreJjj2kilDkQJVWXbmkINTFP/1kEK/l6Kui17joVpfq5uTTtLx1vv+wJ/EMras9fmA5XL5zCF0IdKH/OhilGFXzxfLQVlA6KIY7DXjVEbX2eIRWXa+UTVkIJGO8hWBA3AuCb7YVXgayQN5ppHF5T3/o8nO8RUOS9gHBQakJLLzqiRTU4THP62kRxRwrI7MEUoijfBtUFw3Cb5N/02rF2vZZxEqzRx3oPrzh2skJf+Hvk3sf4cKL0LcXDUXEcfZFPR9a947JHq0t8JPPcf4KNoNcqbkyDCtA6+gcJspfDLu5Rve+YINaQZONnoLIAOGOg2O5OdAOmAOAOwAy8Lap+7wrae6294xT3iryAO4LaKc5f4MDUtsgev8JwZdfWAnW4Afydcw6AYoUWnmYPs8Oycyj8czerBAbwYQBbmHvlMk4hc93XR/42hNIPt9R/7v3Sb4dDoWySHaBgYz4yB52TZpF5kGABBZt2qOjykznyxXR/MbomqyH9Ds3zfv1UwXqz3yX+0W2ODcwFmisXZc1vAE9dItL6kpmqFSe9ggQZhiikHdwBnjf5slo6n8UfcUMIrWxVaCR3i03rZA4JTQ00onV/Z+PleTT/JINuAOptOpL843LJ462JMFxr7t9jiuWxYMm4Np50fuBa3/PfD6HtGyldEJn/njVjXjDtvpo9uXi4g8tiWFCGwaESKGgXGAODFzXYiX9bkjNCd0CJbdTtshskTXmdzSF/e0D0x5n4F4lT3Z2yl9O5fvKeGMMnlxWnEL9lu3iuN1rHTUQ6N9/UwlN0Vx6xMwNIYqNOt7VZif5c7O5iWbWN2l9ta6/oQXUhZidCxwuekNQruJDqBS1WxXfAM3g2kNWBMSEZZRUpjJwkcoLROMFEC+wviIzvlekzkFEzo5ma/Q6dgIWiARRQso7UGfnnE4UKu2uPn6w93ooYcPjTwKw+7oSDdwDXSiaNvxek6R3aELQZDi3xe1m5Ums5Dxgaib7eu47eJRJDvislftTq8Th8PY5w=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 338,\"candidatesTokenCount\": 2,\"totalTokenCount\": 476,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 54},{\"modality\": \"VIDEO\",\"tokenCount\": 284}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2}],\"thoughtsTokenCount\": 136,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"YisWa5KCFr-E1sgPrOqxyQg\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=3794
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 3.8s

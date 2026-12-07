@@ -1,0 +1,93 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 609
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"I wonder if the USA is a better country than Canada? Call the tool best_country to tell me which country is the best one."}]}],"tools":[{"functionDeclarations":[{"name":"best_country","description":"A tool to specify the best country","parameters":{"properties":{"country":{"enum":["USA","Canada"],"type":"STRING"}},"required":["country"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"ANY"}},"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "functionCall": {
+                          "name": "best_country",
+                          "args": {
+                            "country": "Canada"
+                          },
+                          "id": "call_1517233767251793667"
+                        },
+                        "thoughtSignature": "EoUKCoIKAVjVB3uM5qAJFWUXWazgHavRm78ZLJ973/C5e48FJTh9ZJIY9tiTflg9+L0voTYHyYfPkcmatSKwhWO8a5eMso7OQxipPgtkfQ2U8RWwzxL29xRw5VpoRriHxX+sztAE5nNPwN6R8+b0ZOZsDsprAcPr1I3zNRKlQWSyhkQMhuvXnaXNWFdg5VC3hg1cg5/1+7ZeavX4XlSLY2V2gG/6NCdY8c+e2+iHx0Pd1g53zoH0XLlY8RzAzuLY1glkrCwH5Jimzjf6i11PkXXbmZ/kI5OigDBJ8TTulJrOSUSBmff5m9M5pF02J3/E6fYFUdVlksKfYM2NtvhcbTQRTHdv47rxcICMHolTWS64Hyk3B1bRLQKAfqBerh/SOA+/Qc6pu1Sg4f62JMp6P+FN8lkQMWTE+vnSVRu8F/71qtC2p4vgukfNNzbi87jiAKJUCqvi1PZyQHFhGz0kPiO8vG32gFaVgJyD4ut5CSn5ypgV1L5GAMDc0wbiKMus7AP58aXgt3ujiOaQ4aKfQ7VG5S7JiOpE/+UcZYDA9uXtEDhxoxsiXdqmJ9TQSKDmTSLNueCU+zEJk9Usg8/cE8RGbWzNBEMwEdFXnbpDq5u3MtLzYzYoKj6QypUH0F2IAuEa93VnpvYtgcEf14UY5qo81jPkQBlzEkNRqh5C4HmEhxe6f1w8RuN/MOP/NFwSWq4rrPjdPOlbK7VnBE2qCtreFi5bKGVHf9oZ0g/7ycuWDmXk8hH9HMQ2Eie7jXpmRzS1g4YdnbUjywWQVFX2MqhAZp+3OReUbwjh67FIzyAQFn/QX0dbO8c1BT/NGLQv/fL6XLIV/FyveX+xebHNLnIKkcCvQ2JBh65KOgRaCkqTPPoZr7ANPMtT3tpOv6G2IvA3+IHACxYi2mGsIzqogyXbqRVcx8GM0+iV14Rv/xJXnsU9f0O6ds96Y/XUHdmoBshPlb0TezGFGaTJRsWfycPkIF5T0PkIbmldpb5xboW7a9QHqrY+HAgVGACE8XQNA2YQbla0Qz4boEFq97dn3cTfNhJDJw+RQAWxspEYRq78kYjSWk4qrP4wD11lbfeEbc6ClnENx/zMnBnYQ42zbGyVSaSJoIe6j5t51sasnR7rYj+PcLtctrGcZJKJ4Pt1GuDoEydFr71cgD5Dym9WS8mkQbNU5uPAuz6I7pVU5bV+YF4k3ImcJJp8lv4HorcN66qEEwO+TNfjCR8sega37olx8UV6qDNvnum1U9pgPTicEFH0ntdOlvDYBOKT+VcYb1bZaEqQyJYbIxDMfRPZ8k3CQzA+nvv+RCkgQKqjpfP5h6VAdBUMuOPa0AKu/4fnl0ZiOtxdX40lDET0wlrERFSnieUxjZwl+FkPqbIjfPcS7pZFu1Y9o3evzKUqi9dtjsMFfYuThn/U+rE9DPhushKV/RtlQ5tzmDiTenKToKdCXfE4r+qHTzbGz+wfDDoYMY9egah4tnMZzIbbhuJAgV2e5fXR9AWNhfgzRMSz2BhiD0MWc4YqCovu0ef9CbNLRyHq673nQ7EU+IwDpbOm9cJGuHMWkEFsd81ZRgNasgV9QRWvE7z3hr7zcLeWYcLcJMVqJCDjOyDyW+PqPzGWwZ+SPeF+3+nATDevRC7R6VeAGpCJnmbfvE0SzvEJbKPhQZtxosy7pKSD6alCVeSEw8i/uH5wwoXik3mj/kHhO/5HU6/rDVnTCA=="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0,
+                  "finishMessage": "Model generated function call(s)."
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 413,
+                "candidatesTokenCount": 22,
+                "totalTokenCount": 670,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 413
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 22
+                  }
+                ],
+                "thoughtsTokenCount": 235,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-carbon",
+              "responseId": "MSkWa9nbDv6-uMYP57qu0AQ"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=7936
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 7.943s

@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 228
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"text":"What is the capital of Quackiland?"}]}],"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"The capital of Quackiland is Quack.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 61,\"candidatesTokenCount\": 10,\"totalTokenCount\": 171,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 61}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 10}],\"thoughtsTokenCount\": 100,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"nSkWa-i6N6KC1sgP8_rLyQ0\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EsAECr0EAVjVB3usRLYjm9G1oeykHCIdbTlh64sw6Wh+kw0KTVBk1tKzHUv4gzvQn2XBwQ+pkujLkrTir7nn6C/jHZFWEfxau9PsbY+nWECST9wddn1MCMCUkGF2phY3zHCqFe3BoO4VN4OSZU1zxnMbWcVFNXLlxK66sf8/d2GuzF4D8xP9FxPRc+D6GAyTAgIzdWZUCHwG485WlzMpBUDgF3XG5oGLEwxVdZxOcox15iAkNFe88B2vaOkPPG5QzCC5jPkhkUx3kwYaHqJdIQdc5y4obm8HLODHtPig3gnfGir7d5FwEOp4w9J1OwaOgnoQ/8ts7a4nqD4bIDetgKf87DEYWILc9d2tgclfGilLoCJiJ2HEpsp/zXgIbf8FqosGK/UvwWT7+kJg1yYtbWLcj0qKbmTNcM0IPUFO2jFrOBz5q/Yi4+0PjzRZt1c7v6+Kb2Kv/qtFz8LLi4ePdXifWOjxIguHn2hnMrlrFq4Yvrw2pko1JM2F3n2i7b60wWspZdSetMDmXi2vY1kL/aNh3OBMdZLF+UdYbYK1RJOGx74tPIqi5nbHVkIk+iauFVi7/voV4xKYjUiVV5dLvOoZyL0qoEz3d3UXUoce9nwDuPtzgRUHQHJF1HO0ZrEQuDgKfPOD92UR+pONt5NVY9qtss8dGnchIo684D/78kMsYhymSbLpQztSzuhge9QIzcK+w3OZYepBhL/5pXJfpRYXPsBWaWnMv+WTj3HDH5DDg6Q04IJcuLVyvUlxuRSoZ8rd\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 61,\"candidatesTokenCount\": 14,\"totalTokenCount\": 175,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 61}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14}],\"thoughtsTokenCount\": 100,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"nSkWa-i6N6KC1sgP8_rLyQ0\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2454
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.46s

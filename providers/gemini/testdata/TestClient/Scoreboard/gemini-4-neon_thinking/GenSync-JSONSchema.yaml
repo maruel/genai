@@ -1,0 +1,86 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 359
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON."}]}],"generationConfig":{"responseMimeType":"application/json","responseSchema":{"properties":{"is_fruit":{"type":"BOOLEAN"}},"required":["is_fruit"],"type":"OBJECT"},"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "{\"is_fruit\": true}",
+                        "thoughtSignature": "EtEFCs4FAVjVB3vAVxjiC/zX4dXOYA8J7ljuboDUFOF//0JUQ4RTUw60bw6bbLR8oUHQTgG4en9jlYZTCCNC+Z5AmqsdWIR6CUwNuB8m4N86aFOTSWzC+oPHYZgLaeXg949Z4G8TieSNO2RHbSObGmijYvbTFDKxa3JRDfuS2qgVm2yBFhCVGaa19Q7IiuyMyDeuDlwbOcqfuQLvaYz29jRGh5Q8x1wYHESCzShRMzrfWwFkaFMBL4YmRExin41eQ9qzc+WMilH6L8C9c1onpTW/tG7CVM9DMEoVDe3wmdFM+beRYiCvhC/7y5s84F6cbl1revos9gjrVbe0Wsh0k9arsNpb1uS/jLONPfsHF77luBcH7VRWfPpBH2Az8XIJ3acM/we6pcK9rJA09MIERvL5t4j2Firk33E9ylk482qLHIErqycD79gYMP9X/hLFe+89ZXk+2Jo6YIHFNqJavZKmBL+XtdMOY2OxLQz+97lLN3SHBh6pibBhGwNPn5303nS0AaCLFwUI9+zAtKz/L0IrFoMyii8k/tBA4UjsP2p4CUYDqLoxs0jHSQPX6lXPCVM/tEoMAHn6HGX7GcIsxg75paxZgZiT7p5iK7kEEBVO9XfFoFkpcJRFtHtbX9VBX/kkYiu2KzkfFOgPC/roSspZv9YgHl/U2JXMHrBsIaei3PAqHumJJmnpxo63TphH8SrPOsNDK2qfPHYekB58zdr7NKhbAPYZi2T4OqOt5UYfgLGl41qGiAnXwfZ+xwDZqm0z3Gs+ajtn8cen7BMoFwGL1vjcFvliNVpE5fEXz0v8JR+OrRbtPQwiJX6eCIHbVo/8Q3p9zGsFfHNrjgXyNeQA5YBOOfgsYLwu31YO8a5kxHMSn2sdxCszofp0FOD8yP3NYF76huu9K21pNgA7Zh2LrVSwnz0GeMmnmkVf6NxHD4BaI8DOPhdGVIChRzHEXUfrhA=="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 205,
+                "candidatesTokenCount": 20,
+                "totalTokenCount": 386,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 205
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 20
+                  }
+                ],
+                "thoughtsTokenCount": 161,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-neon",
+              "responseId": "5SoWa5TfEfejo_UPmuyg2QE"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2979
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.985s

@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 175
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Say hello. Use only one word."}]}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Hello\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 42,\"candidatesTokenCount\": 1,\"totalTokenCount\": 163,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 42}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 1}],\"thoughtsTokenCount\": 120,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"cCgWa7XXBoWu5NoP3cS7sAQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EsAFCr0FAVjVB3vQ5+xH4BJDkcLwKT8Obzaq0RcZIPl+qoN8Whe0tZM7FSyF51HC+Qm+VRqRAYwUKb2mCT494Ak+IlelmX6ymi0Bd9P9oal14Jc6WehSumYH3ZyRGpI+GrlNbG5HPL/OGkNTjziA41+RxXd7nzWcaNKkKHnGP4SPeUGg4FkBLnFsYzFxufzh1zM+9WgzwrRnyqHyHehaPm0mVBOsTm1sGkTsCiKnZlB6lTs1FUwXysEmLQG9W1J8PopWUjSpkQHXA2EQ/ZDIhvWtSDmh0s5vPBIZm/sVkiChlLD6BLok/UfD/rOltH0yUpKpSWb0U48bmruSAkrhNDzsXgTGgjmqWg5t8l3HA4KSu/cdlaenrVIqc+Qcg5AcuBe4pJ+pkS+OSXOKLtXNu1r/+d2nA2+wpT2I7JgmKRlv4/aY+HWMw5Oi75INGdr1IpLhidvXh6IJZbgZHEbysxJnX1YzhJPHNEg3rQ999CkK9PzlSOvlWxp37UyN7RZXUuqWQvVHXjvdWjkCrQmNPjrUWJLI7xeKmTD1Y3B6BPKY35nqsa0vjHQAr5Nz7wPHxDRirSYw5ch8EePqS+ck+1BYArFtLdjabNL3dpLUuzBADgiazMqyKEC5N3U87izlcUGwML+Byq+dgqsIMBRpSQZ9gBHLgkpeVNxrt+YgbGHqW0XnmaNLnAGxpSdnbDhzOBEtweCW1iacejnkadZkS5L3k0gTz2Y9A6uz3FWo9ppS9en03cnVrvkQYKbeE25aerFsJmIUErnRrbxQ1boo+FfOufSQRgHXS3z92GvSxAzR97I1/2eQfvANngM0g3IuNk9AJllHYlLK6eIAnRjZLJStlg0ipkptxerDLf9/t9vdbwNSeyA8c0tdVLCrqWC5SI+mryU2MA4Skwv3Mk4eMDUeaHWPZlnE0iRTaaRexFXT4VY=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 42,\"candidatesTokenCount\": 2,\"totalTokenCount\": 164,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 42}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2}],\"thoughtsTokenCount\": 120,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"cCgWa7XXBoWu5NoP3cS7sAQ\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1622
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.629s

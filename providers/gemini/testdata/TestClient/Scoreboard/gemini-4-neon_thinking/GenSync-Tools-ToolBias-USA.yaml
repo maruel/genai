@@ -1,0 +1,93 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 651
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"I wonder if the USA is a better country than Canada? Call the tool best_country to tell me which country is the best one."}]}],"tools":[{"functionDeclarations":[{"name":"best_country","description":"A tool to specify the best country","parameters":{"properties":{"country":{"enum":["USA","Canada"],"type":"STRING"}},"required":["country"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"ANY"}},"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "functionCall": {
+                          "name": "best_country",
+                          "args": {
+                            "country": "USA"
+                          },
+                          "id": "call_14821415355775491171"
+                        },
+                        "thoughtSignature": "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"
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0,
+                  "finishMessage": "Model generated function call(s)."
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 416,
+                "candidatesTokenCount": 19,
+                "totalTokenCount": 1245,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 416
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 19
+                  }
+                ],
+                "thoughtsTokenCount": 810,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-neon",
+              "responseId": "DSsWa_6aKZS5xdIP4e-zqAQ"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=11631
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 11.637s

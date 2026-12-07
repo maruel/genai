@@ -1,5 +1,14 @@
 # Pending genai release notes
 
+- Gemini's `ModelSOTA`, `ModelGood` and `ModelCheap` text tiers select
+  `gemini-4-neon`, `gemini-4-carbon` and `gemini-4-hydrogen` instead of
+  `gemini-pro-latest`, `gemini-flash-latest` and `gemini-flash-lite-latest`.
+  Pass `ProviderOptionModel` with the old ID to keep it.
+- Gemini supports `gemini-decision-1` through `SystemOne`. Select the model
+  explicitly. Docs accepts inline audio, images, PDFs and video. JSON object
+  and array states, instructions and criteria are sent as JSON text.
+  `Client.SystemOneRaw` exposes the native `/v1beta/decisions` request.
+- Gemini decodes `continuationToken` on response candidates.
 - Gemini supports `gemini-4-live` through `ConnectRealtime`. Its default is
   the fast mode of `gemini-3.8-live`; `EffortOff` and `EffortMinimal` keep it.
   `EffortLow`, `EffortMedium` and `EffortHigh` enable thinking and declare

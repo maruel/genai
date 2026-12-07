@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 422
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Name two fruits with their color. Do not include an explanation. Reply ONLY as JSON."}]}],"generationConfig":{"responseMimeType":"application/json","responseSchema":{"items":{"properties":{"color":{"type":"STRING"},"name":{"type":"STRING"}},"required":["name","color"],"type":"OBJECT"},"type":"ARRAY"},"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"[{\\\"name\\\": \\\"Apple\\\", \\\"color\\\": \\\"Red\\\"}, {\\\"name\\\": \\\"Banana\\\", \\\"color\\\": \\\"\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 239,\"candidatesTokenCount\": 22,\"totalTokenCount\": 531,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 239}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 22}],\"thoughtsTokenCount\": 270,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"KyoWa9STEI6LytMPpa6OuAg\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Yellow\\\"}]\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 239,\"candidatesTokenCount\": 24,\"totalTokenCount\": 533,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 239}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"thoughtsTokenCount\": 270,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"KyoWa9STEI6LytMPpa6OuAg\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EsoJCscJAVjVB3uTwl4dLTUS7X6chVHmuZgGUKz+ZyYTZCimxac3KkkDgbYsrL5g2wOJWM38tJVN3g2fA2gf4HWJb21GdPhO2MtSTvjL6k8eWqzlVFRbbzMySH1SxQSYm/c0RMmodNhnzkgkvpaLMcYjdR9HOz3lYykijyTqgmYAxurfGD1YzaKTkmlEXTmv1HjJ6t5/IiA4ykP78E7t6k9AZwvvcv//RoG1CtC+c2kbGZ8y6WB2WQGtkT1Uy6/ttbKdxRILB8cs6HILVNOoe9R/WawidP4TlT4/tpVmX1i6tna0C7hlPBs9BvFGTZwv21ITnDFbodycfe6ImSl5cEL7+KWJMk0nzawHDKF8Mep6LTVNjXqTJPdE54AXrQ9zxfDFVvR+Pi8Pp1eCxQEbesyT6g/y6Y2ZSDuOKHbZ3pxagNgF4so1GNO8iAaDDZ7SDFvLA7Jib3KxZ1mTILwGylJji5Mza7Iw+SY5DcAXQc3IztCF/eNeJZm0xS3znAbcbk6Hcnl1ZqlZYXeYoyQTnI2dKL91pU/X2z+qtPK4J1E/DfpLHtC1S8r6+mw1Meo/HBDYgXzL8A9hsmuM94pX3lFAAxTXbt09Y7fnq5yj85N4ruy2BShQvQeLKc1ZAr0mqQUYALNO4sE3+Lpz5nBjzvrZT/qwsJdjv2s2lt3HjKwdNNMOXJ9uuG+EwVcFaSzDQItILxnYtZVZNWpQ4KzhTkYpO9uayDbTVvZ6zWgboI7OVPcJtQx49U6DedE9oRGAlEgMoBUZmLvCdM0C2cE5nvES8MQ/bHMbhnWu3CfiJMZSWtxEEcizuv9bgxAC9ke01ydW14DtdFp0UscCC6BGiUC3hOMhT9i9Ir8JdO0KA2rXTjS7sMl2v46vVVjrvV4EEWjzXYCKhSt2lgaI5BykPWvPXOQUWHtlMSFaPbJa6usX2w5Vc+PmMnC2jHrkYQeZssW5ROU676NJdUAkgYnPLCoraExIWewabrMxJlyeMlXAh2yOhbpWwVO/YlhVREPouNEG1Zzqu7Q+bqOY147vRz26YremWw1aStC2Il56EEA2LJmq/eW2JbiCwdWrtXmChHnh7i5gDBxlDVrq0fbLgZxHss/zafH+QOTSpjbh/3Gkg5/0336HcWHRU3hrRZD0m0+L0W88yutvZkImiBeDgvljdvsI/DVK5fjk2+xuxw27+BKkK/7F3s3/SxOBcNe6j7M4KJYDLRmHvuDbf1bpIiq6jg6wnoNihrBm6LgzoMtA9NA4mwaRWOJwqAdQx8VP4M9kUJ+l1kJw2/pOytJC1tVXKlwXzWRg4dHqdtmmxDQXZo5Ob+L2jf9RRK05ZAuAP1Ki1oFTh7QIn1+XSgaJk84DgF0XaIe/DxeoE1ABizKEgq+HBXliddNCx3iynJgbUBEhhHhMnnczqFaXjdPeqaaChUVKxtLHaqfuy8ZTwF/+fDP0H2XSfutduc2Rhh2k8yfp4Tdfx0VOJoTXJPE3GJhI5prsBoHYcuHjMEy7LROenLBeXvSgDwYjLtL1y2jy57T3mDCUmYfFUFALThj8BnP61glzkrBoYZBNRfZRT2nDS4VDdqgWwSMc0esWSzUsD/Qcl1+sJOBXF8Vnem9EFxK1LaeMuaYu3Wu81m0=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 239,\"candidatesTokenCount\": 37,\"totalTokenCount\": 546,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 239}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 37}],\"thoughtsTokenCount\": 270,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"KyoWa9STEI6LytMPpa6OuAg\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1643
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.65s

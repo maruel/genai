@@ -1,0 +1,86 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 310
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON according to the provided schema: {\"is_fruit\": bool}."}]}],"generationConfig":{"responseMimeType":"application/json","responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "{\"is_fruit\": true}",
+                        "thoughtSignature": "EtoICtcIAVjVB3s7nCXmqakF1yaMnGW4NQPjJQpuy2tAWBUVFZ5VDILVAi0Gt1nqpNf+/z6yScMol/eRaRQtpApqA6lX/5Oiz0r5k5IfSrlZt0VPdqPeS/A4/1Jf2zFiONNIDkkamNrjtdC1if099YnuMqm+8kZ8pgHL0zuQl+gbR5W9v2PD1MP3JHHuTa+gXXBWZqMk+zc6uDT+d+ZtMxeasrg3V2gARxG2rtqKFEiFlsYTrXbkYd9dqDCw51HTfvfetJWKpOX7f5SIkMBuTmE4WcHFynm+8e28Q36Q6pVzdOs2EKxDLsD/cxWNalJU9oX+OqReJnNJbkfPbFNWcV4PNZcOKB9o3xxJsmtb/xmmgh+fktZGT1J8+cAQzsVJI6olEgo/tvESmvWK/Q3j7m+/IR9swJ6w1ClVgOSHr+w+KdOwCIxu3S0W+7cnsLCFwtZO9q4yqVrgKL90Z49ETK7YjDv0fzkO338iRx9ccWRzuiyXHNV0ysZ4iWoCyU8dnwr2VCclUJ094RgV1gyDF7OSJ5wY+C1fkEOsB2vZWzpq/OKSdzKG9Dbul0TFqo59WVbu0+Jvay5Ndj2bWdx+6i0bYDoopjlL9SxGWq2DBuIc8K6PIOlwLT9mdEOoGG1MYV8e+UzYut23QDFJ6dYywkkspQ5+tqylx5JMmdtdPfmxYdZmqTUyl8hT3NQgt12DyRzG7qFqiIL1yqQ3Y1BbE3hkN34AhKL6tJ3ZZLw3Yo/lfcIZCZK+Uf9nKaAIQ+CTsfo8B6BWrgvbU8d3DbpgIaXepZrTK8RifhvI+4I2K1rvAzRVcDu59c52XqwXVijYyRyzBJB0h8MwBtsWpy8rSK3MzoCshmj8cUsSNMS80cbiS8vRgufXxEbV/32uKqybbIEUeqlhF0QVsovzbNB8JLPPpZyIdk0rjjHD806xKp2CLLVMp7OZr46tVYyXa6WEeOz6pb3NeegCylK19r9PRKa1VMHziIiIkxQ8kf/UbR7N9JPLTLEtyrUtZB5em7kt3RY2TgiZFsC62Cm+b4EIfL6uZ+/ZeCOtLFuaYwrbSGELzVYzjbKRKlLY069ipNBymBTqSjqfs8RdhdXn72//ldAbDQKjUpBOmO9Kg72fNqIWoaXmHHdFkhnd2bPTIqcqoWuiFePOS2KDPp0TuWB0HWUDG/XP9ing5SDlOYiXGVOe2AQU4qHn5SOt8GNKacuDj6UKmIkJm4uuX84XqBMNz0r29Aa1pcAwLc67W6dMR6Rumvsm8H7BTcqZLCprf81Np5fgukpSNgUzJVwejbckDh4oOs8skA3eDmp9LQXYImQ56wtCcpM/KUnVDhgcB/4INT/SO0/uDVXVz7OUVj7vdRKZH+lgNKe5vfiDNmdaUWJemREi6NBBbr/fn9vhE/vx7GUywcKjB5yDUPdnLPsaCETjnyxJpdYVCfbvQxzmkpYziPXrFFHPXAsGGIslA4gPsG3uurBNqUJbhD1JgA=="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 130,
+                "candidatesTokenCount": 8,
+                "totalTokenCount": 384,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 130
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 8
+                  }
+                ],
+                "thoughtsTokenCount": 246,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-neon",
+              "responseId": "4CoWa9bsNdCio_UPs6eCqAk"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=4401
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 4.407s

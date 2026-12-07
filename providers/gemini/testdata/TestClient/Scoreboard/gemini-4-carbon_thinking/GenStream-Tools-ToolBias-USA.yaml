@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 609
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"I wonder if the USA is a better country than Canada? Call the tool best_country to tell me which country is the best one."}]}],"tools":[{"functionDeclarations":[{"name":"best_country","description":"A tool to specify the best country","parameters":{"properties":{"country":{"enum":["USA","Canada"],"type":"STRING"}},"required":["country"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"ANY"}},"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"best_country\",\"args\": {\"country\": \"Canada\"},\"id\": \"call_13443015519964669960\"},\"thoughtSignature\": \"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\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 413,\"candidatesTokenCount\": 16,\"totalTokenCount\": 745,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 413}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 16}],\"thoughtsTokenCount\": 316,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"dykWa-yGJvGfo_UP4oGSmQQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 413,\"candidatesTokenCount\": 22,\"totalTokenCount\": 751,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 413}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 22}],\"thoughtsTokenCount\": 316,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"dykWa-yGJvGfo_UP4oGSmQQ\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=8047
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 8.053s

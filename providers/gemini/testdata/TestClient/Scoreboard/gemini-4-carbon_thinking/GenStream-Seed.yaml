@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 143
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Say hello. Use only one word."}]}],"generationConfig":{"responseModalities":["TEXT"],"seed":42}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Hello.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 39,\"candidatesTokenCount\": 2,\"totalTokenCount\": 126,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 39}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2}],\"thoughtsTokenCount\": 85,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"2CYWa9jAA_7mytMPqZjO6AQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EpAECo0EAVjVB3uCdeGFqsUlBYNdby3xZEDAeTiba43C/n0/JLBN02n6+jGasv2kkDJtLl06KEE7JpLT90mhfyhaUMs0DCf4enCQI9g1X7xu7Dol+V3ngFkh5IE4pj6DtoU3Ql6ALNKVEG0Wnh2Cgln9fkjRwcd9Tly/dLfB9QuUtBO0GARN1KH/mM9ccVks+GuaDQviL/R+kK746UdsW75dGXdgQEb87FwvoOdOPoOrj9tctnOf0K/o1hflWDZTU3253XdSqi7mceJAF5oCBFsViq0W+LXKylsYgb+dgYxi85CnprQI4q4yZUyF88TB2TnDT7VPqWfAhGONIsC1bh0fUfH8Hh640bC6w8m6s9XS/zSRSEKy8a6aQ9vlFNJQ9/01T7ZLcLIWGSaYbt19rE/iT9Zhw7ndZB6BV2A/nLWYfsWL48QAt6o/V6cHUl63zRgJ24126v+ZlySitX4Gz8thxvdzu6VkAUOhrSnfuBA2tJXB2kLrJ8UCJbBHgdx0SsrypwDiFh8i1cNLSn4oiSGSmPijfwzyzSyMK47nc4I5kGlpwzBEcFAyLGZeXur7Jx+H5hgaHoXkjnMJn1RFSlCVlrg1pDzZOIO0NTadiZxtPzzSIqFSPDXAO0IzW5Dn5fJqLeMNiUxvIJnE7UwL2rb8HulBLJWXdyCkPuuGOGEyGhaGhEyW8Ep02mSeaGOyfLNh\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 39,\"candidatesTokenCount\": 6,\"totalTokenCount\": 130,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 39}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6}],\"thoughtsTokenCount\": 85,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"2CYWa9jAA_7mytMPqZjO6AQ\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2787
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.793s

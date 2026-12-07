@@ -1,0 +1,46 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 530
+        host: generativelanguage.googleapis.com
+        body: |
+            {"model":"gemini-decision-1","input":[{"type":"text","text":"{\"ticket\":\"I was charged twice for my order. Please refund the duplicate charge today.\"}"}],"questions":{"billing":{"type":"noul","instructions":"Is the customer asking about billing?"},"route":{"type":"choice","instructions":"Which team should handle the request?","criteria":{"billing":"Charges and refunds","support":"Technical problems"}},"urgency":{"type":"score","instructions":"How urgent is this request?","criteria":["Can wait","Needs attention today"]}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/decisions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"answers":{"route":{"confidence":0.9977138295769383,"choice":"billing","probabilities":{"support":0.0022861704230617078,"billing":0.9977138295769383},"type":"choice"},"urgency":{"confidence":0.917776277487059,"score":0.917776277487059,"probabilities":{"0":0.08222372251294092,"1":0.917776277487059},"legend":{"1":"Needs attention today","0":"Can wait"},"type":"score"},"billing":{"confidence":0.9878490554592282,"noul":0.9878490554592282,"type":"noul"}},"usage":{"total_tokens":210,"total_input_tokens":210,"input_tokens_by_modality":[{"modality":"text","tokens":210}],"total_output_tokens":0}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=251
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 258ms

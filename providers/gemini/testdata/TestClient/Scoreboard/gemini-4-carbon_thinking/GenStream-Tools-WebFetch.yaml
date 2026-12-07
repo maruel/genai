@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 176
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Tell me what is written on https://perdu.com"}]}],"tools":[{"urlContext":{}}],"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"The website **https://perdu.com** displays the following\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 331,\"candidatesTokenCount\": 13,\"totalTokenCount\": 344,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 331}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 13}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"mSkWa9CNKIClytMPu9P-2AQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" text in French:\\n\\n\\u003e **Perdu sur l'Internet ?**\\n\\u003e **Pas de panique, on va vous\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 331,\"candidatesTokenCount\": 13,\"totalTokenCount\": 344,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 331}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 13}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"mSkWa9CNKIClytMPu9P-2AQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" aider**\\n\\u003e **\\\\* \\u003c----- vous êtes ici**\\n\\n*(Note: The page's title bar also reads\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 331,\"candidatesTokenCount\": 37,\"totalTokenCount\": 368,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 331}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 37}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"mSkWa9CNKIClytMPu9P-2AQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" \\\"Vous Etes Perdu ?\\\")*\\n\\nIn English, this translates to:\\n\\u003e **Lost on the Internet?**\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 331,\"candidatesTokenCount\": 37,\"totalTokenCount\": 368,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 331}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 37}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"mSkWa9CNKIClytMPu9P-2AQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n\\u003e **Don't panic, we're going to help you**\\n\\u003e **\\\\* \\u003c----- you are here** \\n\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 331,\"candidatesTokenCount\": 65,\"totalTokenCount\": 396,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 331}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 65}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"mSkWa9CNKIClytMPu9P-2AQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"*(Title: \\\"Are You Lost?\\\")*\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 331,\"candidatesTokenCount\": 74,\"totalTokenCount\": 405,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 331}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 74}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"mSkWa9CNKIClytMPu9P-2AQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqsBCqgBAVjVB3sLNaXCuNtLqfI6eeDgH85AD5P7tNdM3jaCw5IfDvZTd5zPOHoQKe8GY87J+lA20DcJ7mtiAF0vA0AIkHcrMtxCcI55CBfsoY4gW0VC+IjYivR/eurrvzbae4DJWYf68Juaak1X7//piUH8oIBsx5Ea4lvFrq30bKk19I/8jC7npUIFb3bUC7txFe9KMvWNhddCHQPtjkyfM8kiF/jyHcp5BgNS\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0,\"groundingMetadata\": {\"groundingChunks\": [{\"web\": {\"uri\": \"http://www.perdu.com/\",\"title\": \"Vous Etes Perdu ?\"}}],\"groundingSupports\": [{\"segment\": {\"endIndex\": 71,\"text\": \"The website **https://perdu.com** displays the following text in French\"},\"groundingChunkIndices\": [0]},{\"segment\": {\"startIndex\": 174,\"endIndex\": 235,\"text\": \"*(Note: The page's title bar also reads \\\"Vous Etes Perdu ?\\\")*\"},\"groundingChunkIndices\": [0]}]},\"urlContextMetadata\": {\"urlMetadata\": [{\"retrievedUrl\": \"http://www.perdu.com/\",\"urlRetrievalStatus\": \"URL_RETRIEVAL_STATUS_SUCCESS\"}]}}],\"usageMetadata\": {\"promptTokenCount\": 210,\"candidatesTokenCount\": 161,\"totalTokenCount\": 702,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 210}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 161}],\"toolUsePromptTokenCount\": 331,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 331}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"mSkWa9CNKIClytMPu9P-2AQ\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=3216
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 3.222s

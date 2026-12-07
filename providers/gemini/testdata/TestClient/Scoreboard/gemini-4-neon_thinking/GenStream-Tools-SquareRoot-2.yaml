@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1677
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"model","parts":[{"thoughtSignature":"ErEECq4EAVjVB3u0ZjhTRz6rNH8EyLl95NrABYeVe3KEP16x0wuS5Oj0/WWSnt7msoDyDY7fH5ClZnXws67Jgbk60xFTpKduzEJxa81FfuvBAC7q1LiqPNKeCVHgNXD8sPTKwI6GzEv2rFCW0oYG2YmMx0ruZugLoGBRv88pvJiZPc0eJzW+CxB8fey3rh75F8vBiPVknWvNBq5dwDQlEf9TUXZ5WZVCrnE2xNvXbBkh4e44mA6JbnhERi7enRJMVmsiOiozg7oD8CKDAmRIYPITFA/uZRNF2yGT77KYX/BqFF6LFO+cm80eYuX1EkK6KqhUYc/ZvYeOx6yWfno/BTTDXKqN6/LU3kgSgcQbXEcF2T4SEC6dCsQARJX4ohGDK4829kk8DSC2Wy/bqwQKfjyGWGapG2iFwJ7x8W5rFqtvEqZOzDQRaee25j+A+st2+4QRSpe6o65T8soxLpJnrr1vC143IEeDVcLxA0AcuvMrs+9t5xE6UCQdHO1zBhsVkYwqRMxQeb+DyolETg4eEE3i/Nanh4KiHwd/Me9eN94Mdi+hVsWO89xLEX31aUNiqvvkRZREqt1UO1mQAbOJuwQEEsvE5GcN2C8MijeXOdmO9NmDCAT5rW/nhmN347DZNKskjeJsitpIwToXhIqpH1nmZxhyjxO5dIVl0bNNirF0hQI1PB5vR/YWxQcs7HFvOPfxubZFmTGKUWbFSR2Z/KgkSqBefWGwBmgKlViqBu8cvg3Q","functionCall":{"id":"call_15289175885445585837","name":"square_root","args":{"number":132413}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_15289175885445585837","name":"square_root","response":{"response":"363.89"}}}]}],"tools":[{"functionDeclarations":[{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"properties":{"number":{"type":"NUMBER"}},"required":["number"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"NONE"}},"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"363.89\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 209,\"candidatesTokenCount\": 6,\"totalTokenCount\": 234,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 209}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 6}],\"thoughtsTokenCount\": 19,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"2SoWa83GA9DgytMPzuijgAY\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EvkBCvYBAVjVB3ufA6Qf0H2UEwP/t87Nia9625t5nGZWG3ET8FgSQrJlymQhyYOjq5wSvMIME2Zg7GPno9O6b6QpNVldnzelt+v+Qqvy2eB8YfXa+f6Pcp4NYQXGqLuO+hIUbJ31PHcKvu/m53nHMK+v/+Nhlyq1y1gbpieaR5HhVhVqYHxWR1TLYos8ahx6L8aWNSm1cuAwP1qGVVS4e0to+LKpos7hJfwIJ9kaV4MUM59VmTTJyve0ZjFiGZf9Vcv+L0kKDGT8i9Py+UzNyVagZwFTFfA83VNI3/zf+1pOHmzLhAcQlu9cFbhUCgDhCUj3FA0H2BcfXiiw\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 209,\"candidatesTokenCount\": 7,\"totalTokenCount\": 235,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 209}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7}],\"thoughtsTokenCount\": 19,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-neon\",\"responseId\": \"2SoWa83GA9DgytMPzuijgAY\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2176
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.183s

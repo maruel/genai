@@ -1,0 +1,90 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 334
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What fruit is it? Reply with only one word."},{"fileData":{"mimeType":"image/webp","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.webp"}}]}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "Banana",
+                        "thoughtSignature": "EpYECpMEAVjVB3vk0Cv0beh3nNIIXPCK9Qn/J6yEfgCTGcMlYPcYDr2lqWap8mCR87VhGSoxFvlSmiAikI8ARWIdR4T01rumGxlAFjiXnq+Yi5Dq722xHr3QHALaPjkPixABrggdim15qqsLA6R91WOHyPCmUL7mVvBP7pn5CeOGLEyqkVlHnCUVqgH7pP4Z1ua28bmyph/gljiICAuxbqfqQR+torzH/87TNOOuXScFLvAbegIDFx+ufEC0Cwg2XUa1RWpJOKHll68BeYAmS1Z6kHVSHEPjK3M4UOXChrDIKJhsjOQe96zlCN+3i/ZWcXFghm8Dd+ibvqhF9aQM0arvCNxx3T8CpMf3tmdpQCfgyXPXEOzD0FOMIzwE92FTmMT8893anbWrRCAvFX9g8nq7L7rAB6k0Kliv4+GuDXSCIhs6/6LFhNK7vpUhEK7QXDdU4T0PG3gCTW+tSM1Ly/yBtTP2+f0UD/XPEgvfmAKiJ9OoFgqPoRxViaOKOv7Tkcrvo9CuXHX0oxm2qtIwQTQxAvdIVp3lP8ZgO5thhSskeI21TwHJdbKSMdL79794sYHQmAO0BzGfSWNfpxfqMBup7sLgjda4WyFL03T7SN860D90ES7KwYBrDKEpG6DS71F6jdfEVYfjLbR1gfjRrsteei0qSm5YsRLtXJ2DtxXdLWgbcATFYbEJSyqOMthKTvSSqHpTph7B"
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 1132,
+                "candidatesTokenCount": 2,
+                "totalTokenCount": 1226,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 47
+                  },
+                  {
+                    "modality": "IMAGE",
+                    "tokenCount": 1085
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 2
+                  }
+                ],
+                "thoughtsTokenCount": 92,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-neon",
+              "responseId": "UCsWa9qTGNzjytMP7fGqyAE"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2566
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.573s

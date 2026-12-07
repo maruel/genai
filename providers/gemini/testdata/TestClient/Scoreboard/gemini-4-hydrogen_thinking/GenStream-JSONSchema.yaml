@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 359
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON."}]}],"generationConfig":{"responseMimeType":"application/json","responseSchema":{"properties":{"is_fruit":{"type":"BOOLEAN"}},"required":["is_fruit"],"type":"OBJECT"},"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"{\\\"is_fruit\\\": true}\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 205,\"candidatesTokenCount\": 7,\"totalTokenCount\": 385,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 205}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 7}],\"thoughtsTokenCount\": 173,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"KCoWa-fkOOX-5NoP8pSPwQQ\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EusGCugGAVjVB3uTQ9EStjsBpm1vqOjajjK/kGLEgkDG3X9xJD4Nzt4VBENUOqcPv2kioFHaYY8lRJpoUl6+xXoE1n/ig7/bNvadIw1+TYPN5NTeGboIU85bAAdCkl2lG6v7VhSw8uUdwXtQdjVlQKfjAy74LABJYbqNs+vESicRiEsSnSlVHY2ViIpsahyoZpXMczTz6wua+oKvSMB+B8IQms6TujJ4tuFo99UeFqfQQzxr+pFkwFut1LE3QZRZYqhPZ8aWyHAo8rC9OYwXcfBI4LWy+2JwSLOApZy2eelDV7uALimUng2190juj6WNoXbBekXlLMWBg0PGHBAyBDM0xCmr3Qqukl6npxdUPb9cFV4CxRPOLluF1ah6U0wYwtmuCXnMub4YyVZDK5KyRRm6Qr4vARopFj4LHIvYmJgLRIoWjdu4Y/zIs29W7euJ54HlgnDI4+nXnpAZUJZpjqyE7/6IbB6+4T1f8714mTPgWNI1ncjTPwyhTcRKyjMyXRk61yLOtPKneD4piiA3gyGtjNnch9IS2gHy3IuNy0t8qr3yxmvBOfKyLcv5DD2YE9EOUAp3mtyGUjjwacA/2cAowdjHKyybl1Qu9cdpwaL8lNMk9evD4EvZ1rKHLh4N59a2DkZsiTSM+bJYiJy6aYHqvf/0eBnbGY/d11pwtLiLI/hm6TTe+4mrzvF2eppfxwGRXnF/BcUfZ4TtKdVpsjk7Sc2rZA/2LIUzFmtQ/vIAmKNjGMIjBrNekuAf99idNlEacWTplkY6WLBzn+6jPpGVmWkIkWLciJEY2kyssOrCyOqomPKG2rt5AO9vbbjuIGItpUAgb1dwV7PvrSrtmSuxAl7ObQRt4sqWSPBgBq6slHNMPcBSq8IGdAAmAcP9ywuMHQVRmCeJfojMhnd8zOomzMX0Xw97IrEFgWfeco4K7pXtz2z1iWTDfauYdtSuNCw5+QuGBR4EJRFPGr+8K+Y1xW4oM+69HDDlpzd2jKV3wAISVfoChbPEKmDmntXvhH0D7mRxsgoIr+eajTrc9OKU6IZo+0wJ2lxV+J8ouB7hecdszhF0uPABoZTkduv8UZJUguDgMdOJTzMzfjK70sH2TfqS3jaJErI8HN5TTy9cV6SZ+zCnzFW937Q+xny/CJbDsqk3vLNeMxnXUGw=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 205,\"candidatesTokenCount\": 20,\"totalTokenCount\": 398,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 205}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 20}],\"thoughtsTokenCount\": 173,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-hydrogen\",\"responseId\": \"KCoWa-fkOOX-5NoP8pSPwQQ\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2213
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.219s

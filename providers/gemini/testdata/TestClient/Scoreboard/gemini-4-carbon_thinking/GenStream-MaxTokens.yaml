@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 175
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Explain the theory of relativity in great details."}]}],"generationConfig":{"responseModalities":["TEXT"],"maxOutputTokens":16}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"MAX_TOKENS\",\"index\": 0,\"continuationToken\": \"AVjVB3vuZHy1ZwrkTiN+fa6SW8jFNrVC02ws9fG9HLqW9jQxwby49ujArm6y/RyqQauHaC5iTpXy9+lq8ZMj0cBdee6YitldJUbZP93pTlF/HlDJKKBlCxqgdlBR5vLVwSf4lZ8AVuOmX2b6ffNA2ekE2EZYo7Wh6Bh4r9q91eR5rO+xrIQ6H/ty916nC6reys2G5WobHxjqMR2jL6raY4glzDyuvsvrM9idxFHlq1aN1pf496gQRGB1b+TeczrXx7jVfHeSwzjvVwby4yyMwqhppdj8+MCtU3a287XNcw51RwqWht142C4Trzl36o7j6HIrjlBdeRPeR8MIsQBkwgVlO/x0UQh7IpRzfWD5PgM9mJZi3IGF0+PCtLmO+c8RZ8qLI8j3M8bYgw==\"}],\"usageMetadata\": {\"promptTokenCount\": 40,\"candidatesTokenCount\": 3,\"totalTokenCount\": 56,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 40}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3}],\"thoughtsTokenCount\": 13,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-4-carbon\",\"responseId\": \"2yYWa7ynA_PNytMPifyYqQw\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=3387
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 3.393s

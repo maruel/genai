@@ -1,0 +1,86 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 270
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"text":"What is the capital of Quackiland?"}]}],"generationConfig":{"responseModalities":["TEXT"],"thinkingConfig":{"thinkingLevel":"high"}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "The capital of Quackiland is Quack.",
+                        "thoughtSignature": "EugECuUEAVjVB3uJ4cxEkO+9r+apzS4/U9m99x5DouZiEOy3YBGbWRn3oGHUH4tsH2mGyubJoObLy+0krErW3TPoeNsVEXIGOA6agtHr0Ib/bxGll6ZF3H6rSzIEl9xUW8sPeZYfjWgp8Z67lJcgDTQI7FZg4xXG9iC8qzR+kyapyzQrmEZIDV91U22r2EJD9eJ8K4hkNfkqq6y8EWusl3IB29EambsXSX7YTFDAbXBzIYIh5JartgZXGuns9FVQS+ZAI4NIjXCwFsYYgBMBY12a5QeyALdmNHbra1v9C80b3my2gTRJAB+ejYL0AgV/xl9cmval14Xtg8bcp8OkMGwzdAgXEIJ5SmiP/trB0AzZnYE8WEV61+oxuBA2dP6Gk/6JKFj7A1sicglnK20F/vwY+byQKKQ+F7ipl7PHYWMhANJnCFwGnvpefmMivEHISk/MezpCJj9BMPnl7DrqsuwQAqbQdJwnMbNypZnbPNj6oRKl5Hbbtdof/tB20VDp415ndyt79k6TO+Y/sT+qf0ghmJg07/vymDffvRP8Xf/lj/eUmbNRQivfZ+mfIMCQs2T9VMdnzGb+oIMpkchpKZBdo+rHn2m36xfVe9PIgDe7b5XD7uguGUcgc1CL3n06bqe/B0uVtLdqr1OadG9f1nk8qYNXZ+si7b8x5DAUn8Ok0UOoF+n9qJWWMYkLmnYW4h2ZJTMGQXYnU6V8rBNbm8pbsfeqwRfziuwmkvL1eGD7/ih2IVAwsvnoefQ+qXB4/NlK/jbcRL6Rmsh6I+H4RINnjVsQIdLv10suFYjWnGGZFnohOtXqKkc4gg=="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 64,
+                "candidatesTokenCount": 11,
+                "totalTokenCount": 194,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 64
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 11
+                  }
+                ],
+                "thoughtsTokenCount": 119,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-neon",
+              "responseId": "MCsWa_m1Eu_j0_gPifS0kQE"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=3479
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 3.487s

@@ -156,7 +156,7 @@ func MaskRealtimeAudio(typ websocket.MessageType, data []byte) []byte {
 
 func decodeJSONObject(data []byte) (any, error) {
 	var v any
-	if err := json.Unmarshal(data, &v, internal.UseNumber); err != nil {
+	if err := json.Unmarshal(data, &v, internal.RawNumbers); err != nil {
 		return nil, err
 	}
 	return v, nil

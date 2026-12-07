@@ -21,7 +21,6 @@ package gemini
 import (
 	"bytes"
 	"encoding/base64"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -196,17 +195,15 @@ func (s *Schema) fromNode(n *jsonSchemaNode) error {
 			// encoded as numbers. Convert numbers to their string representation so that
 			// e.g. {"type":"integer","enum":[101,201]} becomes Enum:["101","201"].
 			// Preserve number literals so large integers are not rounded via float64.
-			var v any
-			if err := json.Unmarshal(raw, &v, internal.UseNumber); err != nil {
-				return fmt.Errorf("enum[%d]: %w", i, err)
-			}
-			switch tv := v.(type) {
-			case string:
-				s.Enum[i] = tv
-			case jsonv1.Number:
-				s.Enum[i] = tv.String()
+			switch raw.Kind() {
+			case '"':
+				if err := json.Unmarshal(raw, &s.Enum[i]); err != nil {
+					return fmt.Errorf("enum[%d]: %w", i, err)
+				}
+			case '0':
+				s.Enum[i] = string(raw)
 			default:
-				return fmt.Errorf("enum[%d]: unsupported type %T, must be string or number", i, v)
+				return fmt.Errorf("enum[%d]: unsupported value %s, must be string or number", i, raw)
 			}
 		}
 	}

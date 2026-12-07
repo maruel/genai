@@ -7,7 +7,6 @@ package internal
 
 import (
 	"context"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -59,8 +58,9 @@ var JSONMarshalOptions = json.JoinOptions(
 	json.FormatNilSliceAsNull(true),
 )
 
-// UseNumber preserves JSON number literals as encoding/json.Number when decoding into any.
-var UseNumber = json.WithUnmarshalers(json.UnmarshalFromFunc(func(d *jsontext.Decoder, v *any) error {
+// RawNumbers decodes JSON numbers into any as their literal [jsontext.Value],
+// for callers that must preserve the exact spelling.
+var RawNumbers = json.WithUnmarshalers(json.UnmarshalFromFunc(func(d *jsontext.Decoder, v *any) error {
 	if d.PeekKind() != jsontext.KindNumber {
 		return errors.ErrUnsupported
 	}
@@ -68,7 +68,7 @@ var UseNumber = json.WithUnmarshalers(json.UnmarshalFromFunc(func(d *jsontext.De
 	if err != nil {
 		return err
 	}
-	*v = jsonv1.Number(b)
+	*v = b
 	return nil
 }))
 
@@ -90,14 +90,14 @@ func JSONDecoderOptions(d *jsontext.Decoder) json.Options {
 // DecodeJSON decodes a provider message. Strict decoding collects all extra
 // keys for diagnostics when the target's fields can be inspected.
 func DecodeJSON(data []byte, out any, opts json.Options) error {
-	err := json.Unmarshal(data, out, UseNumber, opts)
+	err := json.Unmarshal(data, out, opts)
 	strict, _ := json.GetOption(opts, json.RejectUnknownMembers)
 	if err == nil || !strict {
 		return err
 	}
 	if e, ok := errors.AsType[*json.SemanticError](err); ok && (e.Err == nil || errors.Is(e.Err, json.ErrUnknownName)) {
 		var v any
-		if json.Unmarshal(data, &v, UseNumber) == nil {
+		if json.Unmarshal(data, &v) == nil {
 			switch v.(type) {
 			case map[string]any, []any:
 				if extra := errors.Join(httpjson.FindExtraKeys(reflect.TypeOf(out), v)...); extra != nil {

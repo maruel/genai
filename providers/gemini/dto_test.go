@@ -112,7 +112,7 @@ func TestSchema(t *testing.T) {
 				{
 					name: "boolean enum value",
 					in:   `{"type":"string","enum":["A",true]}`,
-					want: `enum[1]: unsupported type bool, must be string or number`,
+					want: `enum[1]: unsupported value true, must be string or number`,
 				},
 			}
 			for _, line := range data {

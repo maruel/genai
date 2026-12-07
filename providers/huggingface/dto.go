@@ -13,7 +13,6 @@ package huggingface
 
 import (
 	"encoding/base64"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -512,22 +511,22 @@ type SpeculativeDecodingMetrics struct {
 // Logprobs is the provider-specific log probabilities.
 type Logprobs struct {
 	Content []struct {
-		Token                 string        `json:"token"`
-		Bytes                 []base.Uint8  `json:"bytes"`
-		Logprob               float64       `json:"logprob"`
-		TokenID               jsonv1.Number `json:"token_id,omitzero"`
-		TextOffset            jsonv1.Number `json:"text_offset,omitzero"`
-		SamplingLogprob       float64       `json:"sampling_logprob,omitzero"`
-		LastActivation        base.Unknown  `json:"last_activation,omitzero"`
-		RoutingMatrix         base.Unknown  `json:"routing_matrix,omitzero"`
-		ExtraTokens           base.Unknown  `json:"extra_tokens,omitzero"`
-		ExtraLogprobs         base.Unknown  `json:"extra_logprobs,omitzero"`
-		ExtraSamplingLogprobs base.Unknown  `json:"extra_sampling_logprobs,omitzero"`
+		Token                 string       `json:"token"`
+		Bytes                 []base.Uint8 `json:"bytes"`
+		Logprob               float64      `json:"logprob"`
+		TokenID               int64        `json:"token_id,omitzero"`
+		TextOffset            int64        `json:"text_offset,omitzero"`
+		SamplingLogprob       float64      `json:"sampling_logprob,omitzero"`
+		LastActivation        base.Unknown `json:"last_activation,omitzero"`
+		RoutingMatrix         base.Unknown `json:"routing_matrix,omitzero"`
+		ExtraTokens           base.Unknown `json:"extra_tokens,omitzero"`
+		ExtraLogprobs         base.Unknown `json:"extra_logprobs,omitzero"`
+		ExtraSamplingLogprobs base.Unknown `json:"extra_sampling_logprobs,omitzero"`
 		TopLogprobs           []struct {
-			Token   string        `json:"token"`
-			Bytes   []base.Uint8  `json:"bytes"`
-			Logprob float64       `json:"logprob"`
-			TokenID jsonv1.Number `json:"token_id,omitzero"`
+			Token   string       `json:"token"`
+			Bytes   []base.Uint8 `json:"bytes"`
+			Logprob float64      `json:"logprob"`
+			TokenID int64        `json:"token_id,omitzero"`
 		} `json:"top_logprobs"`
 	} `json:"content"`
 	// Alternative format used by some models
@@ -596,10 +595,10 @@ const (
 
 // Usage is the provider-specific token usage.
 type Usage struct {
-	PromptTokens        int64         `json:"prompt_tokens"`
-	CompletionTokens    int64         `json:"completion_tokens"`
-	TotalTokens         int64         `json:"total_tokens"`
-	EstimatedCost       jsonv1.Number `json:"estimated_cost,omitzero"`
+	PromptTokens        int64   `json:"prompt_tokens"`
+	CompletionTokens    int64   `json:"completion_tokens"`
+	TotalTokens         int64   `json:"total_tokens"`
+	EstimatedCost       float64 `json:"estimated_cost,omitzero"`
 	PromptTokensDetails struct {
 		AudioTokens              int64            `json:"audio_tokens"`
 		CachedTokens             int64            `json:"cached_tokens"`

@@ -13,7 +13,6 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/binary"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -600,7 +599,7 @@ func TestClient(t *testing.T) {
 							v["id"] = "local"
 							switch field {
 							case "rate":
-								internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["output"])["format"])["rate"] = jsonv1.Number("16000")
+								internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["output"])["format"])["rate"] = 16000
 							case "modality":
 								v["output_modalities"] = []string{"audio", "text", "audio"}
 							case "tools":

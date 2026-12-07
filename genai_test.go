@@ -9,7 +9,6 @@ package genai
 import (
 	"bytes"
 	"context"
-	jsonv1 "encoding/json"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -349,37 +348,6 @@ func TestMessage(t *testing.T) {
 			}
 		})
 	})
-	t.Run("JSON interoperability", func(t *testing.T) {
-		t.Parallel()
-
-		const data = `{"request":[{"doc":{"filename":"note.txt","bytes":"aGVsbG8="}}]}`
-		for _, name := range []string{"v1 to v2", "v2 to v1"} {
-			t.Run(name, func(t *testing.T) {
-				t.Parallel()
-
-				var m Message
-				var b []byte
-				var err error
-				if name == "v1 to v2" {
-					if err = jsonv1.Unmarshal([]byte(data), &m); err != nil {
-						t.Fatal(err)
-					}
-					b, err = json.Marshal(&m)
-				} else {
-					if err = json.Unmarshal([]byte(data), &m); err != nil {
-						t.Fatal(err)
-					}
-					b, err = jsonv1.Marshal(&m)
-				}
-				if err != nil {
-					t.Fatal(err)
-				}
-				if string(b) != data {
-					t.Fatalf("got %s, want %s", b, data)
-				}
-			})
-		}
-	})
 	t.Run("Decode", func(t *testing.T) {
 		t.Parallel()
 
@@ -387,7 +355,9 @@ func TestMessage(t *testing.T) {
 			t.Parallel()
 
 			m := Message{Replies: []Reply{{Text: "{\"key\": \"value\"}"}}}
-			var got struct{ Key string }
+			var got struct {
+				Key string `json:"key"`
+			}
 			if err := m.Decode(&got); err != nil {
 				t.Fatal(err)
 			}
@@ -406,7 +376,7 @@ func TestMessage(t *testing.T) {
 				{
 					name:   "Invalid JSON message",
 					in:     Message{Replies: []Reply{{Text: "invalid"}}},
-					errMsg: "invalid character 'i' looking for beginning of value",
+					errMsg: "jsontext: invalid character 'i' at start of value",
 				},
 				{
 					name: "Invalid DecodeAs",
@@ -815,39 +785,6 @@ func TestToolCall(t *testing.T) {
 			B int `json:"b"`
 		}
 
-		t.Run("preserves legacy callback argument types", func(t *testing.T) {
-			t.Parallel()
-
-			type input struct {
-				Value    any
-				Duration time.Duration
-				Raw      jsonv1.RawMessage
-			}
-			tc := ToolCall{Name: "inspect", Arguments: `{"value":null,"value":[9007199254740993],"duration":1000,"raw":{"ok":true}}`}
-			if err := tc.Validate(); err != nil {
-				t.Fatal(err)
-			}
-			tool := ToolDef{
-				Name:        "inspect",
-				Description: "Inspect the callback arguments",
-				Callback: func(_ context.Context, in *input) (string, error) {
-					if diff := cmp.Diff([]any{jsonv1.Number("9007199254740993")}, in.Value); diff != "" {
-						t.Errorf("value mismatch (-want +got):\n%s", diff)
-					}
-					if in.Duration != time.Microsecond || string(in.Raw) != `{"ok":true}` {
-						t.Errorf("got duration %s and raw value %s", in.Duration, in.Raw)
-					}
-					return "ok", nil
-				},
-			}
-			if err := tool.Validate(); err != nil {
-				t.Fatal(err)
-			}
-			if got, err := tc.Call(t.Context(), []ToolDef{tool}); err != nil || got != "ok" {
-				t.Fatalf("Call() = %q, %v", got, err)
-			}
-		})
-
 		t.Run("with callback returning error", func(t *testing.T) {
 			t.Parallel()
 
@@ -928,7 +865,7 @@ func TestToolCall(t *testing.T) {
 				{
 					name:   "Invalid arguments JSON",
 					in:     `{"name": "tool", "arguments": "invalid json"}`,
-					errMsg: "failed to decode tool call arguments \"invalid json\": invalid character 'i' looking for beginning of value",
+					errMsg: "failed to decode tool call arguments \"invalid json\": jsontext: invalid character 'i' at start of value",
 				},
 				{
 					name:   "Missing both ID and name",

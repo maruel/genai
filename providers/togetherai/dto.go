@@ -14,7 +14,6 @@ package togetherai
 import (
 	"bytes"
 	"encoding/base64"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -684,9 +683,8 @@ const (
 )
 
 // TokenIDs is a slice of token IDs returned by the API. Values are nullable and
-// can be int or float, so we use *[jsonv1.Number] to handle both nulls and varying
-// numeric types.
-type TokenIDs []*jsonv1.Number
+// can be int or float.
+type TokenIDs []*float64
 
 // Logprobs is the provider-specific log probabilities.
 type Logprobs struct {

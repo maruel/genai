@@ -13,7 +13,6 @@ package groq
 import (
 	"bytes"
 	"encoding/base64"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -698,7 +697,7 @@ type ChatResponse struct {
 	ServiceTier       ServiceTier    `json:"service_tier"`
 	Xgroq             struct {
 		ID             string         `json:"id"`
-		Seed           jsonv1.Number  `json:"seed,omitzero"`
+		Seed           int64          `json:"seed,omitzero"`
 		UsageBreakdown UsageBreakdown `json:"usage_breakdown,omitzero"`
 	} `json:"x_groq"`
 }
@@ -814,7 +813,7 @@ type ChatStreamChunkResponse struct {
 	Usage Usage `json:"usage,omitzero"`
 	Xgroq struct {
 		ID             string         `json:"id"`
-		Seed           jsonv1.Number  `json:"seed,omitzero"`
+		Seed           int64          `json:"seed,omitzero"`
 		Usage          Usage          `json:"usage"`
 		UsageBreakdown UsageBreakdown `json:"usage_breakdown,omitzero"`
 	} `json:"x_groq"`

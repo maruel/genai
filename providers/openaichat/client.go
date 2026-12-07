@@ -363,7 +363,7 @@ func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, er
 		if f != nil {
 			defer func() { _ = f.Close() }()
 			out := BatchRequestOutput{}
-			if err3 := json.UnmarshalDecode(jsontext.NewDecoder(f), &out, internal.UseNumber, json.RejectUnknownMembers(!c.impl.Lenient)); err3 != nil {
+			if err3 := json.UnmarshalDecode(jsontext.NewDecoder(f), &out, json.RejectUnknownMembers(!c.impl.Lenient)); err3 != nil {
 				return res, errors.Join(err, err2, err3)
 			}
 			var err4 error

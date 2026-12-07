@@ -13,7 +13,6 @@ package pollinations
 import (
 	"bytes"
 	"encoding/base64"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -1094,10 +1093,10 @@ type ErrorResponse struct {
 	Details  struct {
 		Detail string `json:"detail"`
 		Error  struct {
-			Message string    `json:"message"`
-			Type    string    `json:"type"`
-			Param   string    `json:"param"`
-			Code    CodeValue `json:"code"`
+			Message string `json:"message"`
+			Type    string `json:"type"`
+			Param   string `json:"param"`
+			Code    string `json:"code"`
 		} `json:"error"`
 		Message   string            `json:"message"`
 		QueueInfo map[string]string `json:"queueInfo"`
@@ -1175,7 +1174,7 @@ type UnionError struct {
 // ErrorValue handles the "error" field which can be either a string or an object.
 type ErrorValue struct {
 	Message   string        `json:"message"`
-	Code      CodeValue     `json:"code"`
+	Code      string        `json:"code"`
 	Timestamp string        `json:"timestamp"`
 	Details   *ErrorDetails `json:"details,omitzero"`
 }
@@ -1199,7 +1198,7 @@ func (e *ErrorValue) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 func (e *ErrorValue) String() string {
 	if e.Code != "" {
-		return string(e.Code) + ": " + e.Message
+		return e.Code + ": " + e.Message
 	}
 	return e.Message
 }
@@ -1210,28 +1209,4 @@ type ErrorDetails struct {
 	UpstreamHost   string `json:"upstreamHost,omitzero"`
 	UpstreamStatus int    `json:"upstreamStatus,omitzero"`
 	UpstreamBody   string `json:"upstreamBody,omitzero"`
-}
-
-// CodeValue handles fields that can be either a string or a number.
-type CodeValue string
-
-// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
-func (c *CodeValue) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
-	b, readErr := dec.ReadValue()
-	if readErr != nil {
-		return readErr
-	}
-	// Try as a string first.
-	var s string
-	if err := json.Unmarshal(b, &s, dec.Options()); err == nil {
-		*c = CodeValue(s)
-		return nil
-	}
-	// Otherwise, try as a number.
-	var n jsonv1.Number
-	if err := json.Unmarshal(b, &n, dec.Options()); err == nil {
-		*c = CodeValue(n.String())
-		return nil
-	}
-	return fmt.Errorf("code must be string or number, got: %s", string(b))
 }

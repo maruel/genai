@@ -1,5 +1,17 @@
 # Pending genai release notes
 
+- Breaking: genai no longer uses encoding/json v1 semantics.
+  `Message.Decode`, `ToolCall.Validate`, `ToolCall.Call` and stored-message
+  decoding match field names exactly instead of case-insensitively, reject
+  duplicate names and invalid UTF-8, and decode numbers in `any` values as
+  `float64` instead of `json.Number`; a `time.Duration` field needs its own
+  JSON type. Provider DTO `any` values also hold `float64`. DTO fields typed
+  `json.Number` are now concrete: groq `Seed` and huggingface `TokenID` and
+  `TextOffset` are `int64`, huggingface `EstimatedCost` and cohere
+  `SamplingDefaults` are `float64`, togetherai `TokenIDs` is `[]*float64`,
+  baseten `StopReason` and the mistral and pollinations error `Code` are
+  `string`, and the baseten error `Code` is `baseten.ErrorCode`.
+  `pollinations.CodeValue` is removed.
 - Breaking: logprob `Bytes` fields in the baseten, cerebras, deepseek,
   huggingface, llamacpp, ollama, openaichat, openairesponses and togetherai DTOs
   are `[]base.Uint8` instead of `[]byte`, and `ollama.Metrics` durations are

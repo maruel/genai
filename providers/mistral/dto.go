@@ -11,7 +11,6 @@ package mistral
 import (
 	"bytes"
 	"encoding/base64"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -944,9 +943,9 @@ type ErrorResponse struct {
 	// First error type
 	Object string `json:"object"` // "error"
 	// Message string `json:"message"`
-	Type  string        `json:"type"`
-	Param string        `json:"param"`
-	Code  jsonv1.Number `json:"code"` // Sometimes a string, sometimes a int64.
+	Type  string `json:"type"`
+	Param string `json:"param"`
+	Code  string `json:"code"`
 
 	// Second error type
 	Detail ErrorDetails `json:"detail"`

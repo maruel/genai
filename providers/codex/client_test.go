@@ -59,7 +59,7 @@ func newOutputClient(t *testing.T, lines ...string) *Client {
 
 func sanitizeCodexFixtureLine(line []byte) ([]byte, error) {
 	var value any
-	if err := json.Unmarshal(line, &value, internal.UseNumber); err != nil {
+	if err := json.Unmarshal(line, &value, internal.RawNumbers); err != nil {
 		return nil, err
 	}
 	sanitizeCodexFixtureValue(value)

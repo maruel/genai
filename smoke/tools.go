@@ -8,7 +8,6 @@ package smoke
 
 import (
 	"context"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -31,7 +30,7 @@ import (
 func exerciseGenTools(ctx context.Context, cs *callState, f *scoreboard.Functionality, prefix string) error {
 	msgs := genai.Messages{genai.NewTextMessage("Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation.")}
 	type got struct {
-		Number jsonv1.Number `json:"number" jsonschema:"type=number"`
+		Number base.Float64 `json:"number" jsonschema:"type=number"`
 	}
 	optsTools := genai.GenOptionTools{
 		Tools: []genai.ToolDef{
@@ -39,19 +38,10 @@ func exerciseGenTools(ctx context.Context, cs *callState, f *scoreboard.Function
 				Name:        "square_root",
 				Description: "Calculates and return the square root of a number",
 				Callback: func(ctx context.Context, g *got) (string, error) {
-					i, err := g.Number.Int64()
-					if err != nil {
-						// Cohere appends ".0"
-						f, err := g.Number.Float64()
-						if err != nil {
-							return "", fmt.Errorf("wanted 132413 as an int, got %q: %w", g.Number, err)
-						}
-						i = int64(f)
+					if g.Number != 132413 {
+						return "", fmt.Errorf("wanted 132413, got %v", g.Number)
 					}
-					if i != 132413 {
-						return "", fmt.Errorf("wanted 132413 as an int, got %s", g.Number)
-					}
-					return fmt.Sprintf("%.2f", math.Sqrt(float64(i))), nil
+					return fmt.Sprintf("%.2f", math.Sqrt(float64(g.Number))), nil
 				},
 			},
 		},

@@ -483,9 +483,9 @@ func processJSONStream(body io.Reader, out chan<- ChatStreamChunkResponse, lenie
 			continue
 		}
 		msg := ChatStreamChunkResponse{}
-		if err := json.Unmarshal(line, &msg, json.RejectUnknownMembers(!lenient), internal.UseNumber); err != nil {
+		if err := json.Unmarshal(line, &msg, json.RejectUnknownMembers(!lenient)); err != nil {
 			er := ErrorResponse{}
-			if err := json.Unmarshal(line, &er, json.RejectUnknownMembers(!lenient), internal.UseNumber); err != nil {
+			if err := json.Unmarshal(line, &er, json.RejectUnknownMembers(!lenient)); err != nil {
 				return &internal.BadError{Err: fmt.Errorf("failed to decode server response %q: %w", string(line), err)}
 			}
 			return &er

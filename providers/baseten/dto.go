@@ -12,7 +12,6 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/base64"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -452,11 +451,11 @@ type ChatResponse struct {
 	SystemFingerprint string     `json:"system_fingerprint"`
 	Created           base.TimeS `json:"created"`
 	Choices           []struct {
-		Index        int64         `json:"index"`
-		FinishReason FinishReason  `json:"finish_reason"`
-		StopReason   jsonv1.Number `json:"stop_reason,omitzero"`
-		Message      Message       `json:"message"`
-		Logprobs     Logprobs      `json:"logprobs"`
+		Index        int64        `json:"index"`
+		FinishReason FinishReason `json:"finish_reason"`
+		StopReason   string       `json:"stop_reason,omitzero"`
+		Message      Message      `json:"message"`
+		Logprobs     Logprobs     `json:"logprobs"`
 	} `json:"choices"`
 	Usage Usage `json:"usage"`
 }
@@ -642,10 +641,10 @@ type ErrorResponse struct {
 	ErrorString string
 	// ErrorVal is set when "error" is an object or top-level message/type/code fields.
 	ErrorVal struct {
-		Message string        `json:"message"`
-		Type    string        `json:"type"`
-		Param   string        `json:"param"`
-		Code    jsonv1.Number `json:"code"`
+		Message string    `json:"message"`
+		Type    string    `json:"type"`
+		Param   string    `json:"param"`
+		Code    ErrorCode `json:"code"`
 	}
 	Detail string `json:"detail"`
 }
@@ -657,7 +656,7 @@ func (er *ErrorResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		Detail  string         `json:"detail"`
 		Message string         `json:"message"`
 		Type    string         `json:"type"`
-		Code    jsonv1.Number  `json:"code"`
+		Code    ErrorCode      `json:"code"`
 	}
 	if err := json.UnmarshalDecode(dec, &raw); err != nil {
 		return err
@@ -698,6 +697,33 @@ func (er *ErrorResponse) Error() string {
 // IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
+}
+
+// ErrorCode is an error code that Baseten sends as either a JSON number or a
+// string, e.g. 400 or "400". It keeps the text; null decodes as empty.
+type ErrorCode string
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *ErrorCode) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	v, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	switch v.Kind() {
+	case '"':
+		var str string
+		if err := json.Unmarshal(v, &str); err != nil {
+			return err
+		}
+		*c = ErrorCode(str)
+	case '0':
+		*c = ErrorCode(v)
+	case 'n':
+		*c = ""
+	default:
+		return fmt.Errorf("want a string or number, got %s", v)
+	}
+	return nil
 }
 
 // ModelsResponse represents the response from the /v1/models endpoint.

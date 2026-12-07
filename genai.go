@@ -15,7 +15,6 @@ package genai
 import (
 	"bytes"
 	"context"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -498,13 +497,6 @@ func (m Messages) Validate() error {
 	return errors.Join(errs...)
 }
 
-// Retain encoding/json field matching when loading stored messages.
-var messageDecodeOptions = json.JoinOptions(
-	json.MatchCaseInsensitiveNames(true),
-	jsonv1.MatchCaseSensitiveDelimiter(true),
-	json.RejectUnknownMembers(true),
-)
-
 // Message is a part of an exchange with a LLM.
 //
 // It is effectively a union, with the exception of the User field that can be set with In.
@@ -615,8 +607,8 @@ func (m *Message) Reasoning() string {
 // Decode decodes the JSON message into the struct.
 //
 // For generation replies, request JSON with ReplyAsJSON or DecodeAs in GenOptionText.
-// Destination types use encoding/json field matching and numbers decoded into any
-// are preserved as encoding/json.Number.
+// It uses encoding/json/v2 defaults: field names match exactly, unknown members
+// are rejected and numbers decoded into any are float64.
 //
 // Note: this doesn't verify the type is the same as specified in
 // GenOptionText.DecodeAs.
@@ -625,7 +617,7 @@ func (m *Message) Decode(x any) error {
 	if s == "" {
 		return fmt.Errorf("only text messages can be decoded as JSON, can't decode %#v", m)
 	}
-	if err := json.Unmarshal([]byte(s), x, jsonv1.DefaultOptionsV1(), json.RejectUnknownMembers(true), internal.UseNumber); err != nil {
+	if err := json.Unmarshal([]byte(s), x, json.RejectUnknownMembers(true)); err != nil {
 		return fmt.Errorf("failed to decode message text as JSON: %w; reply: %q", err, s)
 	}
 	return nil
@@ -657,7 +649,7 @@ func (m *Message) DoToolCalls(ctx context.Context, tools []ToolDef) (Message, er
 func (m *Message) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias Message
 	a := (*Alias)(m)
-	if err := json.UnmarshalDecode(dec, a, messageDecodeOptions); err != nil {
+	if err := json.UnmarshalDecode(dec, a, json.RejectUnknownMembers(true)); err != nil {
 		return fmt.Errorf("failed to decode message: %w", err)
 	}
 	// We do not need to check each individual fields since they each implement json.UnmarshalerFrom that explicitly
@@ -817,7 +809,7 @@ func (r *Request) Validate() error {
 func (r *Request) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias Request
 	a := (*Alias)(r)
-	if err := json.UnmarshalDecode(dec, a, messageDecodeOptions); err != nil {
+	if err := json.UnmarshalDecode(dec, a, json.RejectUnknownMembers(true)); err != nil {
 		return err
 	}
 	return r.Validate()
@@ -948,7 +940,7 @@ func (r *Reply) Validate() error {
 func (r *Reply) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias Reply
 	a := (*Alias)(r)
-	if err := json.UnmarshalDecode(dec, a, messageDecodeOptions); err != nil {
+	if err := json.UnmarshalDecode(dec, a, json.RejectUnknownMembers(true)); err != nil {
 		return err
 	}
 	return r.Validate()
@@ -1052,7 +1044,7 @@ func (d *Doc) MarshalJSON() ([]byte, error) {
 // UnmarshalJSONFrom implements the [json.UnmarshalerFrom] interface.
 func (d *Doc) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	dd := serializedDoc{}
-	if err := json.UnmarshalDecode(dec, &dd, messageDecodeOptions); err != nil {
+	if err := json.UnmarshalDecode(dec, &dd, json.RejectUnknownMembers(true)); err != nil {
 		return err
 	}
 	d.Filename = dd.Filename
@@ -1140,7 +1132,7 @@ func (t *ToolCall) Validate() error {
 	}
 	// Excessive?
 	var x any
-	if err := json.Unmarshal([]byte(t.Arguments), &x, jsonv1.DefaultOptionsV1(), internal.UseNumber); err != nil {
+	if err := json.Unmarshal([]byte(t.Arguments), &x); err != nil {
 		return fmt.Errorf("failed to decode tool call arguments %q: %w", t.Arguments, err)
 	}
 	return nil
@@ -1163,7 +1155,7 @@ func (t *ToolCall) Call(ctx context.Context, tools []ToolDef) (string, error) {
 	// This function assumes Validate() was called on both object and that they match. Otherwise this will
 	// panic.
 	input := reflect.New(reflect.TypeOf(tools[i].Callback).In(1).Elem())
-	if err := json.Unmarshal([]byte(t.Arguments), input.Interface(), jsonv1.DefaultOptionsV1(), json.RejectUnknownMembers(true), internal.UseNumber); err != nil {
+	if err := json.Unmarshal([]byte(t.Arguments), input.Interface(), json.RejectUnknownMembers(true)); err != nil {
 		return "", fmt.Errorf("failed to decode tool call arguments: %w; arguments: %q", err, t.Arguments)
 	}
 	res := reflect.ValueOf(tools[i].Callback).Call([]reflect.Value{reflect.ValueOf(ctx), input})
@@ -1178,7 +1170,7 @@ func (t *ToolCall) Call(ctx context.Context, tools []ToolDef) (string, error) {
 func (t *ToolCall) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias ToolCall
 	a := (*Alias)(t)
-	if err := json.UnmarshalDecode(dec, a, messageDecodeOptions); err != nil {
+	if err := json.UnmarshalDecode(dec, a, json.RejectUnknownMembers(true)); err != nil {
 		return err
 	}
 	return t.Validate()
@@ -1209,7 +1201,7 @@ func (t *ToolCallResult) Validate() error {
 func (t *ToolCallResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type Alias ToolCallResult
 	a := (*Alias)(t)
-	if err := json.UnmarshalDecode(dec, a, messageDecodeOptions); err != nil {
+	if err := json.UnmarshalDecode(dec, a, json.RejectUnknownMembers(true)); err != nil {
 		return err
 	}
 	return t.Validate()

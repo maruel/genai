@@ -885,7 +885,7 @@ func TestClient(t *testing.T) {
 						return
 					}
 					var m map[string]any
-					if err := json.Unmarshal(raw, &m, internal.UseNumber); err != nil {
+					if err := json.Unmarshal(raw, &m, internal.RawNumbers); err != nil {
 						t.Error(err)
 						return
 					}
@@ -916,7 +916,7 @@ func TestClient(t *testing.T) {
 						return
 					}
 					var m map[string]any
-					if err := json.Unmarshal(raw, &m, internal.UseNumber); err != nil {
+					if err := json.Unmarshal(raw, &m, internal.RawNumbers); err != nil {
 						t.Error(err)
 						return
 					}

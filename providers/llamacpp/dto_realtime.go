@@ -12,7 +12,6 @@ package llamacpp
 
 import (
 	"bytes"
-	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -570,7 +569,7 @@ type decimalNumber struct {
 
 func parseSchema(b []byte) (any, error) {
 	var v any
-	if err := json.Unmarshal(b, &v, internal.UseNumber); err != nil {
+	if err := json.Unmarshal(b, &v, internal.RawNumbers); err != nil {
 		return nil, err
 	}
 	return normalizeSchema(v)
@@ -578,7 +577,7 @@ func parseSchema(b []byte) (any, error) {
 
 func normalizeSchema(v any) (any, error) {
 	switch x := v.(type) {
-	case jsonv1.Number:
+	case jsontext.Value:
 		s := string(x)
 		negative := strings.HasPrefix(s, "-")
 		s = strings.TrimPrefix(s, "-")

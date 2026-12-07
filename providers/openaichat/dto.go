@@ -216,6 +216,12 @@ type (
 	File = openaibase.File
 	// FileAddOptions is an alias to the shared OpenAI file upload options type.
 	FileAddOptions = openaibase.FileAddOptions
+	// FilesListOptions is an alias to the shared OpenAI file list options type.
+	FilesListOptions = openaibase.FilesListOptions
+	// ModerationPolicyRule is an alias to the shared OpenAI moderation policy rule type.
+	ModerationPolicyRule = openaibase.ModerationPolicyRule
+	// ModerationPolicy is an alias to the shared OpenAI moderation policy type.
+	ModerationPolicy = openaibase.ModerationPolicy
 	// FileDeleteResponse is an alias to the shared OpenAI file deletion response type.
 	FileDeleteResponse = openaibase.FileDeleteResponse
 	// FileListResponse is an alias to the shared OpenAI file list response type.
@@ -243,25 +249,45 @@ type PromptCacheOptions struct {
 	TTL  PromptCacheTTL  `json:"ttl,omitzero"`
 }
 
-// ModerationPolicyMode selects the moderation action for request input or generated output.
-type ModerationPolicyMode string
+// ListOrder selects the sort order for paginated list endpoints.
+type ListOrder = openaibase.ListOrder
 
-// Moderation policy mode values.
 const (
-	ModerationPolicyModeBlock ModerationPolicyMode = "block"
-	ModerationPolicyModeScore ModerationPolicyMode = "score"
+	// ListOrderAsc sorts results in ascending order.
+	ListOrderAsc = openaibase.ListOrderAsc
+	// ListOrderDesc sorts results in descending order.
+	ListOrderDesc = openaibase.ListOrderDesc
 )
 
-// ModerationPolicyRule configures the moderation mode for one direction (input or output).
-type ModerationPolicyRule struct {
-	Mode ModerationPolicyMode `json:"mode,omitzero"`
-}
+// ModerationPolicyMode selects the moderation action for request input or generated output.
+type ModerationPolicyMode = openaibase.ModerationPolicyMode
 
-// ModerationPolicy configures moderation policies for request input and generated output.
-type ModerationPolicy struct {
-	Input  *ModerationPolicyRule `json:"input,omitzero"`
-	Output *ModerationPolicyRule `json:"output,omitzero"`
-}
+const (
+	// ModerationPolicyModeBlock blocks flagged content.
+	ModerationPolicyModeBlock = openaibase.ModerationPolicyModeBlock
+	// ModerationPolicyModeScore scores flagged content without blocking.
+	ModerationPolicyModeScore = openaibase.ModerationPolicyModeScore
+)
+
+// CustomToolFormatType identifies the input format for a custom tool.
+type CustomToolFormatType = openaibase.CustomToolFormatType
+
+const (
+	// CustomToolFormatGrammar constrains custom tool input with a grammar.
+	CustomToolFormatGrammar = openaibase.CustomToolFormatGrammar
+	// CustomToolFormatText accepts unconstrained free-form text input.
+	CustomToolFormatText = openaibase.CustomToolFormatText
+)
+
+// CustomToolGrammarSyntax identifies the syntax of a custom tool grammar.
+type CustomToolGrammarSyntax = openaibase.CustomToolGrammarSyntax
+
+const (
+	// CustomToolGrammarSyntaxLark specifies a Lark context-free grammar.
+	CustomToolGrammarSyntaxLark = openaibase.CustomToolGrammarSyntaxLark
+	// CustomToolGrammarSyntaxRegex specifies a regular expression grammar.
+	CustomToolGrammarSyntaxRegex = openaibase.CustomToolGrammarSyntaxRegex
+)
 
 // ChatModerationRequest configures moderation on the request input and generated output.
 type ChatModerationRequest struct {
@@ -1255,24 +1281,6 @@ const (
 	ToolTypeFunction ToolType = "function"
 )
 
-// CustomToolFormatType identifies the input format for a custom tool.
-type CustomToolFormatType string
-
-// Custom tool format types.
-const (
-	CustomToolFormatGrammar CustomToolFormatType = "grammar"
-	CustomToolFormatText    CustomToolFormatType = "text"
-)
-
-// CustomToolGrammarSyntax identifies the syntax of a custom tool grammar.
-type CustomToolGrammarSyntax string
-
-// Custom tool grammar syntaxes.
-const (
-	CustomToolGrammarSyntaxLark  CustomToolGrammarSyntax = "lark"
-	CustomToolGrammarSyntaxRegex CustomToolGrammarSyntax = "regex"
-)
-
 // CustomToolGrammar defines a grammar constraining custom tool input.
 type CustomToolGrammar struct {
 	Definition string                  `json:"definition"`
@@ -1568,15 +1576,6 @@ type BatchRequestOutput struct {
 // ============================================================
 // Stored Chat Completions CRUD and Messages types.
 // ============================================================
-
-// ListOrder selects the sort order for paginated list endpoints.
-type ListOrder string
-
-// List sort orders.
-const (
-	ListOrderAsc  ListOrder = "asc"
-	ListOrderDesc ListOrder = "desc"
-)
 
 // CompletionUpdateRequest updates metadata on a stored chat completion.
 type CompletionUpdateRequest struct {

@@ -982,7 +982,7 @@ func TestClient(t *testing.T) {
 			got, err := c.FilesList(t.Context(), &FilesListOptions{
 				After:   "file_1",
 				Limit:   25,
-				Order:   FileOrderAsc,
+				Order:   ListOrderAsc,
 				Purpose: FilePurposeBatch,
 			})
 			if err != nil {
@@ -994,12 +994,12 @@ func TestClient(t *testing.T) {
 			if len(got.Data) != 1 || got.Data[0].ID != "file_2" || got.FirstID != "file_2" || got.LastID != "file_2" || !got.HasMore {
 				t.Fatalf("got=%+v", got)
 			}
-			files, err := c.FilesListRaw(t.Context())
+			gotDefault, err := c.FilesList(t.Context(), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if gotQuery != "" || len(files) != 1 || files[0].ID != "file_2" {
-				t.Fatalf("raw query=%q files=%+v", gotQuery, files)
+			if gotQuery != "" || len(gotDefault.Data) != 1 || gotDefault.Data[0].ID != "file_2" {
+				t.Fatalf("default query=%q got=%+v", gotQuery, gotDefault)
 			}
 		})
 		t.Run("error", func(t *testing.T) {

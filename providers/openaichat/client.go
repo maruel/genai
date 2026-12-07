@@ -508,13 +508,13 @@ func (c *Client) CacheAddRequest(ctx context.Context, msgs genai.Messages, name,
 
 // CacheList lists cache entries.
 func (c *Client) CacheList(ctx context.Context) ([]genai.CacheEntry, error) {
-	l, err := c.shared.FilesListRaw(ctx)
+	resp, err := c.shared.FilesList(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]genai.CacheEntry, len(l))
-	for i := range l {
-		out[i] = &l[i]
+	out := make([]genai.CacheEntry, len(resp.Data))
+	for i := range resp.Data {
+		out[i] = &resp.Data[i]
 	}
 	return out, nil
 }
@@ -530,9 +530,14 @@ func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker, 
 	return c.shared.FileAdd(ctx, filename, r, opts)
 }
 
-// FileGet retrieves a file.
+// FileGet retrieves a file's contents.
 func (c *Client) FileGet(ctx context.Context, id string) (io.ReadCloser, error) {
 	return c.shared.FileGet(ctx, id)
+}
+
+// FileGetMeta retrieves a file's metadata via GET /v1/files/{id}.
+func (c *Client) FileGetMeta(ctx context.Context, id string) (*File, error) {
+	return c.shared.FileGetMeta(ctx, id)
 }
 
 // FileDel deletes a file.
@@ -540,9 +545,9 @@ func (c *Client) FileDel(ctx context.Context, id string) error {
 	return c.shared.FileDel(ctx, id)
 }
 
-// FilesListRaw lists files.
-func (c *Client) FilesListRaw(ctx context.Context) ([]File, error) {
-	return c.shared.FilesListRaw(ctx)
+// FilesList lists files with optional cursor pagination and filtering via GET /v1/files.
+func (c *Client) FilesList(ctx context.Context, opts *FilesListOptions) (*FileListResponse, error) {
+	return c.shared.FilesList(ctx, opts)
 }
 
 // Capabilities implements [genai.Provider].

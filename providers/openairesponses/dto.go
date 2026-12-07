@@ -220,6 +220,12 @@ type (
 	File = openaibase.File
 	// FileAddOptions is an alias to the shared OpenAI file upload options type.
 	FileAddOptions = openaibase.FileAddOptions
+	// FilesListOptions is an alias to the shared OpenAI file list options type.
+	FilesListOptions = openaibase.FilesListOptions
+	// ModerationPolicyRule is an alias to the shared OpenAI moderation policy rule type.
+	ModerationPolicyRule = openaibase.ModerationPolicyRule
+	// ModerationPolicy is an alias to the shared OpenAI moderation policy type.
+	ModerationPolicy = openaibase.ModerationPolicy
 	// FileDeleteResponse is an alias to the shared OpenAI file deletion response type.
 	FileDeleteResponse = openaibase.FileDeleteResponse
 	// FileListResponse is an alias to the shared OpenAI file list response type.
@@ -664,25 +670,45 @@ type InputTransformation struct {
 	Type   string                    `json:"type"` // "reasoning"
 }
 
-// ModerationPolicyMode selects the moderation action for response input or output.
-type ModerationPolicyMode string
+// ListOrder controls sort order for paginated list endpoints.
+type ListOrder = openaibase.ListOrder
 
-// Moderation policy mode values.
 const (
-	ModerationPolicyModeBlock ModerationPolicyMode = "block"
-	ModerationPolicyModeScore ModerationPolicyMode = "score"
+	// ListOrderAsc sorts results in ascending order.
+	ListOrderAsc = openaibase.ListOrderAsc
+	// ListOrderDesc sorts results in descending order.
+	ListOrderDesc = openaibase.ListOrderDesc
 )
 
-// ModerationPolicyRule configures the moderation mode for one direction (input or output).
-type ModerationPolicyRule struct {
-	Mode ModerationPolicyMode `json:"mode,omitzero"`
-}
+// ModerationPolicyMode selects the moderation action for response input or output.
+type ModerationPolicyMode = openaibase.ModerationPolicyMode
 
-// ModerationPolicy configures moderation policies for response input and output.
-type ModerationPolicy struct {
-	Input  *ModerationPolicyRule `json:"input,omitzero"`
-	Output *ModerationPolicyRule `json:"output,omitzero"`
-}
+const (
+	// ModerationPolicyModeBlock blocks flagged content.
+	ModerationPolicyModeBlock = openaibase.ModerationPolicyModeBlock
+	// ModerationPolicyModeScore scores flagged content without blocking.
+	ModerationPolicyModeScore = openaibase.ModerationPolicyModeScore
+)
+
+// CustomToolFormatType identifies the input format for a custom tool.
+type CustomToolFormatType = openaibase.CustomToolFormatType
+
+const (
+	// CustomToolFormatGrammar constrains custom tool input with a grammar.
+	CustomToolFormatGrammar = openaibase.CustomToolFormatGrammar
+	// CustomToolFormatText accepts unconstrained free-form text input.
+	CustomToolFormatText = openaibase.CustomToolFormatText
+)
+
+// CustomToolGrammarSyntax identifies the syntax of a custom tool grammar.
+type CustomToolGrammarSyntax = openaibase.CustomToolGrammarSyntax
+
+const (
+	// CustomToolGrammarSyntaxLark specifies a Lark context-free grammar.
+	CustomToolGrammarSyntaxLark = openaibase.CustomToolGrammarSyntaxLark
+	// CustomToolGrammarSyntaxRegex specifies a regular expression grammar.
+	CustomToolGrammarSyntaxRegex = openaibase.CustomToolGrammarSyntaxRegex
+)
 
 // ModerationResultType identifies the variant of a [ModerationResult].
 type ModerationResultType string
@@ -1524,9 +1550,9 @@ type ImageGenerationSVG struct {
 
 // CustomToolFormat specifies the input format for a custom tool ("text" or "grammar").
 type CustomToolFormat struct {
-	Type       string `json:"type,omitzero"`       // "text", "grammar"
-	Syntax     string `json:"syntax,omitzero"`     // "lark", "regex"
-	Definition string `json:"definition,omitzero"` // Grammar definition
+	Type       CustomToolFormatType    `json:"type,omitzero"`
+	Syntax     CustomToolGrammarSyntax `json:"syntax,omitzero"`
+	Definition string                  `json:"definition,omitzero"` // Grammar definition
 }
 
 // Tool represents a tool that can be called by the model.
@@ -3143,15 +3169,6 @@ type Personality string
 const (
 	PersonalityFriendly  Personality = "friendly"
 	PersonalityPragmatic Personality = "pragmatic"
-)
-
-// ListOrder controls sort order for paginated list endpoints.
-type ListOrder string
-
-// List order values.
-const (
-	ListOrderAsc  ListOrder = "asc"
-	ListOrderDesc ListOrder = "desc"
 )
 
 // TextFormat configures the output format for text responses.

@@ -286,11 +286,11 @@
   no longer sends the legacy `OpenAI-Beta: responses=v1` header.
 - `openaibase.Client`, `openaichat.Client`, and `openairesponses.Client`
   generalize `FileAdd` to accept `*FileAddOptions` (configurable `FilePurpose`
-  and `FileExpiresAfter`, defaulting to `batch` when `nil`) and return `*File`.
-  `openaibase.Client` also adds `FileGetMeta` (`GET /v1/files/{id}`),
-  `FilesList` (cursor pagination and filtering via `FilesListOptions`), and
-  chunked `/v1/uploads` (`UploadCreate`, `UploadPartAdd`, `UploadComplete`,
-  `UploadCancel`). `openairesponses.Client`
+  and `FileExpiresAfter`, defaulting to `batch` when `nil`) and return `*File`,
+  replace `FilesListRaw` with `FilesList` (cursor pagination and filtering via
+  `FilesListOptions`), and expose `FileGetMeta` (`GET /v1/files/{id}`).
+  `openaibase.Client` also adds chunked `/v1/uploads` (`UploadCreate`,
+  `UploadPartAdd`, `UploadComplete`, `UploadCancel`). `openairesponses.Client`
   adds `/v1/conversations` and `/v1/conversations/{id}/items` CRUD
   (`ConversationCreateRaw`, `ConversationGetRaw`, `ConversationUpdateRaw`,
   `ConversationDeleteRaw`, `ConversationItemsCreateRaw`,

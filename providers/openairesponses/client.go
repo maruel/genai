@@ -835,6 +835,14 @@ func (c *Client) FileGet(ctx context.Context, id string) (io.ReadCloser, error) 
 	return c.shared.FileGet(ctx, id)
 }
 
+// FileGetMeta retrieves a file's metadata via GET /v1/files/{id}.
+func (c *Client) FileGetMeta(ctx context.Context, id string) (*File, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	return c.shared.FileGetMeta(ctx, id)
+}
+
 // FileDel deletes a file.
 func (c *Client) FileDel(ctx context.Context, id string) error {
 	if c.auth == AuthCodex {
@@ -843,12 +851,12 @@ func (c *Client) FileDel(ctx context.Context, id string) error {
 	return c.shared.FileDel(ctx, id)
 }
 
-// FilesListRaw lists uploaded files.
-func (c *Client) FilesListRaw(ctx context.Context) ([]File, error) {
+// FilesList lists uploaded files with optional cursor pagination and filtering via GET /v1/files.
+func (c *Client) FilesList(ctx context.Context, opts *FilesListOptions) (*FileListResponse, error) {
 	if c.auth == AuthCodex {
 		return nil, &base.ErrNotSupported{}
 	}
-	return c.shared.FilesListRaw(ctx)
+	return c.shared.FilesList(ctx, opts)
 }
 
 // ModelID implements [genai.Provider].

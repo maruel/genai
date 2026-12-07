@@ -466,15 +466,6 @@ func (c *Client) FilesList(ctx context.Context, opts *FilesListOptions) (*FileLi
 	return resp, nil
 }
 
-// FilesListRaw lists files.
-func (c *Client) FilesListRaw(ctx context.Context) ([]File, error) {
-	resp, err := c.FilesList(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	return resp.Data, nil
-}
-
 // UploadCreate creates a chunked upload session via POST /v1/uploads.
 func (c *Client) UploadCreate(ctx context.Context, req *UploadCreateRequest) (*Upload, error) {
 	// https://platform.openai.com/docs/api-reference/uploads/create

@@ -639,23 +639,61 @@ const (
 	FilePurposeVision     FilePurpose = "vision"
 )
 
-// FileOrder sets the sort order for listing files by created_at.
-type FileOrder string
+// ListOrder sets the sort order for paginated list endpoints.
+type ListOrder string
 
 // Validate checks that the sort order is known.
-func (o FileOrder) Validate() error {
+func (o ListOrder) Validate() error {
 	switch o {
-	case "", FileOrderAsc, FileOrderDesc:
+	case "", ListOrderAsc, ListOrderDesc:
 		return nil
 	default:
-		return fmt.Errorf("invalid file order %q", o)
+		return fmt.Errorf("invalid list order %q", o)
 	}
 }
 
-// File sort order values.
+// List sort order values.
 const (
-	FileOrderAsc  FileOrder = "asc"
-	FileOrderDesc FileOrder = "desc"
+	ListOrderAsc  ListOrder = "asc"
+	ListOrderDesc ListOrder = "desc"
+)
+
+// ModerationPolicyMode selects how moderation treats flagged content.
+type ModerationPolicyMode string
+
+// Moderation policy mode values.
+const (
+	ModerationPolicyModeBlock ModerationPolicyMode = "block"
+	ModerationPolicyModeScore ModerationPolicyMode = "score"
+)
+
+// ModerationPolicyRule configures the moderation mode for one direction (input or output).
+type ModerationPolicyRule struct {
+	Mode ModerationPolicyMode `json:"mode,omitzero"`
+}
+
+// ModerationPolicy configures input and output moderation rules.
+type ModerationPolicy struct {
+	Input  *ModerationPolicyRule `json:"input,omitzero"`
+	Output *ModerationPolicyRule `json:"output,omitzero"`
+}
+
+// CustomToolFormatType identifies the input format for a custom tool.
+type CustomToolFormatType string
+
+// Custom tool format types.
+const (
+	CustomToolFormatGrammar CustomToolFormatType = "grammar"
+	CustomToolFormatText    CustomToolFormatType = "text"
+)
+
+// CustomToolGrammarSyntax identifies the syntax of a custom tool grammar.
+type CustomToolGrammarSyntax string
+
+// Custom tool grammar syntaxes.
+const (
+	CustomToolGrammarSyntaxLark  CustomToolGrammarSyntax = "lark"
+	CustomToolGrammarSyntaxRegex CustomToolGrammarSyntax = "regex"
 )
 
 // FileExpiresAfter configures the expiration policy for an uploaded file.
@@ -703,7 +741,7 @@ func (o *FileAddOptions) Validate() error {
 type FilesListOptions struct {
 	After   string
 	Limit   int64
-	Order   FileOrder
+	Order   ListOrder
 	Purpose FilePurpose
 }
 

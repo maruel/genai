@@ -18,7 +18,11 @@ import (
 )
 
 func TestChatResponse(t *testing.T) {
+	t.Parallel()
+
 	t.Run("ToResult", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name             string
 			content          string
@@ -37,6 +41,8 @@ func TestChatResponse(t *testing.T) {
 		}
 		for _, test := range tests {
 			t.Run(test.name, func(t *testing.T) {
+				t.Parallel()
+
 				input := `{"choices":[{"message":{"role":"assistant","content":` + test.content + `,"reasoning":"` + test.reasoning + `","reasoning_content":"` + test.reasoningContent + `"}}]}`
 				var response togetherai.ChatResponse
 				if err := json.Unmarshal([]byte(input), &response); err != nil {
@@ -68,7 +74,11 @@ func TestChatResponse(t *testing.T) {
 }
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("thinking", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name     string
 			model    string
@@ -90,6 +100,8 @@ func TestChatRequest(t *testing.T) {
 			{name: "glm_on", model: "zai-org/GLM-5.2", level: genai.EffortHigh, enabled: new(true)},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				var r togetherai.ChatRequest
 				if err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, tc.model, tc.level); err != nil {
 					t.Fatal(err)
@@ -115,6 +127,8 @@ func TestChatRequest(t *testing.T) {
 		}
 	})
 	t.Run("unsupported", func(t *testing.T) {
+		t.Parallel()
+
 		var r togetherai.ChatRequest
 		err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, "meta-llama/Llama-3.3-70B-Instruct-Turbo", genai.EffortHigh)
 		if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
@@ -124,7 +138,11 @@ func TestChatRequest(t *testing.T) {
 }
 
 func TestMessage(t *testing.T) {
+	t.Parallel()
+
 	t.Run("native_reasoning_roundtrip", func(t *testing.T) {
+		t.Parallel()
+
 		var m togetherai.Message
 		if err := json.Unmarshal([]byte(`{"role":"assistant","content":"answer","reasoning":"first","reasoning_content":"second"}`), &m); err != nil {
 			t.Fatal(err)
@@ -142,6 +160,8 @@ func TestMessage(t *testing.T) {
 		}
 	})
 	t.Run("visible_reasoning", func(t *testing.T) {
+		t.Parallel()
+
 		var m togetherai.Message
 		if err := m.From(&genai.Message{Replies: []genai.Reply{{Reasoning: "thought"}, {Text: "answer"}}}); err != nil {
 			t.Fatal(err)

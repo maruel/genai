@@ -50,6 +50,8 @@ func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Cli
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -58,11 +60,15 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "TestClient_Capabilities")
 		internaltest.TestCapabilities(t, c)
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "ListModels")
 		genaiModels, err := c.ListModels(t.Context())
 		if err != nil {
@@ -81,7 +87,7 @@ func TestClient(t *testing.T) {
 			}
 			models = append(models, scoreboard.Model{Model: id, Reason: reason})
 		}
-		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o750); err != nil {
 			t.Fatal(err)
 		}
 		getClient := func(t testing.TB, model scoreboard.Model, name string) genai.Provider {
@@ -106,7 +112,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("gen_sync", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("hello", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_hello", genai.ProviderOptionModel("google/gemini-3.1-flash-lite-preview"))
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
 			res, err := c.GenSync(t.Context(), msgs)
@@ -137,6 +147,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("SystemPrompt", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_SystemPrompt", genai.ProviderOptionModel("google/gemini-3.1-flash-lite-preview"))
 			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello.")},
 				&genai.GenOptionText{SystemPrompt: "Whatever the user says, reply only with the word PINEAPPLE."})
@@ -150,7 +162,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("gen_stream", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("hello", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenStream_hello", genai.ProviderOptionModel("google/gemini-3.1-flash-lite-preview"))
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
 			seq, finish := c.GenStream(t.Context(), msgs)
@@ -186,6 +202,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("thinking_delta", func(t *testing.T) {
+			t.Parallel()
+
 			t.Skip("A thinking level does not force thought chunks for a trivial greeting")
 			c := newTestClient(t, "GenStream_thinking", genai.ProviderOptionModel("google/gemini-3.1-flash-lite-preview"))
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
@@ -225,12 +243,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ModelCheap", func(t *testing.T) {
+		t.Parallel()
+
 		if got := newTestClient(t, "ListModels", genai.ModelCheap).ModelID(); got != "openai-codex/gpt-6-luna" {
 			t.Errorf("ModelID() = %q, want %q", got, "openai-codex/gpt-6-luna")
 		}
 	})
 
 	t.Run("ListModels", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "ListModels")
 		models, err := c.ListModels(t.Context())
 		if err != nil {
@@ -243,7 +265,11 @@ func TestClient(t *testing.T) {
 }
 
 func TestReadUntilDone(t *testing.T) {
+	t.Parallel()
+
 	t.Run("retries", func(t *testing.T) {
+		t.Parallel()
+
 		input := strings.Join([]string{
 			`{"type":"message_update","assistantMessageEvent":{"type":"text_delta","delta":"failed attempt"}}`,
 			`{"type":"agent_end","willRetry":true,"messages":[]}`,
@@ -271,6 +297,8 @@ func TestReadUntilDone(t *testing.T) {
 	})
 
 	t.Run("terminal retry failure", func(t *testing.T) {
+		t.Parallel()
+
 		input := strings.Join([]string{
 			`{"type":"agent_end","willRetry":false,"messages":[]}`,
 			`{"type":"auto_retry_end","success":false,"attempt":3,"finalError":"502 status code"}`,
@@ -283,6 +311,8 @@ func TestReadUntilDone(t *testing.T) {
 	})
 
 	t.Run("informational events", func(t *testing.T) {
+		t.Parallel()
+
 		input := strings.Join([]string{
 			`{"type":"bash_execution_update","id":"req-1","delta":"output"}`,
 			`{"type":"session_info_changed","name":"renamed"}`,
@@ -295,6 +325,8 @@ func TestReadUntilDone(t *testing.T) {
 	})
 
 	t.Run("extension error", func(t *testing.T) {
+		t.Parallel()
+
 		input := `{"type":"extension_error","extensionPath":"/tmp/ext.ts","event":"tool_call","error":"failed"}`
 		_, err := readUntilDone(newScanner(strings.NewReader(input)), io.Discard, func(string, string) bool { return true })
 		if err == nil || !strings.Contains(err.Error(), "/tmp/ext.ts") || !strings.Contains(err.Error(), "failed") {
@@ -303,6 +335,8 @@ func TestReadUntilDone(t *testing.T) {
 	})
 
 	t.Run("prompt response decode error", func(t *testing.T) {
+		t.Parallel()
+
 		input := `{"type":"response","command":"prompt","success":true,"error":123}`
 		_, err := readUntilDone(newScanner(strings.NewReader(input)), io.Discard, func(string, string) bool { return true })
 		if err == nil || !strings.Contains(err.Error(), "parse prompt response") {
@@ -312,7 +346,11 @@ func TestReadUntilDone(t *testing.T) {
 }
 
 func TestReadResponseForCommand(t *testing.T) {
+	t.Parallel()
+
 	t.Run("decode error", func(t *testing.T) {
+		t.Parallel()
+
 		input := `{"type":"response","command":"get_available_models","success":true,"error":123}`
 		_, err := readResponseForCommand(newScanner(strings.NewReader(input)), CmdGetModels)
 		if err == nil || !strings.Contains(err.Error(), "parse get_available_models response") {
@@ -321,6 +359,8 @@ func TestReadResponseForCommand(t *testing.T) {
 	})
 
 	t.Run("extension error", func(t *testing.T) {
+		t.Parallel()
+
 		input := `{"type":"extension_error","extensionPath":"/tmp/model.ts","event":"model_select","error":"failed"}`
 		_, err := readResponseForCommand(newScanner(strings.NewReader(input)), CmdGetModels)
 		if err == nil || !strings.Contains(err.Error(), "/tmp/model.ts") || !strings.Contains(err.Error(), "failed") {
@@ -330,6 +370,8 @@ func TestReadResponseForCommand(t *testing.T) {
 }
 
 func TestBuildResult(t *testing.T) {
+	t.Parallel()
+
 	res, err := buildResult([]byte(`{"type":"agent_end","messages":[{"role":"assistant","content":[{"type":"text","text":"Hello."}],"usage":{"input":10,"output":8,"cacheRead":4,"cacheWrite":2,"cacheWrite1h":1,"reasoning":3,"totalTokens":24,"cost":{"input":0.01,"output":0.02,"cacheRead":0.003,"cacheWrite":0.004,"total":0.037}},"stopReason":"stop"}]}`), "", "", 0, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -344,7 +386,11 @@ func TestBuildResult(t *testing.T) {
 }
 
 func TestProviderOption(t *testing.T) {
+	t.Parallel()
+
 	t.Run("args", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			opts []genai.ProviderOption
@@ -366,6 +412,8 @@ func TestProviderOption(t *testing.T) {
 			},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				c, err := New(t.Context(), tc.opts...)
 				if err != nil {
 					t.Fatal(err)
@@ -377,6 +425,8 @@ func TestProviderOption(t *testing.T) {
 		}
 	})
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		for _, p := range []ProviderOption{{ExtraArgs: []string{"--mode", "json"}}} {
 			if err := p.Validate(); err == nil {
 				t.Errorf("%+v: expected error", p)
@@ -386,7 +436,11 @@ func TestProviderOption(t *testing.T) {
 }
 
 func TestSetThinking(t *testing.T) {
+	t.Parallel()
+
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, response := range []string{
 			`{"type":"response","command":"set_thinking_level","success":false,"error":"unsupported level"}`,
 			"",
@@ -399,7 +453,11 @@ func TestSetThinking(t *testing.T) {
 }
 
 func TestParseOpts(t *testing.T) {
+	t.Parallel()
+
 	t.Run("thinking", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			level genai.EffortLevel
 			want  string
@@ -412,6 +470,8 @@ func TestParseOpts(t *testing.T) {
 			{genai.EffortMax, "max"},
 		} {
 			t.Run(string(tc.level), func(t *testing.T) {
+				t.Parallel()
+
 				got, err := parseOpts([]genai.GenOption{tc.level})
 				if err != nil {
 					t.Fatal(err)
@@ -424,12 +484,16 @@ func TestParseOpts(t *testing.T) {
 	})
 
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		got, err := parseOpts([]genai.GenOption{genai.EffortLow, &genai.GenOptionText{SystemPrompt: "x"}})
 		if want := (callOpts{effort: ThinkingLow, systemPrompt: "x"}); err != nil || got != want {
 			t.Errorf("parseOpts = %+v, err = %v, want %+v", got, err, want)
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		if _, err := parseOpts([]genai.GenOption{genai.EffortLevel("turbo")}); err == nil {
 			t.Error("expected error")
 		}
@@ -437,6 +501,8 @@ func TestParseOpts(t *testing.T) {
 }
 
 func TestReadUntilDoneContextUsage(t *testing.T) {
+	t.Parallel()
+
 	input := strings.Join([]string{
 		`{"type":"agent_end","messages":[]}`,
 		`{"type":"agent_settled"}`,
@@ -457,7 +523,11 @@ func TestReadUntilDoneContextUsage(t *testing.T) {
 }
 
 func TestGenOption(t *testing.T) {
+	t.Parallel()
+
 	t.Run("unsupported", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := parseOpts([]genai.GenOption{
 			genai.GenOptionSeed(1),
 			&genai.GenOptionText{
@@ -487,6 +557,8 @@ func TestGenOption(t *testing.T) {
 		}
 	})
 	t.Run("empty_text", func(t *testing.T) {
+		t.Parallel()
+
 		if _, err := parseOpts([]genai.GenOption{&genai.GenOptionText{}}); err != nil {
 			t.Fatalf("empty GenOptionText: %v", err)
 		}

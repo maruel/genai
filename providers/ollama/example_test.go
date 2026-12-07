@@ -69,7 +69,7 @@ func startServer(ctx context.Context) (*ollamasrv.Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(cache, 0o755); err != nil {
+	if err := os.MkdirAll(cache, 0o750); err != nil {
 		return nil, err
 	}
 	// It's a bit inefficient to download from github every single time.

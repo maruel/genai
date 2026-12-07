@@ -28,7 +28,11 @@ import (
 )
 
 func TestCheckDuplicateGenOptions(t *testing.T) {
+	t.Parallel()
+
 	t.Run("duplicate", func(t *testing.T) {
+		t.Parallel()
+
 		opts := []genai.GenOption{
 			genai.GenOptionSeed(1),
 			genai.GenOptionSeed(2),
@@ -38,6 +42,8 @@ func TestCheckDuplicateGenOptions(t *testing.T) {
 		}
 	})
 	t.Run("empty", func(t *testing.T) {
+		t.Parallel()
+
 		if err := CheckDuplicateGenOptions(nil); err != nil {
 			t.Fatal(err)
 		}
@@ -45,7 +51,11 @@ func TestCheckDuplicateGenOptions(t *testing.T) {
 }
 
 func TestCheckDuplicateProviderOptions(t *testing.T) {
+	t.Parallel()
+
 	t.Run("duplicate", func(t *testing.T) {
+		t.Parallel()
+
 		opts := []genai.ProviderOption{
 			genai.ProviderOptionModel("model1"),
 			genai.ProviderOptionModel("model2"),
@@ -55,6 +65,8 @@ func TestCheckDuplicateProviderOptions(t *testing.T) {
 		}
 	})
 	t.Run("empty", func(t *testing.T) {
+		t.Parallel()
+
 		if err := CheckDuplicateProviderOptions(nil); err != nil {
 			t.Fatal(err)
 		}
@@ -62,7 +74,11 @@ func TestCheckDuplicateProviderOptions(t *testing.T) {
 }
 
 func TestTimeS(t *testing.T) {
+	t.Parallel()
+
 	t.Run("AsTime", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name string
 			in   TimeS
@@ -76,6 +92,8 @@ func TestTimeS(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				if got := tt.in.AsTime(); got != tt.want {
 					t.Errorf("AsTime() = %v, want %v", got, tt.want)
 				}
@@ -83,7 +101,11 @@ func TestTimeS(t *testing.T) {
 		}
 	})
 	t.Run("IsZero", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("omitzero", func(t *testing.T) {
+			t.Parallel()
+
 			type payload struct {
 				CreatedAt TimeS `json:"createdAt,omitzero"`
 			}
@@ -99,7 +121,11 @@ func TestTimeS(t *testing.T) {
 }
 
 func TestTimeMS(t *testing.T) {
+	t.Parallel()
+
 	t.Run("AsTime", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name string
 			in   TimeMS
@@ -113,6 +139,8 @@ func TestTimeMS(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				if got := tt.in.AsTime(); got != tt.want {
 					t.Errorf("AsTime() = %v, want %v", got, tt.want)
 				}
@@ -120,7 +148,11 @@ func TestTimeMS(t *testing.T) {
 		}
 	})
 	t.Run("IsZero", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("omitzero", func(t *testing.T) {
+			t.Parallel()
+
 			type payload struct {
 				StartedAt TimeMS `json:"startedAtMs,omitzero"`
 			}
@@ -136,7 +168,11 @@ func TestTimeMS(t *testing.T) {
 }
 
 func TestDurationMS(t *testing.T) {
+	t.Parallel()
+
 	t.Run("AsDuration", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name string
 			in   DurationMS
@@ -150,6 +186,8 @@ func TestDurationMS(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				if got := tt.in.AsDuration(); got != tt.want {
 					t.Errorf("AsDuration() = %v, want %v", got, tt.want)
 				}
@@ -159,7 +197,11 @@ func TestDurationMS(t *testing.T) {
 }
 
 func TestDurationS(t *testing.T) {
+	t.Parallel()
+
 	t.Run("AsDuration", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name string
 			in   DurationS
@@ -173,6 +215,8 @@ func TestDurationS(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				if got := tt.in.AsDuration(); got != tt.want {
 					t.Errorf("AsDuration() = %v, want %v", got, tt.want)
 				}
@@ -181,6 +225,7 @@ func TestDurationS(t *testing.T) {
 	})
 }
 
+//nolint:paralleltest // Tests that toggle the process-wide internal.BeLenient run sequentially.
 func TestUnknown(t *testing.T) {
 	old := internal.BeLenient
 	t.Cleanup(func() { internal.BeLenient = old })
@@ -239,7 +284,11 @@ func TestUnknown(t *testing.T) {
 }
 
 func TestNotImplemented(t *testing.T) {
+	t.Parallel()
+
 	t.Run("ConnectRealtime", func(t *testing.T) {
+		t.Parallel()
+
 		p := NotImplemented{}
 		if p.Capabilities().Realtime {
 			t.Fatal("fallback advertises realtime implementation")
@@ -253,6 +302,8 @@ func TestNotImplemented(t *testing.T) {
 		}
 	})
 	t.Run("Embed", func(t *testing.T) {
+		t.Parallel()
+
 		p := NotImplemented{}
 		if p.Capabilities().Embed {
 			t.Fatal("fallback advertises embedding implementation")
@@ -267,8 +318,14 @@ func TestNotImplemented(t *testing.T) {
 }
 
 func TestProviderBase(t *testing.T) {
+	t.Parallel()
+
 	t.Run("DecodeError", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("oversized response", func(t *testing.T) {
+			t.Parallel()
+
 			body := &errorResponseBody{Reader: strings.NewReader(strings.Repeat("x", 2<<20))}
 			c := ProviderBase[*decodeAPIError]{}
 			err := c.DecodeError("https://example.test", &http.Response{
@@ -313,8 +370,12 @@ func (b *errorResponseBody) Close() error {
 
 // TestDecodeResponse preserves successful HTTP error envelopes and custom decode failures.
 func TestDecodeResponse(t *testing.T) {
+	t.Parallel()
+
 	for _, lenient := range []bool{false, true} {
 		t.Run(strconv.FormatBool(lenient), func(t *testing.T) {
+			t.Parallel()
+
 			c := ProviderBase[*decodeAPIError]{Lenient: lenient}
 			for _, tc := range []decodeResponseCase{{"custom vector error", `{"vector":"invalid"}`, false}, {"HTTP 200 API error", `{"error":"API failed"}`, true}} {
 				t.Run(tc.name, func(t *testing.T) {
@@ -354,10 +415,18 @@ func (e *decodeAPIError) Error() string  { return e.ErrorVal }
 func (*decodeAPIError) IsAPIError() bool { return true }
 
 func TestEmbeddingVector(t *testing.T) {
+	t.Parallel()
+
 	t.Run("UnmarshalJSONFrom", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []embeddingVectorDecodeCase{{"null", `null`}, {"boolean", `true`}, {"invalid array element", `["bad"]`}} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					v := EmbeddingVector{7}
 					if err := json.Unmarshal([]byte(tc.body), &v); err == nil || v != nil {
 						t.Fatalf("vector %+v, error %v", v, err)
@@ -366,6 +435,8 @@ func TestEmbeddingVector(t *testing.T) {
 			}
 		})
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			var v EmbeddingVector
 			if err := json.Unmarshal([]byte(`"AACAPwAAQMA="`), &v); err != nil {
 				t.Fatal(err)

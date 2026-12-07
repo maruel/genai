@@ -16,6 +16,8 @@ import (
 )
 
 func TestChatStreamChunkResponseDurationMS(t *testing.T) {
+	t.Parallel()
+
 	const input = `{"service_tier":null,"choices":[{"token_ids":null}],"sla_metrics":{"ts_us":1,"ttft_ms":12.5}}`
 	var got huggingface.ChatStreamChunkResponse
 	if err := json.Unmarshal([]byte(input), &got); err != nil {

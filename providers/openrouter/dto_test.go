@@ -16,7 +16,11 @@ import (
 )
 
 func TestModel(t *testing.T) {
+	t.Parallel()
+
 	t.Run("String", func(t *testing.T) {
+		t.Parallel()
+
 		m := openrouter.Model{
 			ID:            "openai/gpt-test",
 			Name:          "GPT Test",
@@ -35,6 +39,8 @@ func TestModel(t *testing.T) {
 		}
 	})
 	t.Run("String sparse", func(t *testing.T) {
+		t.Parallel()
+
 		m := openrouter.Model{ID: "test/model", Name: "Test Model", ContextLength: 4096}
 		want := "test/model: Test Model Context: 4096"
 		if got := m.String(); got != want {
@@ -42,6 +48,8 @@ func TestModel(t *testing.T) {
 		}
 	})
 	t.Run("String malformed pricing", func(t *testing.T) {
+		t.Parallel()
+
 		m := openrouter.Model{
 			ID:            "test/model",
 			Name:          "Test Model",
@@ -59,6 +67,8 @@ func TestModel(t *testing.T) {
 }
 
 func TestChatResponseCost(t *testing.T) {
+	t.Parallel()
+
 	var resp openrouter.ChatResponse
 	if err := json.Unmarshal([]byte(`{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"hi"}}],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15,"cost":0.00123}}`), &resp); err != nil {
 		t.Fatal(err)
@@ -73,6 +83,8 @@ func TestChatResponseCost(t *testing.T) {
 }
 
 func TestProcessStream(t *testing.T) {
+	t.Parallel()
+
 	chunks := make([]openrouter.ChatStreamChunkResponse, 0, 3)
 	for _, body := range []string{
 		`{"choices":[{"delta":{"reasoning":"first ","reasoning_details":[{"type":"reasoning.text","index":0,"text":"first "}]}}]}`,

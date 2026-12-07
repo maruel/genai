@@ -45,6 +45,8 @@ func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, 
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -62,7 +64,6 @@ func TestClient(t *testing.T) {
 		t.Fatal(err2)
 	}
 	getClient := func(t *testing.T, m string) genai.Provider {
-		t.Parallel()
 		opts := []genai.ProviderOption{genai.ProviderOptionPreloadedModels(cachedModels)}
 		if m != "" {
 			opts = append(opts, genai.ProviderOptionModel(m))
@@ -77,10 +78,14 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, ""))
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "")
 		genaiModels, err := c.ListModels(t.Context())
 		if err != nil {
@@ -127,6 +132,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionModalities{modality},
@@ -142,12 +149,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad apiKey",
@@ -179,7 +190,11 @@ func TestClient(t *testing.T) {
 }
 
 func TestEffortLevel(t *testing.T) {
+	t.Parallel()
+
 	t.Run("enabled", func(t *testing.T) {
+		t.Parallel()
+
 		var req baseten.ChatRequest
 		if err := req.Init(genai.Messages{genai.NewTextMessage("test")}, "zai-org/GLM-5.1", genai.EffortHigh); err != nil {
 			t.Fatal(err)
@@ -191,6 +206,8 @@ func TestEffortLevel(t *testing.T) {
 
 	msgs := genai.Messages{genai.NewTextMessage("test")}
 	t.Run("thinking disabled", func(t *testing.T) {
+		t.Parallel()
+
 		var req baseten.ChatRequest
 		if err := req.Init(msgs, "zai-org/GLM-5.1", genai.EffortOff); err != nil {
 			t.Fatal(err)

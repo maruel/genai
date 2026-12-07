@@ -48,7 +48,7 @@ func dotEnv() map[string]string {
 			}
 			root = parent
 		}
-		f, err := os.Open(filepath.Join(root, ".env"))
+		f, err := os.Open(filepath.Join(root, ".env")) //nolint:gosec // Repository .env file.
 		if err != nil {
 			return
 		}

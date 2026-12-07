@@ -14,7 +14,11 @@ import (
 )
 
 func TestExtractOpaqueID(t *testing.T) {
+	t.Parallel()
+
 	t.Run("last_wins", func(t *testing.T) {
+		t.Parallel()
+
 		msgs := genai.Messages{
 			{Replies: []genai.Reply{{Opaque: map[string]any{"k": "old"}}}},
 			{Replies: []genai.Reply{{Opaque: map[string]any{"k": "new"}}}},
@@ -24,6 +28,8 @@ func TestExtractOpaqueID(t *testing.T) {
 		}
 	})
 	t.Run("wrong_type", func(t *testing.T) {
+		t.Parallel()
+
 		msgs := genai.Messages{
 			{Replies: []genai.Reply{{Opaque: map[string]any{"k": 42}}}},
 		}
@@ -34,13 +40,19 @@ func TestExtractOpaqueID(t *testing.T) {
 }
 
 func TestLastUserMsg(t *testing.T) {
+	t.Parallel()
+
 	t.Run("no_user_message", func(t *testing.T) {
+		t.Parallel()
+
 		msgs := genai.Messages{{Replies: []genai.Reply{{Text: "hi"}}}}
 		if _, err := LastUserMsg(msgs); err == nil {
 			t.Fatal("expected error for no user message")
 		}
 	})
 	t.Run("last_user_wins", func(t *testing.T) {
+		t.Parallel()
+
 		msgs := genai.Messages{
 			genai.NewTextMessage("first"),
 			{Replies: []genai.Reply{{Text: "response"}}},
@@ -55,6 +67,8 @@ func TestLastUserMsg(t *testing.T) {
 		}
 	})
 	t.Run("empty_requests", func(t *testing.T) {
+		t.Parallel()
+
 		msgs := genai.Messages{{Requests: nil}}
 		if _, err := LastUserMsg(msgs); err == nil {
 			t.Fatal("expected error for empty requests")
@@ -63,7 +77,11 @@ func TestLastUserMsg(t *testing.T) {
 }
 
 func TestWriteNDJSON(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		var buf bytes.Buffer
 		if err := WriteNDJSON(&buf, map[string]string{"a": "b"}); err != nil {
 			t.Fatal(err)
@@ -73,6 +91,8 @@ func TestWriteNDJSON(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		if err := WriteNDJSON(&bytes.Buffer{}, func() {}); err == nil {
 			t.Fatal("expected marshal error")
 		}
@@ -80,8 +100,12 @@ func TestWriteNDJSON(t *testing.T) {
 }
 
 func TestCheckExtraArgs(t *testing.T) {
+	t.Parallel()
+
 	reserved := []string{"output-format", "p"}
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, args := range [][]string{
 			nil,
 			{"--add-dir", "/tmp"},
@@ -94,6 +118,8 @@ func TestCheckExtraArgs(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, args := range [][]string{
 			{""},
 			{"-p"},
@@ -115,6 +141,8 @@ func (m modelID) String() string { return string(m) }
 func (m modelID) Context() int64 { return 0 }
 
 func TestSelectGPTTier(t *testing.T) {
+	t.Parallel()
+
 	models := []genai.Model{
 		modelID("openai/gpt-5.6-luna"),
 		modelID("openai/gpt-6-luna-fast"),
@@ -126,6 +154,8 @@ func TestSelectGPTTier(t *testing.T) {
 		modelID("openai-codex/gpt-6-luna"),
 	}
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			prefix string
 			marker genai.ProviderOptionModel
@@ -146,6 +176,8 @@ func TestSelectGPTTier(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		if _, err := SelectGPTTier(models, "openai-codex/", genai.ModelSOTA); err == nil {
 			t.Error("missing tier: expected error")
 		}

@@ -26,13 +26,19 @@ import (
 )
 
 func TestExerciseGenConversation(t *testing.T) {
+	t.Parallel()
+
 	for _, stream := range []bool{false, true} {
 		mode := "GenSync"
 		if stream {
 			mode = "GenStream"
 		}
 		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("valid", func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range []struct {
 					name           string
 					initial, later []int
@@ -43,6 +49,8 @@ func TestExerciseGenConversation(t *testing.T) {
 					{"repeated_task", []int{7}, []int{7}},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						p := &conversationProvider{t: t, initial: tc.initial, later: tc.later}
 						cs := callState{isStream: stream, pf: func(label string) genai.Provider {
 							if label != fmt.Sprintf("%s-OutOfOrder-%d", mode, p.calls+1) {
@@ -62,6 +70,8 @@ func TestExerciseGenConversation(t *testing.T) {
 				}
 			})
 			t.Run("error", func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range []struct {
 					name           string
 					initial, later []int
@@ -90,6 +100,8 @@ func TestExerciseGenConversation(t *testing.T) {
 					{name: "server", initial: []int{7}, err: &httpjson.Error{StatusCode: http.StatusInternalServerError}, abort: true, calls: 2},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						p := &conversationProvider{t: t, initial: tc.initial, later: tc.later, err: tc.err, errStep: tc.calls - 1, duplicateID: tc.duplicateID}
 						cs := callState{isStream: stream, pf: func(string) genai.Provider { return p }}
 						var f scoreboard.Functionality
@@ -105,13 +117,19 @@ func TestExerciseGenConversation(t *testing.T) {
 }
 
 func TestConversationAnswer(t *testing.T) {
+	t.Parallel()
+
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct{ name, text string }{
 			{"undelivered", "Task 7's reference is violet."},
 			{"empty", ""},
 			{"json", `{"reference":"violet"}`},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				m := genai.NewTextMessage(tc.text)
 				if err := conversationAnswer(&m, nil, []conversationResult{{Task: conversationTask{ID: 7, Reference: "violet"}}}); err == nil {
 					t.Fatal("accepted incorrect answer")
@@ -119,11 +137,15 @@ func TestConversationAnswer(t *testing.T) {
 			})
 		}
 		t.Run("delivered", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct{ name, text string }{
 				{"extra_task", "Task 7 is violet; task 3 is amber."},
 				{"partial_word", "The reference is ultraviolet."},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					m := genai.NewTextMessage(tc.text)
 					if err := conversationAnswer(&m, []conversationTask{{ID: 7, Reference: "violet"}, {ID: 3, Reference: "amber"}}, nil); err == nil {
 						t.Fatalf("accepted incorrect answer %q", tc.text)
@@ -156,7 +178,7 @@ func (p *conversationProvider) Scoreboard() scoreboard.Score { return scoreboard
 func (p *conversationProvider) GenSync(_ context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	return p.next(msgs, opts)
 }
-func (p *conversationProvider) GenStream(_ context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (p *conversationProvider) GenStream(_ context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	r, err := p.next(msgs, opts)
 	return func(yield func(genai.Reply) bool) {
 		for i := range r.Replies {

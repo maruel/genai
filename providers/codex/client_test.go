@@ -102,7 +102,7 @@ func sanitizeHostHome(value string) string {
 	return value
 }
 
-func setupCodexSmokeHome(t testing.TB) (string, string) {
+func setupCodexSmokeHome(t testing.TB) (home, codexHome string) {
 	src := os.Getenv("CODEX_HOME")
 	if src == "" {
 		h, err := os.UserHomeDir()
@@ -111,8 +111,8 @@ func setupCodexSmokeHome(t testing.TB) (string, string) {
 		}
 		src = filepath.Join(h, ".codex")
 	}
-	home := t.TempDir()
-	codexHome := filepath.Join(home, ".codex")
+	home = t.TempDir()
+	codexHome = filepath.Join(home, ".codex")
 	if err := os.MkdirAll(codexHome, 0o700); err != nil {
 		t.Fatalf("create temp CODEX_HOME: %v", err)
 	}
@@ -125,19 +125,21 @@ func setupCodexSmokeHome(t testing.TB) (string, string) {
 }
 
 func copyCodexSmokeFile(t testing.TB, src, dst, name string) {
-	data, err := os.ReadFile(filepath.Join(src, name))
+	data, err := os.ReadFile(filepath.Join(src, name)) //nolint:gosec // Test-owned path.
 	if os.IsNotExist(err) {
 		return
 	}
 	if err != nil {
 		t.Fatalf("read Codex %s: %v", name, err)
 	}
-	if err := os.WriteFile(filepath.Join(dst, name), data, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dst, name), data, 0o600); err != nil { //nolint:gosec // Test-owned path.
 		t.Fatalf("write temp Codex %s: %v", name, err)
 	}
 }
 
 func TestSanitizeCodexFixtureLine(t *testing.T) {
+	t.Parallel()
+
 	input := []byte(`{"method":"remoteControl/status/changed","params":{"serverName":"host","installationId":"uuid","runtimeWorkspaceRoots":["/tmp/work","/home/maruel/.cache/go-build"]}}`)
 	got, err := sanitizeCodexFixtureLine(input)
 	if err != nil {
@@ -154,6 +156,8 @@ func TestSanitizeCodexFixtureLine(t *testing.T) {
 }
 
 func TestRecordedFixturesSanitized(t *testing.T) {
+	t.Parallel()
+
 	var fixtures []string
 	err := filepath.WalkDir("testdata", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -168,7 +172,7 @@ func TestRecordedFixturesSanitized(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, fixture := range fixtures {
-		data, err := os.ReadFile(fixture)
+		data, err := os.ReadFile(fixture) //nolint:gosec // Test-owned path.
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -181,6 +185,8 @@ func TestRecordedFixturesSanitized(t *testing.T) {
 }
 
 func TestGenStreamErrors(t *testing.T) {
+	t.Parallel()
+
 	prefix := []string{
 		`{"id":1,"result":{"userAgent":"genai-codex/0.154.0"}}`,
 		`{"id":2,"result":{"data":[],"nextCursor":null}}`,
@@ -208,6 +214,8 @@ func TestGenStreamErrors(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			lines := append(slices.Clone(prefix), tc.line)
 			c := newOutputClient(t, lines...)
 			seq, finish := c.GenStream(t.Context(), genai.Messages{genai.NewTextMessage("hello")})
@@ -221,6 +229,7 @@ func TestGenStreamErrors(t *testing.T) {
 	}
 }
 
+//nolint:tparallel // A helper calls t.Setenv, which forbids t.Parallel in this test chain.
 func TestClient(t *testing.T) {
 	home, codexHome := setupCodexSmokeHome(t)
 	testRecorder := internaltest.NewRecords()
@@ -231,11 +240,15 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "TestClient_Capabilities")
 		internaltest.TestCapabilities(t, c)
 	})
 
 	t.Run("isolated_smoke_home", func(t *testing.T) {
+		t.Parallel()
+
 		if os.Getenv("HOME") != home {
 			t.Fatalf("HOME = %q, want %q", os.Getenv("HOME"), home)
 		}
@@ -253,6 +266,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "ListModels")
 		genaiModels, err := c.ListModels(t.Context())
 		if err != nil {
@@ -271,7 +286,7 @@ func TestClient(t *testing.T) {
 			}
 			models = append(models, scoreboard.Model{Model: id, Reason: reason})
 		}
-		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o750); err != nil {
 			t.Fatal(err)
 		}
 		getClient := func(t testing.TB, model scoreboard.Model, name string) genai.Provider {
@@ -296,7 +311,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("gen_sync", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("hello", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_hello", genai.ProviderOptionModel("gpt-6.1-terra"))
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
 			res, err := c.GenSync(t.Context(), msgs)
@@ -324,6 +343,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("Bare", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_Bare", genai.ProviderOptionModel("gpt-6-luna"), genai.ProviderOptionBare{})
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
 			res, err := c.GenSync(t.Context(), msgs, &genai.GenOptionText{SystemPrompt: "You are a helpful assistant."})
@@ -339,6 +360,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("thread_id_always_in_opaque", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_hello")
 			msgs := genai.Messages{genai.NewTextMessage("hello")}
 			res, err := c.GenSync(t.Context(), msgs)
@@ -356,6 +379,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("thread_resumed_from_opaque", func(t *testing.T) {
+			t.Parallel()
+
 			// Turn 1: establish a session with a unique fact.
 			c1 := newTestClient(t, "GenSync_session_turn1", genai.ProviderOptionModel("gpt-6.1-terra"))
 			msgs1 := genai.Messages{genai.NewTextMessage("Remember this test marker: blue-fox-42. Just confirm you noted it.")}
@@ -395,7 +420,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("gen_stream", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("hello", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenStream_hello", genai.ProviderOptionModel("gpt-6.1-terra"))
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
 			seq, finish := c.GenStream(t.Context(), msgs)
@@ -427,6 +456,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("thinking_delta", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenStream_thinking", genai.ProviderOptionModel("gpt-6.1-terra"))
 			msgs := genai.Messages{genai.NewTextMessage("Without using tools or running code, think carefully: is 104729 prime? Explain briefly, then say hello.")}
 			seq, finish := c.GenStream(t.Context(), msgs)
@@ -458,12 +489,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ModelCheap", func(t *testing.T) {
+		t.Parallel()
+
 		if got := newTestClient(t, "ListModels", genai.ModelCheap).ModelID(); got != "gpt-6-luna" {
 			t.Errorf("ModelID() = %q, want %q", got, "gpt-6-luna")
 		}
 	})
 
 	t.Run("ListModels", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "ListModels")
 		models, err := c.ListModels(t.Context())
 		if err != nil {
@@ -489,6 +524,8 @@ func TestClient(t *testing.T) {
 }
 
 func TestAccumulateUsageContext(t *testing.T) {
+	t.Parallel()
+
 	window := int64(475000)
 	var u genai.Usage
 	accumulateUsage(&u, &ThreadTokenUsage{

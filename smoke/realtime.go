@@ -243,7 +243,7 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 // provider message when the model is turned down. A provider without the
 // realtime capability reports false without a request. Use it to discover which
 // models a realtime-capable provider serves before running the probes.
-func RealtimeSupported(ctx context.Context, c genai.Provider) (bool, string, error) {
+func RealtimeSupported(ctx context.Context, c genai.Provider) (ok bool, reason string, err error) {
 	if !c.Capabilities().Realtime {
 		return false, "provider does not support realtime", nil
 	}

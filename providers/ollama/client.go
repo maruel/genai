@@ -310,7 +310,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 }
 
 // GenStream implements [genai.Provider].
-func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	res := genai.Result{}
 	var finalErr error
 
@@ -359,7 +359,7 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 }
 
 // GenStreamRaw provides access to the raw API.
-func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[ChatStreamChunkResponse], func() error) {
+func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (events iter.Seq[ChatStreamChunkResponse], done func() error) {
 	var finalError error
 	finish := func() error {
 		return finalError
@@ -496,7 +496,7 @@ func processJSONStream(body io.Reader, out chan<- ChatStreamChunkResponse, lenie
 }
 
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
-func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Reply], func() (genai.Usage, [][]genai.Logprob, error)) {
+func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
 	u := genai.Usage{}
 	var l [][]genai.Logprob
@@ -701,7 +701,7 @@ func (c *Client) audioRequest(ctx context.Context, path, contentType string, bod
 //
 // We may want to make this function overridable in the future by the client since this is going to break one
 // day or another.
-func (c *Client) selectBestModel(ctx context.Context, preference string, modalities genai.Modalities) (string, genai.Modality) {
+func (c *Client) selectBestModel(ctx context.Context, preference string, modalities genai.Modalities) (model string, mod genai.Modality) {
 	// There's no way to list what's the current best models and no way to list the models in the library:
 	// https://github.com/ollama/ollama/issues/8241
 

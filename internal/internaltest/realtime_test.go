@@ -18,6 +18,8 @@ import (
 )
 
 func TestMaskRealtimeAudio(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		typ  websocket.MessageType
@@ -57,6 +59,8 @@ func TestMaskRealtimeAudio(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := string(MaskRealtimeAudio(tc.typ, []byte(tc.in)))
 			if !slices.Equal([]byte(got), []byte(tc.want)) {
 				t.Fatalf("got %s, want %s", got, tc.want)
@@ -66,6 +70,8 @@ func TestMaskRealtimeAudio(t *testing.T) {
 }
 
 func TestRetainFailedRecording(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	src := filepath.Join(dir, "Realtime-1.ndjson")
 	if err := os.WriteFile(src, []byte("{}\n"), 0o600); err != nil {
@@ -77,7 +83,7 @@ func TestRetainFailedRecording(t *testing.T) {
 	if _, err := os.Stat(src); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("source still exists: %v", err)
 	}
-	if got, err := os.ReadFile(filepath.Join(dir, "Realtime-1.failed.ndjson")); err != nil || string(got) != "{}\n" {
+	if got, err := os.ReadFile(filepath.Join(dir, "Realtime-1.failed.ndjson")); err != nil || string(got) != "{}\n" { //nolint:gosec // Test-owned path.
 		t.Fatalf("failed recording: %q, %v", got, err)
 	}
 }

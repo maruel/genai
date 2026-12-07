@@ -112,7 +112,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			return nil, fmt.Errorf("unsupported option type %T", opt)
 		}
 	}
-	const apiKeyURL = "https://openrouter.ai/settings/keys"
+	const apiKeyURL = "https://openrouter.ai/settings/keys" //nolint:gosec // URL of the API key settings page, not a credential.
 	var err error
 	if apiKey == "" {
 		if apiKey = os.Getenv("OPENROUTER_API_KEY"); apiKey == "" {
@@ -199,12 +199,12 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 }
 
 // GenStream implements [genai.Provider].
-func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	return c.impl.GenStream(ctx, msgs, opts...)
 }
 
 // GenStreamRaw provides access to the raw API.
-func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[ChatStreamChunkResponse], func() error) {
+func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (events iter.Seq[ChatStreamChunkResponse], finish func() error) {
 	return c.impl.GenStreamRaw(ctx, in)
 }
 
@@ -221,7 +221,7 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 }
 
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
-func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Reply], func() (genai.Usage, [][]genai.Logprob, error)) {
+func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
 	var logprobs [][]genai.Logprob
 	u := genai.Usage{}

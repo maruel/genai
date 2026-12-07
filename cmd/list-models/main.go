@@ -77,7 +77,7 @@ func printStructDense(v any, indent string) string {
 	return strings.Join(fields, "\n")
 }
 
-func getModels(ctx context.Context, provider string) ([]string, map[string]genai.Model, error) {
+func getModels(ctx context.Context, provider string) (names []string, byName map[string]genai.Model, err error) {
 	cfg := providers.All[provider]
 	c, err := cfg.Factory(ctx)
 	if err != nil {
@@ -99,8 +99,8 @@ func getModels(ctx context.Context, provider string) ([]string, map[string]genai
 		sota = c2.ModelID()
 	}
 
-	m := make(map[string]genai.Model, len(models))
-	names := make([]string, 0, len(models))
+	byName = make(map[string]genai.Model, len(models))
+	names = make([]string, 0, len(models))
 	for _, model := range models {
 		if t, ok := model.(*huggingface.Model); ok && t.TrendingScore < 1 {
 			continue
@@ -118,12 +118,12 @@ func getModels(ctx context.Context, provider string) ([]string, map[string]genai
 			name += " 🥉"
 		}
 		names = append(names, name)
-		m[name] = model
+		byName[name] = model
 	}
 	sort.Slice(names, func(i, j int) bool {
 		return strings.ToLower(names[i]) < strings.ToLower(names[j])
 	})
-	return names, m, nil
+	return names, byName, nil
 }
 
 func mainImpl() error {

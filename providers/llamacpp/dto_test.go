@@ -22,8 +22,14 @@ type chatRequestToolChoiceWire struct {
 }
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("MarshalJSONTo", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, choice := range []string{
 				`"required"`,
 				`{"type":"function","function":{"name":"lookup"}}`,
@@ -47,6 +53,8 @@ func TestChatRequest(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			req := llamacpp.ChatRequest{ToolChoice: "auto", ToolChoiceObject: &llamacpp.ChatToolChoice{Type: llamacpp.ChatToolChoiceFunction}}
 			if _, err := json.Marshal(req); err == nil {
 				t.Fatal("accepted both tool_choice forms")
@@ -54,7 +62,11 @@ func TestChatRequest(t *testing.T) {
 		})
 	})
 	t.Run("UnmarshalJSONFrom", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			var req llamacpp.ChatRequest
 			const invalid = `{"messages":[],"tool_choice":{"type":"function","function":{"typo":"lookup"}}}`
 			if err := json.Unmarshal([]byte(invalid), &req, json.RejectUnknownMembers(true)); err == nil {
@@ -65,6 +77,8 @@ func TestChatRequest(t *testing.T) {
 }
 
 func TestTimingsDurationMS(t *testing.T) {
+	t.Parallel()
+
 	const input = `{"prompt_ms":12.5,"prompt_per_token_ms":1.25,"predicted_ms":34.75,"predicted_per_token_ms":2.5}`
 	var got llamacpp.Timings
 	if err := json.Unmarshal([]byte(input), &got); err != nil {
@@ -82,8 +96,14 @@ func TestTimingsDurationMS(t *testing.T) {
 }
 
 func TestEmbeddingInput(t *testing.T) {
+	t.Parallel()
+
 	t.Run("MarshalJSON", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, in := range []llamacpp.EmbeddingInput{
 				{},
 				{Text: "text", Tokens: []int{1}},
@@ -99,7 +119,11 @@ func TestEmbeddingInput(t *testing.T) {
 }
 
 func TestMessage(t *testing.T) {
+	t.Parallel()
+
 	t.Run("reasoning prefill", func(t *testing.T) {
+		t.Parallel()
+
 		var m llamacpp.Message
 		if err := m.From(&genai.Message{Replies: []genai.Reply{{Reasoning: "\n"}}}); err != nil {
 			t.Fatal(err)
@@ -113,6 +137,8 @@ func TestMessage(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		var got llamacpp.Message
 		if err := got.From(&genai.Message{Replies: []genai.Reply{{Reasoning: "check", Opaque: map[string]any{"foreign": true}}}}); err == nil {
 			t.Fatal("accepted foreign reasoning state")

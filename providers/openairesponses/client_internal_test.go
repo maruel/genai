@@ -22,7 +22,11 @@ import (
 )
 
 func TestProcessStream(t *testing.T) {
+	t.Parallel()
+
 	t.Run("metadata", func(t *testing.T) {
+		t.Parallel()
+
 		chunks := iter.Seq[ResponseStreamChunkResponse](func(yield func(ResponseStreamChunkResponse) bool) {
 			for _, p := range []ResponseStreamChunkResponse{
 				{Type: "response.metadata"},
@@ -49,7 +53,11 @@ func TestProcessStream(t *testing.T) {
 }
 
 func TestResponse(t *testing.T) {
+	t.Parallel()
+
 	t.Run("accessPrograms", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			raw  string
@@ -58,6 +66,8 @@ func TestResponse(t *testing.T) {
 			{name: "red", raw: `{"cyber":"daybreak_red"}`, want: CyberAccessProgramDaybreakRed},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				var got Response
 				if err := internal.UnmarshalJSON([]byte(`{"access_programs":`+tc.raw+`}`), &got); err != nil {
 					t.Fatal(err)
@@ -73,8 +83,12 @@ func TestResponse(t *testing.T) {
 		}
 	})
 	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+
 		msgs := genai.Messages{genai.NewTextMessage("hello")}
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			store := false
 			var r Response
 			opt := &GenOptionText{
@@ -97,6 +111,8 @@ func TestResponse(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct {
 				name string
 				opt  *GenOptionText
@@ -106,6 +122,8 @@ func TestResponse(t *testing.T) {
 				{"max_tool_calls", &GenOptionText{MaxToolCalls: -1}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					var r Response
 					if err := r.Init(msgs, "gpt-5", tc.opt); err == nil {
 						t.Fatal("expected validation error")
@@ -117,6 +135,8 @@ func TestResponse(t *testing.T) {
 }
 
 func TestResponseChronology(t *testing.T) {
+	t.Parallel()
+
 	msgs := genai.Messages{
 		genai.NewTextMessage("first"),
 		genai.NewTextMessage("correction"),
@@ -133,6 +153,8 @@ func TestResponseChronology(t *testing.T) {
 		{ToolCallResults: []genai.ToolCallResult{{ID: "A", Name: "status", Result: "running"}}},
 	}
 	t.Run("full_history", func(t *testing.T) {
+		t.Parallel()
+
 		before, err := json.Marshal(msgs)
 		if err != nil {
 			t.Fatal(err)
@@ -191,6 +213,8 @@ func TestResponseChronology(t *testing.T) {
 		}
 	})
 	t.Run("bookkeeping_only", func(t *testing.T) {
+		t.Parallel()
+
 		in := genai.Messages{{Replies: []genai.Reply{{Text: "text", Opaque: map[string]any{opaqueResponseID: "resp", opaqueSentMsgs: float64(0)}}, emitMeta("resp", 0)}}}
 		got := deltaMessages(in, 0)
 		if len(got) != 1 || len(got[0].Replies) != 1 || got[0].Replies[0].Opaque != nil {
@@ -201,6 +225,8 @@ func TestResponseChronology(t *testing.T) {
 		}
 	})
 	t.Run("unsupported_metadata", func(t *testing.T) {
+		t.Parallel()
+
 		for _, reply := range []genai.Reply{
 			{Text: "text"}, {Reasoning: "summary"},
 			{ToolCall: genai.ToolCall{ID: "A", Name: "status", Arguments: `{}`}}, {},
@@ -220,6 +246,8 @@ func TestResponseChronology(t *testing.T) {
 }
 
 func TestResponseStructuralValidationBeforeDelta(t *testing.T) {
+	t.Parallel()
+
 	msgs := genai.Messages{
 		{Requests: []genai.Request{{Text: "invalid union"}}, Replies: []genai.Reply{{Text: "assistant"}}},
 		{Replies: []genai.Reply{emitMeta("resp_previous", 1)}},

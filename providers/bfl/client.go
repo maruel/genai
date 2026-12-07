@@ -88,7 +88,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			return nil, fmt.Errorf("unsupported option type %T", opt)
 		}
 	}
-	const apiKeyURL = "https://dashboard.bfl.ai/keys"
+	const apiKeyURL = "https://dashboard.bfl.ai/keys" //nolint:gosec // URL of the API key settings page, not a credential.
 	var err error
 	if apiKey == "" {
 		if apiKey = os.Getenv("BFL_API_KEY"); apiKey == "" {
@@ -201,7 +201,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 }
 
 // GenStream implements [genai.Provider].
-func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	return base.SimulateStream(ctx, c, msgs, opts...)
 }
 

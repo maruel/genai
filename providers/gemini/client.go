@@ -193,7 +193,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			return nil, fmt.Errorf("unsupported option type %T", opt)
 		}
 	}
-	const apiKeyURL = "https://aistudio.google.com/apikey"
+	const apiKeyURL = "https://aistudio.google.com/apikey" //nolint:gosec // URL of the API key settings page, not a credential.
 	var err error
 	if apiKey == "" {
 		if apiKey = os.Getenv("GEMINI_API_KEY"); apiKey == "" {
@@ -695,7 +695,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 // A blocked prompt fails as in [Client.GenSync]. A failure after a token was
 // received returns a [*ContinuationInterruptedError]; the fragments already
 // yielded stand and the result holds the usage so far.
-func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
 	}
@@ -787,7 +787,7 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 //
 // It calls the Gemini API method streamGenerateContent?alt=sse. It sends exactly
 // one request.
-func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[ChatStreamChunkResponse], func() error) {
+func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (events iter.Seq[ChatStreamChunkResponse], finish func() error) {
 	if len(in.GenerationConfig.ResponseModalities) == 0 {
 		in.GenerationConfig.ResponseModalities = make([]Modality, len(c.impl.OutputModalities))
 		for i, m := range c.impl.OutputModalities {
@@ -1544,7 +1544,7 @@ func compareVersions(a, b string) int {
 //
 // A chunk whose [ChatResponse].PromptFeedback has a block reason ends the
 // stream with an error naming the reason and message.
-func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Reply], func() (genai.Usage, [][]genai.Logprob, error)) {
+func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
 	u := genai.Usage{}
 
@@ -1711,7 +1711,7 @@ func (c *Client) Embed(ctx context.Context, in *genai.EmbeddingRequest) (*genai.
 		if err := part.FromRequest(&input); err != nil {
 			return nil, fmt.Errorf("embedding input #%d: %w", i, err)
 		}
-		req.Requests[i] = EmbeddingRequest{Model: model, Content: Content{Parts: []Part{part}}, EmbedContentConfig: EmbedContentConfig{OutputDimensionality: int32(in.Dimensions)}}
+		req.Requests[i] = EmbeddingRequest{Model: model, Content: Content{Parts: []Part{part}}, EmbedContentConfig: EmbedContentConfig{OutputDimensionality: int32(in.Dimensions)}} //nolint:gosec // Bounded by the math.MaxInt32 check above.
 	}
 	var raw BatchEmbeddingResponse
 	if err := c.EmbedRaw(ctx, &req, &raw); err != nil {
@@ -1814,7 +1814,7 @@ func (c *Client) InteractionRaw(ctx context.Context, in *InteractionRequest, out
 // [InteractionQueued], [InteractionInProgress], [InteractionCompleted] or
 // [InteractionRequiresContinuation] do not end the stream; any other status,
 // an error event or a final interaction with errors ends it with an error.
-func (c *Client) InteractionStreamRaw(ctx context.Context, in *InteractionRequest) (iter.Seq[InteractionEvent], func() error) {
+func (c *Client) InteractionStreamRaw(ctx context.Context, in *InteractionRequest) (events iter.Seq[InteractionEvent], finish func() error) {
 	stream, _, err := c.openInteractionStream(ctx, in)
 	if err != nil {
 		return yieldNothing[InteractionEvent], func() error { return err }
@@ -1913,7 +1913,7 @@ func (c *Client) Interaction(ctx context.Context, in *InteractionRequest, out *I
 // sends a single request. A failure after a token newer than
 // [InteractionRequest].ContinuationToken returns
 // [*InteractionInterruptedError]; the events already yielded stand.
-func (c *Client) InteractionStream(ctx context.Context, in *InteractionRequest, opts ...genai.GenOption) (iter.Seq[InteractionEvent], func() error) {
+func (c *Client) InteractionStream(ctx context.Context, in *InteractionRequest, opts ...genai.GenOption) (seq iter.Seq[InteractionEvent], wait func() error) {
 	enabled, err := interactionContinuationEnabled(opts)
 	if err != nil {
 		return yieldNothing[InteractionEvent], func() error { return err }

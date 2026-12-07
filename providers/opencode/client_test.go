@@ -57,6 +57,7 @@ func newOutputClient(t *testing.T, output string, opts ...genai.ProviderOption) 
 	return c
 }
 
+//nolint:tparallel // t.Setenv in this test forbids t.Parallel at the top level.
 func TestClient(t *testing.T) {
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
@@ -66,11 +67,15 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "TestClient_Capabilities")
 		internaltest.TestCapabilities(t, c)
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "ListModels")
 		genaiModels, err := c.ListModels(t.Context())
 		if err != nil {
@@ -89,7 +94,7 @@ func TestClient(t *testing.T) {
 			}
 			models = append(models, scoreboard.Model{Model: id, Reason: reason})
 		}
-		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o750); err != nil {
 			t.Fatal(err)
 		}
 		getClient := func(t testing.TB, model scoreboard.Model, name string) genai.Provider {
@@ -115,6 +120,8 @@ func TestClient(t *testing.T) {
 
 	t.Run("gen_sync", func(t *testing.T) {
 		t.Run("hello", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_hello", genai.ProviderOptionModel("opencode/big-pickle"))
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
 			res, err := c.GenSync(t.Context(), msgs)
@@ -148,6 +155,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("SystemPrompt", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct {
 				name string
 				mode Mode
@@ -156,6 +165,8 @@ func TestClient(t *testing.T) {
 				{"GenSync_SystemPrompt_plan", "plan"},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					c := newTestClient(t, tc.name, genai.ProviderOptionModel("opencode/big-pickle"))
 					res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello.")},
 						&genai.GenOptionText{SystemPrompt: "Whatever the user says, reply only with the word PINEAPPLE."},
@@ -170,6 +181,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("Bare", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_Bare", genai.ProviderOptionModel("openai/gpt-6-luna"), genai.ProviderOptionBare{})
 			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("List the names of the tools you can call, comma separated, or reply NONE.")})
 			if err != nil {
@@ -198,6 +211,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("session_resumed_from_opaque", func(t *testing.T) {
+			t.Parallel()
+
 			c1 := newTestClient(t, "GenSync_session_turn1", genai.ProviderOptionModel("opencode/big-pickle"))
 			msgs1 := genai.Messages{genai.NewTextMessage("Remember this color: cerulean. Just confirm you noted it.")}
 			res1, err := c1.GenSync(t.Context(), msgs1)
@@ -239,6 +254,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("error_result", func(t *testing.T) {
+			t.Parallel()
+
 			c := newOutputClient(t, strings.Join([]string{
 				`{"jsonrpc":"2.0","id":1,"result":{}}`,
 				`{"jsonrpc":"2.0","id":2,"result":{"sessionId":"session-1"}}`,
@@ -254,6 +271,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("invalid_initialize_result", func(t *testing.T) {
+			t.Parallel()
+
 			c := newOutputClient(t, `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"unexpected":true}}`)
 			_, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("hello")})
 			if err == nil || !strings.HasPrefix(err.Error(), "opencode: ") || !strings.Contains(err.Error(), "parse initialize response") {
@@ -263,7 +282,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("gen_stream", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("hello", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenStream_hello", genai.ProviderOptionModel("opencode/big-pickle"))
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
 			seq, finish := c.GenStream(t.Context(), msgs)
@@ -299,6 +322,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("thinking_delta", func(t *testing.T) {
+			t.Parallel()
+
 			// Use the available free MiMo model to exercise reasoning chunks.
 			c := newTestClient(t, "GenStream_thinking", genai.ProviderOptionModel("opencode/mimo-v2.6-flash-free"))
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
@@ -336,6 +361,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("error_event", func(t *testing.T) {
+			t.Parallel()
+
 			c := newOutputClient(t, strings.Join([]string{
 				`{"jsonrpc":"2.0","id":1,"result":{}}`,
 				`{"jsonrpc":"2.0","id":2,"result":{"sessionId":"session-1"}}`,
@@ -356,12 +383,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ModelCheap", func(t *testing.T) {
+		t.Parallel()
+
 		if got := newTestClient(t, "ListModels", genai.ModelCheap).ModelID(); got != "openai/gpt-6-luna" {
 			t.Errorf("ModelID() = %q, want %q", got, "openai/gpt-6-luna")
 		}
 	})
 
 	t.Run("ListModels", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "ListModels")
 		models, err := c.ListModels(t.Context())
 		if err != nil {
@@ -387,12 +418,18 @@ func TestClient(t *testing.T) {
 }
 
 func TestProviderOption(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		if err := (&ProviderOption{DangerouslySkipPermissions: true, ExtraArgs: []string{"--pure"}}).Validate(); err != nil {
 			t.Error(err)
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, p := range []ProviderOption{{ExtraArgs: []string{""}}} {
 			if err := p.Validate(); err == nil {
 				t.Errorf("%+v: expected error", p)
@@ -402,7 +439,11 @@ func TestProviderOption(t *testing.T) {
 }
 
 func TestParseOpts(t *testing.T) {
+	t.Parallel()
+
 	t.Run("thinking", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			level genai.EffortLevel
 			want  string
@@ -414,6 +455,8 @@ func TestParseOpts(t *testing.T) {
 			{genai.EffortMax, "max"},
 		} {
 			t.Run(string(tc.level), func(t *testing.T) {
+				t.Parallel()
+
 				got, err := parseOpts([]genai.GenOption{tc.level})
 				if err != nil {
 					t.Fatal(err)
@@ -436,7 +479,11 @@ func TestParseOpts(t *testing.T) {
 }
 
 func TestConfigContent(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name     string
 			existing string
@@ -455,6 +502,8 @@ func TestConfigContent(t *testing.T) {
 			{"bare", "", "", true, `{"agent":{"plan":{"mode":"primary","permission":{"*":"deny"}}}}`},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				got, err := configContent(tc.existing, "plan", tc.prompt, tc.bare)
 				if err != nil {
 					t.Fatal(err)
@@ -466,6 +515,8 @@ func TestConfigContent(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, existing := range []string{`{"model":"m",}`, `[]`, `{"agent":[]}`, `{"agent":{"plan":"x"}}`} {
 			if _, err := configContent(existing, "plan", "sys", false); err == nil {
 				t.Errorf("%s: expected error", existing)
@@ -475,12 +526,18 @@ func TestConfigContent(t *testing.T) {
 }
 
 func TestGenOption(t *testing.T) {
+	t.Parallel()
+
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		if err := (&GenOption{Mode: "   "}).Validate(); err == nil {
 			t.Fatal("expected error for whitespace mode")
 		}
 	})
 	t.Run("unsupported", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := parseOpts([]genai.GenOption{
 			genai.GenOptionSeed(1),
 			&genai.GenOptionText{
@@ -510,6 +567,8 @@ func TestGenOption(t *testing.T) {
 		}
 	})
 	t.Run("empty_text", func(t *testing.T) {
+		t.Parallel()
+
 		if _, err := parseOpts([]genai.GenOption{&genai.GenOptionText{}}); err != nil {
 			t.Fatalf("empty GenOptionText: %v", err)
 		}

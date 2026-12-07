@@ -26,17 +26,24 @@ import (
 	"github.com/maruel/genai/internal/ghrelease"
 )
 
+//nolint:paralleltest // A helper calls t.Setenv, which forbids t.Parallel in this test chain.
 func TestDownloadRelease(t *testing.T) {
 	t.Run("extraction", testDownloadReleaseExtraction)
 }
 
 func TestReadReleaseAlias(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, text := range []bool{false, true} {
 			t.Run(strconv.FormatBool(text), func(t *testing.T) {
+				t.Parallel()
+
 				path := filepath.Join(t.TempDir(), "v0.5.0")
 				if text {
-					if err := os.WriteFile(path, []byte("b1234\n"), 0o644); err != nil {
+					if err := os.WriteFile(path, []byte("b1234\n"), 0o600); err != nil {
 						t.Fatal(err)
 					}
 				} else if err := os.Symlink("b1234", path); err != nil {
@@ -52,10 +59,14 @@ func TestReadReleaseAlias(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tag := range []string{"", "../b1234\n", "v0.5.0\n", "b0\n", "b1234", " b1234\n", "\tb1234\n", "b1234\r\n", "b1234\nb5678\n"} {
 			t.Run(tag, func(t *testing.T) {
+				t.Parallel()
+
 				path := filepath.Join(t.TempDir(), "v0.5.0")
-				if err := os.WriteFile(path, []byte(tag), 0o644); err != nil {
+				if err := os.WriteFile(path, []byte(tag), 0o600); err != nil {
 					t.Fatal(err)
 				}
 				if _, err := readReleaseAlias(path); err == nil {
@@ -73,14 +84,18 @@ func TestReadReleaseAlias(t *testing.T) {
 }
 
 func TestWriteReleaseAlias(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		path := filepath.Join(t.TempDir(), "v0.5.0")
 		for range 2 {
 			if err := writeReleaseAlias(path, "b1234"); err != nil {
 				t.Fatal(err)
 			}
 		}
-		b, err := os.ReadFile(path)
+		b, err := os.ReadFile(path) //nolint:gosec // Test-owned path.
 		if err != nil || string(b) != "b1234\n" {
 			t.Fatalf("text alias = %q, %v", b, err)
 		}
@@ -90,8 +105,10 @@ func TestWriteReleaseAlias(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		path := filepath.Join(t.TempDir(), "v0.5.0")
-		if err := os.WriteFile(path, []byte("b5678\n"), 0o644); err != nil {
+		if err := os.WriteFile(path, []byte("b5678\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		if err := writeReleaseAlias(path, "b1234"); err == nil {
@@ -107,6 +124,8 @@ func TestWriteReleaseAlias(t *testing.T) {
 }
 
 func TestSymlinkUnsupported(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name string
 		err  error
@@ -115,6 +134,8 @@ func TestSymlinkUnsupported(t *testing.T) {
 		{"windowsPrivilege", syscall.Errno(1314), runtime.GOOS == "windows"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			err := &os.LinkError{Op: "symlink", Old: "b1234", New: "v0.5.0", Err: tc.err}
 			if got := symlinkUnsupported(err); got != tc.want {
 				t.Fatalf("symlinkUnsupported(%v) = %v, want %v", err, got, tc.want)
@@ -124,7 +145,11 @@ func TestSymlinkUnsupported(t *testing.T) {
 }
 
 func TestParseBuildNumber(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			out  string
@@ -133,6 +158,8 @@ func TestParseBuildNumber(t *testing.T) {
 			{name: "versioned", out: "version: 0.5.0-dev (build 11146, commit 7fe450e19)\n", want: 11146},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				got, ok := parseBuildNumber([]byte(tc.out))
 				if !ok {
 					t.Fatal("failed to parse build number")
@@ -144,6 +171,8 @@ func TestParseBuildNumber(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, out := range []string{"no version\n", "version: 0.5.0-dev\n", "version: 0.5.0\n"} {
 			if got, ok := parseBuildNumber([]byte(out)); ok {
 				t.Fatalf("expected parse failure for %q, got %d", out, got)
@@ -164,6 +193,8 @@ func (f forbidRoundTrip) RoundTrip(*http.Request) (*http.Response, error) {
 }
 
 func TestReleaseAssets(t *testing.T) {
+	t.Parallel()
+
 	// Names from the v0.5.0 binary release. The runtime asset comes first in
 	// GitHub's response, which previously selected an archive without a server.
 	rel := &ghrelease.Release{TagName: "b11146"}
@@ -180,6 +211,8 @@ func TestReleaseAssets(t *testing.T) {
 		rel.Assets = append(rel.Assets, ghrelease.Asset{Name: name})
 	}
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			os, arch, name string
 			cuda           bool
@@ -193,6 +226,8 @@ func TestReleaseAssets(t *testing.T) {
 			{"windows", "amd64", "llama-b11146-bin-win-cuda-12.4-x64.zip", true},
 		} {
 			t.Run(tc.os+"/"+tc.arch+"/"+strconv.FormatBool(tc.cuda), func(t *testing.T) {
+				t.Parallel()
+
 				got, err := releaseAssets(rel, tc.os, tc.arch, tc.cuda)
 				if err != nil {
 					t.Fatal(err)
@@ -211,6 +246,8 @@ func TestReleaseAssets(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct{ os, arch string }{{"freebsd", "amd64"}, {"darwin", "386"}} {
 			if _, err := releaseAssets(rel, tc.os, tc.arch, false); err == nil {
 				t.Fatalf("accepted unsupported platform %s/%s", tc.os, tc.arch)
@@ -227,10 +264,11 @@ func TestReleaseAssets(t *testing.T) {
 	})
 }
 
+//nolint:paralleltest,tparallel // Tests that replace the process-wide http.DefaultTransport or call t.Setenv run sequentially.
 func TestDownloadVersion(t *testing.T) {
 	t.Run("cachedBuildRepair", func(t *testing.T) {
 		cache := t.TempDir()
-		if err := os.Mkdir(filepath.Join(cache, "b1234"), 0o755); err != nil {
+		if err := os.Mkdir(filepath.Join(cache, "b1234"), 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := writeReleaseAlias(filepath.Join(cache, "v0.5.0"), "b1234"); err != nil {
@@ -316,6 +354,8 @@ func TestDownloadVersion(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, version := range []string{"", "0.5.0", "v0.5", "b0", "b-1", "../v0.5.0"} {
 			if _, err := DownloadVersion(t.Context(), t.TempDir(), version); err == nil {
 				t.Fatalf("accepted invalid release tag %q", version)
@@ -345,7 +385,7 @@ func testDownloadReleaseExtraction(t *testing.T) {
 			// A cached llama-server would be run to check its version, so the
 			// sentinel is a library.
 			if !valid {
-				if err := os.WriteFile(filepath.Join(cache, "libllama.so"), []byte("old library"), 0o644); err != nil {
+				if err := os.WriteFile(filepath.Join(cache, "libllama.so"), []byte("old library"), 0o600); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -412,7 +452,7 @@ func testDownloadReleaseExtraction(t *testing.T) {
 				if err == nil || got != "" {
 					t.Fatalf("missing server: got %q, %v", got, err)
 				}
-				b, err := os.ReadFile(filepath.Join(cache, "libllama.so"))
+				b, err := os.ReadFile(filepath.Join(cache, "libllama.so")) //nolint:gosec // Test-owned path.
 				if err != nil || string(b) != "old library" {
 					t.Fatalf("failed extraction changed cached library: %q, %v", b, err)
 				}
@@ -425,7 +465,7 @@ func testDownloadReleaseExtraction(t *testing.T) {
 				t.Fatalf("unexpected executable path: %s", got)
 			}
 			if runtime.GOOS != "windows" {
-				b, err := os.ReadFile(filepath.Join(cache, "libllama.so.0"))
+				b, err := os.ReadFile(filepath.Join(cache, "libllama.so.0")) //nolint:gosec // Test-owned path.
 				if err != nil || string(b) != "shared" {
 					t.Fatalf("library symlink broken after installing: %q, %v", b, err)
 				}
@@ -434,6 +474,7 @@ func testDownloadReleaseExtraction(t *testing.T) {
 	}
 }
 
+//nolint:paralleltest // Tests that replace the process-wide http.DefaultTransport or call t.Setenv run sequentially.
 func TestDownloadTTSVersion(t *testing.T) {
 	t.Run("valid", func(t *testing.T) {
 		cache := t.TempDir()

@@ -2460,7 +2460,7 @@ func (d *Duration) MarshalJSON() ([]byte, error) {
 	v := time.Duration(*d)
 	b := make([]byte, 0, 24)
 	b = append(b, '"')
-	u := uint64(v)
+	u := uint64(v) //nolint:gosec // Two's complement; negated below when v is negative.
 	if v < 0 {
 		b = append(b, '-')
 		u = -u

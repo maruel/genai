@@ -46,10 +46,10 @@ func mainImpl() error {
 		return err
 	}
 	cache = filepath.Join(cache, "genai", "llama-tts")
-	if err := os.MkdirAll(cache, 0o755); err != nil {
+	if err := os.MkdirAll(cache, 0o750); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(outDir, 0o755); err != nil {
+	if err := os.MkdirAll(outDir, 0o750); err != nil {
 		return err
 	}
 	llamaTTS, err := llamacppsrv.DownloadTTSVersion(ctx, cache, llamacppsrv.Version)
@@ -88,7 +88,7 @@ func generate(ctx context.Context, exe string, p phrase) error {
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("llama-tts: %w", err)
 	}
-	raw, err := os.ReadFile(tmp)
+	raw, err := os.ReadFile(tmp) //nolint:gosec // File in this command's temporary directory.
 	if err != nil {
 		return err
 	}
@@ -107,7 +107,7 @@ func generate(ctx context.Context, exe string, p phrase) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(outDir, p.name+"-24000.flac"), raw, 0o644)
+	return os.WriteFile(filepath.Join(outDir, p.name+"-24000.flac"), raw, 0o600) //nolint:gosec // File in this command's output directory.
 }
 
 func main() {

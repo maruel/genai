@@ -67,21 +67,33 @@ func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, 
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	t.Run("ConnectRealtime", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("unsupported option type", func(t *testing.T) {
+			t.Parallel()
+
 			s, err := realtimeClient(t).ConnectRealtime(t.Context(), genai.GenOptionSeed(1))
 			if _, ok := errors.AsType[*base.ErrNotSupported](err); s != nil || !ok {
 				t.Fatalf("unsupported option: %+v, %v", s, err)
 			}
 		})
 		t.Run("unsupported input rate", func(t *testing.T) {
+			t.Parallel()
+
 			s, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 48000}})
 			if _, ok := errors.AsType[*base.ErrNotSupported](err); s != nil || !ok {
 				t.Fatalf("unsupported input rate: %+v, %v", s, err)
 			}
 		})
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("rate limits", func(t *testing.T) {
+				t.Parallel()
+
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
 					realtimetest.Write(t, ctx, ws, `{"type":"rate_limits.updated","rate_limits":[{"name":"tokens","limit":200000,"remaining":199388,"reset_seconds":0.183}, {"name":"requests","limit":100,"remaining":99,"reset_seconds":1.5}]}`)
@@ -104,6 +116,8 @@ func TestClient(t *testing.T) {
 			})
 
 			t.Run("server VAD rejects audio commit", func(t *testing.T) {
+				t.Parallel()
+
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
 				})
@@ -123,6 +137,8 @@ func TestClient(t *testing.T) {
 			})
 
 			t.Run("manual audio tools and transcripts", func(t *testing.T) {
+				t.Parallel()
+
 				commands := make(chan []map[string]any, 1)
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					setup := realtimeSetup(t, ctx, ws)
@@ -251,6 +267,8 @@ func TestClient(t *testing.T) {
 				realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 			})
 			t.Run("server turns text cancel and recoverable errors", func(t *testing.T) {
+				t.Parallel()
+
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					setup := realtimeSetup(t, ctx, ws)
 					if !reflect.DeepEqual(setup["output_modalities"], []any{"text"}) {
@@ -320,6 +338,8 @@ func TestClient(t *testing.T) {
 				realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 			})
 			t.Run("reasoning effort", func(t *testing.T) {
+				t.Parallel()
+
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					setup := realtimeSetup(t, ctx, ws)
 					r, ok := setup["reasoning"].(map[string]any)
@@ -334,6 +354,8 @@ func TestClient(t *testing.T) {
 				realtimetest.Close(t, s)
 			})
 			t.Run("truncation", func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range []struct {
 					name string
 					opt  openaibase.Truncation
@@ -343,6 +365,8 @@ func TestClient(t *testing.T) {
 					{"retention ratio", openaibase.Truncation{Strategy: openaibase.TruncationRetentionRatio, Ratio: 0.8, PostInstructionsTokens: 2000}, map[string]any{"type": "retention_ratio", "retention_ratio": 0.8, "token_limits": map[string]any{"post_instructions": float64(2000)}}},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 							if setup := realtimeSetup(t, ctx, ws); !reflect.DeepEqual(setup["truncation"], tc.want) {
 								t.Errorf("truncation: %#v", setup["truncation"])
@@ -357,6 +381,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("truncation not accepted", func(t *testing.T) {
+				t.Parallel()
+
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":{"id":"sess_test","type":"realtime"}}`)
 					setup := internaltest.AssertType[map[string]any](t, realtimetest.Read(t, ctx, ws)["session"])
@@ -376,6 +402,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("session update", func(t *testing.T) {
+				t.Parallel()
+
 				sent := make(chan struct{})
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
@@ -439,6 +467,8 @@ func TestClient(t *testing.T) {
 			})
 
 			t.Run("audio generation commits", func(t *testing.T) {
+				t.Parallel()
+
 				sent := make(chan struct{})
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
@@ -473,6 +503,8 @@ func TestClient(t *testing.T) {
 			})
 
 			t.Run("empty text generation", func(t *testing.T) {
+				t.Parallel()
+
 				sent := make(chan struct{})
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
@@ -498,6 +530,8 @@ func TestClient(t *testing.T) {
 			})
 
 			t.Run("SendRaw", func(t *testing.T) {
+				t.Parallel()
+
 				sent := make(chan struct{})
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
@@ -527,7 +561,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("invalid setup before network", func(t *testing.T) {
+				t.Parallel()
+
 				c := realtimeClient(t)
 				for _, cfg := range [][]genai.RealtimeOption{
 					{nil}, {genai.Modalities{genai.ModalityAudio, genai.ModalityText}}, {genai.Modalities{genai.ModalityText}, &genai.RealtimeOptionAudio{Voice: "marin"}}, {&genai.RealtimeOptionAudio{InputTranscription: true}},
@@ -550,8 +588,12 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("failed incomplete and malformed responses", func(t *testing.T) {
+				t.Parallel()
+
 				for _, status := range []string{"failed", "incomplete"} {
 					t.Run(status, func(t *testing.T) {
+						t.Parallel()
+
 						endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 							realtimeSetup(t, ctx, ws)
 							realtimetest.Write(t, ctx, ws, `{"type":"response.done","response":{"id":"r","status":"`+status+`","output":[{"type":"function_call","name":"lookup","call_id":"never","arguments":"{}"}]}}`)
@@ -584,6 +626,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("unsupported commands", func(t *testing.T) {
+				t.Parallel()
+
 				done := make(chan struct{})
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
@@ -614,8 +658,12 @@ func TestClient(t *testing.T) {
 				<-done
 			})
 			t.Run("setup acknowledgement and transport termination", func(t *testing.T) {
+				t.Parallel()
+
 				for _, data := range []string{`{"type":"session.updated"}`, `{"type":"error","error":{"code":"bad"}}`, `{"type":"session.created","session":{"type":"transcription","id":"bad"}}`} {
 					t.Run(data, func(t *testing.T) {
+						t.Parallel()
+
 						endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) { realtimetest.Write(t, ctx, ws, data) })
 						if _, err := realtimeClient(t).ConnectRealtime(t.Context(), &openaichat.RealtimeOption{Endpoint: endpoint}); err == nil {
 							t.Fatal("accepted invalid acknowledgement")
@@ -650,6 +698,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("voice after audio", func(t *testing.T) {
+				t.Parallel()
+
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
 					realtimetest.Write(t, ctx, ws, `{"type":"response.output_audio.delta","response_id":"resp_1","item_id":"item_1","delta":"AAA="}`)
@@ -667,6 +717,8 @@ func TestClient(t *testing.T) {
 			})
 
 			t.Run("unsupported input", func(t *testing.T) {
+				t.Parallel()
+
 				sent := make(chan struct{})
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
@@ -704,6 +756,8 @@ func TestClient(t *testing.T) {
 			})
 
 			t.Run("empty SendRaw", func(t *testing.T) {
+				t.Parallel()
+
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
 				})
@@ -722,6 +776,8 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("protocol failures", func(t *testing.T) {
+			t.Parallel()
+
 			for name, payload := range map[string]string{
 				"malformed JSON":                           `{`,
 				"missing response":                         `{"type":"response.done"}`,
@@ -740,6 +796,8 @@ func TestClient(t *testing.T) {
 				"overlapping responses":                    `{"type":"response.created","response":{"id":"other"}}`,
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 						realtimeSetup(t, ctx, ws)
 						realtimetest.Write(t, ctx, ws, `{"type":"response.created","response":{"id":"r"}}`)
@@ -763,6 +821,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("rejected effective configuration", func(t *testing.T) {
+			t.Parallel()
+
 			for name, mutate := range map[string]func(map[string]any){
 				"PCM rate": func(v map[string]any) {
 					internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["input"])["format"])["rate"] = 16000
@@ -788,6 +848,8 @@ func TestClient(t *testing.T) {
 				},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 						realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":{"id":"sess_test","type":"realtime"}}`)
 						m := realtimetest.Read(t, ctx, ws)
@@ -808,7 +870,11 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("lossless schema acknowledgement", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("valid", func(t *testing.T) {
+				t.Parallel()
+
 				want := jsontext.Value(`{"type":"object","properties":{"n":{"minimum":9007199254740993,"maximum":1e999999999999999999999,"const":-0.00}},"enum":[1.00,2.5,null,true,"1"]}`)
 				ack := jsontext.Value(`{"enum":[1e0,25e-1,null,true,"1"],"properties":{"n":{"const":0e-999,"maximum":10e999999999999999999998,"minimum":9007199254740993.000}},"type":"object"}`)
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
@@ -840,6 +906,8 @@ func TestClient(t *testing.T) {
 				realtimetest.Close(t, s)
 			})
 			t.Run("error", func(t *testing.T) {
+				t.Parallel()
+
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":{"id":"sess_test","type":"realtime"}}`)
 					_, raw, err := ws.Read(ctx)
@@ -870,6 +938,8 @@ func TestClient(t *testing.T) {
 		})
 
 		t.Run("concurrent send and close", func(t *testing.T) {
+			t.Parallel()
+
 			ready := make(chan struct{})
 			endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 				realtimeSetup(t, ctx, ws)
@@ -916,6 +986,8 @@ func TestClient(t *testing.T) {
 			wg.Wait()
 		})
 		t.Run("cancel current before response creation and recover", func(t *testing.T) {
+			t.Parallel()
+
 			endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 				realtimeSetup(t, ctx, ws)
 				m := realtimetest.Read(t, ctx, ws)
@@ -947,8 +1019,12 @@ func TestClient(t *testing.T) {
 			realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 		})
 		t.Run("tool correlation exhaustion", func(t *testing.T) {
+			t.Parallel()
+
 			for _, limit := range []string{"pending calls", "history"} {
 				t.Run(limit, func(t *testing.T) {
+					t.Parallel()
+
 					batches := 2
 					if limit == "history" {
 						batches = 5
@@ -1031,6 +1107,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("oversized decoded response collections", func(t *testing.T) {
+			t.Parallel()
+
 			endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 				realtimeSetup(t, ctx, ws)
 				realtimetest.Write(t, ctx, ws, `{"type":"response.done","response":{"id":"r","status":"completed","output":[`+strings.Repeat(`{},`, 1024)+`{}]}}`)
@@ -1051,8 +1129,12 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("requested transcription acknowledgement", func(t *testing.T) {
+			t.Parallel()
+
 			for _, got := range []string{`null`, `{"model":"changed","language":"en"}`, `{"model":"transcribe","language":"fr"}`} {
 				t.Run(got, func(t *testing.T) {
+					t.Parallel()
+
 					endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 						realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":{"id":"sess_test","type":"realtime"}}`)
 						m := realtimetest.Read(t, ctx, ws)
@@ -1078,6 +1160,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("successful cancellation before response creation", func(t *testing.T) {
+			t.Parallel()
+
 			endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 				realtimeSetup(t, ctx, ws)
 				m := realtimetest.Read(t, ctx, ws)
@@ -1118,10 +1202,18 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("New", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("embedding modality", func(t *testing.T) {
+				t.Parallel()
+
 				for _, id := range []string{"text-embedding-3-small", "gpt-6-luna", "unknown-model"} {
 					t.Run(id, func(t *testing.T) {
+						t.Parallel()
+
 						c, err := openaichat.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel(id), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
 						if err != nil {
 							t.Fatal(err)
@@ -1140,7 +1232,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("embedding preference", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := openaichat.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
 				if err == nil || c != nil {
 					t.Fatalf("client %v, error %v", c, err)
@@ -1166,7 +1262,6 @@ func TestClient(t *testing.T) {
 		t.Fatal(err2)
 	}
 	getClient := func(t *testing.T, m string, ropts ...recorder.Option) genai.Provider {
-		t.Parallel()
 		opts := []genai.ProviderOption{genai.ProviderOptionPreloadedModels(cachedModels)}
 		if m != "" {
 			opts = append(opts, genai.ProviderOptionModel(m))
@@ -1181,10 +1276,14 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, "gpt-6-luna"))
 	})
 
 	t.Run("GenAsync-Text", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "gpt-6.1-terra")
 		job := internaltest.TestCapabilitiesGenAsync(t, c)
 		if t.Failed() {
@@ -1200,10 +1299,14 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Caching-Text", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilitiesCaching(t, getClient(t, string(genai.ModelCheap)))
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "")
 		genaiModels, err := c.ListModels(t.Context())
 		if err != nil {
@@ -1341,6 +1444,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Batch", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "gpt-6-luna")
 		// Retrieve a completed GPT-6 Luna batch; submission is covered by GenAsync-Text.
 		res, err := c.PokeResult(t.Context(), "batch_6ae531c2038c819086eb55c893c8af0e")
@@ -1359,6 +1464,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionModalities{modality},
@@ -1374,12 +1481,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad apiKey",
@@ -1442,7 +1553,7 @@ func (i *injectReasoning) GenSync(ctx context.Context, msgs genai.Messages, opts
 	return res, err
 }
 
-func (i *injectReasoning) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (i *injectReasoning) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	res, err := i.Provider.GenStream(ctx, msgs, opts...)
 	return res, err
 }

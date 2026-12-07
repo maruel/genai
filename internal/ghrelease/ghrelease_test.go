@@ -22,7 +22,11 @@ import (
 )
 
 func TestExtractArchive(t *testing.T) {
+	t.Parallel()
+
 	t.Run("TarZst", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		archivePath := filepath.Join(dir, "test.tar.zst")
 		createArchive(t, archivePath, map[string]string{
@@ -30,7 +34,7 @@ func TestExtractArchive(t *testing.T) {
 			"subdir/foo.bin":   "foo content",
 		})
 		dstDir := filepath.Join(dir, "out")
-		if err := os.Mkdir(dstDir, 0o755); err != nil {
+		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := ExtractArchive(archivePath, dstDir, []string{"hello.txt", "foo.bin"}, false); err != nil {
@@ -40,6 +44,8 @@ func TestExtractArchive(t *testing.T) {
 		assertFileContent(t, filepath.Join(dstDir, "foo.bin"), "foo content")
 	})
 	t.Run("GlobMatch", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		archivePath := filepath.Join(dir, "test.zip")
 		createArchive(t, archivePath, map[string]string{
@@ -48,7 +54,7 @@ func TestExtractArchive(t *testing.T) {
 			"lib/baz.so":  "so1",
 		})
 		dstDir := filepath.Join(dir, "out")
-		if err := os.Mkdir(dstDir, 0o755); err != nil {
+		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := ExtractArchive(archivePath, dstDir, []string{"*.dll"}, false); err != nil {
@@ -61,12 +67,14 @@ func TestExtractArchive(t *testing.T) {
 		}
 	})
 	t.Run("SymlinkEscape", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		archivePath := filepath.Join(dir, "test.tar.gz")
 		// Symlink with path traversal is silently skipped when flattening.
 		createTarGzWithSymlink(t, archivePath, "lib/real.txt", "data", "lib/evil.txt", "../../../etc/passwd")
 		dstDir := filepath.Join(dir, "out")
-		if err := os.Mkdir(dstDir, 0o755); err != nil {
+		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := ExtractArchive(archivePath, dstDir, []string{"*"}, false); err != nil {
@@ -77,6 +85,8 @@ func TestExtractArchive(t *testing.T) {
 		}
 	})
 	t.Run("UnsupportedFormat", func(t *testing.T) {
+		t.Parallel()
+
 		if err := ExtractArchive("file.rar", ".", nil, false); err == nil {
 			t.Fatal("expected error for unsupported format")
 		}
@@ -85,6 +95,8 @@ func TestExtractArchive(t *testing.T) {
 	// --- preserveDir=true tests ---
 
 	t.Run("PreserveDir_TarGz", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		archivePath := filepath.Join(dir, "test.tar.gz")
 		createArchive(t, archivePath, map[string]string{
@@ -94,7 +106,7 @@ func TestExtractArchive(t *testing.T) {
 			"other/junk.txt":  "junk",
 		})
 		dstDir := filepath.Join(dir, "out")
-		if err := os.Mkdir(dstDir, 0o755); err != nil {
+		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := ExtractArchive(archivePath, dstDir, []string{"bin/ollama", "lib/ollama/..."}, true); err != nil {
@@ -110,11 +122,13 @@ func TestExtractArchive(t *testing.T) {
 	})
 
 	t.Run("PreserveDir_SymlinkWithin", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		archivePath := filepath.Join(dir, "test.tar.gz")
 		createTarGzWithSymlink(t, archivePath, "lib/ollama/real.so", "content", "lib/ollama/link.so", "real.so")
 		dstDir := filepath.Join(dir, "out")
-		if err := os.Mkdir(dstDir, 0o755); err != nil {
+		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := ExtractArchive(archivePath, dstDir, []string{"lib/ollama/..."}, true); err != nil {
@@ -131,12 +145,14 @@ func TestExtractArchive(t *testing.T) {
 	})
 
 	t.Run("PreserveDir_SymlinkEscape_Errors", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		archivePath := filepath.Join(dir, "test.tar.gz")
 		// Symlink escaping dstDir must error in preserve mode (security).
 		createTarGzWithSymlink(t, archivePath, "lib/real.txt", "data", "lib/evil.txt", "../../../etc/passwd")
 		dstDir := filepath.Join(dir, "out")
-		if err := os.Mkdir(dstDir, 0o755); err != nil {
+		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := ExtractArchive(archivePath, dstDir, []string{"lib/..."}, true); err == nil {
@@ -145,6 +161,8 @@ func TestExtractArchive(t *testing.T) {
 	})
 
 	t.Run("PreserveDir_ExtractAll", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		archivePath := filepath.Join(dir, "test.tar.gz")
 		createArchive(t, archivePath, map[string]string{
@@ -153,7 +171,7 @@ func TestExtractArchive(t *testing.T) {
 			"other/junk.txt": "junk",
 		})
 		dstDir := filepath.Join(dir, "out")
-		if err := os.Mkdir(dstDir, 0o755); err != nil {
+		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
 		// nil wantedFiles means extract everything.
@@ -166,6 +184,7 @@ func TestExtractArchive(t *testing.T) {
 	})
 }
 
+//nolint:paralleltest // Tests that replace a package-level variable run sequentially.
 func TestGetLatestRelease(t *testing.T) {
 	t.Run("NotFound", func(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -182,6 +201,7 @@ func TestGetLatestRelease(t *testing.T) {
 	})
 }
 
+//nolint:paralleltest // Tests that replace a package-level variable run sequentially.
 func TestGetRelease(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -213,6 +233,7 @@ func TestGetRelease(t *testing.T) {
 	})
 }
 
+//nolint:tparallel // t.Setenv in this test forbids t.Parallel at the top level.
 func TestDownloadFile(t *testing.T) {
 	t.Run("InvalidTokenRetriesUnauthenticated", func(t *testing.T) {
 		calls := 0
@@ -243,6 +264,8 @@ func TestDownloadFile(t *testing.T) {
 		assertFileContent(t, dst, "file content")
 	})
 	t.Run("HTTPError", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "not found", http.StatusNotFound)
 		}))
@@ -256,14 +279,18 @@ func TestDownloadFile(t *testing.T) {
 }
 
 func TestDownloadAndExtract(t *testing.T) {
+	t.Parallel()
+
 	t.Run("TarZstStream", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			writeTarZst(t, w, map[string]string{"dir/hello.txt": "zst-streamed"})
 		}))
 		t.Cleanup(srv.Close)
 
 		dstDir := filepath.Join(t.TempDir(), "out")
-		if err := os.Mkdir(dstDir, 0o755); err != nil {
+		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := DownloadAndExtract(context.Background(), srv.URL+"/archive.tar.zst", dstDir, []string{"hello.txt"}, false); err != nil {
@@ -272,13 +299,15 @@ func TestDownloadAndExtract(t *testing.T) {
 		assertFileContent(t, filepath.Join(dstDir, "hello.txt"), "zst-streamed")
 	})
 	t.Run("ZipFallback", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			writeZip(t, w, map[string]string{"dir/hello.txt": "zip-streamed"})
 		}))
 		t.Cleanup(srv.Close)
 
 		dstDir := filepath.Join(t.TempDir(), "out")
-		if err := os.Mkdir(dstDir, 0o755); err != nil {
+		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := DownloadAndExtract(context.Background(), srv.URL+"/archive.zip", dstDir, []string{"hello.txt"}, false); err != nil {
@@ -287,6 +316,8 @@ func TestDownloadAndExtract(t *testing.T) {
 		assertFileContent(t, filepath.Join(dstDir, "hello.txt"), "zip-streamed")
 	})
 	t.Run("HTTPError", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "gone", http.StatusGone)
 		}))
@@ -300,6 +331,8 @@ func TestDownloadAndExtract(t *testing.T) {
 	// --- preserveDir=true tests ---
 
 	t.Run("PreserveDir_TarGz", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			writeTarGz(t, w, map[string]string{
 				"bin/ollama":      "binary",
@@ -309,7 +342,7 @@ func TestDownloadAndExtract(t *testing.T) {
 		t.Cleanup(srv.Close)
 
 		dstDir := filepath.Join(t.TempDir(), "out")
-		if err := os.Mkdir(dstDir, 0o755); err != nil {
+		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := DownloadAndExtract(context.Background(), srv.URL+"/archive.tar.gz", dstDir, []string{"bin/ollama", "lib/ollama/..."}, true); err != nil {
@@ -325,7 +358,7 @@ func TestDownloadAndExtract(t *testing.T) {
 // createArchive creates an archive file at path. The format is determined by
 // the file extension (.zip, .tar.gz, .tgz, .tar.zst).
 func createArchive(t *testing.T, path string, files map[string]string) {
-	f, err := os.Create(path)
+	f, err := os.Create(path) //nolint:gosec // Test-owned path.
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -409,7 +442,7 @@ func writeTar(t *testing.T, w io.Writer, files map[string]string) {
 }
 
 func createTarGzWithSymlink(t *testing.T, path, fileName, fileContent, symlinkName, symlinkTarget string) {
-	f, err := os.Create(path)
+	f, err := os.Create(path) //nolint:gosec // Test-owned path.
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -438,7 +471,7 @@ func createTarGzWithSymlink(t *testing.T, path, fileName, fileContent, symlinkNa
 }
 
 func assertFileContent(t *testing.T, path, want string) {
-	got, err := os.ReadFile(path)
+	got, err := os.ReadFile(path) //nolint:gosec // Test-owned path.
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}

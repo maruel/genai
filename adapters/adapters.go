@@ -87,7 +87,7 @@ func GenSyncWithToolCallLoop(ctx context.Context, p genai.Provider, msgs genai.M
 // tool call.
 //
 // No need to process the tool calls or accumulate the Reply fragments.
-func GenStreamWithToolCallLoop(ctx context.Context, p genai.Provider, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Messages, genai.Usage, error)) {
+func GenStreamWithToolCallLoop(ctx context.Context, p genai.Provider, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Messages, genai.Usage, error)) {
 	var out genai.Messages
 	usage := genai.Usage{}
 	var finalErr error
@@ -211,7 +211,7 @@ func (c *ProviderUsage) GenSync(ctx context.Context, msgs genai.Messages, opts .
 }
 
 // GenStream implements the Provider interface and accumulates usage statistics.
-func (c *ProviderUsage) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *ProviderUsage) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], done func() (genai.Result, error)) {
 	// Call the wrapped provider and accumulate usage statistics
 	fragments, finish := c.Provider.GenStream(ctx, msgs, opts...)
 	return fragments, func() (genai.Result, error) {
@@ -264,7 +264,7 @@ func (c *ProviderAppend) GenSync(ctx context.Context, msgs genai.Messages, opts 
 }
 
 // GenStream implements [genai.Provider].
-func (c *ProviderAppend) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *ProviderAppend) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	if i := len(msgs) - 1; len(msgs[i].Requests) != 0 {
 		msgs = slices.Clone(msgs)
 		msgs[i].Requests = append(slices.Clone(msgs[i].Requests), c.Append)

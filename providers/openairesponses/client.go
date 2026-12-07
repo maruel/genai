@@ -200,7 +200,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		c.shared = openaibase.Client{Impl: &c.impl.ProviderBase, BaseURL: apiURL, PreloadedModels: preloadedModels}
 		return c, credentialErr
 	}
-	const apiKeyURL = "https://platform.openai.com/settings/organization/api-keys"
+	const apiKeyURL = "https://platform.openai.com/settings/organization/api-keys" //nolint:gosec // URL of the API key settings page, not a credential.
 	var err error
 	if apiKey == "" {
 		apiKey = os.Getenv("OPENAI_API_KEY")
@@ -338,7 +338,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in, out *Response) error {
 }
 
 // GenStreamRaw provides access to the raw API.
-func (c *Client) GenStreamRaw(ctx context.Context, in *Response) (iter.Seq[ResponseStreamChunkResponse], func() error) {
+func (c *Client) GenStreamRaw(ctx context.Context, in *Response) (events iter.Seq[ResponseStreamChunkResponse], done func() error) {
 	if c.auth == AuthCodex {
 		if err := prepareCodexRequest(in); err != nil {
 			return func(func(ResponseStreamChunkResponse) bool) {}, func() error { return err }
@@ -610,7 +610,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 //
 // It handles delta detection: if msgs contains metadata from a prior call (via Reply.Opaque),
 // only new messages are sent. The response ID is captured and emitted as metadata for the next call.
-func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], wait func() (genai.Result, error)) {
 	if err := msgs.Validate(); err != nil {
 		return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
 	}
@@ -746,7 +746,7 @@ func (c *Client) WebSocket(ctx context.Context) (*WebSocketConn, error) {
 }
 
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
-func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (iter.Seq[genai.Reply], func() (genai.Usage, [][]genai.Logprob, error)) {
+func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
 	u := genai.Usage{}
 	var l [][]genai.Logprob

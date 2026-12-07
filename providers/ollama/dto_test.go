@@ -17,14 +17,22 @@ import (
 )
 
 func TestEmbeddingRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []embeddingRequestErrorCase{
 				{"missing input", ollama.EmbeddingRequest{Model: "model"}},
 				{"empty input", ollama.EmbeddingRequest{Model: "model", Input: []string{"hello", ""}}},
 				{"negative dimensions", ollama.EmbeddingRequest{Model: "model", Input: []string{"hello"}, Dimensions: -1}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tc.in.Validate(); err == nil {
 						t.Fatal("accepted invalid request")
 					}
@@ -35,6 +43,8 @@ func TestEmbeddingRequest(t *testing.T) {
 }
 
 // TestErrorResponse preserves decoder strictness for native and compatible errors.
+//
+//nolint:paralleltest // Tests that toggle the process-wide internal.BeLenient run sequentially.
 func TestErrorResponse(t *testing.T) {
 	t.Run("UnmarshalJSONFrom", func(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
@@ -94,7 +104,11 @@ type embeddingRequestErrorCase struct {
 }
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+
 		var r ollama.ChatRequest
 		if err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, "qwen3:8b", genai.EffortHigh); err != nil {
 			t.Fatal(err)

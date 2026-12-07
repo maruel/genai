@@ -94,7 +94,7 @@ func (c *skipEmptyFS) WriteFile(name string, data []byte) error {
 		return nil
 	}
 	if d := filepath.Dir(name); d != "." {
-		if err := os.MkdirAll(d, 0o755); err != nil {
+		if err := os.MkdirAll(d, 0o750); err != nil {
 			return err
 		}
 	}

@@ -59,6 +59,7 @@ linters:
     - noctx
     - nolintlint
     - nosprintfhostport
+    - paralleltest
     - perfsprint
     - prealloc
     - predeclared
@@ -89,6 +90,11 @@ linters:
         type: module
         description: Methods must be declared in the same file as their receiver type, in one contiguous block.
         settings: {}
+    funcorder:
+      orders:
+        - constructor
+        - public
+        - private
     exhaustive:
       default-signifies-exhaustive: true
     gocritic:
@@ -96,25 +102,6 @@ linters:
         - diagnostic
         - style
         - performance
-      disabled-checks:
-        - appendAssign
-        - exitAfterDefer
-        - unnamedResult
-    gosec:
-      excludes:
-        - G101
-        - G107
-        - G110
-        - G115
-        - G204
-        - G301
-        - G302
-        - G304
-        - G306
-        - G703
-        - G704
-        - G705
-        - G706
     revive:
       rules:
         - name: exported

@@ -65,7 +65,11 @@ func getClientInner(t *testing.T, opts *providerOptions, fn func(http.RoundTripp
 }
 
 func TestImageModelsResponse(t *testing.T) {
+	t.Parallel()
+
 	t.Run("metadata fields", func(t *testing.T) {
+		t.Parallel()
+
 		body := `[{"name":"klein","aliases":["flux-klein"],"category":"image","brand":"Black Forest Labs","publisher":"Black Forest Labs","brand_icon_url":"https://media.pollinations.ai/test.png","pricing":{"currency":"pollen","completionImageTokens":"0.01"},"title":"FLUX.2 Klein 4B","description":"FLUX.2 Klein 4B - Fast image generation and editing","input_modalities":["text","image"],"output_modalities":["image"],"max_reference_images":10,"capabilities":[],"alpha":true,"added_date":1768608000000,"min_duration":6,"max_duration":120,"default_duration":6,"duration_step":6,"health":{"status":"healthy","success_rate":99.9,"requests":42}}]`
 		var resp pollinations.ImageModelsResponse
 		if err := json.Unmarshal([]byte(body), &resp, json.RejectUnknownMembers(true)); err != nil {
@@ -105,6 +109,8 @@ func TestImageModelsResponse(t *testing.T) {
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -122,7 +128,6 @@ func TestClient(t *testing.T) {
 		t.Fatal(err2)
 	}
 	getClient := func(t *testing.T, m string) genai.Provider {
-		t.Parallel()
 		opts := providerOptions{Model: m, PreloadedModels: cachedModels}
 		ci, err := getClientInner(t, &opts, func(h http.RoundTripper) http.RoundTripper {
 			return testRecorder.Record(t, h)
@@ -134,10 +139,14 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, ""))
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		sbModels := make([]scoreboard.Model, 0, len(cachedModels))
 		for _, m := range cachedModels {
 			id := m.GetID()
@@ -194,6 +203,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(t *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			return getClientInner(t, &providerOptions{Model: model, OutputModalities: genai.Modalities{modality}, PreloadedModels: cachedModels}, func(h http.RoundTripper) http.RoundTripper {
 				return testRecorder.Record(t, h)
@@ -202,12 +213,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad model",
@@ -273,6 +288,8 @@ func hasModalities(opts []genai.ProviderOption) bool {
 }
 
 func TestEffortLevel(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		level       genai.EffortLevel
 		model, want string
@@ -286,6 +303,8 @@ func TestEffortLevel(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.model+"/"+string(tc.level), func(t *testing.T) {
+			t.Parallel()
+
 			var req pollinations.ChatRequest
 			if err := req.Init(genai.Messages{genai.NewTextMessage("test")}, tc.model, tc.level); err != nil {
 				t.Fatal(err)

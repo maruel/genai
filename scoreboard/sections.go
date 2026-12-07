@@ -142,7 +142,7 @@ func (r *Chat) Key(model string) Key {
 }
 
 // Tokens implements [ScoreRow].
-func (r *Chat) Tokens() (string, string) { return r.ReasoningTokenStart, r.ReasoningTokenEnd }
+func (r *Chat) Tokens() (start, end string) { return r.ReasoningTokenStart, r.ReasoningTokenEnd }
 
 // SetReasoning implements [ScoreRow].
 func (r *Chat) SetReasoning(reason bool) { r.Reason = reason }
@@ -208,7 +208,7 @@ func (r *Embed) Key(model string) Key {
 }
 
 // Tokens implements [ScoreRow].
-func (r *Embed) Tokens() (string, string) { return "", "" }
+func (r *Embed) Tokens() (start, end string) { return "", "" }
 
 // SetReasoning implements [ScoreRow].
 func (r *Embed) SetReasoning(bool) {}
@@ -272,7 +272,7 @@ func (r *SystemOne) Key(model string) Key {
 }
 
 // Tokens implements [ScoreRow].
-func (r *SystemOne) Tokens() (string, string) { return "", "" }
+func (r *SystemOne) Tokens() (start, end string) { return "", "" }
 
 // SetReasoning implements [ScoreRow].
 func (r *SystemOne) SetReasoning(bool) {}
@@ -330,7 +330,7 @@ func (r *Realtime) Key(model string) Key {
 }
 
 // Tokens implements [ScoreRow].
-func (r *Realtime) Tokens() (string, string) { return "", "" }
+func (r *Realtime) Tokens() (start, end string) { return "", "" }
 
 // SetReasoning implements [ScoreRow].
 func (r *Realtime) SetReasoning(reason bool) { r.Reason = reason }

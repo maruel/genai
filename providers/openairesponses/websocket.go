@@ -155,7 +155,7 @@ func (w *WebSocketConn) GenSync(ctx context.Context, msgs genai.Messages, opts .
 }
 
 // GenStream implements [genai.Provider].
-func (w *WebSocketConn) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (w *WebSocketConn) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	res := genai.Result{}
 	var finalErr error
 	var respID string
@@ -218,7 +218,7 @@ func (w *WebSocketConn) GenStream(ctx context.Context, msgs genai.Messages, opts
 // GenStreamRaw sends a raw request over the WebSocket and returns the streaming events.
 //
 // This gives direct access to the WebSocket protocol for power users.
-func (w *WebSocketConn) GenStreamRaw(ctx context.Context, in *Response) (iter.Seq[ResponseStreamChunkResponse], func() error) {
+func (w *WebSocketConn) GenStreamRaw(ctx context.Context, in *Response) (events iter.Seq[ResponseStreamChunkResponse], finish func() error) {
 	req := WSRequest{
 		Type:     "response.create",
 		Response: *in,
@@ -265,7 +265,7 @@ var (
 //
 // The iterator runs a goroutine that reads messages from the WebSocket.
 // The caller must fully consume or discard the iterator to ensure the goroutine exits.
-func (w *WebSocketConn) recvEvents(ctx context.Context) (iter.Seq[ResponseStreamChunkResponse], func() error) {
+func (w *WebSocketConn) recvEvents(ctx context.Context) (events iter.Seq[ResponseStreamChunkResponse], finish func() error) {
 	out := make(chan ResponseStreamChunkResponse, 16)
 	errCh := make(chan error, 1)
 	ctx, cancel := context.WithCancel(ctx)

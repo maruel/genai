@@ -16,7 +16,11 @@ import (
 )
 
 func TestAttach(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		w := &writeRecorder{}
 		cmd := &exec.Cmd{}
 		flush := Attach(cmd, w)
@@ -46,6 +50,8 @@ func TestAttach(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		want := errors.New("closed")
 		cmd := &exec.Cmd{}
 		flush := Attach(cmd, &writeRecorder{err: want})

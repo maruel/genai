@@ -141,17 +141,23 @@ func getClientInner(t *testing.T, model string, modalities genai.Modalities, pre
 	return c, err
 }
 
-//nolint:tparallel // The parent owns a shared recording fixture and its cleanup.
+//nolint:paralleltest,tparallel // Tests that toggle the process-wide internal.BeLenient run sequentially.
 func TestClient(t *testing.T) {
 	t.Run("ConnectLiveRaw", testClientConnectLiveRaw)
 	t.Run("ConnectRealtime", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("unsupported option type", func(t *testing.T) {
+			t.Parallel()
+
 			s, err := liveClient(t).ConnectRealtime(t.Context(), genai.GenOptionSeed(1))
 			if _, ok := errors.AsType[*base.ErrNotSupported](err); s != nil || !ok {
 				t.Fatalf("unsupported option: %+v, %v", s, err)
 			}
 		})
 		t.Run("Conversation", func(t *testing.T) {
+			t.Parallel()
+
 			received := make(chan []map[string]any, 1)
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
 				s := internaltest.AssertType[map[string]any](t, setup["setup"])
@@ -362,6 +368,8 @@ func TestClient(t *testing.T) {
 		})
 
 		t.Run("IncludeReasoningDefaultLevel", func(t *testing.T) {
+			t.Parallel()
+
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
 				g := internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, setup["setup"])["generationConfig"])
 				c, ok := g["thinkingConfig"].(map[string]any)
@@ -376,6 +384,8 @@ func TestClient(t *testing.T) {
 			realtimetest.Close(t, s)
 		})
 		t.Run("ThinkingLevel", func(t *testing.T) {
+			t.Parallel()
+
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
 				g := internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, setup["setup"])["generationConfig"])
 				if c, ok := g["thinkingConfig"].(map[string]any); !ok || c["thinkingLevel"] != "high" || len(g) != 2 {
@@ -389,7 +399,11 @@ func TestClient(t *testing.T) {
 			realtimetest.Close(t, s)
 		})
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("InteractionStatus", func(t *testing.T) {
+				t.Parallel()
+
 				endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
 					g := internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, setup["setup"])["generationConfig"])
 					if c, ok := g["thinkingConfig"].(map[string]any); !ok || c["thinkingLevel"] != "low" {
@@ -445,6 +459,8 @@ func TestClient(t *testing.T) {
 		})
 
 		t.Run("ToolCorrelation", func(t *testing.T) {
+			t.Parallel()
+
 			result := make(chan map[string]any, 1)
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
 				s := internaltest.AssertType[map[string]any](t, setup["setup"])
@@ -543,8 +559,12 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("CancellationAfterResult", func(t *testing.T) {
+			t.Parallel()
+
 			for _, reusedID := range []string{"answered", "unknown"} {
 				t.Run(reusedID, func(t *testing.T) {
+					t.Parallel()
+
 					endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
 						realtimetest.Write(t, ctx, ws, `{"toolCall":{"functionCalls":[{"id":"answered","name":"lookup","args":{}}]}}`)
 						if _, ok := realtimetest.Read(t, ctx, ws)["toolResponse"]; !ok {
@@ -593,8 +613,12 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("CancelledToolHistory", func(t *testing.T) {
+			t.Parallel()
+
 			for _, failure := range []string{"reused ID", "entry limit", "metadata limit"} {
 				t.Run(failure, func(t *testing.T) {
+					t.Parallel()
+
 					endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
 						count := 1
 						if failure == "entry limit" {
@@ -647,6 +671,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("ManualActivity", func(t *testing.T) {
+			t.Parallel()
+
 			got := make(chan []map[string]any, 1)
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
 				ri := internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, setup["setup"])["realtimeInputConfig"])
@@ -692,8 +718,12 @@ func TestClient(t *testing.T) {
 			realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 		})
 		t.Run("TerminalProtocolErrors", func(t *testing.T) {
+			t.Parallel()
+
 			for _, frame := range []string{`{`, `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=16000","data":"AAAA"}}]}}}`, `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"AA=="}}]}}}`, `{"toolCall":{"functionCalls":[{"name":"bad","args":[]}]}}`, `{"toolCall":{"functionCalls":[{"id":"same","name":"a"},{"id":"same","name":"b"}]}}`, `{"goAway":{"timeLeft":"bad"}}`, `{"error":{"code":400,"message":"secret-sensitive-content"}}`} {
 				t.Run(frame, func(t *testing.T) {
+					t.Parallel()
+
 					endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
 						realtimetest.Write(t, ctx, ws, frame)
 						_, _, _ = ws.Read(ctx)
@@ -725,8 +755,12 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("Lifetime", func(t *testing.T) {
+			t.Parallel()
+
 			for _, mode := range []string{"close", "lifetime", "receive"} {
 				t.Run(mode, func(t *testing.T) {
+					t.Parallel()
+
 					endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) { _, _, _ = ws.Read(ctx) })
 					life, cancel := context.WithCancel(t.Context())
 					t.Cleanup(cancel)
@@ -771,6 +805,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("Transcription", func(t *testing.T) {
+			t.Parallel()
+
 			// The recorded smoke probe covers the exchange; this covers what the
 			// service never sends or the probe never tries.
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
@@ -813,6 +849,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("OptionValidation", func(t *testing.T) {
+			t.Parallel()
+
 			c := liveClient(t)
 			if _, err := c.ConnectRealtime(t.Context(), &gemini.RealtimeOption{}, &gemini.RealtimeOption{}); err == nil || !strings.Contains(err.Error(), "duplicate realtime option type") {
 				t.Fatalf("duplicate option validation: %v", err)
@@ -829,6 +867,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("KeepaliveTimeout", func(t *testing.T) {
+			t.Parallel()
+
 			release := make(chan struct{})
 			endpoint := livePeer(t, func(_ context.Context, _ *websocket.Conn, _ map[string]any) { <-release })
 			t.Cleanup(func() { close(release) })
@@ -847,6 +887,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("BinaryJSON", func(t *testing.T) {
+			t.Parallel()
+
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
 				if err := ws.Write(ctx, websocket.MessageBinary, []byte(`{"serverContent":{"turnComplete":true}}`)); err != nil {
 					t.Error(err)
@@ -865,6 +907,8 @@ func TestClient(t *testing.T) {
 			realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 		})
 		t.Run("TranscriptionIndependentOfTurn", func(t *testing.T) {
+			t.Parallel()
+
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
 				realtimetest.Write(t, ctx, ws, `{"serverContent":{"outputTranscription":{"text":"hello"},"turnComplete":true}}`)
 				realtimetest.Write(t, ctx, ws, `{"serverContent":{"outputTranscription":{"text":" world","finished":true}}}`)
@@ -895,6 +939,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("Interruption", func(t *testing.T) {
+			t.Parallel()
+
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
 				realtimetest.Write(t, ctx, ws, `{"serverContent":{"interrupted":true,"turnComplete":true},"goAway":{},"sessionResumptionUpdate":{"newHandle":"still-valid","resumable":true}}`)
 				_, _, _ = ws.Read(ctx)
@@ -921,6 +967,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("ToolResults", func(t *testing.T) {
+			t.Parallel()
+
 			got := make(chan map[string]any, 1)
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
 				realtimetest.Write(t, ctx, ws, `{"toolCall":{"functionCalls":[{"id":"a","name":"lookup","args":{}},{"id":"b","name":"lookup","args":{}}]}}`)
@@ -946,8 +994,12 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("Redirects", func(t *testing.T) {
+			t.Parallel()
+
 			for _, secure := range []bool{false, true} {
 				t.Run(map[bool]string{false: "cross-origin", true: "downgrade"}[secure], func(t *testing.T) {
+					t.Parallel()
+
 					visited := make(chan string, 1)
 					dest := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 						visited <- r.Header.Get("X-Goog-Api-Key")
@@ -981,6 +1033,8 @@ func TestClient(t *testing.T) {
 				})
 			}
 			t.Run("stricter caller policy", func(t *testing.T) {
+				t.Parallel()
+
 				visited, checked := false, false
 				source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					if r.URL.Path == "/target" {
@@ -1003,8 +1057,14 @@ func TestClient(t *testing.T) {
 		})
 	})
 	t.Run("New", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("embedding preference", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingMetadataTransport{t: t} }))
 				if err == nil || c != nil {
 					t.Fatalf("client %v, error %v", c, err)
@@ -1030,7 +1090,6 @@ func TestClient(t *testing.T) {
 		t.Fatal(err2)
 	}
 	getClient := func(t *testing.T, m string) genai.Provider {
-		t.Parallel()
 		ci, err := getClientInner(t, m, nil, cachedModels, func(h http.RoundTripper) http.RoundTripper {
 			return testRecorder.Record(t, h)
 		})
@@ -1088,7 +1147,11 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("GenSync", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("recorded audio understanding", func(t *testing.T) {
+			t.Parallel()
+
 			p, err := getClientInner(t, "gemini-flash-lite-latest", nil, cachedModels, func(h http.RoundTripper) http.RoundTripper {
 				return testRecorder.RecordWithName(t, "TestClient/Transcribe/audio_understanding", h)
 			})
@@ -1111,7 +1174,11 @@ func TestClient(t *testing.T) {
 		}
 		msgs := genai.Messages{genai.NewTextMessage("Count.")}
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("repeated token", func(t *testing.T) {
+				t.Parallel()
+
 				c, reqs := continuationClient(t, hop("Hello ", "AQI="), hop("world", "AQI="))
 				res, err := c.GenSync(t.Context(), msgs)
 				if err != nil {
@@ -1138,6 +1205,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("request cap", func(t *testing.T) {
+				t.Parallel()
+
 				// Sole proof of the GenSync 5-request cap: a fifth reply still
 				// stopped at the decode limit ends the call with genai.Pending.
 				c, reqs := continuationClient(t, hop("a", "AQI="), hop("b", "AQM="), hop("c", "AQQ="), hop("d", "AQU="), hop("e", "AQY="))
@@ -1162,6 +1231,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("opt-out", func(t *testing.T) {
+				t.Parallel()
+
 				// Sole proof that DisableContinuation makes GenSync send one
 				// request and end with genai.Pending.
 				c, reqs := continuationClient(t, hop("a", "AQI="))
@@ -1175,7 +1246,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("blocked", func(t *testing.T) {
+				t.Parallel()
+
 				c, reqs := continuationClient(t, `{"promptFeedback":{"blockReason":"PROHIBITED_CONTENT"},"usageMetadata":{"promptTokenCount":10,"totalTokenCount":10},"modelVersion":"gemini-4-hydrogen","responseId":"r"}`)
 				res, err := c.GenSync(t.Context(), msgs)
 				if err == nil || err.Error() != "prompt blocked: PROHIBITED_CONTENT" || len(*reqs) != 1 || res.Usage.InputTokens != 10 {
@@ -1183,6 +1258,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("after progress", func(t *testing.T) {
+				t.Parallel()
+
 				c, _ := continuationClient(t, hop("Hello ", "AQI="), `{"error":{"code":400,"message":"bad token","status":"INVALID_ARGUMENT"}}`)
 				res, err := c.GenSync(t.Context(), msgs)
 				ce, ok := errors.AsType[*gemini.ContinuationInterruptedError](err)
@@ -1197,6 +1274,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("later hop result", func(t *testing.T) {
+				t.Parallel()
+
 				c, _ := continuationClient(t, hop("Hello ", "AQI="), `{"candidates":[],"usageMetadata":{"promptTokenCount":10,"totalTokenCount":10},"modelVersion":"gemini-4-hydrogen","responseId":"r"}`)
 				res, err := c.GenSync(t.Context(), msgs)
 				if _, ok := errors.AsType[*gemini.ContinuationInterruptedError](err); !ok || res.String() != "Hello " {
@@ -1207,6 +1286,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("GenStream", func(t *testing.T) {
+		t.Parallel()
+
 		// chunk is one SSE event with text, an optional finish reason and
 		// continuation token, and the hop's running output token count.
 		chunk := func(text, finish, token string, output int64) string {
@@ -1231,7 +1312,11 @@ func TestClient(t *testing.T) {
 			return got, res, err
 		}
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("resume", func(t *testing.T) {
+				t.Parallel()
+
 				// Sole proof that GenStream resends the original request with
 				// each new token and sums usage across hops: the first stream
 				// breaks after a checkpoint, the second stops at the decode limit.
@@ -1265,6 +1350,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("opt-out", func(t *testing.T) {
+				t.Parallel()
+
 				// Sole proof that DisableContinuation makes GenStream send one
 				// request and end with genai.Pending.
 				c, reqs := continuationClient(t, chunk("a", "CONTINUATION", "AQI=", 1))
@@ -1278,7 +1365,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("blocked", func(t *testing.T) {
+				t.Parallel()
+
 				// A blocked prompt ends the run despite the checkpoint.
 				c, reqs := continuationClient(t, chunk("Hello ", "", "AQI=", 2), `data: {"promptFeedback":{"blockReason":"SAFETY","blockReasonMessage":"unsafe"},"usageMetadata":{"promptTokenCount":10,"totalTokenCount":10},"modelVersion":"gemini-4-hydrogen","responseId":"r"}`+"\n\n")
 				got, res, err := run(t, c)
@@ -1291,6 +1382,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("request cap without progress", func(t *testing.T) {
+				t.Parallel()
+
 				// Proves the 5-request cap: each drop retries the checkpoint
 				// until the fifth request, whose drop is returned wrapped.
 				c, reqs := continuationClient(t, chunk("Hello ", "", "AQI=", 2), "", "", "", "")
@@ -1304,6 +1397,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("clean close at cap", func(t *testing.T) {
+				t.Parallel()
+
 				// Streams closed between events after a new checkpoint are
 				// resumed until the fifth request; its truncated reply fails.
 				c, reqs := continuationClient(t, chunk("a", "", "AQI=", 1), chunk("b", "", "AQM=", 1), chunk("c", "", "AQQ=", 1), chunk("d", "", "AQU=", 1), chunk("e", "", "AQY=", 1))
@@ -1317,6 +1412,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("drop after content", func(t *testing.T) {
+				t.Parallel()
+
 				// Retrying the checkpoint would repeat the content yielded
 				// since it.
 				c, reqs := continuationClient(t, chunk("Hello ", "CONTINUATION", "AQI=", 2), strings.TrimSuffix(chunk("big", "", "", 1), "\n"))
@@ -1330,6 +1427,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("drop after MAX_TOKENS", func(t *testing.T) {
+				t.Parallel()
+
 				// gemini-4 attaches a token to MAX_TOKENS; it is never resumed.
 				c, reqs := continuationClient(t, strings.TrimSuffix(chunk("Hello ", "MAX_TOKENS", "AQI=", 2), "\n"))
 				_, _, err := run(t, c)
@@ -1338,6 +1437,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("drop then empty streams", func(t *testing.T) {
+				t.Parallel()
+
 				// The remembered drop is the result once the cap stops the retries.
 				c, reqs := continuationClient(t, strings.TrimSuffix(chunk("Hello ", "", "AQI=", 2), "\n"), "\n\n", "\n\n", "\n\n", "\n\n")
 				_, _, err := run(t, c)
@@ -1346,6 +1447,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("canceled", func(t *testing.T) {
+				t.Parallel()
+
 				c, reqs := continuationClient(t, strings.TrimSuffix(chunk("Hello ", "", "AQI=", 2), "\n"))
 				ctx, cancel := context.WithCancel(t.Context())
 				t.Cleanup(cancel)
@@ -1358,6 +1461,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("API error", func(t *testing.T) {
+				t.Parallel()
+
 				// Sole proof that GenStream does not retry an API error on a
 				// continuation request and returns it wrapped.
 				c, reqs := continuationClient(t, chunk("Hello ", "CONTINUATION", "AQI=", 2), `{"error":{"code":400,"message":"bad token","status":"INVALID_ARGUMENT"}}`)
@@ -1373,7 +1478,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("InteractionRaw", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("recorded", func(t *testing.T) {
+			t.Parallel()
+
 			p, err := getClientInner(t, "gemini-3.5-transcribe", nil, cachedModels, func(h http.RoundTripper) http.RoundTripper {
 				return testRecorder.RecordWithName(t, "TestClient/Transcribe/recorded", h)
 			})
@@ -1400,6 +1509,8 @@ func TestClient(t *testing.T) {
 		})
 
 		t.Run("canceled retry upload", func(t *testing.T) {
+			t.Parallel()
+
 			ctx, cancel := context.WithCancel(t.Context())
 			t.Cleanup(cancel)
 			var abandoned io.ReadCloser
@@ -1445,6 +1556,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("early response upload", func(t *testing.T) {
+			t.Parallel()
+
 			var wg sync.WaitGroup
 			ctx, cancel := context.WithCancel(t.Context())
 			t.Cleanup(wg.Wait)
@@ -1519,6 +1632,8 @@ func TestClient(t *testing.T) {
 		})
 
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			source := strings.NewReader("audio")
 			in := &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Store: new(false), Stream: true, MaxResponseBytes: 4096,
 				Input:            []gemini.InteractionContent{{Type: gemini.InteractionText, Text: "Words"}, {Type: gemini.InteractionAudio, MIMEType: "audio/wav", Source: source}},
@@ -1551,6 +1666,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("resume", func(t *testing.T) {
+			t.Parallel()
+
 			// A stored interaction resumes without input.
 			c := speechClient(t, "gemini-3.5-transcribe", func(r *http.Request) (*http.Response, error) {
 				var got map[string]any
@@ -1572,6 +1689,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct {
 				name string
 				in   *gemini.InteractionRequest
@@ -1586,6 +1705,8 @@ func TestClient(t *testing.T) {
 				{"unsupported", &gemini.InteractionRequest{Model: "speech", Input: []gemini.InteractionContent{{Type: "image"}}}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					c := speechClient(t, "gemini-3.5-transcribe", func(*http.Request) (*http.Response, error) {
 						t.Fatal("invalid raw request sent")
 						return nil, errors.New("unexpected request")
@@ -1601,6 +1722,8 @@ func TestClient(t *testing.T) {
 
 	t.Run("InteractionStreamRaw", func(t *testing.T) {
 		t.Run("unstarted", func(t *testing.T) {
+			t.Parallel()
+
 			closed := false
 			c := speechClient(t, "gemini-3.5-transcribe", func(r *http.Request) (*http.Response, error) {
 				resp := speechResponse(r, 200, "text/event-stream", "must not read")
@@ -1620,6 +1743,8 @@ func TestClient(t *testing.T) {
 		})
 
 		t.Run("requires_continuation", func(t *testing.T) {
+			t.Parallel()
+
 			// Neither the status update nor the final interaction at the decode
 			// limit is an error.
 			c := speechClient(t, "gemini-3.5-transcribe", func(r *http.Request) (*http.Response, error) {
@@ -1759,8 +1884,14 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Interaction", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("stored", func(t *testing.T) {
+				t.Parallel()
+
 				// Continuations of a stored interaction send no input; the
 				// last hop has no usage.
 				c, reqs := interactionClient(t,
@@ -1798,6 +1929,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("unstored repeated token", func(t *testing.T) {
+				t.Parallel()
+
 				// Sole proof that Interaction with Store false resends the input
 				// and that a hop returning the token it was sent with ends the
 				// call.
@@ -1819,6 +1952,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("request cap", func(t *testing.T) {
+				t.Parallel()
+
 				// Sole proof of the Interaction 5-request cap: a fifth response
 				// still requiring continuation ends the call with its token.
 				responses := make([]string, 0, 5)
@@ -1851,6 +1986,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("opt-out", func(t *testing.T) {
+				t.Parallel()
+
 				c, reqs := interactionClient(t, `{"id":"i/1","status":"requires_continuation","continuation_token":"t1"}`)
 				var out gemini.InteractionResponse
 				if err := c.Interaction(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Input: text("Count.")}, &out, &gemini.GenOption{DisableContinuation: true}); err != nil {
@@ -1862,7 +1999,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("after progress", func(t *testing.T) {
+				t.Parallel()
+
 				c, _ := interactionClient(t, `{"id":"i/1","status":"requires_continuation","continuation_token":"t1","steps":[{"type":"model_output","content":[{"type":"text","text":"one "}]}]}`, apiError)
 				var out gemini.InteractionResponse
 				err := c.Interaction(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Input: text("Count.")}, &out)
@@ -1872,6 +2013,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("option", func(t *testing.T) {
+				t.Parallel()
+
 				c, _ := interactionClient(t)
 				var out gemini.InteractionResponse
 				if err := c.Interaction(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Input: text("Count.")}, &out, &genai.GenOptionText{}); err == nil {
@@ -1882,6 +2025,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("InteractionStream", func(t *testing.T) {
+		t.Parallel()
+
 		// run streams a request and returns the yielded event types and texts.
 		run := func(t *testing.T, c *gemini.Client, in *gemini.InteractionRequest, opts ...genai.GenOption) ([]string, error) {
 			events, finish := c.InteractionStream(t.Context(), in, opts...)
@@ -1903,7 +2048,11 @@ func TestClient(t *testing.T) {
 		)
 		delta := func(s string) string { return fmt.Sprintf(deltaFmt, s) }
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("resume", func(t *testing.T) {
+				t.Parallel()
+
 				// The first stream drops after a checkpoint, the second stops at
 				// the decode limit.
 				c, reqs := interactionClient(t,
@@ -1932,6 +2081,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("unstored repeated token", func(t *testing.T) {
+				t.Parallel()
+
 				// Sole proof that InteractionStream with Store false resends the
 				// input and that a hop returning the token it was sent with ends
 				// the call.
@@ -1951,12 +2102,16 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("opt-out", func(t *testing.T) {
+				t.Parallel()
+
 				c, reqs := interactionClient(t, sse(created1, paused1))
 				if _, err := run(t, c, req(), &gemini.GenOption{DisableContinuation: true}); err != nil || len(*reqs) != 1 {
 					t.Fatalf("requests %d: %v", len(*reqs), err)
 				}
 			})
 			t.Run("break", func(t *testing.T) {
+				t.Parallel()
+
 				c, reqs := interactionClient(t, sse(created1, paused1))
 				events, finish := c.InteractionStream(t.Context(), req())
 				for range events {
@@ -1970,6 +2125,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("unstarted", func(t *testing.T) {
+				t.Parallel()
+
 				c, reqs := interactionClient(t, sse(created1, paused1))
 				_, finish := c.InteractionStream(t.Context(), req())
 				if err := finish(); err != nil || len(*reqs) != 1 {
@@ -1978,7 +2135,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("request cap without progress", func(t *testing.T) {
+				t.Parallel()
+
 				// Sole proof of the InteractionStream 5-request cap: each drop
 				// retries the checkpoint until the fifth, returned wrapped.
 				c, reqs := interactionClient(t, sse(created1, delta("one "), checkpt1), "", "", "", "")
@@ -1994,6 +2155,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("after progress", func(t *testing.T) {
+				t.Parallel()
+
 				c, reqs := interactionClient(t, sse(created1, paused1), apiError)
 				_, err := run(t, c, req())
 				checkInterrupted(t, err, isAPIError)
@@ -2002,6 +2165,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("local failure", func(t *testing.T) {
+				t.Parallel()
+
 				// A continuation that fails before the server answers, here
 				// rereading an unstored Source, is not retried.
 				c, reqs := interactionClient(t, sse(created1, paused1))
@@ -2016,6 +2181,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("error event", func(t *testing.T) {
+				t.Parallel()
+
 				// An error event is never resumed, even after a checkpoint.
 				c, reqs := interactionClient(t, sse(created1, checkpt1, `{"event_type":"error","error":{"code":"internal","message":"boom"}}`))
 				_, err := run(t, c, req())
@@ -2027,6 +2194,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("duplicate option", func(t *testing.T) {
+				t.Parallel()
+
 				c, _ := interactionClient(t)
 				if _, err := run(t, c, req(), &gemini.GenOption{}, &gemini.GenOption{}); err == nil {
 					t.Fatal("duplicate option accepted")
@@ -2036,8 +2205,14 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ListVoices", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("pagination", func(t *testing.T) {
+				t.Parallel()
+
 				c := internaltest.AssertType[*gemini.Client](t, getClient(t, "gemini-3.8-live"))
 				in := gemini.ListVoicesRequest{PageSize: 2, Type: []gemini.VoiceType{gemini.VoiceTypePrebuilt}}
 				var voices []gemini.Voice
@@ -2058,6 +2233,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("filters", func(t *testing.T) {
+				t.Parallel()
+
 				c := internaltest.AssertType[*gemini.Client](t, getClient(t, "gemini-3.8-live"))
 				for _, err := range c.ListVoices(t.Context(), &gemini.ListVoicesRequest{
 					Accent: []string{"American", "British"}, Context: []string{"Conversational"},
@@ -2072,7 +2249,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("later page", func(t *testing.T) {
+				t.Parallel()
+
 				transport := &voiceListTransport{failLater: true}
 				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-3.8-live"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return transport }))
 				if err != nil {
@@ -2104,6 +2285,8 @@ func TestClient(t *testing.T) {
 			t.Fatal("missing invalid voice type error")
 		})
 		t.Run("metadata replacement", func(t *testing.T) {
+			t.Parallel()
+
 			transport := &voiceListTransport{}
 			c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-3.8-live"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return transport }))
 			if err != nil {
@@ -2122,6 +2305,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("cancelled", func(t *testing.T) {
+			t.Parallel()
+
 			transport := &voiceListTransport{}
 			c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-3.8-live"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return transport }))
 			if err != nil {
@@ -2144,8 +2329,14 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Embed", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("document ownership", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-embedding-2"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
 					return embeddingResponseTransport{body: `{"embeddings":[{"values":[1,2]},{"values":[3,4]}]}`}
 				}))
@@ -2165,7 +2356,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("input", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("embedding-test"), genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingMetadataTransport{t: t} }))
 				if err != nil {
 					t.Fatal(err)
@@ -2187,11 +2382,15 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("response", func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range []embeddingResponseCase{{"invalid vector", `{"embeddings":[{"values":[0,0]},{"values":[1,2]}]}`},
 					{"result count", `{"embeddings":[{"values":[1,2]}]}`},
 					{"dimensions", `{"embeddings":[{"values":[1,2,3]},{"values":[4,5,6]}]}`},
 					{"decode", `{"embeddings":[{"values":"invalid"}]}`}} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("embedding-test"), genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingResponseTransport{body: tc.body} }))
 						if err != nil {
 							t.Fatal(err)
@@ -2205,6 +2404,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("API", func(t *testing.T) {
+				t.Parallel()
+
 				const empty = `{"error":{"code":400,"message":"The text content is empty.","status":"INVALID_ARGUMENT"}}`
 				for _, tc := range []embeddingAPIErrorCase{
 					{"media rejected as empty text", http.StatusBadRequest, empty, true, true},
@@ -2214,6 +2415,8 @@ func TestClient(t *testing.T) {
 					{"other code", http.StatusUnauthorized, `{"error":{"code":401,"message":"The text content is empty.","status":"INVALID_ARGUMENT"}}`, true, false},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-embedding-2"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
 							return embeddingResponseTransport{body: tc.body, status: tc.status}
 						}))
@@ -2279,6 +2482,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("input", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-embedding-2"), genai.ProviderOptionPreloadedModels(cachedModels), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingMetadataTransport{t: t} }))
 				if err != nil {
 					t.Fatal(err)
@@ -2299,7 +2504,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("EmbeddingMetadata", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("recorded qualified model", func(t *testing.T) {
+			t.Parallel()
+
 			c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-embedding-2"), genai.ProviderOptionPreloadedModels(cachedModels), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingMetadataTransport{t: t} }))
 			if err != nil {
 				t.Fatal(err)
@@ -2316,6 +2525,8 @@ func TestClient(t *testing.T) {
 			{"both", []string{"embedContent", "generateContent"}, genai.ModalityText},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-unqualified-metadata"), genai.ProviderOptionPreloadedModels{&gemini.Model{Name: "models/gemini-unqualified-metadata", SupportedGenerationMethods: tc.methods}}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingMetadataTransport{t: t} }))
 				if err != nil {
 					t.Fatal(err)
@@ -2329,6 +2540,8 @@ func TestClient(t *testing.T) {
 		}
 	})
 	t.Run("SystemOne", func(t *testing.T) {
+		t.Parallel()
+
 		decisionClient := func(t *testing.T, model string, body string) genai.Provider {
 			c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel(model), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
 				return speechTransport(func(r *http.Request) (*http.Response, error) {
@@ -2349,7 +2562,11 @@ func TestClient(t *testing.T) {
 		}
 		noul := genai.Questions{"q": {Type: genai.QuestionNoul, Instructions: genai.Text("Is it billing?")}}
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("blocked", func(t *testing.T) {
+				t.Parallel()
+
 				c := decisionClient(t, "gemini-decision-1", `{"prompt_feedback":{"block_reason":"safety","block_reason_message":"unsafe"}}`)
 				_, err := c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: noul})
 				if err == nil || err.Error() != "prompt blocked: safety: unsafe" {
@@ -2357,6 +2574,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("score levels", func(t *testing.T) {
+				t.Parallel()
+
 				c := decisionClient(t, "gemini-decision-1", "")
 				q := genai.Questions{"q": {Type: genai.QuestionScore, Instructions: genai.Text("How urgent?"), Score: []genai.DecisionContent{genai.Text("Low")}}}
 				if _, err := c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: q}); err == nil {
@@ -2364,6 +2583,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("chat model", func(t *testing.T) {
+				t.Parallel()
+
 				c := decisionClient(t, "gemini-4-carbon", "")
 				_, err := c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: noul})
 				if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
@@ -2373,6 +2594,8 @@ func TestClient(t *testing.T) {
 		})
 	})
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, ""))
 	})
 
@@ -2381,6 +2604,8 @@ func TestClient(t *testing.T) {
 	// See GenAsync-Video test below for async video generation testing.
 
 	t.Run("Caching-Text", func(t *testing.T) {
+		t.Parallel()
+
 		// Use a message with sufficient tokens (minimum 1024 tokens required).
 		// This generates approximately 1500+ tokens.
 		longText := "This is a test message for caching. " + strings.Repeat("The quick brown fox jumps over the lazy dog. ", 200)
@@ -2389,6 +2614,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "")
 		// The voice library also contains TTS-only voices. Select the documented
 		// Live voices from the catalog for the realtime scoreboard.
@@ -2531,6 +2758,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			return getClientInner(st, model, genai.Modalities{modality}, cachedModels, func(h http.RoundTripper) http.RoundTripper {
 				return testRecorder.Record(st, h)
@@ -2539,14 +2768,22 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 
 	t.Run("PokeResult", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("failed operation", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("veo-2.0-generate-001"), genai.ProviderOptionModalities{genai.ModalityVideo}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
 					return speechTransport(func(r *http.Request) (*http.Response, error) {
 						if r.URL.String() != "https://generativelanguage.googleapis.com/v1beta/models/veo-2.0-generate-001/operations/op1" {
@@ -2568,6 +2805,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("GenAsync-Video", func(t *testing.T) {
+		t.Parallel()
+
 		// TODO: "veo-3.0-fast-generate-preview" is cheaper: 25¢/s; 2$/request vs 5$/request for veo 2 when not
 		// requesting audio.
 		// https://cloud.google.com/vertex-ai/generative-ai/pricing#veo
@@ -2610,6 +2849,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Cache", func(t *testing.T) {
+		t.Parallel()
+
 		slow := os.Getenv("GEMINI_SLOW") != ""
 		ctx := t.Context()
 		c := internaltest.AssertType[*gemini.Client](t, getClient(t, "gemini-2.0-flash-lite"))
@@ -2712,18 +2953,26 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ThinkingLevel", func(t *testing.T) {
+		t.Parallel()
+
 		msgs := genai.Messages{
 			genai.NewTextMessage("Say hello. Do not emit other words."),
 		}
 		for _, id := range thinkingModels {
 			t.Run(id, func(t *testing.T) {
+				t.Parallel()
+
 				t.Run("default", func(t *testing.T) {
+					t.Parallel()
+
 					c := getClient(t, id)
 					if _, err := c.GenSync(t.Context(), msgs); err != nil {
 						t.Fatal(err)
 					}
 				})
 				t.Run("high", func(t *testing.T) {
+					t.Parallel()
+
 					c := getClient(t, id)
 					// TODO: Re-record with ThinkingLevelLow. It is sufficient to verify the
 					// request configuration and costs less than high.
@@ -2777,6 +3026,8 @@ func TestClient(t *testing.T) {
 
 		// GetMetadata.
 		t.Run("GetMetadata", func(t *testing.T) {
+			t.Parallel()
+
 			m, err := c.FileGetMetadata(ctx, fm.Name)
 			if err != nil {
 				t.Fatal(err)
@@ -2788,6 +3039,8 @@ func TestClient(t *testing.T) {
 
 		// List.
 		t.Run("List", func(t *testing.T) {
+			t.Parallel()
+
 			files, err := c.FileList(ctx)
 			if err != nil {
 				t.Fatal(err)
@@ -2806,6 +3059,8 @@ func TestClient(t *testing.T) {
 
 		// Delete.
 		t.Run("Delete", func(t *testing.T) {
+			t.Parallel()
+
 			if err := c.FileDelete(ctx, fm.Name); err != nil {
 				t.Fatal(err)
 			}
@@ -2849,6 +3104,8 @@ func TestClient(t *testing.T) {
 
 		// Get store.
 		t.Run("GetStore", func(t *testing.T) {
+			t.Parallel()
+
 			got, err := c.FileSearchStoreGet(ctx, store.Name)
 			if err != nil {
 				t.Fatal(err)
@@ -2860,6 +3117,8 @@ func TestClient(t *testing.T) {
 
 		// List stores.
 		t.Run("ListStores", func(t *testing.T) {
+			t.Parallel()
+
 			stores, err := c.FileSearchStoreList(ctx)
 			if err != nil {
 				t.Fatal(err)
@@ -2878,6 +3137,8 @@ func TestClient(t *testing.T) {
 
 		// Wait for document to become ACTIVE.
 		t.Run("Documents", func(t *testing.T) {
+			t.Parallel()
+
 			docs, err := c.FileSearchStoreDocumentList(ctx, store.Name)
 			if err != nil {
 				t.Fatal(err)
@@ -2905,6 +3166,8 @@ func TestClient(t *testing.T) {
 
 			// Query via generation with FileSearch tool.
 			t.Run("GenWithFileSearch", func(t *testing.T) {
+				t.Parallel()
+
 				msgs := genai.Messages{
 					genai.NewTextMessage("What is the secret project codename?"),
 				}
@@ -2931,6 +3194,8 @@ func TestClient(t *testing.T) {
 
 			// Delete document.
 			t.Run("DeleteDocument", func(t *testing.T) {
+				t.Parallel()
+
 				if err := c.FileSearchStoreDocumentDelete(ctx, doc.Name, true); err != nil {
 					t.Fatal(err)
 				}
@@ -2939,6 +3204,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("GroundingMetadata_RetrievedContext", func(t *testing.T) {
+		t.Parallel()
+
 		data := []struct {
 			name string
 			in   gemini.GroundingMetadata
@@ -3016,6 +3283,8 @@ func TestClient(t *testing.T) {
 		}
 		for _, tc := range data {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				got, err := tc.in.To()
 				if err != nil {
 					t.Fatal(err)
@@ -3028,6 +3297,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad apiKey",
@@ -3075,6 +3346,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ErrorResponse", func(t *testing.T) {
+		t.Parallel()
+
 		// Use a model we know we do not have quota and make sure the error response is parsed.
 		c := getClient(t, "gemini-exp-1206")
 		msgs := genai.Messages{

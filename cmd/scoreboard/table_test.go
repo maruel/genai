@@ -23,6 +23,8 @@ func realtimeRow(in, out map[scoreboard.Modality]scoreboard.ModalCapability, f *
 }
 
 func TestTableRows(t *testing.T) {
+	t.Parallel()
+
 	// A model no section measured is one queue entry, and it comes after every
 	// measured row.
 	sb := scoreboard.Score{
@@ -46,12 +48,16 @@ func TestTableRows(t *testing.T) {
 }
 
 func TestTableDataRow(t *testing.T) {
+	t.Parallel()
+
 	audioText := map[scoreboard.Modality]scoreboard.ModalCapability{
 		scoreboard.ModalityAudio: {Inline: true},
 		scoreboard.ModalityText:  {Inline: true},
 	}
 	audio := map[scoreboard.Modality]scoreboard.ModalCapability{scoreboard.ModalityAudio: {Inline: true}}
 	t.Run("wire", func(t *testing.T) {
+		t.Parallel()
+
 		// A row measured over the WebSocket wire says so; an HTTP row says nothing.
 		rows := []tableModelRow{{Mode: "Sync"}}
 		markWire(rows, &scoreboard.Row{Wire: scoreboard.WireWebSocket})
@@ -65,6 +71,8 @@ func TestTableDataRow(t *testing.T) {
 		}
 	})
 	t.Run("initFromRealtime", func(t *testing.T) {
+		t.Parallel()
+
 		s := realtimeRow(audioText, audioText, &scoreboard.RealtimeFunctionality{Tools: scoreboard.True})
 		row := tableDataRow{}
 		row.initFromRealtime(&s)
@@ -76,6 +84,8 @@ func TestTableDataRow(t *testing.T) {
 		}
 	})
 	t.Run("audio tool results", func(t *testing.T) {
+		t.Parallel()
+
 		s := realtimeRow(audio, audio, &scoreboard.RealtimeFunctionality{Tools: scoreboard.True})
 		row := tableDataRow{}
 		row.initFromRealtime(&s)
@@ -84,6 +94,8 @@ func TestTableDataRow(t *testing.T) {
 		}
 	})
 	t.Run("usage", func(t *testing.T) {
+		t.Parallel()
+
 		s := realtimeRow(audio, audio, &scoreboard.RealtimeFunctionality{Cost: true, ReportRateLimits: true, ReportTokenUsage: scoreboard.True})
 		row := tableDataRow{}
 		row.initFromRealtime(&s)
@@ -92,6 +104,8 @@ func TestTableDataRow(t *testing.T) {
 		}
 	})
 	t.Run("cost aggregation", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			fs   []scoreboard.Functionality
@@ -105,6 +119,8 @@ func TestTableDataRow(t *testing.T) {
 			{"upgrade tokens", []scoreboard.Functionality{{Cost: true, ReportTokenUsage: scoreboard.Flaky}, {ReportTokenUsage: scoreboard.True}}, "✅💲"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				row := tableDataRow{}
 				for i := range tc.fs {
 					row.initFromScenario(&sectionRow{}, &tc.fs[i])
@@ -116,6 +132,8 @@ func TestTableDataRow(t *testing.T) {
 		}
 	})
 	t.Run("flaky tools", func(t *testing.T) {
+		t.Parallel()
+
 		s := realtimeRow(audio, audio, &scoreboard.RealtimeFunctionality{Tools: scoreboard.Flaky})
 		row := tableDataRow{}
 		row.initFromRealtime(&s)
@@ -124,6 +142,8 @@ func TestTableDataRow(t *testing.T) {
 		}
 	})
 	t.Run("initFromChat", func(t *testing.T) {
+		t.Parallel()
+
 		s := scoreboard.Chat{
 			In: audioText, Reason: true,
 			Out:     audioText,
@@ -136,6 +156,8 @@ func TestTableDataRow(t *testing.T) {
 		}
 	})
 	t.Run("initFromEmbed", func(t *testing.T) {
+		t.Parallel()
+
 		s := scoreboard.Embed{
 			In:    map[scoreboard.Modality]scoreboard.ModalCapability{scoreboard.ModalityText: {Inline: true}},
 			Embed: &scoreboard.EmbeddingFunctionality{Cost: true, Dimensions: 2},

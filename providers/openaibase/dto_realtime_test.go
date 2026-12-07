@@ -137,7 +137,11 @@ func TestNullable(t *testing.T) {
 }
 
 func TestSessionConfig(t *testing.T) {
+	t.Parallel()
+
 	t.Run("strict decoding", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			wire string
@@ -150,6 +154,8 @@ func TestSessionConfig(t *testing.T) {
 			{"require_approval", `{"tools":[{"type":"mcp","server_label":"tools","require_approval":{"always":{"tool_names":["call"]},"unknown":true}}]}`},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				var out openaibase.SessionConfig
 				if err := json.Unmarshal([]byte(tc.wire), &out, json.RejectUnknownMembers(true)); !internal.IsUnknownJSONField(err) {
 					t.Fatalf("want unknown field error, got %v", err)

@@ -14,8 +14,14 @@ import (
 )
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("minimal", func(t *testing.T) {
+			t.Parallel()
+
 			var req pollinations.ChatRequest
 			if err := req.Init(genai.Messages{genai.NewTextMessage("user")}, "test", genai.EffortMinimal); err != nil {
 				t.Fatal(err)
@@ -25,7 +31,11 @@ func TestChatRequest(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("options", func(t *testing.T) {
+				t.Parallel()
+
 				var req pollinations.ChatRequest
 				if err := req.Init(genai.Messages{genai.NewTextMessage("user")}, "test", &genai.GenOptionText{Temperature: -1}); err == nil {
 					t.Fatal("accepted invalid option")
@@ -36,7 +46,11 @@ func TestChatRequest(t *testing.T) {
 }
 
 func TestTextModel(t *testing.T) {
+	t.Parallel()
+
 	t.Run("String includes metadata", func(t *testing.T) {
+		t.Parallel()
+
 		m := pollinations.TextModel{
 			Name:            "test-model",
 			Category:        "text",

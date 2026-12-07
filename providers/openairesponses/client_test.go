@@ -48,12 +48,21 @@ func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, 
 	return c, err
 }
 
+//nolint:paralleltest,tparallel // A helper calls t.Setenv, which forbids t.Parallel in this test chain.
 func TestClient(t *testing.T) {
 	t.Run("New", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("embedding modality", func(t *testing.T) {
+				t.Parallel()
+
 				for _, id := range []string{"text-embedding-3-small", "gpt-6-luna", "unknown-model"} {
 					t.Run(id, func(t *testing.T) {
+						t.Parallel()
+
 						c, err := openairesponses.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel(id), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
 						if err != nil {
 							t.Fatal(err)
@@ -72,7 +81,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("embedding preference", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := openairesponses.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
 				if err == nil || c != nil {
 					t.Fatalf("client %v, error %v", c, err)
@@ -87,7 +100,9 @@ func TestClient(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	t.Run("CodexAuth", func(t *testing.T) { testCodexAuth(t, testRecorder) })
+	t.Run("CodexAuth", func(t *testing.T) {
+		testCodexAuth(t, testRecorder)
+	})
 	cl, err2 := getClientInner(t, func(h http.RoundTripper) http.RoundTripper {
 		return testRecorder.RecordWithName(t, t.Name()+"/Warmup", h)
 	})
@@ -99,7 +114,6 @@ func TestClient(t *testing.T) {
 		t.Fatal(err2)
 	}
 	getClient := func(t *testing.T, m string) genai.Provider {
-		t.Parallel()
 		opts := []genai.ProviderOption{genai.ProviderOptionPreloadedModels(cachedModels)}
 		if m != "" {
 			opts = append(opts, genai.ProviderOptionModel(m))
@@ -114,10 +128,14 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, ""))
 	})
 
 	t.Run("ConnectRealtime", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "gpt-realtime-2.1")
 		for _, tc := range []struct {
 			name string
@@ -129,6 +147,8 @@ func TestClient(t *testing.T) {
 			{name: "duplicate", opts: []genai.RealtimeOption{&openairesponses.RealtimeOption{}, &openairesponses.RealtimeOption{}}},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				s, err := c.ConnectRealtime(t.Context(), tc.opts...)
 				if s != nil || err == nil {
 					t.Fatalf("session %v, error %v", s, err)
@@ -138,6 +158,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "")
 		genaiModels, err := c.ListModels(t.Context())
 		if err != nil {
@@ -267,6 +289,8 @@ func TestClient(t *testing.T) {
 		// wire. The socket always carries reasoning summaries, so its row is a
 		// thinking row.
 		t.Run("WebSocket", func(t *testing.T) {
+			t.Parallel()
+
 			getClientWS := func(t testing.TB, model scoreboard.Model, name string) genai.Provider {
 				key := internaltest.GetEnv("OPENAI_API_KEY")
 				if key == "" {
@@ -312,6 +336,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionModalities{modality},
@@ -327,12 +353,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad apiKey",
@@ -393,7 +423,11 @@ func TestClient(t *testing.T) {
 }
 
 func TestPreviousResponseID(t *testing.T) {
+	t.Parallel()
+
 	t.Run("empty_messages_without_prev_id", func(t *testing.T) {
+		t.Parallel()
+
 		var req openairesponses.Response
 		err := req.Init(nil, "gpt-6-luna")
 		if err == nil {
@@ -406,7 +440,11 @@ func TestPreviousResponseID(t *testing.T) {
 }
 
 func TestWebSearchActions(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name string
 			in   openairesponses.WebSearchAction
@@ -420,6 +458,8 @@ func TestWebSearchActions(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				m := openairesponses.Message{
 					Type:   openairesponses.MessageWebSearchCall,
 					Status: "completed",
@@ -458,6 +498,8 @@ func TestWebSearchActions(t *testing.T) {
 	})
 
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		m := openairesponses.Message{
 			Type:   openairesponses.MessageWebSearchCall,
 			Status: "completed",

@@ -18,7 +18,11 @@ import (
 )
 
 func TestContent(t *testing.T) {
+	t.Parallel()
+
 	t.Run("To", func(t *testing.T) {
+		t.Parallel()
+
 		var c anthropic.Content
 		const raw = `{"type":"tool_use","id":"call","name":"inspect","input":{"z":1,"c":2,"a":3,"m":4}}`
 		if err := json.Unmarshal([]byte(raw), &c); err != nil {
@@ -37,7 +41,11 @@ func TestContent(t *testing.T) {
 	})
 
 	t.Run("FromReply", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("thinking_replay", func(t *testing.T) {
+			t.Parallel()
+
 			native := anthropic.Content{Type: anthropic.ContentThinking, Thinking: "signed reasoning", Signature: []byte("signed")}
 			replies, err := native.To()
 			if err != nil {
@@ -63,6 +71,8 @@ func TestContent(t *testing.T) {
 			}
 		})
 		t.Run("thinking_signature", func(t *testing.T) {
+			t.Parallel()
+
 			in := genai.Reply{Reasoning: "thinking", Opaque: map[string]any{"signature": []byte("signed")}}
 			var got anthropic.Content
 			skip, err := got.FromReply(&in)
@@ -78,6 +88,8 @@ func TestContent(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, v := range []any{"%%%", true} {
 				var got anthropic.Content
 				if _, err := got.FromReply(&genai.Reply{Reasoning: "check", Opaque: map[string]any{"signature": v}}); err == nil {
@@ -89,12 +101,16 @@ func TestContent(t *testing.T) {
 }
 
 func TestRedactedThinkingReplay(t *testing.T) {
+	t.Parallel()
+
 	want := []anthropic.Content{
 		{Type: anthropic.ContentThinking, Thinking: "check", Signature: []byte("sig")},
 		{Type: anthropic.ContentRedactedThinking, Data: "encrypted"},
 	}
 	for _, mode := range []string{"sync", "stream"} {
 		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+
 			var msg genai.Message
 			if mode == "sync" {
 				for i := range want {

@@ -47,6 +47,8 @@ func getClientInner(t *testing.T, opts []genai.ProviderOption, fn func(http.Roun
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -64,7 +66,6 @@ func TestClient(t *testing.T) {
 		t.Fatal(err2)
 	}
 	getClient := func(t *testing.T, m string) genai.Provider {
-		t.Parallel()
 		opts := []genai.ProviderOption{genai.ProviderOptionPreloadedModels(cachedModels)}
 		if m != "" {
 			opts = append(opts, genai.ProviderOptionModel(m))
@@ -79,10 +80,14 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, ""))
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "")
 		genaiModels, err := c.ListModels(t.Context())
 		if err != nil {
@@ -151,6 +156,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionModalities{modality},
@@ -166,12 +173,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad apiKey",
@@ -202,6 +213,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ConnectRealtime", func(t *testing.T) {
+		t.Parallel()
+
 		const sessionJSON = `{"request_id":"r","model":"m","audio_format":{"encoding":"pcm_s16le","sample_rate":16000}}`
 		peer := func(t *testing.T, script func(context.Context, *websocket.Conn)) string {
 			return "ws" + strings.TrimPrefix(realtimetest.Peer(t, nil, script), "http")
@@ -211,6 +224,8 @@ func TestClient(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Run("options", func(t *testing.T) {
+			t.Parallel()
+
 			for _, opts := range [][]genai.RealtimeOption{
 				{},
 				{genai.RealtimeOptionTranscription{}, &genai.RealtimeOptionAudio{Voice: "v", OutputTranscription: true}},
@@ -233,6 +248,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("rejected update", func(t *testing.T) {
+			t.Parallel()
+
 			endpoint := peer(t, func(ctx context.Context, ws *websocket.Conn) {
 				realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":`+sessionJSON+`}`)
 				realtimetest.Read(t, ctx, ws)
@@ -244,6 +261,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("session", func(t *testing.T) {
+			t.Parallel()
+
 			endpoint := peer(t, func(ctx context.Context, ws *websocket.Conn) {
 				realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":`+sessionJSON+`}`)
 				realtimetest.Read(t, ctx, ws)
@@ -276,6 +295,8 @@ func TestClient(t *testing.T) {
 }
 
 func TestEffortLevel(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		level       genai.EffortLevel
 		model, want string
@@ -293,6 +314,8 @@ func TestEffortLevel(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.model+"/"+string(tc.level), func(t *testing.T) {
+			t.Parallel()
+
 			var req mistral.ChatRequest
 			if err := req.Init(genai.Messages{genai.NewTextMessage("test")}, tc.model, tc.level); err != nil {
 				t.Fatal(err)

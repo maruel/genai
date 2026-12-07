@@ -104,6 +104,8 @@ func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, 
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -125,6 +127,8 @@ func TestClient(t *testing.T) {
 	}
 	for _, b := range backends {
 		t.Run(b.name, func(t *testing.T) {
+			t.Parallel()
+
 			// Skip if no recordings and no API key.
 			warmupPath := filepath.Join("testdata", t.Name(), "Warmup.yaml")
 			hasKey := internaltest.GetEnv(b.envKey) != "" || internaltest.GetEnv("DASHSCOPE_API_KEY") != ""
@@ -143,7 +147,6 @@ func TestClient(t *testing.T) {
 				t.Fatal(err2)
 			}
 			getClient := func(t *testing.T, m string) genai.Provider {
-				t.Parallel()
 				opts := []genai.ProviderOption{
 					genai.ProviderOptionPreloadedModels(cachedModels),
 					b.opt,
@@ -161,10 +164,14 @@ func TestClient(t *testing.T) {
 			}
 
 			t.Run("Capabilities", func(t *testing.T) {
+				t.Parallel()
+
 				internaltest.TestCapabilities(t, getClient(t, ""))
 			})
 
 			t.Run("Scoreboard", func(t *testing.T) {
+				t.Parallel()
+
 				// Preserve every thinking mode listed in the scoreboard.
 				reasonModels := map[string][]bool{}
 				sb := alibaba.ScoreboardForBackend(b.opt)
@@ -235,6 +242,8 @@ func TestClient(t *testing.T) {
 			})
 
 			t.Run("Preferred", func(t *testing.T) {
+				t.Parallel()
+
 				internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 					opts := []genai.ProviderOption{
 						genai.ProviderOptionModalities{modality},
@@ -251,12 +260,16 @@ func TestClient(t *testing.T) {
 			})
 
 			t.Run("TextOutputDocInput", func(t *testing.T) {
+				t.Parallel()
+
 				internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 					return getClient(t, b.docModel)
 				})
 			})
 
 			t.Run("errors", func(t *testing.T) {
+				t.Parallel()
+
 				errBadAPIKey := "http 401\ninvalid_request_error: Incorrect API key provided. For details, see: https://" + b.errBadAPIKeyRE + "model-studio/error-code#apikey-error\nget a new API key at https://modelstudio.console.alibabacloud.com/"
 				data := []internaltest.ProviderError{
 					{
@@ -291,6 +304,8 @@ func TestClient(t *testing.T) {
 }
 
 func TestEffortLevel(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		level  genai.EffortLevel
 		budget int64
@@ -298,6 +313,8 @@ func TestEffortLevel(t *testing.T) {
 		{genai.EffortLow, 1024}, {genai.EffortMedium, 8192}, {genai.EffortHigh, 16384}, {genai.EffortXHigh, 32768},
 	} {
 		t.Run(string(tc.level), func(t *testing.T) {
+			t.Parallel()
+
 			var req alibaba.ChatRequest
 			if err := req.Init(genai.Messages{genai.NewTextMessage("test")}, "qwen3.8", tc.level); err != nil {
 				t.Fatal(err)

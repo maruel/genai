@@ -18,12 +18,16 @@ import (
 )
 
 func TestRunSystemOne(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name    string
 		status  int
 		wantErr bool
 	}{{"valid", 200, false}, {"server failure", 500, true}, {"no decision support", 400, true}} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if tc.status != 200 {
 					w.WriteHeader(tc.status)

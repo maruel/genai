@@ -16,8 +16,14 @@ import (
 )
 
 func TestSystemOneRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("From", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, in := range []genai.SystemOneRequest{
 				{},
 				{State: genai.Text("state"), Docs: []genai.Doc{{Filename: "state.json"}}},
@@ -32,6 +38,8 @@ func TestSystemOneRequest(t *testing.T) {
 		})
 	})
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			q    genai.Question
@@ -39,6 +47,8 @@ func TestSystemOneRequest(t *testing.T) {
 			{"missing instructions", genai.Question{Type: genai.QuestionNoul, Noul: &genai.NoulCriteria{True: genai.Text("yes")}}},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				r := &llamacpp.SystemOneRequest{State: genai.Text("state"), Questions: genai.Questions{"q": &tc.q}}
 				if err := r.Validate(); err == nil {
 					t.Fatal("expected error")
@@ -49,8 +59,12 @@ func TestSystemOneRequest(t *testing.T) {
 }
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	for _, model := range []string{"", string(genai.ModelGood), "custom/Decision-Model.gguf"} {
 		t.Run(model, func(t *testing.T) {
+			t.Parallel()
+
 			opts := []genai.ProviderOption{genai.ProviderOptionRemote("http://localhost:0"), genai.ProviderOptionModalities{genai.ModalityDecision}, genai.ProviderOptionPreloadedModels{&llamacpp.Model{OpenAI: llamacpp.ModelOpenAI{ID: "/models/Decision-Model.gguf"}}}}
 			if model != "" {
 				opts = append(opts, genai.ProviderOptionModel(model))

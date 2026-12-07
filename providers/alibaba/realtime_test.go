@@ -23,6 +23,8 @@ import (
 )
 
 func testConnectRealtime(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
 		u := realtimetest.Peer(t, func(r *http.Request) {
 			if r.Header.Get("Authorization") != "Bearer local-test" || r.URL.Query().Get("model") != realtimeFlash {

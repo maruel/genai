@@ -272,7 +272,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, c.bin, "--version")
+	cmd := exec.CommandContext(ctx, c.bin, "--version") //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
 	cmd.Env = append(os.Environ(), c.env...)
 	out, err := cmd.Output()
 	if err != nil {
@@ -341,7 +341,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 }
 
 // GenStream implements [genai.Provider].
-func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	if err := c.ensureBin(); err != nil {
 		return yieldNothing, errFinish(err)
 	}
@@ -495,7 +495,7 @@ const agentName = "genai"
 
 // start launches `agy acp` in a fresh empty temporary workspace, removed by
 // wait. A custom agent is written when systemPrompt or bare mode is active.
-func (c *Client) start(ctx context.Context, co *callOpts) (io.WriteCloser, io.ReadCloser, func() error, string, error) {
+func (c *Client) start(ctx context.Context, co *callOpts) (in io.WriteCloser, out io.ReadCloser, stop func() error, cwd string, err error) {
 	dir, err := os.MkdirTemp("", "genai-antigravity-*")
 	if err != nil {
 		return nil, nil, nil, "", fmt.Errorf("create temp dir: %w", err)

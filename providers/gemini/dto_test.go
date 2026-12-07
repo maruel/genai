@@ -18,8 +18,14 @@ import (
 )
 
 func TestSchema(t *testing.T) {
+	t.Parallel()
+
 	t.Run("FromJSONSchema", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			data := []struct {
 				name string
 				in   string
@@ -63,6 +69,8 @@ func TestSchema(t *testing.T) {
 			}
 			for _, line := range data {
 				t.Run(line.name, func(t *testing.T) {
+					t.Parallel()
+
 					s := Schema{}
 					if err := s.FromJSONSchema(genai.JSONSchema(line.in)); err != nil {
 						t.Fatal(err)
@@ -74,6 +82,8 @@ func TestSchema(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			data := []struct {
 				name string
 				in   string
@@ -107,6 +117,8 @@ func TestSchema(t *testing.T) {
 			}
 			for _, line := range data {
 				t.Run(line.name, func(t *testing.T) {
+					t.Parallel()
+
 					s := Schema{}
 					if err := s.FromJSONSchema(genai.JSONSchema(line.in)); err == nil {
 						t.Fatal("expected error")
@@ -120,8 +132,14 @@ func TestSchema(t *testing.T) {
 }
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("thinking", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct {
 				name, model string
 				opts        []genai.GenOption
@@ -137,6 +155,8 @@ func TestChatRequest(t *testing.T) {
 				{"level_before_summaries", "gemini-3.8-flash", []genai.GenOption{genai.EffortLow, genai.IncludeReasoning}, ThinkingConfig{ThinkingLevel: ThinkingLevelLow, IncludeThoughts: true}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					var r ChatRequest
 					if err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, tc.model, tc.opts...); err != nil {
 						t.Fatal(err)
@@ -148,7 +168,11 @@ func TestChatRequest(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("options", func(t *testing.T) {
+				t.Parallel()
+
 				var in ChatRequest
 				if err := in.Init(genai.Messages{genai.NewTextMessage("hello")}, "gemini-3.8-flash", &genai.GenOptionText{Temperature: -1}); err == nil {
 					t.Fatal("accepted invalid options")
@@ -159,7 +183,11 @@ func TestChatRequest(t *testing.T) {
 }
 
 func TestDuration(t *testing.T) {
+	t.Parallel()
+
 	t.Run("MarshalJSON", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			in   time.Duration
 			want string
@@ -183,6 +211,8 @@ func TestDuration(t *testing.T) {
 }
 
 func TestSignatureOnlyStreamReplay(t *testing.T) {
+	t.Parallel()
+
 	// A text chunk followed by an empty-text signature chunk is returned by
 	// Gemini's stream API. The signature must stay a separate ordered part.
 	raw := []string{
@@ -254,9 +284,17 @@ func TestSignatureOnlyStreamReplay(t *testing.T) {
 }
 
 func TestPart(t *testing.T) {
+	t.Parallel()
+
 	t.Run("FromReply", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("thinking_signature", func(t *testing.T) {
+				t.Parallel()
+
 				var got Part
 				if err := got.FromReply(&genai.Reply{Reasoning: "thinking", Opaque: map[string]any{"signature": []byte("signed")}}); err != nil {
 					t.Fatal(err)
@@ -267,7 +305,11 @@ func TestPart(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("conflicting_signatures", func(t *testing.T) {
+				t.Parallel()
+
 				var p Part
 				if err := p.FromReply(&genai.Reply{Opaque: map[string]any{"signature": []byte("signed")}, ToolCall: genai.ToolCall{ID: "call", Name: "status", Arguments: `{}`, Opaque: map[string]any{"signature": []byte("signed")}}}); err == nil {
 					t.Fatal("accepted duplicate thought signatures")
@@ -284,6 +326,8 @@ func TestPart(t *testing.T) {
 				{"absent", nil},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					var p Part
 					if err := p.FromReply(&genai.Reply{Opaque: tc.opaque}); err == nil {
 						t.Fatal("accepted invalid metadata-only reply")
@@ -295,13 +339,21 @@ func TestPart(t *testing.T) {
 }
 
 func TestEmbedContentConfig(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []embeddingConfigCase{
 				{"invalid task", EmbedContentConfig{TaskType: "bad"}},
 				{"title without retrieval document", EmbedContentConfig{Title: "Cats"}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tc.in.Validate(); err == nil {
 						t.Fatal("expected error")
 					}
@@ -312,14 +364,22 @@ func TestEmbedContentConfig(t *testing.T) {
 }
 
 func TestEmbeddingRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			valid := EmbeddingRequest{Model: "models/gemini-embedding-2", Content: Content{Parts: []Part{{Text: "hello"}}}}
 			for _, tc := range []embeddingRequestErrorCase{
 				{"missing parts", func(r *EmbeddingRequest) { r.Content.Parts = nil }},
 				{"invalid config", func(r *EmbeddingRequest) { r.EmbedContentConfig.OutputDimensionality = -1 }},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					r := valid
 					tc.modify(&r)
 					if err := r.Validate(); err == nil {
@@ -332,8 +392,14 @@ func TestEmbeddingRequest(t *testing.T) {
 }
 
 func TestBatchEmbeddingRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []embeddingBatchErrorCase{
 				{"invalid request", BatchEmbeddingRequest{Requests: []EmbeddingRequest{{}}}},
 				{"mixed models", BatchEmbeddingRequest{Requests: []EmbeddingRequest{
@@ -342,6 +408,8 @@ func TestBatchEmbeddingRequest(t *testing.T) {
 				}}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tc.in.Validate(); err == nil {
 						t.Fatal("expected error")
 					}

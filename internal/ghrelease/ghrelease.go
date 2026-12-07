@@ -35,7 +35,7 @@ func DownloadFile(ctx context.Context, url, dst string) error {
 	}
 	defer func() { _ = resp.Body.Close() }()
 	// Only then create the file.
-	f, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o666)
+	f, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) //nolint:gosec // Caller-owned destination path.
 	if err != nil {
 		return err
 	}
@@ -170,7 +170,7 @@ func ExtractArchive(archivePath, dstDir string, wantedFiles []string, preserveDi
 	case strings.HasSuffix(archivePath, ".zip"):
 		return extractZip(archivePath, dstDir, wantedFiles, preserveDir)
 	case strings.HasSuffix(archivePath, ".tar.gz"), strings.HasSuffix(archivePath, ".tgz"):
-		f, err := os.Open(archivePath)
+		f, err := os.Open(archivePath) //nolint:gosec // Caller-owned archive path.
 		if err != nil {
 			return err
 		}
@@ -182,7 +182,7 @@ func ExtractArchive(archivePath, dstDir string, wantedFiles []string, preserveDi
 		defer func() { _ = gr.Close() }()
 		return extractTar(gr, dstDir, wantedFiles, preserveDir)
 	case strings.HasSuffix(archivePath, ".tar.zst"):
-		f, err := os.Open(archivePath)
+		f, err := os.Open(archivePath) //nolint:gosec // Caller-owned archive path.
 		if err != nil {
 			return err
 		}
@@ -284,14 +284,14 @@ func extractZip(archivePath, dstDir string, wantedFiles []string, preserveDir bo
 		// ZIP directory entries have a trailing slash.
 		if strings.HasSuffix(f.Name, "/") {
 			if preserveDir {
-				if err := os.MkdirAll(dst, 0o755); err != nil {
+				if err := os.MkdirAll(dst, 0o750); err != nil {
 					return fmt.Errorf("failed to create directory %q: %w", name, err)
 				}
 			}
 			continue
 		}
 		if preserveDir {
-			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
 				return fmt.Errorf("failed to create parent directory for %q: %w", name, err)
 			}
 		}
@@ -299,12 +299,12 @@ func extractZip(archivePath, dstDir string, wantedFiles []string, preserveDir bo
 		if err != nil {
 			return err
 		}
-		dstFile, err := os.OpenFile(dst, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o755)
+		dstFile, err := os.OpenFile(dst, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o755) //nolint:gosec // Archive members include executables and shared libraries.
 		if err != nil {
 			_ = src.Close()
 			return err
 		}
-		_, err = io.CopyN(dstFile, src, int64(f.UncompressedSize64))
+		_, err = io.Copy(dstFile, src) //nolint:gosec // archive/zip fails a member that exceeds its declared size.
 		if err2 := src.Close(); err == nil {
 			err = err2
 		}
@@ -352,13 +352,13 @@ func extractTar(r io.Reader, dstDir string, wantedFiles []string, preserveDir bo
 		switch header.Typeflag {
 		case tar.TypeDir:
 			if preserveDir {
-				if err := os.MkdirAll(dst, 0o755); err != nil {
+				if err := os.MkdirAll(dst, 0o750); err != nil {
 					return fmt.Errorf("failed to create directory %q: %w", name, err)
 				}
 			}
 		case tar.TypeSymlink:
 			if preserveDir {
-				if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+				if err := os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
 					return fmt.Errorf("failed to create parent directory for symlink %q: %w", name, err)
 				}
 			}
@@ -388,15 +388,15 @@ func extractTar(r io.Reader, dstDir string, wantedFiles []string, preserveDir bo
 				continue
 			}
 			if preserveDir {
-				if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+				if err := os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
 					return fmt.Errorf("failed to create parent directory for %q: %w", name, err)
 				}
 			}
-			outFile, err := os.OpenFile(dst, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o755)
+			outFile, err := os.OpenFile(dst, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o755) //nolint:gosec // Archive members include executables and shared libraries.
 			if err != nil {
 				return err
 			}
-			_, err = io.Copy(outFile, tarReader)
+			_, err = io.CopyN(outFile, tarReader, header.Size)
 			if err2 := outFile.Close(); err == nil {
 				err = err2
 			}

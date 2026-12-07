@@ -441,7 +441,7 @@ func (e *InteractionEvent) hopID() string {
 // before it, as in go-genai v1.80.0 interactions/continuation.go
 // hopContinuationState. The interaction.completed snapshot is authoritative: a
 // missing token clears an earlier one.
-func (e *InteractionEvent) continuationState(state InteractionState, tok string) (InteractionState, string) {
+func (e *InteractionEvent) continuationState(state InteractionState, tok string) (next InteractionState, nextTok string) {
 	switch e.EventType {
 	case InteractionEventError:
 		// The stream failed; it cannot resume.

@@ -25,6 +25,8 @@ func (stubProvider) OutputModalities() genai.Modalities       { return nil }
 func (stubProvider) Capabilities() genai.ProviderCapabilities { return genai.ProviderCapabilities{} }
 
 func TestHTTPSpecRecordsNothing(t *testing.T) {
+	t.Parallel()
+
 	// Score and Spec answer what the harness asks before it measures, so they must not
 	// open a cassette; a probe must.
 	var wrappers []func(http.RoundTripper) http.RoundTripper

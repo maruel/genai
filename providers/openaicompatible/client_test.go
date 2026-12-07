@@ -26,6 +26,8 @@ import (
 
 // Testing is very different here as we test various providers to see if they work with this generic provider.
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	t.Run("ToolRoundTrip", testClientTools)
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
@@ -35,11 +37,10 @@ func TestClient(t *testing.T) {
 	})
 
 	getClient := func(t *testing.T, provider string) genai.Provider {
-		t.Parallel()
 		p := providers[provider]
 		apiKey := internaltest.GetEnv(p.envAPIKey)
 		if apiKey == "" {
-			apiKey = "<insert_api_key_here>"
+			apiKey = "<insert_api_key_here>" //nolint:gosec // Placeholder, not a credential.
 		}
 		wrapper := func(h http.RoundTripper) http.RoundTripper {
 			return &roundtrippers.Header{
@@ -58,6 +59,8 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, "openai"))
 	})
 
@@ -65,14 +68,20 @@ func TestClient(t *testing.T) {
 	// without its own preferred models in the scoreboard.
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, "openai")
 		})
 	})
 
 	t.Run("GenSync_simple", func(t *testing.T) {
+		t.Parallel()
+
 		for name := range providers {
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				c := getClient(t, name)
 				msgs := genai.Messages{genai.NewTextMessage("Say hello. Use only one word.")}
 				opts := genai.GenOptionText{Temperature: 0.01, MaxTokens: 2000}
@@ -97,8 +106,12 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("GenStream_simple", func(t *testing.T) {
+		t.Parallel()
+
 		for name := range providers {
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				c := getClient(t, name)
 				msgs := genai.Messages{genai.NewTextMessage("Say hello. Use only one word.")}
 				opts := genai.GenOptionText{Temperature: 0.01, MaxTokens: 2000}
@@ -131,6 +144,8 @@ func TestClient(t *testing.T) {
 }
 
 func testClientTools(t *testing.T) {
+	t.Parallel()
+
 	for _, stream := range []bool{false, true} {
 		t.Run(fmt.Sprintf("stream=%t", stream), func(t *testing.T) {
 			calls := 0
@@ -218,7 +233,7 @@ type provider struct {
 
 // Keep in sync with ExampleProviderGen_all in ../example_test.go.
 var providers = map[string]provider{
-	"anthropic": {
+	"anthropic": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		envAPIKey: "ANTHROPIC_API_KEY",
 		chatURL:   "https://api.anthropic.com/v1/messages",
 		header: func(apiKey string) http.Header {
@@ -226,7 +241,7 @@ var providers = map[string]provider{
 		},
 		model: "claude-3-haiku-20240307",
 	},
-	"cerebras": {
+	"cerebras": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		envAPIKey: "CEREBRAS_API_KEY",
 		chatURL:   "https://api.cerebras.ai/v1/chat/completions",
 		header: func(apiKey string) http.Header {
@@ -243,7 +258,7 @@ var providers = map[string]provider{
 	// 	},
 	// 	model: "@cf/meta/llama-3.2-3b-instruct",
 	// },
-	"cohere": {
+	"cohere": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		envAPIKey: "COHERE_API_KEY",
 		chatURL:   "https://api.cohere.com/v2/chat",
 		header: func(apiKey string) http.Header {
@@ -251,7 +266,7 @@ var providers = map[string]provider{
 		},
 		model: "command-r7b-12-2024",
 	},
-	"deepseek": {
+	"deepseek": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		envAPIKey: "DEEPSEEK_API_KEY",
 		chatURL:   "https://api.deepseek.com/chat/completions",
 		header: func(apiKey string) http.Header {
@@ -259,7 +274,7 @@ var providers = map[string]provider{
 		},
 		model: "deepseek-chat",
 	},
-	"groq": {
+	"groq": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		envAPIKey: "GROQ_API_KEY",
 		chatURL:   "https://api.groq.com/openai/v1/chat/completions",
 		header: func(apiKey string) http.Header {
@@ -275,7 +290,7 @@ var providers = map[string]provider{
 	// 	},
 	// 	model: "meta-llama/Llama-3.3-70B-Instruct",
 	// },
-	"mistral": {
+	"mistral": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		envAPIKey: "MISTRAL_API_KEY",
 		chatURL:   "https://api.mistral.ai/v1/chat/completions",
 		header: func(apiKey string) http.Header {
@@ -283,7 +298,7 @@ var providers = map[string]provider{
 		},
 		model: "ministral-3b-latest",
 	},
-	"openai": {
+	"openai": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		envAPIKey: "OPENAI_API_KEY",
 		chatURL:   "https://api.openai.com/v1/chat/completions",
 		header: func(apiKey string) http.Header {

@@ -66,7 +66,11 @@ func newCaptureClient(t *testing.T, output string, opts ...genai.ProviderOption)
 }
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	t.Run("model_markers", func(t *testing.T) {
+		t.Parallel()
+
 		for m, want := range map[genai.ProviderOptionModel]string{
 			genai.ModelCheap: "deepseek-official/deepseek-flash",
 			genai.ModelGood:  "deepseek-official/deepseek-flash",
@@ -82,7 +86,11 @@ func TestNew(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("invalid_model", func(t *testing.T) {
+			t.Parallel()
+
 			for _, id := range []string{"deepseek-v4-flash", "/model", "provider/"} {
 				if cl, err := New(t.Context(), genai.ProviderOptionModel(id)); err == nil {
 					internaltest.CleanupCloser(t, cl)
@@ -91,6 +99,8 @@ func TestNew(t *testing.T) {
 			}
 		})
 		t.Run("unsupported_option", func(t *testing.T) {
+			t.Parallel()
+
 			c, err := New(t.Context(), genai.ProviderOptionAPIKey("test"))
 			if c != nil {
 				internaltest.CleanupCloser(t, c)
@@ -103,6 +113,8 @@ func TestNew(t *testing.T) {
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -111,12 +123,18 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "TestClient_Capabilities")
 		internaltest.TestCapabilities(t, c)
 	})
 
 	t.Run("patches", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("default_model", func(t *testing.T) {
+			t.Parallel()
+
 			c, err := New(t.Context())
 			if err != nil {
 				t.Fatal(err)
@@ -126,6 +144,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("selected_model", func(t *testing.T) {
+			t.Parallel()
+
 			c, err := New(t.Context(), genai.ProviderOptionModel("deepseek-official/deepseek-flash"))
 			if err != nil {
 				t.Fatal(err)
@@ -140,6 +160,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("selected_model_with_system_prompt", func(t *testing.T) {
+			t.Parallel()
+
 			c, err := New(t.Context(), genai.ProviderOptionModel("deepseek-official/deepseek-flash"))
 			if err != nil {
 				t.Fatal(err)
@@ -150,6 +172,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("web_options", func(t *testing.T) {
+			t.Parallel()
+
 			c, err := New(t.Context())
 			if err != nil {
 				t.Fatal(err)
@@ -164,6 +188,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("bare_with_web", func(t *testing.T) {
+			t.Parallel()
+
 			c, err := New(t.Context(), genai.ProviderOptionBare{})
 			if err != nil {
 				t.Fatal(err)
@@ -190,6 +216,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "ListModels")
 		genaiModels, err := c.ListModels(t.Context())
 		if err != nil {
@@ -208,7 +236,7 @@ func TestClient(t *testing.T) {
 			}
 			models = append(models, scoreboard.Model{Model: id, Reason: reason})
 		}
-		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o750); err != nil {
 			t.Fatal(err)
 		}
 		getClient := func(t testing.TB, model scoreboard.Model, name string) genai.Provider {
@@ -235,8 +263,14 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("GenSync", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("hello", func(t *testing.T) {
+				t.Parallel()
+
 				c := newTestClient(t, "GenSync_hello", genai.ProviderOptionModel("deepseek-official/deepseek-v4-flash"))
 				msgs := genai.Messages{genai.NewTextMessage("say hello")}
 				res, err := c.GenSync(t.Context(), msgs)
@@ -261,6 +295,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("SystemPrompt", func(t *testing.T) {
+				t.Parallel()
+
 				c := newTestClient(t, "GenSync_SystemPrompt", genai.ProviderOptionModel("deepseek-official/deepseek-v4-flash"))
 				res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello.")},
 					&genai.GenOptionText{SystemPrompt: "Whatever the user says, reply only with the word PINEAPPLE."})
@@ -272,6 +308,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("Bare", func(t *testing.T) {
+				t.Parallel()
+
 				c := newTestClient(t, "GenSync_Bare", genai.ProviderOptionModel("deepseek-official/deepseek-v4-flash"), genai.ProviderOptionBare{})
 				res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("List the names of the tools you can call, comma separated, or reply NONE.")})
 				if err != nil {
@@ -282,6 +320,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("session_id_always_in_opaque", func(t *testing.T) {
+				t.Parallel()
+
 				c := newTestClient(t, "GenSync_hello_nomodel")
 				msgs := genai.Messages{genai.NewTextMessage("hello")}
 				res, err := c.GenSync(t.Context(), msgs)
@@ -299,6 +339,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("session_resumed_from_opaque", func(t *testing.T) {
+				t.Parallel()
+
 				c1 := newTestClient(t, "GenSync_session_turn1", genai.ProviderOptionModel("deepseek-official/deepseek-v4-flash"))
 				msgs1 := genai.Messages{genai.NewTextMessage("Remember this color: cerulean. Just confirm you noted it.")}
 				res1, err := c1.GenSync(t.Context(), msgs1)
@@ -337,6 +379,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("resume", func(t *testing.T) {
+				t.Parallel()
+
 				// A resumed session keeps no session ID in the result; the
 				// request must use session/resume with the previous ID.
 				responses := strings.Join([]string{
@@ -382,6 +426,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("effort", func(t *testing.T) {
+				t.Parallel()
+
 				// The recorder keeps only stdout, so assert the emitted
 				// reasoning_effort request with a scripted server.
 				route := `["deepseek-official","deepseek-v4-flash"]`
@@ -460,6 +506,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("permission", func(t *testing.T) {
+				t.Parallel()
+
 				responses := strings.Join([]string{
 					`{"jsonrpc":"2.0","id":1,"result":{}}`,
 					`{"jsonrpc":"2.0","id":2,"result":{"sessionId":"session-1"}}`,
@@ -476,6 +524,8 @@ func TestClient(t *testing.T) {
 					{"allowed", []genai.ProviderOption{&ProviderOption{DangerouslySkipPermissions: true}}, "allow"},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						c, written := newCaptureClient(t, responses, tc.opts...)
 						if _, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("use a tool")}); err != nil {
 							t.Fatalf("GenSync: %v", err)
@@ -488,7 +538,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("error_result", func(t *testing.T) {
+				t.Parallel()
+
 				c := newOutputClient(t, strings.Join([]string{
 					`{"jsonrpc":"2.0","id":1,"result":{}}`,
 					`{"jsonrpc":"2.0","id":2,"result":{"sessionId":"session-1"}}`,
@@ -500,6 +554,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("invalid_initialize_result", func(t *testing.T) {
+				t.Parallel()
+
 				c := newOutputClient(t, `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"unexpected":true}}`)
 				_, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("hello")})
 				if err == nil || !strings.HasPrefix(err.Error(), "dsh: ") || !strings.Contains(err.Error(), "parse initialize response") {
@@ -510,8 +566,14 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("GenStream", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("hello", func(t *testing.T) {
+				t.Parallel()
+
 				c := newTestClient(t, "GenStream_hello", genai.ProviderOptionModel("deepseek-official/deepseek-v4-flash"))
 				seq, finish := c.GenStream(t.Context(), genai.Messages{genai.NewTextMessage("say hello")})
 
@@ -534,6 +596,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("thinking_delta", func(t *testing.T) {
+				t.Parallel()
+
 				c := newTestClient(t, "GenStream_thinking", genai.ProviderOptionModel("deepseek-official/deepseek-v4-pro"))
 				seq, finish := c.GenStream(t.Context(), genai.Messages{genai.NewTextMessage("say hello")})
 
@@ -554,6 +618,8 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			c := newOutputClient(t, strings.Join([]string{
 				`{"jsonrpc":"2.0","id":1,"result":{}}`,
 				`{"jsonrpc":"2.0","id":2,"result":{"sessionId":"session-1"}}`,
@@ -569,7 +635,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ListModels", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "ListModels")
 			models, err := c.ListModels(t.Context())
 			if err != nil {
@@ -590,6 +660,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			line := func(id int64, result any) string {
 				raw, err := json.Marshal(result)
 				if err != nil {
@@ -624,13 +696,21 @@ func TestClient(t *testing.T) {
 }
 
 func TestProviderOption(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			if err := (&ProviderOption{DangerouslySkipPermissions: true, ExtraArgs: []string{"--patch", "/tmp/acp.patch.yml"}}).Validate(); err != nil {
 				t.Error(err)
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, p := range []ProviderOption{{ExtraArgs: []string{""}}, {ExtraArgs: []string{"--profile", "other"}}} {
 				if err := p.Validate(); err == nil {
 					t.Errorf("%+v: expected error", p)
@@ -641,7 +721,11 @@ func TestProviderOption(t *testing.T) {
 }
 
 func TestGenOption(t *testing.T) {
+	t.Parallel()
+
 	t.Run("unsupported", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := parseOpts([]genai.GenOption{
 			genai.GenOptionSeed(1),
 			&genai.GenOptionText{
@@ -670,13 +754,15 @@ func TestGenOption(t *testing.T) {
 		}
 	})
 	t.Run("empty_text", func(t *testing.T) {
+		t.Parallel()
+
 		if _, err := parseOpts([]genai.GenOption{&genai.GenOptionText{}}); err != nil {
 			t.Fatalf("empty GenOptionText: %v", err)
 		}
 	})
 }
 
-func responseOutcome(t *testing.T, b *bytes.Buffer, id string) (string, string) {
+func responseOutcome(t *testing.T, b *bytes.Buffer, id string) (outcome, optionID string) {
 	for line := range strings.SplitSeq(strings.TrimSpace(b.String()), "\n") {
 		var got struct {
 			ID     jsontext.Value               `json:"id"`
@@ -700,7 +786,11 @@ type nopWriteCloser struct {
 func (nopWriteCloser) Close() error { return nil }
 
 func TestParseOpts(t *testing.T) {
+	t.Parallel()
+
 	t.Run("thinking", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			level genai.EffortLevel
 			want  string
@@ -710,6 +800,8 @@ func TestParseOpts(t *testing.T) {
 			{genai.EffortXHigh, "max"},
 		} {
 			t.Run(string(tc.level), func(t *testing.T) {
+				t.Parallel()
+
 				got, err := parseOpts([]genai.GenOption{tc.level})
 				if err != nil {
 					t.Fatal(err)

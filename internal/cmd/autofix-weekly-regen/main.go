@@ -66,14 +66,14 @@ var forwardedEnvNames = [...]string{
 }
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	defer stop()
-	if err := mainImpl(ctx); err != nil {
+	if err := mainImpl(); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func mainImpl(ctx context.Context) error {
+func mainImpl() error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
+	defer stop()
 	push := flag.Bool("push", false, "push the current branch and open or update a PR")
 	provider := flag.String("provider", "openrouter", "pi provider")
 	model := flag.String("model", "deepseek/deepseek-v4-flash", "pi model")
@@ -146,7 +146,7 @@ func pushPR(ctx context.Context) error {
 }
 
 func run(ctx context.Context, name string, args ...string) error {
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := exec.CommandContext(ctx, name, args...) //nolint:gosec // Tool names are constants of this command; arguments use no shell.
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Stdin = os.Stdin
@@ -157,7 +157,7 @@ func run(ctx context.Context, name string, args ...string) error {
 }
 
 func output(ctx context.Context, name string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := exec.CommandContext(ctx, name, args...) //nolint:gosec // Tool names are constants of this command; arguments use no shell.
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

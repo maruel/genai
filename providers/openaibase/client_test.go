@@ -22,6 +22,8 @@ import (
 )
 
 func TestErrorResponse(t *testing.T) {
+	t.Parallel()
+
 	var got ErrorResponse
 	if err := internal.UnmarshalJSON([]byte(`{"error":{"type":"resource_unavailable","code":"flex_unavailable","headers":{"retry-after":"300","x-retry-metadata":"NO_MORE_RETRY"},"message":"Try standard processing.","param":null}}`), &got); err != nil {
 		t.Fatal(err)
@@ -32,9 +34,17 @@ func TestErrorResponse(t *testing.T) {
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Embed", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("reordered results", func(t *testing.T) {
+				t.Parallel()
+
 				body := `{"object":"list","data":[{"object":"embedding","index":1,"embedding":"AAAAAAAAgEA="},{"object":"embedding","index":0,"embedding":"AAAAQAAAQMA="}],"usage":{"prompt_tokens":7,"total_tokens":7}}`
 				c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: "embedding-test", Client: http.Client{Transport: embeddingResponseTransport{body: body}}}, BaseURL: "http://localhost/v1"}
 				out, err := c.Embed(t.Context(), &genai.EmbeddingRequest{Inputs: []genai.Request{{Text: "a"}, {Text: "b"}}})
@@ -47,19 +57,27 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("nil request", func(t *testing.T) {
+				t.Parallel()
+
 				c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: "embedding-test", Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
 				if out, err := c.Embed(t.Context(), nil); out != nil || err == nil || !strings.Contains(err.Error(), "required") {
 					t.Fatalf("response %+v, error %v", out, err)
 				}
 			})
 			t.Run("response", func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range []embeddingResponseCase{{"result count", `{"data":[]}`},
 					{"duplicate index", `{"data":[{"index":0,"embedding":"AACAPwAAAEA="},{"index":0,"embedding":"AACAPwAAAEA="}]}`},
 					{"invalid vector", `{"data":[{"index":0,"embedding":"AAAAAAAAAAA="},{"index":1,"embedding":"AACAPwAAAEA="}]}`},
 					{"dimensions", `{"data":[{"index":0,"embedding":"AACAPwAAAEAAAEBA"},{"index":1,"embedding":"AACAPwAAAEAAAEBA"}]}`},
 					{"decode", `{"data":[{"index":0,"embedding":"AACAPw=="},{"index":1,"embedding":"AA=="}]}`}} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: "embedding-test", Client: http.Client{Transport: embeddingResponseTransport{body: tc.body}}}, BaseURL: "http://localhost/v1"}
 						out, err := c.Embed(t.Context(), &genai.EmbeddingRequest{Inputs: []genai.Request{{Text: "a"}, {Text: "b"}}, Dimensions: 2})
 						if _, ok := errors.AsType[*internal.BadError](err); !ok || out != nil {
@@ -69,11 +87,15 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("API", func(t *testing.T) {
+				t.Parallel()
+
 				const dims = `{"error":{"message":"Unsupported parameter: 'dimensions'.","type":"invalid_request_error","param":"dimensions","code":"unsupported_parameter"}}`
 				for _, tc := range []embeddingAPIErrorCase{
 					{"unsupported dimensions", dims, 2, true},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: "embedding-test", Client: http.Client{Transport: embeddingResponseTransport{body: tc.body, status: http.StatusBadRequest}}}, BaseURL: "http://localhost/v1"}
 						out, err := c.Embed(t.Context(), &genai.EmbeddingRequest{Inputs: []genai.Request{{Text: "a"}}, Dimensions: tc.dimensions})
 						e, unsupported := errors.AsType[*base.ErrNotSupported](err)
@@ -87,8 +109,14 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("EmbedRaw", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("input", func(t *testing.T) {
+				t.Parallel()
+
 				c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: "embedding-test", Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
 				var out EmbeddingResponse
 				if err := c.EmbedRaw(t.Context(), nil, &out); err == nil {
@@ -104,6 +132,8 @@ func TestClient(t *testing.T) {
 			})
 			for _, lenient := range []bool{false, true} {
 				t.Run(strconv.FormatBool(lenient), func(t *testing.T) {
+					t.Parallel()
+
 					c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: "embedding-test", Lenient: lenient, Client: http.Client{Transport: embeddingResponseTransport{body: `{"data":[{"index":0,"embedding":"AACAPw=="},{"index":1,"embedding":"AA=="}]}`}}}, BaseURL: "http://localhost/v1"}
 					var out EmbeddingResponse
 					err := c.EmbedRaw(t.Context(), &EmbeddingRequest{Model: "embedding-test", Input: EmbeddingInput{Texts: []string{"a", "b"}}}, &out)
@@ -116,6 +146,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("SelectBestTextModel", func(t *testing.T) {
+		t.Parallel()
+
 		models := []genai.Model{
 			&Model{ID: "gpt-6-astra", Created: base.TimeS(600)},
 			&Model{ID: "gpt-6.1-sol", Created: base.TimeS(800)},
@@ -145,6 +177,8 @@ func TestClient(t *testing.T) {
 		}
 		for _, tc := range data {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				got, err := c.SelectBestTextModel(t.Context(), string(tc.in))
 				if err != nil {
 					t.Fatal(err)
@@ -156,6 +190,8 @@ func TestClient(t *testing.T) {
 		}
 	})
 	t.Run("SelectBestImageModel", func(t *testing.T) {
+		t.Parallel()
+
 		models := []genai.Model{
 			&Model{ID: "gpt-image-1-mini", Created: base.TimeS(200)},
 			&Model{ID: "gpt-image-2", Created: base.TimeS(300)},
@@ -173,6 +209,8 @@ func TestClient(t *testing.T) {
 		}
 		for _, tc := range data {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				got, err := c.SelectBestImageModel(t.Context(), string(tc.in))
 				if err != nil {
 					t.Fatal(err)

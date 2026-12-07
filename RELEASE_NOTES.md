@@ -1,5 +1,9 @@
 # Pending genai release notes
 
+- `httprecord`, `subprocessrecord`, `websocketrecord`, `llamacppsrv` and
+  `cmd/llama-serve` create directories with mode `0o750` instead of `0o755`.
+  `smoke.EncodePCM16WAV` rejects a sample rate or data size that does not fit
+  the 32-bit WAV header.
 - Anthropic's `ListModels`, `ListBatches`, and `FileList` now follow all pages.
   The raw batch and file list methods still return the first page.
 - Anthropic exposes automatic prompt caching and TTL through

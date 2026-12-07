@@ -38,10 +38,15 @@ import (
 
 // Not implementing TestClient_AllModels since we need to preload Ollama models. Can be done later.
 
+//nolint:paralleltest,tparallel // Tests that toggle the process-wide internal.BeLenient run sequentially.
 func TestClient(t *testing.T) {
 	t.Run("PullModel", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []pullModelCase{{"valid", `{"status":"success"}`, false}, {"error", `{"status":"pulling manifest"}`, true}} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				c, err := ollama.New(t.Context(), genai.ProviderOptionModel("model"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return responseTransport{body: tc.body} }))
 				if err != nil {
 					t.Fatal(err)
@@ -99,7 +104,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("embedding preference", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := ollama.New(t.Context(), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
 				if err == nil || c != nil {
 					t.Fatalf("client %v, error %v", c, err)
@@ -118,6 +127,8 @@ func TestClient(t *testing.T) {
 	s := lazyServer{t: t}
 
 	t.Run("Audio", func(t *testing.T) {
+		t.Parallel()
+
 		c, err := ollama.New(t.Context(), genai.ProviderOptionRemote(s.lazyStart(t)), genai.ProviderOptionModel("lfm3-audio"), genai.ProviderOptionTransportWrapper(func(h http.RoundTripper) http.RoundTripper { return testRecorder.Record(t, h) }))
 		if err != nil {
 			t.Fatal(err)
@@ -151,8 +162,14 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Embed", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("reordered results", func(t *testing.T) {
+				t.Parallel()
+
 				body := `{"object":"list","data":[{"object":"embedding","index":1,"embedding":"AAAAAAAAgEA="},{"object":"embedding","index":0,"embedding":"AAAAQAAAQMA="}],"usage":{"prompt_tokens":7,"total_tokens":7}}`
 				c, err := ollama.New(t.Context(), genai.ProviderOptionModel("embedding-test"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return responseTransport{body: body} }))
 				if err != nil {
@@ -169,7 +186,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("input", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := ollama.New(t.Context(), genai.ProviderOptionModel("embedding-test"), genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
 				if err != nil {
 					t.Fatal(err)
@@ -180,12 +201,16 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("response", func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range []embeddingResponseCase{{"result count", `{"object":"list","data":[]}`},
 					{"duplicate index", `{"object":"list","data":[{"object":"embedding","index":0,"embedding":"AACAPwAAAEA="},{"object":"embedding","index":0,"embedding":"AACAPwAAAEA="}]}`},
 					{"invalid vector", `{"object":"list","data":[{"object":"embedding","index":0,"embedding":"AAAAAAAAAAA="},{"object":"embedding","index":1,"embedding":"AACAPwAAAEA="}]}`},
 					{"dimensions", `{"object":"list","data":[{"object":"embedding","index":0,"embedding":"AACAPwAAAEAAAEBA"},{"object":"embedding","index":1,"embedding":"AACAPwAAAEAAAEBA"}]}`},
 					{"decode", `{"object":"list","data":[{"object":"embedding","index":0,"embedding":"AACAPw=="},{"object":"embedding","index":1,"embedding":"AA=="}]}`}} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						c, err := ollama.New(t.Context(), genai.ProviderOptionModel("embedding-test"), genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return responseTransport{body: tc.body} }))
 						if err != nil {
 							t.Fatal(err)
@@ -203,6 +228,8 @@ func TestClient(t *testing.T) {
 
 	t.Run("EmbedRaw", func(t *testing.T) {
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != http.MethodPost || r.URL.Path != "/v1/embeddings" {
 					t.Errorf("request %s %s", r.Method, r.URL.Path)
@@ -239,6 +266,8 @@ func TestClient(t *testing.T) {
 		})
 		t.Run("error", func(t *testing.T) {
 			t.Run("input", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := ollama.New(t.Context(), genai.ProviderOptionModel("unused"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
 				if err != nil {
 					t.Fatal(err)
@@ -280,6 +309,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		c, err := ollama.New(t.Context(), genai.ProviderOptionRemote(s.lazyStart(t)))
 		if c != nil {
 			internaltest.CleanupCloser(t, c)
@@ -291,6 +322,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		models := ollama.Scoreboard().Models()
 		if !slices.Contains(models, scoreboard.Model{Model: "all-minilm"}) {
 			models = append(models, scoreboard.Model{Model: "all-minilm"})
@@ -329,6 +362,8 @@ func TestClient(t *testing.T) {
 
 	// This test doesn't require the server to start.
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionModalities{modality},
@@ -349,6 +384,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionRemote(s.lazyStart(t)),
@@ -369,6 +406,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad model",
@@ -406,12 +445,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("SystemOne", func(t *testing.T) {
+		t.Parallel()
+
 		q := genai.Questions{"yes": {Type: genai.QuestionNoul, Instructions: genai.Text("Is this about billing?")}}
 		for _, tc := range []struct {
 			name string
 			body string
 		}{{"missing answer", `{"model":"clef-flash","answers":{},"usage":{"input_tokens":42,"output_tokens":0}}`}, {"invalid probability", `{"model":"clef-flash","answers":{"yes":{"type":"noul","noul":2}},"usage":{"input_tokens":42,"output_tokens":0}}`}} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					if r.URL.Path != "/v1/systemone" {
 						t.Errorf("unexpected path %s", r.URL.Path)
@@ -487,7 +530,7 @@ func (o *ollamaThinkOff) GenSync(ctx context.Context, msgs genai.Messages, opts 
 	return o.Provider.GenSync(ctx, msgs, append(opts, genai.EffortOff)...)
 }
 
-func (o *ollamaThinkOff) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (o *ollamaThinkOff) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	return o.Provider.GenStream(ctx, msgs, append(opts, genai.EffortOff)...)
 }
 
@@ -497,6 +540,8 @@ func (o *ollamaThinkOff) Unwrap() genai.Provider {
 
 // TestEmbeddingSelection verifies model metadata selects embedding output for unqualified IDs and aliases.
 func TestEmbeddingSelection(t *testing.T) {
+	t.Parallel()
+
 	t.Run("mismatched modality", func(t *testing.T) {
 		c, err := ollama.New(t.Context(), genai.ProviderOptionModel("new-embedding:latest"), genai.ProviderOptionPreloadedModels{&ollama.Model{Name: "new-embedding:latest", Capabilities: []string{"embedding"}}}, genai.ProviderOptionModalities{genai.ModalityText})
 		if err == nil || c != nil {
@@ -508,6 +553,8 @@ func TestEmbeddingSelection(t *testing.T) {
 	generation := &ollama.Model{Name: "qwen3.5:2b"}
 	for _, preference := range []genai.ProviderOptionModel{genai.ModelCheap, genai.ModelGood, genai.ModelSOTA} {
 		t.Run(string(preference), func(t *testing.T) {
+			t.Parallel()
+
 			c, err := ollama.New(t.Context(), preference, genai.ProviderOptionPreloadedModels{embedding, generation})
 			if err != nil {
 				t.Fatal(err)

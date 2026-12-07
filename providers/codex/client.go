@@ -220,7 +220,7 @@ func (e *cmdExecutor) start(ctx context.Context, args []string) (io.WriteCloser,
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("create temp dir: %w", err)
 	}
-	cmd := exec.CommandContext(ctx, e.bin, args...)
+	cmd := exec.CommandContext(ctx, e.bin, args...) //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
 	cmd.Dir = dir
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -346,7 +346,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, c.bin, "--version")
+	cmd := exec.CommandContext(ctx, c.bin, "--version") //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
 	out, err := cmd.Output()
 	if err != nil {
 		return fmt.Errorf("codex --version: %w", err)
@@ -435,7 +435,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 }
 
 // GenStream implements [genai.Provider].
-func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	if err := c.ensureBin(); err != nil {
 		return yieldNothing, errFinish(err)
 	}

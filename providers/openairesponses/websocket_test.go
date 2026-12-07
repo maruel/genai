@@ -27,7 +27,11 @@ import (
 )
 
 func TestWebSocketConn(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Embed", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodPost || r.URL.Path != "/embeddings" {
 				t.Errorf("request %s %s", r.Method, r.URL.Path)
@@ -76,6 +80,8 @@ func TestWebSocketConn(t *testing.T) {
 	}
 
 	t.Run("WebSocket", func(t *testing.T) {
+		t.Parallel()
+
 		path := filepath.Join(t.TempDir(), "test")
 		rec, err := websocketrecord.New(path)
 		if err != nil {
@@ -104,6 +110,8 @@ func TestWebSocketConn(t *testing.T) {
 	})
 
 	t.Run("Smoke", func(t *testing.T) {
+		t.Parallel()
+
 		rec, err := websocketrecord.New("testdata/TestWebSocketConn/Smoke")
 		if err != nil {
 			t.Fatal(err)
@@ -190,6 +198,8 @@ func TestWebSocketConn(t *testing.T) {
 	})
 
 	t.Run("Smoke_Local", func(t *testing.T) {
+		t.Parallel()
+
 		// Self-contained test with a local echo server. Verifies the full
 		// record→replay flow without any network dependency.
 		target := startEchoServer(t)
@@ -234,6 +244,8 @@ func TestWebSocketConn(t *testing.T) {
 	})
 
 	t.Run("buildRequest", func(t *testing.T) {
+		t.Parallel()
+
 		w := &WebSocketConn{client: newClient(t, "gpt-6-luna")}
 		msgs := genai.Messages{genai.NewTextMessage("Hello")}
 		req, err := w.buildRequest(msgs)
@@ -252,6 +264,8 @@ func TestWebSocketConn(t *testing.T) {
 	})
 
 	t.Run("buildRequest_with_meta", func(t *testing.T) {
+		t.Parallel()
+
 		w := &WebSocketConn{client: newClient(t, "gpt-6-luna")}
 		msgs := genai.Messages{
 			genai.NewTextMessage("Hello"),
@@ -278,6 +292,8 @@ func TestWebSocketConn(t *testing.T) {
 	})
 
 	t.Run("buildRequest_user_override", func(t *testing.T) {
+		t.Parallel()
+
 		w := &WebSocketConn{client: newClient(t, "gpt-6-luna")}
 		msgs := genai.Messages{
 			genai.NewTextMessage("Hello"),
@@ -297,6 +313,8 @@ func TestWebSocketConn(t *testing.T) {
 	})
 
 	t.Run("name", func(t *testing.T) {
+		t.Parallel()
+
 		c := &Client{}
 		internaltest.CleanupCloser(t, c)
 		w := &WebSocketConn{client: c}
@@ -306,6 +324,8 @@ func TestWebSocketConn(t *testing.T) {
 	})
 
 	t.Run("capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		c, err := New(t.Context(), genai.ProviderOptionAPIKey("test"))
 		if err != nil {
 			t.Fatal(err)
@@ -322,6 +342,8 @@ func TestWebSocketConn(t *testing.T) {
 	})
 
 	t.Run("close", func(t *testing.T) {
+		t.Parallel()
+
 		w := &WebSocketConn{}
 		if err := w.Close(); err != nil {
 			t.Errorf("Close() on nil connection: %v", err)
@@ -329,6 +351,8 @@ func TestWebSocketConn(t *testing.T) {
 	})
 
 	t.Run("http_client", func(t *testing.T) {
+		t.Parallel()
+
 		c := &Client{}
 		internaltest.CleanupCloser(t, c)
 		w := &WebSocketConn{client: c}
@@ -341,7 +365,7 @@ func TestWebSocketConn(t *testing.T) {
 func makeTestClient(t *testing.T, model string) (*Client, error) {
 	apiKey := os.Getenv("OPENAI_API_KEY")
 	if apiKey == "" {
-		apiKey = "<insert_api_key_here>"
+		apiKey = "<insert_api_key_here>" //nolint:gosec // Placeholder, not a credential.
 	}
 	opts := []genai.ProviderOption{
 		genai.ProviderOptionAPIKey(apiKey),
@@ -418,6 +442,8 @@ type embeddingWireRequest struct {
 }
 
 func TestWebSocketSendRaw(t *testing.T) {
+	t.Parallel()
+
 	got := make(chan string, 1)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ws, err := websocket.Accept(w, r, nil)

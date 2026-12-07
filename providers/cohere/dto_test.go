@@ -18,7 +18,11 @@ import (
 )
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("thinking", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name      string
 			model     string
@@ -34,6 +38,8 @@ func TestChatRequest(t *testing.T) {
 			{"plus", "command-a-plus-05-2026", genai.EffortXHigh, 0, cohere.Thinking{Type: cohere.ThinkingEnabled, TokenBudget: 32768}},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				var r cohere.ChatRequest
 				if err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, tc.model, tc.level, &genai.GenOptionText{MaxTokens: tc.maxTokens}); err != nil {
 					t.Fatal(err)
@@ -45,7 +51,11 @@ func TestChatRequest(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("unsupported_model", func(t *testing.T) {
+			t.Parallel()
+
 			var r cohere.ChatRequest
 			err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, "command-a-03-2025", genai.EffortHigh)
 			if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
@@ -53,6 +63,8 @@ func TestChatRequest(t *testing.T) {
 			}
 		})
 		t.Run("no_response_room", func(t *testing.T) {
+			t.Parallel()
+
 			var r cohere.ChatRequest
 			if err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, "command-a-reasoning-08-2025", &genai.GenOptionText{MaxTokens: 1024}, genai.EffortLow); err == nil {
 				t.Fatal("expected budget error")
@@ -62,7 +74,11 @@ func TestChatRequest(t *testing.T) {
 }
 
 func TestMessage(t *testing.T) {
+	t.Parallel()
+
 	t.Run("native_reasoning", func(t *testing.T) {
+		t.Parallel()
+
 		src := cohere.MessageResponse{Role: "assistant", ToolPlan: "plan", Content: []cohere.Content{
 			{Type: cohere.ContentThinking, Thinking: "check"},
 			{Type: cohere.ContentText, Text: "answer"},
@@ -82,6 +98,8 @@ func TestMessage(t *testing.T) {
 }
 
 func TestProcessStream(t *testing.T) {
+	t.Parallel()
+
 	chunks := make([]cohere.ChatStreamChunkResponse, 0, 6)
 	for _, body := range []string{
 		`{"type":"content-start","delta":{"message":{"content":{"type":"thinking","thinking":"first"}}}}`,

@@ -12,6 +12,8 @@ import (
 )
 
 func TestSanitizeSubprocessLine(t *testing.T) {
+	t.Parallel()
+
 	in := []byte(`{"error":"API rate limit exceeded for 69.156.8.173 from user@example.com"}`)
 	want := []byte(`{"error":"API rate limit exceeded for <ip> from <email>"}`)
 	got, err := sanitizeSubprocessLine(in)

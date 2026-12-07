@@ -1068,11 +1068,11 @@ func (d *Doc) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 // maxSize must be positive. Oversized content is rejected, including unseekable
 // sources and content that grows after its size is checked.
 // It returns the mime type, the raw bytes and an error if any.
-func (d *Doc) Read(maxSize int64) (string, []byte, error) {
+func (d *Doc) Read(maxSize int64) (mimeType string, data []byte, err error) {
 	if maxSize <= 0 {
 		return "", nil, errors.New("document byte limit must be positive")
 	}
-	mimeType := d.MIMEType()
+	mimeType = d.MIMEType()
 	if d.URL != "" {
 		// Not all provider require a mime-type so do not error out.
 		return mimeType, nil, nil
@@ -1090,7 +1090,7 @@ func (d *Doc) Read(maxSize int64) (string, []byte, error) {
 			return "", nil, fmt.Errorf("failed to seek data at beginning: %w", err)
 		}
 	}
-	data, err := io.ReadAll(io.LimitReader(d.Src, maxSize+1))
+	data, err = io.ReadAll(io.LimitReader(d.Src, maxSize+1))
 	if err != nil {
 		return "", nil, fmt.Errorf("failed to read data: %w", err)
 	}

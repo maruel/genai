@@ -292,7 +292,8 @@ func (c *ChatRequest) initOptionsText(v *genai.GenOptionText) ([]string, error) 
 		if err != nil {
 			return unsupported, err
 		}
-		c.ResponseFormat.JSONSchema = append(s[:len(s)-1], `,"name":"response"}`...)
+		s = append(s[:len(s)-1], `,"name":"response"}`...)
+		c.ResponseFormat.JSONSchema = s
 	} else if v.ReplyAsJSON {
 		c.ResponseFormat.Type = "json_object"
 	}

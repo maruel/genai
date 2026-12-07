@@ -18,13 +18,21 @@ import (
 )
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct {
 				force genai.ToolCallRequest
 				want  string
 			}{{genai.ToolCallAny, "auto"}, {genai.ToolCallRequired, "required"}, {genai.ToolCallNone, "none"}} {
 				t.Run(tc.want, func(t *testing.T) {
+					t.Parallel()
+
 					msgs := genai.Messages{
 						genai.NewTextMessage("Weather?"),
 						{Replies: []genai.Reply{{Text: "Checking."}, {ToolCall: genai.ToolCall{ID: "a", Name: "weather", Arguments: `{}`}}, {ToolCall: genai.ToolCall{ID: "b", Name: "weather", Arguments: `{}`}}}},
@@ -82,6 +90,8 @@ func TestChatRequest(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			var req openaicompatible.ChatRequest
 			if err := req.Init(genai.Messages{genai.NewTextMessage("Hello")}, "", &genai.GenOptionTools{Force: genai.ToolCallRequired}); err == nil {
 				t.Fatal("expected invalid tool options")
@@ -91,7 +101,11 @@ func TestChatRequest(t *testing.T) {
 }
 
 func TestChatResponse(t *testing.T) {
+	t.Parallel()
+
 	t.Run("nested content decode policy", func(t *testing.T) {
+		t.Parallel()
+
 		const wire = `{"choices":[{"message":{"content":[{"type":"text","text":"hello","extension":true}]}}]}`
 		var resp openaicompatible.ChatResponse
 		if err := json.Unmarshal([]byte(wire), &resp, json.RejectUnknownMembers(false)); err != nil {
@@ -103,12 +117,18 @@ func TestChatResponse(t *testing.T) {
 	})
 
 	t.Run("ToResult", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for name, body := range map[string]string{
 				"trailing_json":   `{"choices":[{"message":{"tool_calls":[{"function":{"name":"weather","arguments":"{}{}"}}]}}]}`,
 				"unknown_content": `{"choices":[{"message":{"content":[{"type":"image","text":"lost"}]}}]}`,
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					var resp openaicompatible.ChatResponse
 					if err := json.Unmarshal([]byte(body), &resp); err != nil {
 						t.Fatal(err)
@@ -120,6 +140,8 @@ func TestChatResponse(t *testing.T) {
 			}
 		})
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, body := range []string{
 				`{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"a","type":"function","function":{"name":"weather","arguments":"{}","extension":true}}]},"finish_reason":"tool_calls"}]}`,
 				`{"message":{"role":"assistant","tool_calls":[{"function":{"name":"weather","arguments":"{}"}}]},"finish_reason":"stop"}`,
@@ -144,7 +166,11 @@ func TestChatResponse(t *testing.T) {
 }
 
 func TestProcessStream(t *testing.T) {
+	t.Parallel()
+
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for name, body := range map[string]string{
 			"invalid_arguments": `{"choices":[{"delta":{"tool_calls":[{"function":{"name":"weather","arguments":"{"}}]}}]}`,
 			"multiple_choices":  `{"choices":[{},{}]}`,
@@ -152,6 +178,8 @@ func TestProcessStream(t *testing.T) {
 			"unknown_content":   `{"choices":[{"delta":{"content":[{"type":"image","text":"lost"}]}}]}`,
 		} {
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				var chunk openaicompatible.ChatStreamChunkResponse
 				if err := json.Unmarshal([]byte(body), &chunk); err != nil {
 					t.Fatal(err)
@@ -167,6 +195,8 @@ func TestProcessStream(t *testing.T) {
 		}
 	})
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name    string
 			packets []string
@@ -189,6 +219,8 @@ func TestProcessStream(t *testing.T) {
 			{"message_envelope", []string{`{"delta":{"message":{"role":"assistant","tool_calls":[{"function":{"name":"weather","arguments":"{}"}}]}},"finish_reason":"stop"}`}, []genai.ToolCall{{Name: "weather", Arguments: `{}`}}},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				chunks := make([]openaicompatible.ChatStreamChunkResponse, len(tc.packets))
 				for i, p := range tc.packets {
 					if err := json.Unmarshal([]byte(p), &chunks[i]); err != nil {

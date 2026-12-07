@@ -16,12 +16,16 @@ import (
 )
 
 func TestDecodePCM16WAV(t *testing.T) {
+	t.Parallel()
+
 	raw, err := EncodePCM16WAV([]byte{0, 0, 1, 0, 255, 255}, 16000)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		got, rate, err := DecodePCM16WAV(raw)
 		if err != nil {
 			t.Fatal(err)
@@ -32,6 +36,8 @@ func TestDecodePCM16WAV(t *testing.T) {
 	})
 
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		chunkOffset := func(id string) int {
 			i := bytes.Index(raw[12:], []byte(id))
 			if i < 0 {
@@ -53,17 +59,19 @@ func TestDecodePCM16WAV(t *testing.T) {
 			"trailing data": append(slices.Clone(raw), 0),
 			"truncated chunk header": func() []byte {
 				b := slices.Clone(raw[:len(raw)-2])
-				binary.LittleEndian.PutUint32(b[4:8], uint32(len(b)-8))
+				binary.LittleEndian.PutUint32(b[4:8], uint32(len(b)-8)) //nolint:gosec // Test fixture sizes fit.
 				return b
 			}(),
 			"truncated chunk": func() []byte {
 				b := slices.Clone(raw)
-				binary.LittleEndian.PutUint32(b[chunkOffset("data")+4:], uint32(len(b)))
+				binary.LittleEndian.PutUint32(b[chunkOffset("data")+4:], uint32(len(b))) //nolint:gosec // Test fixture sizes fit.
 				return b
 			}(),
 		}
 		for name, b := range tests {
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				if _, _, err := DecodePCM16WAV(b); err == nil {
 					t.Fatal("accepted invalid WAV")
 				}
@@ -73,6 +81,8 @@ func TestDecodePCM16WAV(t *testing.T) {
 }
 
 func TestEncodePCM16WAV(t *testing.T) {
+	t.Parallel()
+
 	pcm := []byte{0, 0, 1, 0, 255, 255}
 	raw, err := EncodePCM16WAV(pcm, 16000)
 	if err != nil {
@@ -96,6 +106,8 @@ func TestEncodePCM16WAV(t *testing.T) {
 		{name: "zero rate", pcm: pcm},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			if _, err := EncodePCM16WAV(tc.pcm, tc.rate); err == nil {
 				t.Fatal("accepted invalid input")
 			}
@@ -104,12 +116,16 @@ func TestEncodePCM16WAV(t *testing.T) {
 }
 
 func TestDecodePCM16FLAC(t *testing.T) {
+	t.Parallel()
+
 	raw, err := scoreboard.TestdataFiles.ReadFile("testdata/speech/orange-24000.flac")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		got, rate, err := DecodePCM16FLAC(raw)
 		if err != nil {
 			t.Fatal(err)
@@ -120,6 +136,8 @@ func TestDecodePCM16FLAC(t *testing.T) {
 	})
 
 	t.Run("round trip", func(t *testing.T) {
+		t.Parallel()
+
 		want, rate, err := DecodePCM16FLAC(raw)
 		if err != nil {
 			t.Fatal(err)
@@ -138,6 +156,8 @@ func TestDecodePCM16FLAC(t *testing.T) {
 	})
 
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, b := range [][]byte{
 			nil,
 			[]byte("not FLAC"),
@@ -151,6 +171,8 @@ func TestDecodePCM16FLAC(t *testing.T) {
 }
 
 func TestEncodePCM16FLAC(t *testing.T) {
+	t.Parallel()
+
 	pcm := []byte{0, 0, 1, 0, 255, 255}
 	raw, err := EncodePCM16FLAC(pcm, 16000)
 	if err != nil {
@@ -174,6 +196,8 @@ func TestEncodePCM16FLAC(t *testing.T) {
 		{name: "zero rate", pcm: pcm},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			if _, err := EncodePCM16FLAC(tc.pcm, tc.rate); err == nil {
 				t.Fatal("accepted invalid input")
 			}

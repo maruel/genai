@@ -48,6 +48,8 @@ func getClientInner(t *testing.T, opts []genai.ProviderOption, fn func(http.Roun
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	t.Run("SystemOne invalid response", testClientSystemOneInvalidResponse)
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
@@ -69,7 +71,6 @@ func TestClient(t *testing.T) {
 		t.Fatal("expected at least one model")
 	}
 	getClient := func(t *testing.T, m string) *typesafe.Client {
-		t.Parallel()
 		opts := []genai.ProviderOption{genai.ProviderOptionPreloadedModels(cachedModels)}
 		if m != "" {
 			opts = append(opts, genai.ProviderOptionModel(m))
@@ -84,9 +85,13 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, "jev-latest"))
 	})
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		models := make([]scoreboard.Model, 0, len(cachedModels))
 		for _, m := range cachedModels {
 			models = append(models, scoreboard.Model{Model: m.GetID()})
@@ -111,6 +116,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("SystemOne", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "jev-latest")
 		q := genai.Questions{
 			"billing": {Type: genai.QuestionNoul, Instructions: genai.Text("Is this request about billing?"), Noul: &genai.NoulCriteria{
@@ -171,6 +178,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("SystemOne-StructuredState", func(t *testing.T) {
+		t.Parallel()
+
 		// Structured state passes directly to the decision API.
 		c := getClient(t, "jev-latest")
 		q := genai.Questions{
@@ -188,6 +197,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Questions", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "jev-latest")
 		// A single question needs no criteria.
 		questions := genai.Questions{
@@ -204,7 +215,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("SystemOneRaw", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("limits at request boundary", func(t *testing.T) {
+			t.Parallel()
+
 			srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("unexpected HTTP request") }))
 			t.Cleanup(srv.Close)
 			c, err := typesafe.New(t.Context(), genai.ProviderOptionAPIKey("fake"), genai.ProviderOptionModel("jev-latest"), genai.ProviderOptionRemote(srv.URL))
@@ -273,6 +288,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Questions-all-types", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "jev-latest")
 		q := genai.Questions{
 			"billing": {Type: genai.QuestionNoul, Instructions: genai.Text("Is this request about billing?")},
@@ -303,6 +320,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		sb := typesafe.Scoreboard()
 		if err := sb.Validate(); err != nil {
 			t.Fatal(err)
@@ -330,6 +349,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionModalities{modality},
@@ -345,10 +366,14 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		questions := genai.Questions{
 			"a": {Type: genai.QuestionNoul, Instructions: genai.Text("Is this a test?")},
 		}
 		t.Run("bad apiKey", func(t *testing.T) {
+			t.Parallel()
+
 			c, err := getClientInner(t, []genai.ProviderOption{
 				genai.ProviderOptionAPIKey("bad apiKey"),
 				genai.ProviderOptionModel("jev-latest"),
@@ -367,6 +392,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("bad model", func(t *testing.T) {
+			t.Parallel()
+
 			c, err := getClientInner(t, []genai.ProviderOption{
 				genai.ProviderOptionModel("bad model"),
 			}, func(h http.RoundTripper) http.RoundTripper {
@@ -384,6 +411,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("invalid raw request", func(t *testing.T) {
+			t.Parallel()
+
 			// The request boundary rejects structurally invalid state before HTTP.
 			c, err := getClientInner(t, []genai.ProviderOption{
 				genai.ProviderOptionModel("jev-latest"),
@@ -402,6 +431,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("bad apiKey ListModels", func(t *testing.T) {
+			t.Parallel()
+
 			c, err := getClientInner(t, []genai.ProviderOption{
 				genai.ProviderOptionAPIKey("bad apiKey"),
 			}, func(h http.RoundTripper) http.RoundTripper {
@@ -418,6 +449,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("invalid question", func(t *testing.T) {
+			t.Parallel()
+
 			// The API rejects a question that has neither instructions nor criteria.
 			c, err := getClientInner(t, []genai.ProviderOption{
 				genai.ProviderOptionModel("jev-latest"),
@@ -442,6 +475,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("no model", func(t *testing.T) {
+		t.Parallel()
+
 		c, err := getClientInner(t, nil, nil)
 		if err != nil {
 			t.Fatal(err)
@@ -458,7 +493,11 @@ func TestClient(t *testing.T) {
 }
 
 func TestSystemOneRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		data := []struct {
 			name      string
 			questions genai.Questions
@@ -548,6 +587,8 @@ func TestSystemOneRequest(t *testing.T) {
 		}
 		for _, line := range data {
 			t.Run(line.name, func(t *testing.T) {
+				t.Parallel()
+
 				err := (&typesafe.SystemOneRequest{State: genai.Text("state"), Questions: line.questions}).Validate()
 				if err == nil {
 					t.Fatal("expected error")
@@ -561,6 +602,8 @@ func TestSystemOneRequest(t *testing.T) {
 }
 
 func TestAnswerMarshal(t *testing.T) {
+	t.Parallel()
+
 	data := []struct {
 		name string
 		in   string
@@ -580,6 +623,8 @@ func TestAnswerMarshal(t *testing.T) {
 	}
 	for _, line := range data {
 		t.Run(line.name, func(t *testing.T) {
+			t.Parallel()
+
 			var a genai.Answer
 			if err := json.Unmarshal([]byte(line.in), &a); err != nil {
 				t.Fatal(err)
@@ -594,17 +639,23 @@ func TestAnswerMarshal(t *testing.T) {
 		})
 	}
 	t.Run("unknown", func(t *testing.T) {
+		t.Parallel()
+
 		if _, err := json.Marshal(&genai.Answer{Type: "bogus"}); err == nil {
 			t.Fatal("expected error")
 		}
 	})
 	t.Run("not an answer", func(t *testing.T) {
+		t.Parallel()
+
 		var a genai.Answer
 		if err := json.Unmarshal([]byte(`1`), &a); err == nil {
 			t.Fatal("expected error")
 		}
 	})
 	t.Run("unknown field", func(t *testing.T) {
+		t.Parallel()
+
 		var a genai.Answer
 		if err := json.Unmarshal([]byte(`{"type":"noul","noul":0.5,"bogus":1}`), &a); err == nil {
 			t.Fatal("expected error")
@@ -613,6 +664,8 @@ func TestAnswerMarshal(t *testing.T) {
 		}
 	})
 	t.Run("unknown from json", func(t *testing.T) {
+		t.Parallel()
+
 		// An answer type this client does not know is kept as-is instead of breaking the whole reply.
 		var a genai.Answer
 		in := `{"type":"ranks","order":["a","b"]}`
@@ -628,6 +681,8 @@ func TestAnswerMarshal(t *testing.T) {
 		}
 	})
 	t.Run("answers", func(t *testing.T) {
+		t.Parallel()
+
 		var a genai.Answers
 		if err := json.Unmarshal([]byte(`{"a":{"type":"noul","noul":0.25}}`), &a); err != nil {
 			t.Fatal(err)
@@ -643,6 +698,8 @@ func TestAnswerMarshal(t *testing.T) {
 }
 
 func TestContentValidate(t *testing.T) {
+	t.Parallel()
+
 	data := []struct {
 		name     string
 		in       genai.DecisionContent
@@ -659,6 +716,8 @@ func TestContentValidate(t *testing.T) {
 	}
 	for _, line := range data {
 		t.Run(line.name, func(t *testing.T) {
+			t.Parallel()
+
 			err := line.in.Validate()
 			joined, ok := errors.AsType[interface {
 				error
@@ -678,6 +737,8 @@ func TestContentValidate(t *testing.T) {
 }
 
 func TestScoreLegend(t *testing.T) {
+	t.Parallel()
+
 	// The legend is the Question.Score criteria echoed back, as Text, Object or Array.
 	in := `{"0":"low","1":{"desc":"high","nested":{"x":[1,2]}},"2":["a",{"b":true}],"3":null}`
 	var l genai.ScoreLegend
@@ -740,12 +801,18 @@ func TestScoreLegend(t *testing.T) {
 }
 
 func TestQuestionMarshal(t *testing.T) {
+	t.Parallel()
+
 	t.Run("unknown type", func(t *testing.T) {
+		t.Parallel()
+
 		if _, err := json.Marshal(&genai.Question{Type: "bogus"}); err == nil {
 			t.Fatal("expected error")
 		}
 	})
 	t.Run("criteria that can't be encoded", func(t *testing.T) {
+		t.Parallel()
+
 		// MarshalJSON reports the error of the criteria it encodes.
 		q := genai.Question{
 			Type:   genai.QuestionChoice,
@@ -758,6 +825,8 @@ func TestQuestionMarshal(t *testing.T) {
 }
 
 func TestErrorResponse(t *testing.T) {
+	t.Parallel()
+
 	data := []struct {
 		name string
 		in   string
@@ -773,6 +842,8 @@ func TestErrorResponse(t *testing.T) {
 	}
 	for _, line := range data {
 		t.Run(line.name, func(t *testing.T) {
+			t.Parallel()
+
 			var er typesafe.ErrorResponse
 			if err := json.Unmarshal([]byte(line.in), &er); err != nil {
 				t.Fatal(err)
@@ -793,8 +864,11 @@ func TestErrorResponse(t *testing.T) {
 	})
 }
 
+//nolint:tparallel // t.Setenv in this test forbids t.Parallel at the top level.
 func TestNewErrors(t *testing.T) {
 	t.Run("unsupported option", func(t *testing.T) {
+		t.Parallel()
+
 		cl, err := typesafe.New(t.Context(), bogusOption{})
 		if cl != nil {
 			internaltest.CleanupCloser(t, cl)
@@ -804,6 +878,8 @@ func TestNewErrors(t *testing.T) {
 		}
 	})
 	t.Run("duplicate options", func(t *testing.T) {
+		t.Parallel()
+
 		cl, err := typesafe.New(t.Context(), genai.ProviderOptionAPIKey("a"), genai.ProviderOptionAPIKey("b"))
 		if cl != nil {
 			internaltest.CleanupCloser(t, cl)
@@ -813,6 +889,8 @@ func TestNewErrors(t *testing.T) {
 		}
 	})
 	t.Run("invalid option", func(t *testing.T) {
+		t.Parallel()
+
 		cl, err := typesafe.New(t.Context(), genai.ProviderOptionAPIKey(""))
 		if cl != nil {
 			internaltest.CleanupCloser(t, cl)
@@ -841,6 +919,8 @@ func TestNewErrors(t *testing.T) {
 }
 
 func testClientSystemOneInvalidResponse(t *testing.T) {
+	t.Parallel()
+
 	data := []struct {
 		name    string
 		body    string

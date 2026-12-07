@@ -12,6 +12,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"math"
 
 	flacpcm "github.com/tphakala/go-flac/pcm"
 
@@ -41,7 +42,7 @@ func ResamplePCM16(in []byte, fromRate, toRate int) ([]byte, error) {
 	from := int64(fromRate)
 	to := int64(toRate)
 	sample := func(i int) int64 {
-		return int64(int16(binary.LittleEndian.Uint16(in[i*2:])))
+		return int64(int16(binary.LittleEndian.Uint16(in[i*2:]))) //nolint:gosec // Reinterprets the PCM16 sample bits.
 	}
 	for i := range outN {
 		pos := int64(i) * from
@@ -57,7 +58,7 @@ func ResamplePCM16(in []byte, fromRate, toRate int) ([]byte, error) {
 			s1 = sample(int(j) + 1)
 		}
 		v := (s0*(to-frac) + s1*frac) / to
-		binary.LittleEndian.PutUint16(out[i*2:], uint16(int16(v)))
+		binary.LittleEndian.PutUint16(out[i*2:], uint16(int16(v))) //nolint:gosec // Interpolating two int16 samples stays in int16 range.
 	}
 	return out, nil
 }
@@ -100,7 +101,7 @@ func speech(ctx context.Context, fixture speechFixture, rate int) ([]byte, error
 }
 
 // DecodePCM16WAV returns the data chunk and sample rate of a mono PCM16 WAV.
-func DecodePCM16WAV(raw []byte) ([]byte, int, error) {
+func DecodePCM16WAV(raw []byte) (pcm []byte, rate int, err error) {
 	if len(raw) < 12 || string(raw[:4]) != "RIFF" || string(raw[8:12]) != "WAVE" {
 		return nil, 0, errors.New("not a RIFF/WAVE file")
 	}
@@ -158,7 +159,7 @@ func DecodePCM16WAV(raw []byte) ([]byte, int, error) {
 }
 
 // DecodePCM16FLAC returns the data chunk and sample rate of a mono PCM16 FLAC.
-func DecodePCM16FLAC(raw []byte) ([]byte, int, error) {
+func DecodePCM16FLAC(raw []byte) (pcm []byte, rate int, err error) {
 	pcm, info, err := flacpcm.DecodeInterleaved(bytes.NewReader(raw))
 	if err != nil {
 		return nil, 0, err
@@ -195,22 +196,25 @@ func EncodePCM16FLAC(pcm []byte, rate int) ([]byte, error) {
 
 // EncodePCM16WAV returns a mono PCM16 WAV containing pcm at rate.
 func EncodePCM16WAV(pcm []byte, rate int) ([]byte, error) {
-	if rate <= 0 {
-		return nil, errors.New("WAV sample rate must be positive")
-	}
-	if len(pcm) == 0 {
-		return nil, errors.New("WAV data must not be empty")
-	}
-	if len(pcm)%2 != 0 {
-		return nil, errors.New("WAV data must contain complete PCM16 samples")
-	}
 	const (
 		headerSize = 44
 		formatPCM  = 1
 	)
+	if rate <= 0 || rate > math.MaxUint32/2 {
+		return nil, errors.New("WAV sample rate must be positive and fit the header")
+	}
+	if len(pcm) == 0 {
+		return nil, errors.New("WAV data must not be empty")
+	}
+	if len(pcm) > math.MaxUint32-headerSize {
+		return nil, errors.New("WAV data exceeds the RIFF size limit")
+	}
+	if len(pcm)%2 != 0 {
+		return nil, errors.New("WAV data must contain complete PCM16 samples")
+	}
 	out := make([]byte, headerSize+len(pcm))
 	copy(out[0:4], "RIFF")
-	binary.LittleEndian.PutUint32(out[4:8], uint32(len(out)-8))
+	binary.LittleEndian.PutUint32(out[4:8], uint32(len(out)-8)) //nolint:gosec // Bounded by the size check above.
 	copy(out[8:12], "WAVE")
 	copy(out[12:16], "fmt ")
 	binary.LittleEndian.PutUint32(out[16:20], 16)
@@ -221,7 +225,7 @@ func EncodePCM16WAV(pcm []byte, rate int) ([]byte, error) {
 	binary.LittleEndian.PutUint16(out[32:34], 2)
 	binary.LittleEndian.PutUint16(out[34:36], 16)
 	copy(out[36:40], "data")
-	binary.LittleEndian.PutUint32(out[40:44], uint32(len(pcm)))
+	binary.LittleEndian.PutUint32(out[40:44], uint32(len(pcm))) //nolint:gosec // Bounded by the size check above.
 	copy(out[headerSize:], pcm)
 	return out, nil
 }

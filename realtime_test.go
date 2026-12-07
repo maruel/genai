@@ -14,8 +14,14 @@ import (
 )
 
 func TestRealtimeTurnDetection(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, v := range []genai.RealtimeTurnDetection{"", genai.RealtimeTurnManual, genai.RealtimeTurnServer} {
 				if err := v.Validate(); err != nil {
 					t.Fatal(err)
@@ -23,6 +29,8 @@ func TestRealtimeTurnDetection(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			if err := genai.RealtimeTurnDetection("unknown").Validate(); err == nil {
 				t.Fatal("unknown turn detection accepted")
 			}
@@ -31,8 +39,14 @@ func TestRealtimeTurnDetection(t *testing.T) {
 }
 
 func TestRealtimeOptionAudio(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, v := range []genai.RealtimeOptionAudio{{}, {InputFormat: genai.AudioFormat{SampleRate: 48000}}, {InputLanguage: "fr-CA"}} {
 				if err := v.Validate(); err != nil {
 					t.Fatal(err)
@@ -40,6 +54,8 @@ func TestRealtimeOptionAudio(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, v := range []genai.RealtimeOptionAudio{{InputFormat: genai.AudioFormat{SampleRate: -1}}, {InputLanguage: "not a tag"}} {
 				if err := v.Validate(); err == nil {
 					t.Fatalf("%+v accepted", v)
@@ -50,12 +66,18 @@ func TestRealtimeOptionAudio(t *testing.T) {
 }
 
 func TestRealtimeOptionTools(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		tool := genai.ToolDef{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}
 		opt := func(tools ...genai.ToolDef) *genai.RealtimeOptionTools {
 			return &genai.RealtimeOptionTools{Tools: tools}
 		}
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, v := range []*genai.RealtimeOptionTools{opt(), opt(tool)} {
 				if err := v.Validate(); err != nil {
 					t.Fatal(err)
@@ -63,6 +85,8 @@ func TestRealtimeOptionTools(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, v := range []*genai.RealtimeOptionTools{
 				opt(genai.ToolDef{Name: "invalid.name"}),
 				opt(tool, tool),
@@ -78,8 +102,14 @@ func TestRealtimeOptionTools(t *testing.T) {
 }
 
 func TestRealtimeContent(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for name, c := range map[string]genai.RealtimeContent{
 				"empty":      {},
 				"audio":      {Audio: []byte{0, 0}},
@@ -88,6 +118,8 @@ func TestRealtimeContent(t *testing.T) {
 				"tool calls": {ToolCalls: []genai.ToolCall{{ID: "call_1", Name: "clock", Arguments: "{}"}}},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := c.Validate(); err != nil {
 						t.Fatal(err)
 					}
@@ -95,6 +127,8 @@ func TestRealtimeContent(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for name, c := range map[string]genai.RealtimeContent{
 				"audio and text":        {Audio: []byte{0, 0}, Text: "hello"},
 				"audio and tools":       {Audio: []byte{0, 0}, ToolCalls: []genai.ToolCall{{ID: "call_1", Name: "clock", Arguments: "{}"}}},
@@ -104,6 +138,8 @@ func TestRealtimeContent(t *testing.T) {
 				"final with tool calls": {ToolCalls: []genai.ToolCall{{ID: "call_1", Name: "clock", Arguments: "{}"}}, Final: true},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := c.Validate(); err == nil {
 						t.Fatal("expected invalid content")
 					}
@@ -114,11 +150,17 @@ func TestRealtimeContent(t *testing.T) {
 }
 
 func TestRealtimeInput(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		img := func(filename string) genai.Doc {
 			return genai.Doc{Src: bytes.NewReader([]byte{0xff, 0xd8}), Filename: filename}
 		}
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for name, in := range map[string]genai.RealtimeInput{
 				"audio":                 genai.RealtimeInputContent{Audio: []byte{0, 0}},
 				"audio generate":        genai.RealtimeInputContent{Audio: []byte{0, 0}, Generate: true},
@@ -140,6 +182,8 @@ func TestRealtimeInput(t *testing.T) {
 				"update":                genai.RealtimeUpdate{Instructions: new("be terse")},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := in.Validate(); err != nil {
 						t.Fatal(err)
 					}
@@ -147,6 +191,8 @@ func TestRealtimeInput(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for name, in := range map[string]genai.RealtimeInput{
 				"empty content":            genai.RealtimeInputContent{},
 				"empty audio":              genai.RealtimeInputContent{Audio: []byte{}},
@@ -169,6 +215,8 @@ func TestRealtimeInput(t *testing.T) {
 				"empty update":             genai.RealtimeUpdate{},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := in.Validate(); err == nil {
 						t.Fatal("expected invalid input")
 					}
@@ -179,6 +227,8 @@ func TestRealtimeInput(t *testing.T) {
 }
 
 func TestRealtimeUpdate(t *testing.T) {
+	t.Parallel()
+
 	str := func(v string) *string { return &v }
 	tools := func(v []genai.ToolDef) *[]genai.ToolDef { return &v }
 	choice := func(v genai.ToolCallRequest) *genai.ToolCallRequest { return &v }
@@ -187,7 +237,11 @@ func TestRealtimeUpdate(t *testing.T) {
 	turn := func(v genai.RealtimeTurnDetection) *genai.RealtimeTurnDetection { return &v }
 	tool := genai.ToolDef{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for name, u := range map[string]genai.RealtimeUpdate{
 				"instructions":    {Instructions: str("be terse")},
 				"clear tools":     {Tools: tools(nil)},
@@ -201,6 +255,8 @@ func TestRealtimeUpdate(t *testing.T) {
 				"voice":           {Voice: str("marin")},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := u.Validate(); err != nil {
 						t.Fatal(err)
 					}
@@ -208,6 +264,8 @@ func TestRealtimeUpdate(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for name, u := range map[string]genai.RealtimeUpdate{
 				"empty":              {},
 				"bad tool choice":    {ToolChoice: choice(genai.ToolCallRequest(99))},
@@ -218,6 +276,8 @@ func TestRealtimeUpdate(t *testing.T) {
 				"empty turn":         {TurnDetection: turn("")},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := u.Validate(); err == nil {
 						t.Fatal("invalid update accepted")
 					}

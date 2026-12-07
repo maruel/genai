@@ -19,6 +19,7 @@ import (
 	"github.com/maruel/genai/providers/anthropic"
 )
 
+//nolint:paralleltest // Tests that replace a package-level variable run sequentially.
 func TestAvailable(t *testing.T) {
 	orig := All
 	t.Cleanup(func() { All = orig })

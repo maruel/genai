@@ -23,7 +23,11 @@ import (
 )
 
 func TestBuildArgs(t *testing.T) {
+	t.Parallel()
+
 	t.Run("dangerously_skip_permissions_and_extra_args", func(t *testing.T) {
+		t.Parallel()
+
 		co, err := parseOpts(&ProviderOption{DangerouslySkipPermissions: true, ExtraArgs: []string{"--add-dir", "/src"}}, nil)
 		if err != nil {
 			t.Fatal(err)
@@ -39,6 +43,8 @@ func TestBuildArgs(t *testing.T) {
 		}
 	})
 	t.Run("with_system_prompt", func(t *testing.T) {
+		t.Parallel()
+
 		c := &Client{}
 		internaltest.CleanupCloser(t, c)
 		co := callOpts{systemPrompt: "Be helpful"}
@@ -54,6 +60,8 @@ func TestBuildArgs(t *testing.T) {
 		check("--system-prompt", "Be helpful")
 	})
 	t.Run("bare", func(t *testing.T) {
+		t.Parallel()
+
 		c, err := New(t.Context(), genai.ProviderOptionBare{})
 		if err != nil {
 			t.Fatal(err)
@@ -67,7 +75,11 @@ func TestBuildArgs(t *testing.T) {
 }
 
 func TestHandleControlRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		const data = `{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","input":{"questions":[{"question":"Which option?","options":[{"label":"A"},{"label":"B"}]}]},"tool_use_id":"toolu_1"}}`
 		h := func(context.Context, OutputControlRequestMsg) (InputControlResponseMsg, error) {
 			return InputControlResponseMsg{
@@ -103,6 +115,8 @@ func TestHandleControlRequest(t *testing.T) {
 		}
 	})
 	t.Run("missing_handler", func(t *testing.T) {
+		t.Parallel()
+
 		const data = `{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"Bash","input":{"command":"git status"},"tool_use_id":"toolu_1"}}`
 		var buf bytes.Buffer
 		err := handleControlRequest(t.Context(), &buf, nil, []byte(data))
@@ -114,6 +128,8 @@ func TestHandleControlRequest(t *testing.T) {
 		}
 	})
 	t.Run("malformed_can_use_tool", func(t *testing.T) {
+		t.Parallel()
+
 		const data = `{"type":"control_request","request_id":"r1","request":42}`
 		h := func(context.Context, OutputControlRequestMsg) (InputControlResponseMsg, error) {
 			return InputControlResponseMsg{
@@ -135,7 +151,11 @@ func TestHandleControlRequest(t *testing.T) {
 }
 
 func TestOutputMessages(t *testing.T) {
+	t.Parallel()
+
 	t.Run("result_fallback_credit", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			raw  string
@@ -144,6 +164,8 @@ func TestOutputMessages(t *testing.T) {
 			{"notApplied", `{"status":{"type":"not_applied","reason":"variant_fields_present","remove_to_redeem":["temperature"]}}`, FallbackCreditNotApplied},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				var got OutputResultMsg
 				if err := internal.UnmarshalJSON([]byte(`{"type":"result","usage":{"fallback_credit":`+tc.raw+`},"modelUsage":{"claude-sonnet-5-5":{"canonicalModel":"claude-sonnet-5-5","provider":"firstParty","costBasis":"list","thinkingTokens":0}}}`), &got); err != nil {
 					t.Fatal(err)
@@ -158,6 +180,8 @@ func TestOutputMessages(t *testing.T) {
 		}
 	})
 	t.Run("api_retry_fractional_delay", func(t *testing.T) {
+		t.Parallel()
+
 		const data = `{"type":"system","subtype":"api_retry","attempt":1,"max_retries":10,"retry_delay_ms":599.3873493672435,"error_status":401,"error":"authentication_failed","session_id":"s1","uuid":"u1"}`
 		var got OutputSystemMsg
 		if err := internal.UnmarshalJSON([]byte(data), &got); err != nil {
@@ -171,6 +195,8 @@ func TestOutputMessages(t *testing.T) {
 		}
 	})
 	t.Run("task_updated", func(t *testing.T) {
+		t.Parallel()
+
 		const data = `{"type":"system","subtype":"task_updated","task_id":"task-1","patch":{"status":"completed","end_time":1780832660165},"uuid":"u1","session_id":"s1"}`
 		var got OutputSystemMsg
 		if err := internal.UnmarshalJSON([]byte(data), &got); err != nil {
@@ -190,6 +216,8 @@ func TestOutputMessages(t *testing.T) {
 		}
 	})
 	t.Run("synthetic_refusal_assistant", func(t *testing.T) {
+		t.Parallel()
+
 		const data = `{"type":"assistant","message":{"id":"m1","container":null,"model":"<synthetic>","role":"assistant","stop_details":{"type":"refusal","category":"bio","explanation":null,"fallback_has_prefill_claim":null,"recommended_model":null},"stop_reason":"refusal","stop_sequence":"","type":"message","usage":{"input_tokens":0,"output_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"server_tool_use":{"web_search_requests":0},"service_tier":null,"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":null,"iterations":null,"speed":null},"content":[{"type":"text","text":"API Error: blocked"}],"context_management":null},"parent_tool_use_id":null,"session_id":"s1","uuid":"u1","error":"invalid_request","request_id":"req_1"}`
 		var got OutputAssistantMsg
 		if err := internal.UnmarshalJSON([]byte(data), &got); err != nil {
@@ -200,6 +228,8 @@ func TestOutputMessages(t *testing.T) {
 		}
 	})
 	t.Run("user_inline_tool_result_error", func(t *testing.T) {
+		t.Parallel()
+
 		const data = `{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"Answer questions?","is_error":true,"tool_use_id":"toolu_ask"}]},"parent_tool_use_id":null,"session_id":"s1","uuid":"u1","timestamp":"2026-06-23T18:51:57.326Z","tool_use_result":"Error: Answer questions?"}`
 		var got OutputUserMsg
 		if err := internal.UnmarshalJSON([]byte(data), &got); err != nil {
@@ -222,6 +252,8 @@ func TestOutputMessages(t *testing.T) {
 		}
 	})
 	t.Run("user_text_round_trip", func(t *testing.T) {
+		t.Parallel()
+
 		// Claude Code resumes a compacted session with a string summary.
 		const data = `{"role":"user","content":"This session is being continued."}`
 		var got OutputUserMessage
@@ -240,6 +272,8 @@ func TestOutputMessages(t *testing.T) {
 		}
 	})
 	t.Run("user_top_level_tool_result", func(t *testing.T) {
+		t.Parallel()
+
 		const data = `{"type":"user","message":{"content":[{"type":"text","text":"file not found"}],"is_error":true},"parent_tool_use_id":"toolu_read"}`
 		var got OutputUserMsg
 		if err := internal.UnmarshalJSON([]byte(data), &got); err != nil {
@@ -254,6 +288,8 @@ func TestOutputMessages(t *testing.T) {
 		}
 	})
 	t.Run("tool_progress", func(t *testing.T) {
+		t.Parallel()
+
 		const data = `{"type":"tool_progress","tool_use_id":"toolu_1","tool_name":"Bash","parent_tool_use_id":null,"elapsed_time_seconds":1.5,"heartbeat":true,"uuid":"u1","session_id":"s1"}`
 		var got OutputToolProgressMsg
 		if err := internal.UnmarshalJSON([]byte(data), &got); err != nil {
@@ -270,6 +306,8 @@ func TestOutputMessages(t *testing.T) {
 		}
 	})
 	t.Run("tool_result_string_content", func(t *testing.T) {
+		t.Parallel()
+
 		const data = `{"content":"tool failed","is_error":true}`
 		var got OutputToolResult
 		if err := internal.UnmarshalJSON([]byte(data), &got); err != nil {
@@ -286,8 +324,14 @@ func TestOutputMessages(t *testing.T) {
 }
 
 func TestWriteUserMsg(t *testing.T) {
+	t.Parallel()
+
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("unsupported_url", func(t *testing.T) {
+			t.Parallel()
+
 			// A clip is refused with ErrNotSupported, so the harness skips the case
 			// instead of reading hallucinated shell commands as an answer.
 			msg := genai.Message{Requests: []genai.Request{{Doc: genai.Doc{URL: "https://example.com/input.wav"}}}}
@@ -302,6 +346,8 @@ func TestWriteUserMsg(t *testing.T) {
 		})
 	})
 	t.Run("empty_message", func(t *testing.T) {
+		t.Parallel()
+
 		msg := genai.NewTextMessage("")
 		var buf strings.Builder
 		if err := writeUserMsg(&buf, &msg); err == nil {
@@ -311,7 +357,11 @@ func TestWriteUserMsg(t *testing.T) {
 }
 
 func TestProviderOption(t *testing.T) {
+	t.Parallel()
+
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		if err := (&ProviderOption{Tools: []string{""}}).Validate(); err == nil {
 			t.Error("expected error for empty tool name")
 		}
@@ -329,6 +379,8 @@ func TestProviderOption(t *testing.T) {
 		}
 	})
 	t.Run("unsupported", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			opts []genai.GenOption
@@ -337,6 +389,8 @@ func TestProviderOption(t *testing.T) {
 			{"Temperature", []genai.GenOption{&genai.GenOptionText{Temperature: 0.5}}, "GenOptionText.Temperature"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				_, err := parseOpts(&ProviderOption{}, tc.opts)
 				uerr, ok := errors.AsType[*base.ErrNotSupported](err)
 				if !ok {
@@ -351,7 +405,11 @@ func TestProviderOption(t *testing.T) {
 }
 
 func TestUserMessageContent(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, data := range []string{`""`, `"pasted text"`, `[]`, `[{"type":"text","text":"pasted block"}]`} {
 			var got UserMessageContent
 			if err := json.Unmarshal([]byte(data), &got); err != nil {
@@ -367,6 +425,8 @@ func TestUserMessageContent(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, data := range []string{`null`, `{}`, `1`} {
 			var got UserMessageContent
 			if err := json.Unmarshal([]byte(data), &got); err == nil {
@@ -377,7 +437,11 @@ func TestUserMessageContent(t *testing.T) {
 }
 
 func TestParseOpts(t *testing.T) {
+	t.Parallel()
+
 	t.Run("thinking", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			level genai.EffortLevel
 			want  string
@@ -388,6 +452,8 @@ func TestParseOpts(t *testing.T) {
 			{genai.EffortMax, "max"},
 		} {
 			t.Run(string(tc.level), func(t *testing.T) {
+				t.Parallel()
+
 				got, err := parseOpts(&ProviderOption{}, []genai.GenOption{tc.level})
 				if err != nil {
 					t.Fatal(err)

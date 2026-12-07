@@ -15,7 +15,7 @@ import (
 func TestTakeRecordings(t *testing.T) {
 	t.Chdir(t.TempDir())
 	path := filepath.Join("testdata", "TestTakeRecordings", "probe.ndjson")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, []byte("{}\n"), 0o600); err != nil {

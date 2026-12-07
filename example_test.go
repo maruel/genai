@@ -437,10 +437,12 @@ func ExampleProvider_embed() {
 		}()
 	}
 	if err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 	if !c.Capabilities().Embed {
-		log.Fatal("embedding endpoint is unavailable")
+		log.Print("embedding endpoint is unavailable")
+		return
 	}
 	sb := c.Scoreboard()
 	if f := sb.Embedding(c.ModelID()); f != nil {
@@ -453,7 +455,8 @@ func ExampleProvider_embed() {
 		Dimensions: 768,
 	})
 	if err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 	fmt.Printf("Returned %d vectors with %d dimensions\n", len(out.Embeddings), len(out.Embeddings[0]))
 }

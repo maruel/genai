@@ -120,7 +120,7 @@ func (r *Recorder) Wrap(inner genai.Starter) genai.Starter {
 		if err != nil {
 			return nil, nil, nil, err
 		}
-		if err := os.MkdirAll(filepath.Dir(r.fixture), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(r.fixture), 0o750); err != nil {
 			return nil, nil, nil, err
 		}
 		f, err := os.Create(r.fixture)
@@ -137,7 +137,7 @@ func (r *Recorder) Wrap(inner genai.Starter) genai.Starter {
 type LineSanitizer func([]byte) ([]byte, error)
 
 func replayFixture(fixture string) (io.WriteCloser, io.ReadCloser, func() error, error) {
-	f, err := os.Open(fixture)
+	f, err := os.Open(fixture) //nolint:gosec // Caller-owned fixture path.
 	if err != nil {
 		return nil, nil, nil, err
 	}

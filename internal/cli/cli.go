@@ -20,7 +20,7 @@ import (
 // environment; a later entry overrides an inherited one.
 func NewStarter(bin, dir string, env []string) genai.Starter {
 	return func(ctx context.Context, args []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
-		cmd := exec.CommandContext(ctx, bin, args...)
+		cmd := exec.CommandContext(ctx, bin, args...) //nolint:gosec // Caller-selected CLI executable; arguments use no shell.
 		cmd.Dir = dir
 		if len(env) != 0 {
 			cmd.Env = append(os.Environ(), env...)

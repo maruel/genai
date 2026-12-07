@@ -16,13 +16,19 @@ import (
 )
 
 func TestEmbeddingInput(t *testing.T) {
+	t.Parallel()
+
 	t.Run("MarshalJSON", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []embeddingInputWireCase{
 			{"text", openaibase.EmbeddingInput{Text: "hello"}, `"hello"`},
 			{"tokens", openaibase.EmbeddingInput{Tokens: []int64{15339, 1917}}, `[15339,1917]`},
 			{"token batch", openaibase.EmbeddingInput{TokenSequences: [][]int64{{15339, 1917}, {9906}}}, `[[15339,1917],[9906]]`},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				b, err := json.Marshal(&tc.in)
 				if err != nil {
 					t.Fatal(err)
@@ -48,7 +54,11 @@ func TestEmbeddingInput(t *testing.T) {
 		}
 	})
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []embeddingInputErrorCase{
 				{"conflicting", openaibase.EmbeddingInput{Text: "hello", Tokens: []int64{1}}},
 				{"empty text batch", openaibase.EmbeddingInput{Texts: []string{}}},
@@ -60,6 +70,8 @@ func TestEmbeddingInput(t *testing.T) {
 				{"negative batch token", openaibase.EmbeddingInput{TokenSequences: [][]int64{{-1}}}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					if _, err := json.Marshal(&tc.in); err == nil {
 						t.Fatal("expected error")
 					}
@@ -70,12 +82,20 @@ func TestEmbeddingInput(t *testing.T) {
 }
 
 func TestEmbeddingRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []embeddingRequestErrorCase{
 				{"negative dimensions", openaibase.EmbeddingRequest{Model: "model", Dimensions: -1, Input: openaibase.EmbeddingInput{Text: "hello"}}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tc.in.Validate(); err == nil {
 						t.Fatal("expected error")
 					}
@@ -106,7 +126,11 @@ type embeddingRequestErrorCase struct {
 }
 
 func TestThinkingEffort(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			model string
 			level genai.EffortLevel
@@ -121,6 +145,8 @@ func TestThinkingEffort(t *testing.T) {
 			{"gpt-6-astra", genai.EffortMax, openaibase.ReasoningEffortMax},
 		} {
 			t.Run(tc.model+"/"+string(tc.level), func(t *testing.T) {
+				t.Parallel()
+
 				got, err := openaibase.ThinkingEffort(tc.level, tc.model)
 				if err != nil {
 					t.Fatal(err)
@@ -132,6 +158,8 @@ func TestThinkingEffort(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		if _, err := openaibase.ThinkingEffort("invalid", "gpt-6-astra"); err == nil {
 			t.Fatal("accepted invalid level")
 		}

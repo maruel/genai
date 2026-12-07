@@ -30,13 +30,19 @@ import (
 )
 
 func TestGenerateUpdatedScoreboard(t *testing.T) {
+	t.Parallel()
+
 	t.Run("embedding media splits tested siblings", func(t *testing.T) {
+		t.Parallel()
+
 		for _, added := range []bool{true, false} {
 			name := "removed"
 			if added {
 				name = "added"
 			}
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				oldIn := map[genai.Modality]scoreboard.ModalCapability{genai.ModalityText: {Inline: true}}
 				newIn := map[genai.Modality]scoreboard.ModalCapability{genai.ModalityText: {Inline: true}}
 				media := scoreboard.ModalCapability{Inline: true, SupportedFormats: []string{"image/jpeg"}}
@@ -81,6 +87,8 @@ func TestGenerateUpdatedScoreboard(t *testing.T) {
 		}
 	})
 	t.Run("embedding preserves tested model notes", func(t *testing.T) {
+		t.Parallel()
+
 		path := filepath.Join(t.TempDir(), "scoreboard.json")
 		if err := os.WriteFile(path, []byte(`{"embed":[{"comments":"model-specific notes","models":["embedding"],"in":{"text":{"inline":true}},"Embed":{"dimensions":768}}]}`), 0o600); err != nil {
 			t.Fatal(err)
@@ -96,6 +104,8 @@ func TestGenerateUpdatedScoreboard(t *testing.T) {
 		}
 	})
 	t.Run("embedding splits untested siblings", func(t *testing.T) {
+		t.Parallel()
+
 		path := filepath.Join(t.TempDir(), "scoreboard.json")
 		if err := os.WriteFile(path, []byte(`{"country":"US","dashboardURL":"dashboard","chat":[{"models":["chat"],"sota":true,"GenSync":{}}],"embed":[{"comments":"pending","models":["first","embedding","last"]}]}`), 0o600); err != nil {
 			t.Fatal(err)
@@ -132,6 +142,8 @@ func TestGenerateUpdatedScoreboard(t *testing.T) {
 		}
 	})
 	t.Run("OutOfOrder", func(t *testing.T) {
+		t.Parallel()
+
 		path := filepath.Join(t.TempDir(), "scoreboard.json")
 		old := []byte(`{"country":"Local","dashboardURL":"","chat":[{"models":["first","sibling"],"good":true,"in":{"text":{"inline":true}},"out":{"text":{"inline":true}},"GenSync":{"tools":"true"}}]}`)
 		if err := os.WriteFile(path, old, 0o600); err != nil {
@@ -160,6 +172,8 @@ func TestGenerateUpdatedScoreboard(t *testing.T) {
 		}
 	})
 	t.Run("filtered preserves tiers", func(t *testing.T) {
+		t.Parallel()
+
 		path := filepath.Join(t.TempDir(), "scoreboard.json")
 		old := []byte(`{"country":"US","dashboardURL":"","chat":[{"models":["chat"],"sota":true,"GenSync":{}}],"systemone":[{"models":["decision"],"SystemOne":{}}]}`)
 		if err := os.WriteFile(path, old, 0o600); err != nil {
@@ -194,7 +208,7 @@ func (*scoreboardProvider) Scoreboard() scoreboard.Score { return scoreboard.Sco
 func (*scoreboardProvider) GenSync(context.Context, genai.Messages, ...genai.GenOption) (genai.Result, error) {
 	return scoreboardResult(), nil
 }
-func (*scoreboardProvider) GenStream(context.Context, genai.Messages, ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (*scoreboardProvider) GenStream(context.Context, genai.Messages, ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	r := scoreboardResult()
 	return func(yield func(genai.Reply) bool) { yield(r.Replies[0]) }, func() (genai.Result, error) { return r, nil }
 }
@@ -486,7 +500,7 @@ func (p *qualificationProvider) GenSync(ctx context.Context, msgs genai.Messages
 	}
 	return p.scoreboardProvider.GenSync(ctx, msgs, opts...)
 }
-func (p *qualificationProvider) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (p *qualificationProvider) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	p.streamCalls.Add(1)
 	if p.generationError != nil {
 		return func(func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, p.generationError }
@@ -525,10 +539,12 @@ type qualificationNotesCase struct {
 }
 
 func TestUnexpectedRecordings(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	for _, name := range []string{"used.ndjson", "extra.ndjson", "probe.failed.ndjson", "Realtime-1.ndjson", "ignored.yaml", "sub/extra.ndjson"} {
 		path := filepath.Join(dir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(path, []byte("{}\n"), 0o600); err != nil {

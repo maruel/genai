@@ -86,7 +86,7 @@ func New(ctx context.Context, exe string, cfg *Config) (*Server, error) {
 	u := "http://" + net.JoinHostPort(host, strconv.Itoa(port))
 	args := cfg.args(exe, port)
 	log.Printf("Args: %s", args)
-	cmd := exec.CommandContext(ctx, args[0], args[1:]...) // #nosec G702 -- The caller explicitly selects an absolute executable; arguments use no shell.
+	cmd := exec.CommandContext(ctx, args[0], args[1:]...) // #nosec G204 G702 -- The caller explicitly selects an absolute executable; arguments use no shell.
 	hideConsole(cmd)
 	// Make sure dynamic libraries will be found.
 	cmd.Dir = filepath.Dir(exe)
@@ -361,7 +361,7 @@ func downloadVersion(ctx context.Context, cache, version string, tool tool) (str
 	if err := ghrelease.DownloadFile(ctx, asset.URL, p); err != nil {
 		return "", fmt.Errorf("resolving %s: %w", version, err)
 	}
-	b, err := os.ReadFile(p)
+	b, err := os.ReadFile(p) //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 	if err != nil {
 		return "", err
 	}
@@ -403,7 +403,7 @@ func downloadRelease(ctx context.Context, cache string, version int, tool tool) 
 	if cachedExecutable(executable) {
 		// Run it to confirm the version and that the file is not corrupted.
 		// If this fails, starts from scratch.
-		cmd := exec.CommandContext(ctx, executable, "--version") // #nosec G702 -- The caller-owned cache selects the runtime; this version probe uses no shell.
+		cmd := exec.CommandContext(ctx, executable, "--version") // #nosec G204 G702 -- The caller-owned cache selects the runtime; this version probe uses no shell.
 		hideConsole(cmd)
 		cmd.Dir = filepath.Dir(executable)
 		cmd.Env = serverEnv(cmd.Dir)
@@ -429,7 +429,7 @@ func downloadRelease(ctx context.Context, cache string, version int, tool tool) 
 	if err != nil {
 		return "", err
 	}
-	if err := os.MkdirAll(cache, 0o755); err != nil {
+	if err := os.MkdirAll(cache, 0o750); err != nil { //nolint:gosec // Caller-owned cache directory.
 		return "", err
 	}
 	// Extract into a clean directory so missing files and a partial download
@@ -438,7 +438,7 @@ func downloadRelease(ctx context.Context, cache string, version int, tool tool) 
 	if err != nil {
 		return "", err
 	}
-	defer func() { _ = os.RemoveAll(dir) }()
+	defer func() { _ = os.RemoveAll(dir) }() //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 	for _, asset := range assets {
 		if err := ghrelease.DownloadAndExtract(ctx, asset.URL, dir, []string{"*"}, false); err != nil {
 			return "", fmt.Errorf("failed to download %s from github: %w", asset.Name, err)
@@ -456,7 +456,7 @@ func downloadRelease(ctx context.Context, cache string, version int, tool tool) 
 	for _, entry := range entries {
 		src := filepath.Join(dir, entry.Name())
 		dst := filepath.Join(cache, entry.Name())
-		if err := os.Remove(dst); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := os.Remove(dst); err != nil && !errors.Is(err, os.ErrNotExist) { //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 			return "", err
 		}
 		if entry.Type()&os.ModeSymlink != 0 {
@@ -467,7 +467,7 @@ func downloadRelease(ctx context.Context, cache string, version int, tool tool) 
 			if err := os.Symlink(filepath.Base(target), dst); err != nil {
 				return "", err
 			}
-		} else if err := os.Rename(src, dst); err != nil {
+		} else if err := os.Rename(src, dst); err != nil { //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 			return "", err
 		}
 	}
@@ -477,7 +477,7 @@ func downloadRelease(ctx context.Context, cache string, version int, tool tool) 
 // readReleaseAlias reads only the two supported alias types, without following
 // a symlink whose target could be outside the cache.
 func readReleaseAlias(path string) (string, error) {
-	info, err := os.Lstat(path)
+	info, err := os.Lstat(path) //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 	if err != nil {
 		return "", err
 	}
@@ -487,7 +487,7 @@ func readReleaseAlias(path string) (string, error) {
 		tag, err = os.Readlink(path)
 	case info.Mode().IsRegular():
 		var b []byte
-		b, err = os.ReadFile(path)
+		b, err = os.ReadFile(path) //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 		if err == nil {
 			var ok bool
 			if tag, ok = strings.CutSuffix(string(b), "\n"); !ok {
@@ -517,7 +517,7 @@ func writeReleaseAlias(path, tag string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = os.Remove(f.Name()) }()
+	defer func() { _ = os.Remove(f.Name()) }() //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 	_, err = f.WriteString(tag + "\n")
 	if err == nil {
 		err = f.Sync()
@@ -533,11 +533,11 @@ func writeReleaseAlias(path, tag string) error {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	return os.Rename(f.Name(), path)
+	return os.Rename(f.Name(), path) //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 }
 
 func cachedExecutable(path string) bool {
-	info, err := os.Stat(path)
+	info, err := os.Stat(path) //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 	return err == nil && info.Mode().IsRegular()
 }
 

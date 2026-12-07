@@ -198,7 +198,7 @@ func findUpdate(name string) (update, error) {
 }
 
 func check(ctx context.Context, root string, u *update) (cur, latest string, err error) {
-	content, err := os.ReadFile(filepath.Join(root, u.file))
+	content, err := os.ReadFile(filepath.Join(root, u.file)) //nolint:gosec // Source file in the repository checkout.
 	if err != nil {
 		return "", "", err
 	}
@@ -219,7 +219,7 @@ func check(ctx context.Context, root string, u *update) (cur, latest string, err
 
 func applyUpdate(root string, u *update, latest string) error {
 	path := filepath.Join(root, u.file)
-	orig, err := os.ReadFile(path)
+	orig, err := os.ReadFile(path) //nolint:gosec // Source file in the repository checkout.
 	if err != nil {
 		return err
 	}
@@ -235,14 +235,14 @@ func applyUpdate(root string, u *update, latest string) error {
 	if cur2 != latest {
 		return fmt.Errorf("verification failed: expected %q, got %q in updated %s", latest, cur2, path)
 	}
-	if err := os.WriteFile(path, []byte(newContent), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(newContent), 0o600); err != nil {
 		return err
 	}
 	return nil
 }
 
 func runTests(root, pkg string) error {
-	cmd := exec.Command("go", "test", pkg, "-update-scoreboard") //nolint:noctx // This CLI waits for its child to finish.
+	cmd := exec.Command("go", "test", pkg, "-update-scoreboard") //nolint:noctx,gosec // This CLI waits for its child to finish.
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "RECORD=failure_only")
 	cmd.Stdout = os.Stdout

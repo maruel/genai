@@ -82,7 +82,11 @@ func sendRealtimeError(t *testing.T, s genai.RealtimeSession, in genai.RealtimeI
 }
 
 func TestRealtimeSession(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Send", func(t *testing.T) {
+		t.Parallel()
+
 		run := func(t *testing.T, names []string, frames []string, setup []genai.RealtimeInput, invalid genai.RealtimeInput, want string, sentinel genai.RealtimeInput) {
 			sent := make(chan struct{})
 			s := newRealtimeTestSession(t, names, func(ctx context.Context, ws *websocket.Conn) {
@@ -105,25 +109,39 @@ func TestRealtimeSession(t *testing.T) {
 		}
 
 		t.Run("text needs audio commit", func(t *testing.T) {
+			t.Parallel()
+
 			run(t, nil, []string{"input_audio_buffer.append", "input_audio_buffer.append", "input_audio_buffer.commit", "response.create"}, []genai.RealtimeInput{genai.RealtimeInputContent{Audio: []byte{1, 0}}}, genai.RealtimeInputContent{Text: "turn", Generate: true}, "audio requires commit before generation", genai.RealtimeInputContent{Audio: []byte{2, 0}, Commit: true, Generate: true})
 		})
 		t.Run("tool results after user turn", func(t *testing.T) {
+			t.Parallel()
+
 			run(t, []string{"lookup"}, []string{"conversation.item.create", "conversation.item.create"}, []genai.RealtimeInput{genai.RealtimeInputContent{Text: "turn"}}, genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: "c", Name: "lookup", Result: "v"}}}, "tool results cannot follow a new user turn", genai.RealtimeInputContent{Text: "sentinel"})
 		})
 		t.Run("empty generation without turn", func(t *testing.T) {
+			t.Parallel()
+
 			run(t, nil, []string{"conversation.item.create"}, nil, genai.RealtimeInputContent{Generate: true}, "requires a committed user turn or tool results", genai.RealtimeInputContent{Text: "sentinel"})
 		})
 		t.Run("empty commit", func(t *testing.T) {
+			t.Parallel()
+
 			run(t, nil, []string{"conversation.item.create"}, nil, genai.RealtimeInputContent{Commit: true}, "cannot commit an empty audio buffer", genai.RealtimeInputContent{Text: "sentinel"})
 		})
 		t.Run("empty audio", func(t *testing.T) {
+			t.Parallel()
+
 			run(t, nil, []string{"conversation.item.create"}, nil, genai.RealtimeInputContent{Audio: []byte{}}, "audio requires samples unless Commit", genai.RealtimeInputContent{Text: "sentinel"})
 		})
 		t.Run("unsupported truncate", func(t *testing.T) {
+			t.Parallel()
+
 			run(t, nil, []string{"conversation.item.create"}, nil, genai.RealtimeTruncate{ItemID: "item"}, "not supported", genai.RealtimeInputContent{Text: "sentinel"})
 		})
 
 		t.Run("idle cancel", func(t *testing.T) {
+			t.Parallel()
+
 			sent := make(chan struct{})
 			s := newRealtimeTestSession(t, nil, func(ctx context.Context, ws *websocket.Conn) {
 				expectRealtimeFrame(t, ctx, ws, "conversation.item.create")
@@ -141,6 +159,8 @@ func TestRealtimeSession(t *testing.T) {
 	})
 
 	t.Run("Receive", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name  string
 			names []string
@@ -169,6 +189,8 @@ func TestRealtimeSession(t *testing.T) {
 			{"oversized output", nil, []string{`{"type":"response.done","response":{"id":"r","status":"completed","output":[` + strings.Repeat(`{},`, 1024) + `{}]}}`}, "invalid realtime event payload"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				s := newRealtimeTestSession(t, tc.names, func(ctx context.Context, ws *websocket.Conn) {
 					for _, in := range tc.in {
 						realtimetest.Write(t, ctx, ws, in)
@@ -197,6 +219,8 @@ func TestRealtimeSession(t *testing.T) {
 }
 
 func TestRealtimeAudioCommitAndEmptyTextGenerate(t *testing.T) {
+	t.Parallel()
+
 	sent := make(chan struct{})
 	s := newRealtimeTestSession(t, nil, func(ctx context.Context, ws *websocket.Conn) {
 		expectRealtimeFrame(t, ctx, ws, "input_audio_buffer.append")
@@ -215,6 +239,8 @@ func TestRealtimeAudioCommitAndEmptyTextGenerate(t *testing.T) {
 }
 
 func TestRealtimeAudioGenerateCommits(t *testing.T) {
+	t.Parallel()
+
 	sent := make(chan struct{})
 	s := newRealtimeTestSession(t, nil, func(ctx context.Context, ws *websocket.Conn) {
 		expectRealtimeFrame(t, ctx, ws, "input_audio_buffer.append")
@@ -230,6 +256,8 @@ func TestRealtimeAudioGenerateCommits(t *testing.T) {
 }
 
 func TestRealtimeSessionActiveResponseErrors(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name string
 		in   genai.RealtimeInput
@@ -238,6 +266,8 @@ func TestRealtimeSessionActiveResponseErrors(t *testing.T) {
 		{"new input", genai.RealtimeInputContent{Audio: []byte{1, 0}}, "must cancel its active response before new user input"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			sent := make(chan struct{})
 			s := newRealtimeTestSession(t, nil, func(ctx context.Context, ws *websocket.Conn) {
 				expectRealtimeFrame(t, ctx, ws, "conversation.item.create")
@@ -266,6 +296,8 @@ func TestRealtimeSessionActiveResponseErrors(t *testing.T) {
 }
 
 func TestRealtimeSessionToolErrors(t *testing.T) {
+	t.Parallel()
+
 	const toolCalls = `{"type":"response.done","response":{"id":"r_tools","status":"completed","output":[{"type":"function_call","call_id":"c","name":"lookup","arguments":"{}"},{"type":"function_call","call_id":"d","name":"lookup","arguments":"{}"}]}}`
 	valid := []genai.ToolCallResult{{ID: "d", Name: "lookup", Result: "second"}, {ID: "c", Name: "lookup", Result: "first"}}
 
@@ -280,6 +312,8 @@ func TestRealtimeSessionToolErrors(t *testing.T) {
 		{"duplicate result", genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: "c", Name: "lookup", Result: "one"}, {ID: "c", Name: "lookup", Result: "two"}}}, "duplicate tool result ID"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			sent := make(chan struct{})
 			s := newRealtimeTestSession(t, []string{"lookup"}, func(ctx context.Context, ws *websocket.Conn) {
 				realtimetest.Write(t, ctx, ws, `{"type":"response.created","response":{"id":"r_tools"}}`)
@@ -306,6 +340,8 @@ func TestRealtimeSessionToolErrors(t *testing.T) {
 }
 
 func TestRealtimeSessionUpdate(t *testing.T) {
+	t.Parallel()
+
 	sent := make(chan struct{})
 	s := newRealtimeTestSession(t, nil, func(ctx context.Context, ws *websocket.Conn) {
 		m := expectRealtimeFrame(t, ctx, ws, "session.update")
@@ -365,6 +401,8 @@ func TestRealtimeSessionUpdate(t *testing.T) {
 }
 
 func TestRealtimeSendRaw(t *testing.T) {
+	t.Parallel()
+
 	sent := make(chan struct{})
 	s := newRealtimeTestSession(t, nil, func(ctx context.Context, ws *websocket.Conn) {
 		m := expectRealtimeFrame(t, ctx, ws, "conversation.item.delete")

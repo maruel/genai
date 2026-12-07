@@ -77,6 +77,8 @@ func replyText(res *genai.Result) string {
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -85,10 +87,14 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, newTestClient(t, "TestClient_Capabilities"))
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		all, err := newTestClient(t, "ListModels").listModels(t.Context())
 		if err != nil {
 			t.Fatal(err)
@@ -106,7 +112,7 @@ func TestClient(t *testing.T) {
 		for i := range all {
 			models[i] = model(all[i].ID)
 		}
-		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o750); err != nil {
 			t.Fatal(err)
 		}
 		getClient := func(t testing.TB, model scoreboard.Model, name string) genai.Provider {
@@ -133,6 +139,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("model_markers", func(t *testing.T) {
+		t.Parallel()
+
 		for m, want := range map[genai.ProviderOptionModel]string{
 			genai.ModelCheap: "gemini-4-hydrogen",
 			genai.ModelGood:  "gemini-4-carbon",
@@ -153,6 +161,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ListModels", func(t *testing.T) {
+		t.Parallel()
+
 		models, err := newTestClient(t, "ListModels").ListModels(t.Context())
 		if err != nil {
 			t.Fatal(err)
@@ -163,7 +173,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("GenSync", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("hello", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_hello", genai.ProviderOptionModel(testModel))
 			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello. Reply with one word.")}, genai.EffortLow)
 			if err != nil {
@@ -183,6 +197,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("session", func(t *testing.T) {
+			t.Parallel()
+
 			c1 := newTestClient(t, "GenSync_session_turn1", genai.ProviderOptionModel(testModel))
 			first := genai.NewTextMessage("Remember the number 42. Reply with OK.")
 			res, err := c1.GenSync(t.Context(), genai.Messages{first}, genai.EffortLow)
@@ -200,6 +216,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("SystemPrompt", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_SystemPrompt", genai.ProviderOptionModel(testModel))
 			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello.")},
 				genai.EffortLow,
@@ -212,6 +230,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("Bare", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_Bare", genai.ProviderOptionModel(testModel), genai.ProviderOptionBare{})
 			res, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("Say hello. Reply with one word.")}, genai.EffortLow)
 			if err != nil {
@@ -227,6 +247,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("GenStream", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "GenStream_hello", genai.ProviderOptionModel(testModel))
 		seq, finish := c.GenStream(t.Context(), genai.Messages{genai.NewTextMessage("Say hello. Reply with one word.")}, genai.EffortLow)
 		var sb strings.Builder
@@ -244,7 +266,11 @@ func TestClient(t *testing.T) {
 }
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, opt := range []genai.ProviderOption{
 			genai.ProviderOptionRemote("http://localhost"),
 		} {
@@ -257,8 +283,14 @@ func TestNew(t *testing.T) {
 }
 
 func TestProviderOption(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, p := range []ProviderOption{
 				{Mode: "auto"},
 				{ExtraArgs: []string{"--login"}},
@@ -274,8 +306,14 @@ func TestProviderOption(t *testing.T) {
 }
 
 func TestGenSync(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("args_and_handshake", func(t *testing.T) {
+			t.Parallel()
+
 			cfgOpts := `[{"id":"model","name":"Model","category":"model","type":"select","currentValue":"gemini-4-hydrogen","options":[{"value":"gemini-4-hydrogen","name":"Hydrogen"}]},{"id":"thought_level","name":"Thinking Level","category":"thought_level","type":"select","currentValue":"high","options":[{"value":"low","name":"Low"},{"value":"high","name":"High"}]},{"id":"mode","name":"Mode","category":"mode","type":"select","currentValue":"default","options":[{"value":"default","name":"Default"},{"value":"plan","name":"Plan"}]}]`
 			out := strings.Join([]string{
 				`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}`,
@@ -313,6 +351,8 @@ func TestGenSync(t *testing.T) {
 		})
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			out  string
@@ -322,6 +362,8 @@ func TestGenSync(t *testing.T) {
 			{"no_result", "", "exited during handshake"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				c, _ := newCaptureClient(t, tc.out, nil)
 				_, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("hi")})
 				if err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -333,7 +375,11 @@ func TestGenSync(t *testing.T) {
 }
 
 func TestStreamInputUserMessage(t *testing.T) {
+	t.Parallel()
+
 	t.Run("string content", func(t *testing.T) {
+		t.Parallel()
+
 		var m StreamInputUserMessage
 		if err := json.Unmarshal([]byte(`{"content":"hello"}`), &m); err != nil {
 			t.Fatal(err)
@@ -343,6 +389,8 @@ func TestStreamInputUserMessage(t *testing.T) {
 		}
 	})
 	t.Run("array content", func(t *testing.T) {
+		t.Parallel()
+
 		var m StreamInputUserMessage
 		if err := json.Unmarshal([]byte(`{"content":[{"type":"text","text":"hi"}]}`), &m); err != nil {
 			t.Fatal(err)
@@ -352,6 +400,8 @@ func TestStreamInputUserMessage(t *testing.T) {
 		}
 	})
 	t.Run("null content", func(t *testing.T) {
+		t.Parallel()
+
 		var m StreamInputUserMessage
 		if err := json.Unmarshal([]byte(`{"content":null}`), &m); err != nil {
 			t.Fatal(err)
@@ -363,7 +413,11 @@ func TestStreamInputUserMessage(t *testing.T) {
 }
 
 func TestParseOpts(t *testing.T) {
+	t.Parallel()
+
 	t.Run("thinking", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			level genai.EffortLevel
 			want  Effort
@@ -373,6 +427,8 @@ func TestParseOpts(t *testing.T) {
 			{genai.EffortXHigh, EffortXHigh},
 		} {
 			t.Run(string(tc.level), func(t *testing.T) {
+				t.Parallel()
+
 				got, err := parseOpts([]genai.GenOption{tc.level})
 				if err != nil {
 					t.Fatal(err)

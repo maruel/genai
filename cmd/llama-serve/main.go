@@ -57,7 +57,7 @@ func mainImpl() error {
 		}
 		*cacheDir = filepath.Join(home, ".cache", "llama-server")
 	}
-	if err := os.MkdirAll(*cacheDir, 0o755); err != nil {
+	if err := os.MkdirAll(*cacheDir, 0o750); err != nil {
 		return err
 	}
 

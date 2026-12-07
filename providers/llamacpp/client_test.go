@@ -53,10 +53,12 @@ import (
 // embeddingModel is qualified outside the scoreboard scenarios.
 const embeddingModel = "ggml-org/embeddinggemma-2-GGUF:Q8_0"
 
-//nolint:tparallel // The parent owns a shared recording fixture and its cleanup.
+//nolint:paralleltest,tparallel // Tests that toggle the process-wide internal.BeLenient run sequentially.
 func TestClient(t *testing.T) {
 	t.Run("ConnectTranscriptionRaw", testClientConnectTranscriptionRaw)
 	t.Run("SpeechRaw errors", func(t *testing.T) {
+		t.Parallel()
+
 		c := realtimeClient(t, "http://127.0.0.1:1")
 		var out bytes.Buffer
 		for _, in := range []*llamacpp.SpeechRequest{nil, {}} {
@@ -73,14 +75,22 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ConnectRealtime", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("unsupported option type", func(t *testing.T) {
+			t.Parallel()
+
 			s, err := realtimeClient(t, "http://127.0.0.1:1").ConnectRealtime(t.Context(), genai.GenOptionSeed(1))
 			if _, ok := errors.AsType[*base.ErrNotSupported](err); s != nil || !ok {
 				t.Fatalf("unsupported option: %+v, %v", s, err)
 			}
 		})
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("incremental audio tools and native rates", func(t *testing.T) {
+				t.Parallel()
+
 				commands := make(chan []map[string]any, 1)
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimetest.Write(t, ctx, ws, nativeSession)
@@ -190,6 +200,8 @@ func TestClient(t *testing.T) {
 				realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 			})
 			t.Run("voice", func(t *testing.T) {
+				t.Parallel()
+
 				// The server reports its --tts-voice default when the client
 				// requests none, and the requested voice otherwise.
 				for _, tc := range []struct{ name, want, server string }{
@@ -197,6 +209,8 @@ func TestClient(t *testing.T) {
 					{"requested", "female", "female"},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 							realtimetest.Write(t, ctx, ws, nativeSession)
 							settings := internaltest.AssertType[map[string]any](t, realtimetest.Read(t, ctx, ws)["session"])
@@ -223,6 +237,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("text-only model and requested input rate", func(t *testing.T) {
+				t.Parallel()
+
 				// Gemma 4 consumes streaming audio but generates no audio.
 				textOnly := strings.Replace(nativeSession, `,"output":{"format":{"type":"audio/pcm","rate":24000}}`, "", 1)
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
@@ -261,6 +277,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("discover model-defined native formats", func(t *testing.T) {
+				t.Parallel()
+
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					frame := strings.ReplaceAll(strings.ReplaceAll(nativeSession, `"rate":16000`, `"rate":8000`), `"rate":24000`, `"rate":48000`)
 					realtimetest.Write(t, ctx, ws, frame)
@@ -288,6 +306,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("target current response", func(t *testing.T) {
+				t.Parallel()
+
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
 					for range 2 {
@@ -321,6 +341,8 @@ func TestClient(t *testing.T) {
 				realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 			})
 			t.Run("cancel pending response and queue next streamed turn", func(t *testing.T) {
+				t.Parallel()
+
 				done := make(chan struct{})
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
@@ -385,6 +407,8 @@ func TestClient(t *testing.T) {
 			})
 
 			t.Run("cancel after decoding terminal response before completion delivery", func(t *testing.T) {
+				t.Parallel()
+
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
 					for _, kind := range []string{"conversation.item.create", "response.create"} {
@@ -448,7 +472,11 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("unsupported setup and options", func(t *testing.T) {
+				t.Parallel()
+
 				c := realtimeClient(t, "http://127.0.0.1:1")
 				if _, err := c.ConnectRealtime(t.Context(), nil); err == nil {
 					t.Fatal("nil option accepted")
@@ -465,6 +493,8 @@ func TestClient(t *testing.T) {
 					{"input rate", &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 4000}}, []string{"input sample rate"}},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						_, err := c.ConnectRealtime(t.Context(), tc.opt)
 						if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
 							t.Fatalf("error = %v, want ErrNotSupported", err)
@@ -483,6 +513,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("audio output from a text-only model", func(t *testing.T) {
+				t.Parallel()
+
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimetest.Write(t, ctx, ws, strings.Replace(nativeSession, `,"output":{"format":{"type":"audio/pcm","rate":24000}}`, "", 1))
 					_, _, _ = ws.Read(ctx)
@@ -493,6 +525,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("malformed native formats before setup write", func(t *testing.T) {
+				t.Parallel()
+
 				for name, frame := range map[string]string{
 					"input zero rate":     strings.Replace(nativeSession, `"rate":16000`, `"rate":0`, 1),
 					"input negative rate": strings.Replace(nativeSession, `"rate":16000`, `"rate":-1`, 1),
@@ -501,6 +535,8 @@ func TestClient(t *testing.T) {
 					"output encoding":     strings.Replace(nativeSession, `"type":"audio/pcm","rate":24000`, `"type":"audio/pcmu","rate":24000`, 1),
 				} {
 					t.Run(name, func(t *testing.T) {
+						t.Parallel()
+
 						done := make(chan struct{})
 						remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 							realtimetest.Write(t, ctx, ws, frame)
@@ -517,6 +553,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("command ownership", func(t *testing.T) {
+				t.Parallel()
+
 				done := make(chan struct{})
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
@@ -550,8 +588,12 @@ func TestClient(t *testing.T) {
 				<-done
 			})
 			t.Run("malformed accepted configuration", func(t *testing.T) {
+				t.Parallel()
+
 				for _, field := range []string{"rate", "modality", "tools", "transcription"} {
 					t.Run(field, func(t *testing.T) {
+						t.Parallel()
+
 						remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 							realtimetest.Write(t, ctx, ws, nativeSession)
 							m := realtimetest.Read(t, ctx, ws)
@@ -581,6 +623,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("recoverable errors release pending generation", func(t *testing.T) {
+				t.Parallel()
+
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimeSetup(t, ctx, ws)
 					for range 2 {
@@ -612,6 +656,8 @@ func TestClient(t *testing.T) {
 				realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 			})
 			t.Run("lifetime cancellation", func(t *testing.T) {
+				t.Parallel()
+
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) { realtimeSetup(t, ctx, ws) })
 				ctx, cancel := context.WithCancel(t.Context())
 				t.Cleanup(cancel)
@@ -702,6 +748,8 @@ func TestClient(t *testing.T) {
 							}},
 						} {
 							t.Run(tc.name+"/"+cmp.Or(key, "absent"), func(t *testing.T) {
+								t.Parallel()
+
 								// The peer cancels the connection once it sees the upgrade
 								// request; only its headers matter.
 								ctx, cancel := context.WithCancel(t.Context())
@@ -734,13 +782,19 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("embedding preference", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := llamacpp.New(t.Context(), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return compactNoTransport{t: t} }))
 				if err == nil || c != nil {
 					t.Fatalf("client %v, error %v", c, err)
 				}
 			})
 			t.Run("API key redirect to another origin", func(t *testing.T) {
+				t.Parallel()
+
 				other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 					t.Error("credentials followed a cross-origin redirect")
 				}))
@@ -774,8 +828,14 @@ func TestClient(t *testing.T) {
 	s := lazyServer{t: t, apiKey: apiKey}
 
 	t.Run("Embed", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("document ownership", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := llamacpp.New(t.Context(), genai.ProviderOptionRemote("http://localhost:8080"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
 					return embeddingDocumentTransport{body: `{"object":"list","data":[{"object":"embedding","index":1,"embedding":"AABAQAAAgEA="},{"object":"embedding","index":0,"embedding":"AACAPwAAAEA="}]}`}
 				}))
@@ -795,13 +855,19 @@ func TestClient(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("indices", func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range []embeddingIndexErrorCase{
 					{"duplicate", `{"object":"list","data":[{"object":"embedding","index":0,"embedding":"AACAPw=="},{"object":"embedding","index":0,"embedding":"AACAPw=="}]}`},
 					{"negative", `{"object":"list","data":[{"object":"embedding","index":-1,"embedding":"AACAPw=="},{"object":"embedding","index":1,"embedding":"AACAPw=="}]}`},
 					{"out of bounds", `{"object":"list","data":[{"object":"embedding","index":2,"embedding":"AACAPw=="},{"object":"embedding","index":1,"embedding":"AACAPw=="}]}`},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingDocumentTransport{body: tc.body} }))
 						if err != nil {
 							t.Fatal(err)
@@ -815,6 +881,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("input", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return compactNoTransport{t: t} }))
 				if err != nil {
 					t.Fatal(err)
@@ -833,6 +901,8 @@ func TestClient(t *testing.T) {
 
 	t.Run("EmbedRaw", func(t *testing.T) {
 		t.Run("valid native controls", func(t *testing.T) {
+			t.Parallel()
+
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != http.MethodPost || r.URL.Path != "/v1/embeddings" {
 					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
@@ -876,6 +946,8 @@ func TestClient(t *testing.T) {
 		})
 		t.Run("error", func(t *testing.T) {
 			t.Run("input validation", func(t *testing.T) {
+				t.Parallel()
+
 				c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return compactNoTransport{t: t} }))
 				if err != nil {
 					t.Fatal(err)
@@ -893,6 +965,8 @@ func TestClient(t *testing.T) {
 				{"bad base64", `"!"`}, {"empty", `""`}, {"partial float32", `"AA=="`}, {"NaN", `"AADAfw=="`}, {"infinity", `"AACAfw=="`}, {"null", `null`}, {"object", `{"base64":"AACAPw==","unexpected":true}`},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 						w.Header().Set("Content-Type", "application/json")
 						if _, err := fmt.Fprintf(w, `{"object":"list","data":[{"object":"embedding","index":0,"embedding":%s}]}`, tc.vector); err != nil {
@@ -922,6 +996,8 @@ func TestClient(t *testing.T) {
 				{"projector error for text", 500, `{"error":{"code":500,"message":"image input is not supported - hint: if this is unexpected, you may need to provide the mmproj","type":"server_error"}}`, false, false, false},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 						w.Header().Set("Content-Type", "application/json")
 						w.WriteHeader(tc.code)
@@ -977,6 +1053,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("SpeechRaw", func(t *testing.T) {
+		t.Parallel()
+
 		c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(h http.RoundTripper) http.RoundTripper {
 			return testRecorder.Record(t, h, recorder.WithHook(trimSpeechAudio, recorder.AfterCaptureHook))
 		}), genai.ProviderOptionAPIKey(apiKey), genai.ProviderOptionRemote(s.lazyStartModel(t, scoreboard.Model{Model: "LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M"})), genai.ProviderOptionModel("tts"))
@@ -993,7 +1071,7 @@ func TestClient(t *testing.T) {
 		}
 		var reference []byte
 		for _, format := range []llamacpp.SpeechFormat{llamacpp.SpeechWAV, llamacpp.SpeechPCM} {
-			t.Run(string(format), func(t *testing.T) {
+			t.Run(string(format), func(t *testing.T) { //nolint:paralleltest // Shares the client, cassette and reference audio with its siblings.
 				var out bytes.Buffer
 				req := &llamacpp.SpeechRequest{Input: "Hello.", Lang: "en", Voice: props.Voices[0], ResponseFormat: format, Stream: format == llamacpp.SpeechPCM, NPredict: 32, Seed: new(int64(1))}
 				var headers http.Header
@@ -1033,7 +1111,7 @@ func TestClient(t *testing.T) {
 				}
 			})
 		}
-		t.Run("reference audio", func(t *testing.T) {
+		t.Run("reference audio", func(t *testing.T) { //nolint:paralleltest // Shares the client, cassette and reference audio with its siblings.
 			var out bytes.Buffer
 			if _, err := c.SpeechRaw(t.Context(), &llamacpp.SpeechRequest{Input: "Hello.", SpeakerRef: reference, NPredict: 32, Seed: new(int64(1))}, &out); err != nil {
 				t.Fatal(err)
@@ -1042,13 +1120,13 @@ func TestClient(t *testing.T) {
 				t.Fatal("missing audio")
 			}
 		})
-		t.Run("writer failure", func(t *testing.T) {
+		t.Run("writer failure", func(t *testing.T) { //nolint:paralleltest // Shares the client, cassette and reference audio with its siblings.
 			_, err := c.SpeechRaw(t.Context(), &llamacpp.SpeechRequest{Input: "Hello.", NPredict: 1}, speechErrorWriter{})
 			if !errors.Is(err, io.ErrClosedPipe) {
 				t.Fatalf("writer error: %v", err)
 			}
 		})
-		t.Run("unknown voice", func(t *testing.T) {
+		t.Run("unknown voice", func(t *testing.T) { //nolint:paralleltest // Shares the client, cassette and reference audio with its siblings.
 			var out bytes.Buffer
 			if _, err := c.SpeechRaw(t.Context(), &llamacpp.SpeechRequest{Input: "Hello.", Voice: "invalid-voice"}, &out); err == nil || out.Len() != 0 {
 				t.Fatalf("audio %d bytes, error %v", out.Len(), err)
@@ -1057,6 +1135,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TokenizeRaw", func(t *testing.T) {
+		t.Parallel()
+
 		c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(h http.RoundTripper) http.RoundTripper {
 			return testRecorder.Record(t, h)
 		}), genai.ProviderOptionAPIKey(apiKey), genai.ProviderOptionRemote(s.lazyStartModel(t, scoreboard.Model{Model: "ggml-org/Qwen3-TTS-12Hz-1.7B-Base-GGUF:Q4_K_M"})), genai.ProviderOptionModel("tts"))
@@ -1066,6 +1146,8 @@ func TestClient(t *testing.T) {
 		internaltest.CleanupCloser(t, c)
 		const special = "<|codec_language_french|>"
 		t.Run("pieces", func(t *testing.T) {
+			t.Parallel()
+
 			// The hieroglyph splits into byte tokens whose pieces are not UTF-8.
 			const content = special + "\U00013000"
 			var out llamacpp.TokenizeResponse
@@ -1081,6 +1163,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("plain special", func(t *testing.T) {
+			t.Parallel()
+
 			var out llamacpp.TokenizeResponse
 			if err := c.TokenizeRaw(t.Context(), &llamacpp.TokenizeRequest{Content: special, ParseSpecial: new(false)}, &out); err != nil {
 				t.Fatal(err)
@@ -1092,6 +1176,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(h http.RoundTripper) http.RoundTripper {
 			return testRecorder.Record(t, h)
 		}), genai.ProviderOptionAPIKey(apiKey), genai.ProviderOptionRemote(s.lazyStart(t)))
@@ -1105,6 +1191,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		models := llamacpp.Scoreboard().Models()
 		if !slices.Contains(models, scoreboard.Model{Model: embeddingModel}) {
 			models = append(models, scoreboard.Model{Model: embeddingModel})
@@ -1181,6 +1269,8 @@ func TestClient(t *testing.T) {
 	// querying the running llama-server instance.
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(h http.RoundTripper) http.RoundTripper {
 				return testRecorder.Record(t, h)
@@ -1196,6 +1286,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ListModels", func(t *testing.T) {
+		t.Parallel()
+
 		ctx := t.Context()
 		c, err := llamacpp.New(ctx, genai.ProviderOptionTransportWrapper(func(h http.RoundTripper) http.RoundTripper {
 			return testRecorder.Record(t, h)
@@ -1222,6 +1314,8 @@ func TestClient(t *testing.T) {
 
 	// Run this at the end so there would be non-zero values.
 	t.Run("Metrics", func(t *testing.T) {
+		t.Parallel()
+
 		ctx := t.Context()
 		c, err := llamacpp.New(ctx, genai.ProviderOptionTransportWrapper(func(h http.RoundTripper) http.RoundTripper {
 			return testRecorder.Record(t, h)
@@ -1240,6 +1334,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("SystemOne", func(t *testing.T) {
+		t.Parallel()
+
 		q := genai.Questions{
 			"billing": {Type: genai.QuestionNoul, Instructions: genai.Text("Is this about billing?")},
 			"route":   {Type: genai.QuestionChoice, Instructions: genai.Text("Which team?"), Choice: map[string]genai.DecisionContent{"billing": nil, "support": nil}},
@@ -1247,7 +1343,11 @@ func TestClient(t *testing.T) {
 		}
 		const response = `{"model":"kev","answers":{"billing":{"type":"noul","noul":0.9},"route":{"type":"choice","choice":"billing","confidence":0.8,"probabilities":{"billing":0.9,"support":0.1}},"urgency":{"type":"score","score":0.75,"confidence":0.5,"legend":{"0":"low","1":"high"},"probabilities":{"0":0.25,"1":0.75}}},"usage":{"input_tokens":42,"output_tokens":0}}`
 		t.Run("SystemOneRaw", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("limits at request boundary", func(t *testing.T) {
+				t.Parallel()
+
 				srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("unexpected HTTP request") }))
 				t.Cleanup(srv.Close)
 				c, err := llamacpp.New(t.Context(), genai.ProviderOptionRemote(srv.URL))
@@ -1306,6 +1406,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct {
 				name, body string
 				status     int
@@ -1314,6 +1416,8 @@ func TestClient(t *testing.T) {
 				{"wrong answer type", `{"model":"kev","answers":{"billing":{"type":"choice","choice":"billing"}},"usage":{"input_tokens":1,"output_tokens":0}}`, 200},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 						w.Header().Set("Content-Type", "application/json")
 						w.WriteHeader(tc.status)
@@ -1371,7 +1475,7 @@ func (l *lazyServer) ensureExe(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := os.MkdirAll(cache, 0o755); err != nil {
+	if err := os.MkdirAll(cache, 0o750); err != nil {
 		return "", err
 	}
 	return llamacppsrv.DownloadVersion(ctx, cache, llamacppsrv.Version)
@@ -1435,8 +1539,8 @@ func trimSpeechAudio(i *cassette.Interaction) error {
 			return errors.New("unexpected WAV header")
 		}
 		h := []byte(b[:min(len(b), 44+keep)])
-		binary.LittleEndian.PutUint32(h[4:], uint32(len(h)-8))
-		binary.LittleEndian.PutUint32(h[40:], uint32(len(h)-44))
+		binary.LittleEndian.PutUint32(h[4:], uint32(len(h)-8))   //nolint:gosec // Test fixture sizes fit.
+		binary.LittleEndian.PutUint32(h[40:], uint32(len(h)-44)) //nolint:gosec // Test fixture sizes fit.
 		b = string(h)
 	case strings.HasPrefix(ct, "audio/pcm"):
 		b = b[:min(len(b), keep)]
@@ -1503,6 +1607,8 @@ func startServerTest(t testing.TB, ctx context.Context, exe, model, apiKey strin
 }
 
 func TestClientChronologicalTemplate(t *testing.T) {
+	t.Parallel()
+
 	msgs := genai.Messages{
 		genai.NewTextMessage("first"), genai.NewTextMessage("correction"),
 		{Replies: []genai.Reply{{ToolCall: genai.ToolCall{ID: "A", Name: "status", Arguments: `{}`}}}},

@@ -14,8 +14,14 @@ import (
 )
 
 func TestSpeechRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, r := range []llamacpp.SpeechRequest{
 				{},
 				{Input: "hello", ResponseFormat: "mp3"},

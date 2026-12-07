@@ -87,7 +87,7 @@ func getAPIKey() (string, error) {
 		return "", fmt.Errorf("can't find home directory: %w", err)
 	}
 	tokenPath := filepath.Join(h, ".cache", "huggingface", "token")
-	if data, err := os.ReadFile(tokenPath); err == nil {
+	if data, err := os.ReadFile(tokenPath); err == nil { //nolint:gosec // Example-owned path.
 		return string(data), nil
 	}
 	return "<insert_api_key_here>", nil

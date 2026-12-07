@@ -395,7 +395,7 @@ type interactionStreamState struct {
 
 // startHop starts a new hop and returns the token and owner to request it
 // with.
-func (s *interactionStreamState) startHop() (string, string) {
+func (s *interactionStreamState) startHop() (token, owner string) {
 	s.requests++
 	s.hop = interactionStreamHop{startToken: s.nextToken, token: s.nextToken, tokenOwner: s.nextOwner}
 	return s.nextToken, s.nextOwner

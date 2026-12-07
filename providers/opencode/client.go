@@ -235,7 +235,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, c.bin, "--version")
+	cmd := exec.CommandContext(ctx, c.bin, "--version") //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
 	out, err := cmd.Output()
 	if err != nil {
 		return fmt.Errorf("opencode --version: %w", err)
@@ -329,7 +329,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 }
 
 // GenStream implements [genai.Provider].
-func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	if err := c.ensureBin(); err != nil {
 		return yieldNothing, errFinish(err)
 	}
@@ -415,7 +415,7 @@ func (c *Client) ensureBin() error {
 // start launches the ACP subprocess in a fresh temporary directory and returns
 // the ACP session working directory. A system prompt in co or bare mode
 // defines the session agent through configContentEnv.
-func (c *Client) start(ctx context.Context, args []string, co *callOpts) (io.WriteCloser, io.ReadCloser, func() error, string, error) {
+func (c *Client) start(ctx context.Context, args []string, co *callOpts) (in io.WriteCloser, out io.ReadCloser, stop func() error, cwd string, err error) {
 	var env []string
 	if c.customAgent(co) {
 		content, err := configContent(os.Getenv(configContentEnv), c.sessionMode(co), co.systemPrompt, c.bare)

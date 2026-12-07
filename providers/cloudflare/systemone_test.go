@@ -29,17 +29,25 @@ func clefPNG(t *testing.T) []byte {
 }
 
 func TestDecisionImage(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		// The bytes are forwarded untouched, so the test payload need not be a real
 		// image.
 		data := []byte("not an image payload")
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for name, i := range map[string]cloudflare.DecisionImage{
 				"content type": {ContentType: "image/png", Base64: base64.StdEncoding.EncodeToString(data)},
 				"new type":     {ContentType: "image/avif", Base64: base64.StdEncoding.EncodeToString(data)},
 				"data URL":     {DataURL: "data:image/webp;base64," + base64.StdEncoding.EncodeToString(data)},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := i.Validate(); err != nil {
 						t.Fatal(err)
 					}
@@ -47,6 +55,8 @@ func TestDecisionImage(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for name, i := range map[string]cloudflare.DecisionImage{
 				"remote":          {DataURL: "https://example.com/a.png"},
 				"not an image":    {ContentType: "text/plain", Base64: base64.StdEncoding.EncodeToString(data)},
@@ -55,6 +65,8 @@ func TestDecisionImage(t *testing.T) {
 				"both forms":      {DataURL: "data:image/png;base64," + base64.StdEncoding.EncodeToString(data), ContentType: "image/png"},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := i.Validate(); err == nil {
 						t.Fatal("expected error")
 					}
@@ -65,7 +77,11 @@ func TestDecisionImage(t *testing.T) {
 }
 
 func TestSystemOneRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		for name, change := range map[string]func(*cloudflare.SystemOneRequest){
 			"blank model":  func(r *cloudflare.SystemOneRequest) { r.Model = " \t\n" },
 			"no state":     func(r *cloudflare.SystemOneRequest) { r.State = nil },
@@ -95,6 +111,8 @@ func TestSystemOneRequest(t *testing.T) {
 			"too many images": func(r *cloudflare.SystemOneRequest) { r.Images = make([]cloudflare.DecisionImage, 5) },
 		} {
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				r := cloudflare.SystemOneRequest{Model: "clef", State: genai.Text("x"), Questions: clefQuestions()}
 				change(&r)
 				if err := r.Validate(); err == nil {
@@ -103,6 +121,8 @@ func TestSystemOneRequest(t *testing.T) {
 			})
 		}
 		t.Run("image total and boundary", func(t *testing.T) {
+			t.Parallel()
+
 			data := make([]byte, 4*1024*1024)
 			i := cloudflare.DecisionImage{ContentType: "image/png", Base64: base64.StdEncoding.EncodeToString(data)}
 			r := cloudflare.SystemOneRequest{Model: "clef-flash", State: genai.Text(""), Questions: clefQuestions(), Images: []cloudflare.DecisionImage{i, i}}
@@ -118,8 +138,14 @@ func TestSystemOneRequest(t *testing.T) {
 }
 
 func TestSystemOneResponse(t *testing.T) {
+	t.Parallel()
+
 	t.Run("To", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			r := cloudflare.SystemOneResponse{Success: true, Result: cloudflare.DecisionResult{Model: "versioned", SystemOneResponse: genai.SystemOneResponse{
 				Answers: genai.Answers{"q": {Type: genai.QuestionNoul, Noul: 0}},
 				Usage:   genai.DecisionUsage{InputTokens: 42, OutputTokens: 3, ReasoningTokens: 2},

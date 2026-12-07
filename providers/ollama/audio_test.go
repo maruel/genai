@@ -20,8 +20,14 @@ import (
 )
 
 func TestSpeechRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, r := range []ollama.SpeechRequest{{}, {Model: "m", Input: strings.Repeat("x", 4097)}, {Model: "m", Input: "hello", ResponseFormat: "mp3"}, {Model: "m", Input: "hello", Speed: new(2.0)}, {Model: "m", Input: "hello", Instructions: "whisper"}, {Model: "m", Input: "hello", StreamFormat: "sse"}} {
 				if err := r.Validate(); err == nil {
 					t.Fatalf("accepted %+v", r)
@@ -32,8 +38,14 @@ func TestSpeechRequest(t *testing.T) {
 }
 
 func TestAudioTextRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, r := range []ollama.AudioTextRequest{{}, {Model: "m", File: strings.NewReader("wav"), ResponseFormat: "srt"}, {Model: "m", File: strings.NewReader("wav"), Temperature: math.NaN()}} {
 				if err := r.Validate(); err == nil {
 					t.Fatalf("accepted %+v", r)
@@ -44,6 +56,8 @@ func TestAudioTextRequest(t *testing.T) {
 }
 
 func TestClientAudioErrors(t *testing.T) {
+	t.Parallel()
+
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v1/audio/transcriptions" {
 			w.WriteHeader(http.StatusBadRequest)
@@ -63,12 +77,16 @@ func TestClientAudioErrors(t *testing.T) {
 		}
 	})
 	t.Run("HTTP error", func(t *testing.T) {
+		t.Parallel()
+
 		err := c.TranscriptionRaw(t.Context(), &ollama.AudioTextRequest{Model: "m", File: strings.NewReader("invalid")}, io.Discard)
 		if err == nil || !strings.Contains(err.Error(), "invalid WAV") {
 			t.Fatalf("unexpected error: %v", err)
 		}
 	})
 	t.Run("writer error", func(t *testing.T) {
+		t.Parallel()
+
 		err := c.SpeechRaw(t.Context(), &ollama.SpeechRequest{Model: "m", Input: "hello"}, audioErrorWriter{})
 		if !errors.Is(err, io.ErrClosedPipe) {
 			t.Fatalf("unexpected error: %v", err)

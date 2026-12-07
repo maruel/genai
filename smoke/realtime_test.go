@@ -251,8 +251,14 @@ func probeResult(t *testing.T, r *smoke.RealtimeReport, p smoke.RealtimeProbe) s
 }
 
 func TestRunRealtime(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("Replay", func(t *testing.T) {
+			t.Parallel()
+
 			// A replayed recording does not depend on when audio arrives, so its audio
 			// turns skip the playback-speed pacing a live server needs.
 			elapsed := func(replay bool) time.Duration {
@@ -277,6 +283,8 @@ func TestRunRealtime(t *testing.T) {
 			}
 		})
 		t.Run("success", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			report, err := smoke.RunRealtime(t.Context(), f.open)
 			if err != nil {
@@ -349,6 +357,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("usage", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.text = []genai.RealtimeEvent{
 				{Kind: genai.RealtimeEventContentText, ResponseID: "r1", Content: genai.RealtimeContent{Text: "hello"}},
@@ -370,6 +380,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("audio", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.Capabilities.AudioCommit = true
 			f.audioTool = fakeToolCalls
@@ -413,6 +425,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("audio tool gates second session", func(t *testing.T) {
+			t.Parallel()
+
 			for name, mutate := range map[string]func(*genai.RealtimeSessionInfo){
 				"no audio": func(i *genai.RealtimeSessionInfo) {
 					i.Capabilities.AudioCommit = false
@@ -420,6 +434,8 @@ func TestRunRealtime(t *testing.T) {
 				"no tools": func(i *genai.RealtimeSessionInfo) { i.Capabilities.ToolResults = false },
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					f := newFakeRealtimeFactory(t)
 					f.audioTool = fakeToolCalls
 					second := fakeRealtimeInfo
@@ -437,6 +453,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("audio tool requires spoken output", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.Capabilities.AudioCommit = true
 			f.audioTool = fakeToolCalls
@@ -455,6 +473,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("audio tool checks transcript", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.Capabilities.AudioCommit = true
 			f.audioTool = fakeToolCalls
@@ -474,6 +494,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("audio tool uses its own audio capability", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			second := fakeRealtimeInfo
 			second.Capabilities.AudioCommit = true
@@ -489,6 +511,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("tool fallback skips audio tool", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.toolErr = errors.New("no tools")
 			f.audioTool = fakeToolCalls
@@ -507,6 +531,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("audio tool queued completion", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.Capabilities.AudioCommit = true
 			f.audioTool = func(tool string) []genai.RealtimeEvent {
@@ -525,6 +551,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("audio tool answer within tool-call response", func(t *testing.T) {
+			t.Parallel()
+
 			// Gemini Live keeps one turn across the tool round trip, so the answer
 			// carries the tool-call response ID.
 			f := newFakeRealtimeFactory(t)
@@ -545,6 +573,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("manual audio requires commit", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.audioTool = fakeToolCalls
 			second := fakeRealtimeInfo
@@ -563,6 +593,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("multiple tool calls", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.toolPrompt = func(tool string) []genai.RealtimeEvent {
 				return []genai.RealtimeEvent{
@@ -587,6 +619,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("filler before tool call", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.toolPrompt = func(tool string) []genai.RealtimeEvent {
 				// A non-blocking provider may finish a filler utterance before it
@@ -606,6 +640,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("queued tool turn done", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			// The provider queues the tool-call turn's TurnDone after the call, so the
 			// run must not require output from the turn answering the results.
@@ -622,11 +658,15 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("image refusal", func(t *testing.T) {
+			t.Parallel()
+
 			for name, turn := range map[string][]genai.RealtimeEvent{
 				"provider error": {{Kind: genai.RealtimeEventError, Error: &genai.RealtimeError{Code: "invalid_request", Message: "image input is not supported"}}},
 				"wrong answer":   {{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Text: "apple"}}, {Kind: genai.RealtimeEventGenerationDone}, {Kind: genai.RealtimeEventTurnDone}},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					f := newFakeRealtimeFactory(t)
 					f.image = turn
 					report, err := smoke.RunRealtime(t.Context(), f.open)
@@ -641,6 +681,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("skipped capabilities", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.Capabilities = genai.RealtimeCapabilities{}
 			f.info.InputModalities = []genai.Modality{genai.ModalityAudio}
@@ -662,6 +704,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("skipped session tools", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.toolErr = &base.ErrNotSupported{Options: []string{"RealtimeOptionTools"}}
 			report, err := smoke.RunRealtime(t.Context(), f.open)
@@ -691,7 +735,11 @@ func TestRunRealtime(t *testing.T) {
 	})
 
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("factory", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.err = errors.New("connect failed")
 			report, err := smoke.RunRealtime(t.Context(), f.open)
@@ -704,6 +752,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("output format", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.OutputFormat = genai.AudioFormat{SampleRate: -1}
 			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "probe setup") {
@@ -712,12 +762,16 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("input modalities", func(t *testing.T) {
+			t.Parallel()
+
 			for name, mods := range map[string][]genai.Modality{
 				"empty":       nil,
 				"unsupported": {genai.ModalityAudio, genai.ModalityVideo},
 				"duplicate":   {genai.ModalityAudio, genai.ModalityAudio},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					f := newFakeRealtimeFactory(t)
 					f.info.InputModalities = mods
 					if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "input modalities") {
@@ -728,6 +782,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("empty turn detection", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.TurnDetection = ""
 			report, err := smoke.RunRealtime(t.Context(), f.open)
@@ -740,6 +796,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("timeout", func(t *testing.T) {
+			t.Parallel()
+
 			synctest.Test(t, func(t *testing.T) {
 				f := newFakeRealtimeFactory(t)
 				f.text = nil
@@ -760,6 +818,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("ended", func(t *testing.T) {
+			t.Parallel()
+
 			s := realtimetest.NewFakeSession(fakeRealtimeInfo)
 			s.Reply = func(turn int, _ genai.RealtimeInput) []genai.RealtimeEvent {
 				if turn != 1 {
@@ -781,6 +841,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("close error", func(t *testing.T) {
+			t.Parallel()
+
 			want := errors.New("close handshake failed")
 			f := newFakeRealtimeFactory(t)
 			f.closeErr = want
@@ -795,6 +857,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("provider error", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.text = []genai.RealtimeEvent{{Kind: genai.RealtimeEventError, Error: &genai.RealtimeError{Code: "invalid_request", Message: "rejected"}}}
 			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "provider error") {
@@ -803,6 +867,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("invalid content", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.text = []genai.RealtimeEvent{{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Audio: []byte{1, 0}, Text: "hello"}}}
 			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "invalid text content") {
@@ -811,6 +877,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("silent turn", func(t *testing.T) {
+			t.Parallel()
+
 			for name, turn := range map[string][]genai.RealtimeEvent{
 				"no output":               {{Kind: genai.RealtimeEventTurnDone}},
 				"empty text":              {{Kind: genai.RealtimeEventContentText}, {Kind: genai.RealtimeEventTurnDone}},
@@ -818,6 +886,8 @@ func TestRunRealtime(t *testing.T) {
 				"empty output transcript": {{Kind: genai.RealtimeEventTranscriptOutput}, {Kind: genai.RealtimeEventTurnDone}},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					f := newFakeRealtimeFactory(t)
 					f.text = turn
 					if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "without audio or text output") {
@@ -828,6 +898,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("tool answer missing code", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.toolResults = fakeOutputTurn
 			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "does not contain") {
@@ -836,6 +908,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("no tool call", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.toolPrompt = func(string) []genai.RealtimeEvent {
 				return []genai.RealtimeEvent{{Kind: genai.RealtimeEventGenerationDone}, {Kind: genai.RealtimeEventTurnDone}}
@@ -846,6 +920,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("tool call after turn done", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.toolPrompt = func(tool string) []genai.RealtimeEvent {
 				return append([]genai.RealtimeEvent{{Kind: genai.RealtimeEventTurnDone}}, fakeToolCalls(tool)...)
@@ -856,6 +932,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("tool mismatch", func(t *testing.T) {
+			t.Parallel()
+
 			for name, tc := range map[string]struct {
 				calls func(tool string) []genai.ToolCall
 				want  string
@@ -884,6 +962,8 @@ func TestRunRealtime(t *testing.T) {
 				},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					f := newFakeRealtimeFactory(t)
 					f.toolPrompt = func(tool string) []genai.RealtimeEvent {
 						return []genai.RealtimeEvent{{Kind: genai.RealtimeEventContentToolCalls, Content: genai.RealtimeContent{ToolCalls: tc.calls(tool)}}}
@@ -896,6 +976,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("late output after interruption", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.cancel = []genai.RealtimeEvent{
 				{Kind: genai.RealtimeEventInterrupted},
@@ -908,6 +990,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("event budget", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.text = slices.Repeat([]genai.RealtimeEvent{{Kind: genai.RealtimeEventInputSpeechStart}}, 1001)
 			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "1000 events without a matching event") {
@@ -916,6 +1000,8 @@ func TestRunRealtime(t *testing.T) {
 		})
 
 		t.Run("missing cancellation", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.cancel = []genai.RealtimeEvent{{Kind: genai.RealtimeEventGenerationDone}, {Kind: genai.RealtimeEventTurnDone}}
 			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "without interruption") {
@@ -993,7 +1079,11 @@ func (p *rejectedRealtimeProvider) ConnectRealtime(context.Context, ...genai.Rea
 }
 
 func TestRealtimeSupported(t *testing.T) {
+	t.Parallel()
+
 	t.Run("provider without realtime", func(t *testing.T) {
+		t.Parallel()
+
 		p := &rejectedRealtimeProvider{}
 		ok, reason, err := smoke.RealtimeSupported(t.Context(), p)
 		if ok || err != nil || reason == "" || p.opens != 0 {
@@ -1001,6 +1091,8 @@ func TestRealtimeSupported(t *testing.T) {
 		}
 	})
 	t.Run("model rejected", func(t *testing.T) {
+		t.Parallel()
+
 		p := &rejectedRealtimeProvider{caps: genai.ProviderCapabilities{Realtime: true}}
 		ok, reason, err := smoke.RealtimeSupported(t.Context(), p)
 		if ok || err != nil || !strings.Contains(reason, "does not support realtime") || p.opens != 1 {
@@ -1008,6 +1100,8 @@ func TestRealtimeSupported(t *testing.T) {
 		}
 	})
 	t.Run("accepted", func(t *testing.T) {
+		t.Parallel()
+
 		p := &realtimeProvider{f: newFakeRealtimeFactory(t), model: "model", caps: genai.ProviderCapabilities{Realtime: true}}
 		ok, reason, err := smoke.RealtimeSupported(t.Context(), p)
 		if !ok || err != nil || reason != "" || len(p.opens) != 1 {
@@ -1017,6 +1111,8 @@ func TestRealtimeSupported(t *testing.T) {
 }
 
 func TestRunRealtimeScenario(t *testing.T) {
+	t.Parallel()
+
 	realtimeScoreboard := func() scoreboard.Score {
 		return scoreboard.Score{Realtime: []scoreboard.Realtime{{
 
@@ -1028,7 +1124,11 @@ func TestRunRealtimeScenario(t *testing.T) {
 	}
 
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("success", func(t *testing.T) {
+			t.Parallel()
+
 			p := &realtimeProvider{f: newFakeRealtimeFactory(t), model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}
 			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false)
 			if err != nil {
@@ -1088,6 +1188,8 @@ func TestRunRealtimeScenario(t *testing.T) {
 		})
 
 		t.Run("usage", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.text = []genai.RealtimeEvent{
 				{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Text: "hello"}},
@@ -1113,6 +1215,8 @@ func TestRunRealtimeScenario(t *testing.T) {
 		})
 
 		t.Run("audio", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.Capabilities.AudioCommit = true
 			f.audioTool = fakeToolCalls
@@ -1127,6 +1231,8 @@ func TestRunRealtimeScenario(t *testing.T) {
 		})
 
 		t.Run("tool probe modalities ignore scoreboard", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.Capabilities.AudioCommit = true
 			f.audioTool = fakeToolCalls
@@ -1144,6 +1250,8 @@ func TestRunRealtimeScenario(t *testing.T) {
 		})
 
 		t.Run("reason", func(t *testing.T) {
+			t.Parallel()
+
 			score := realtimeScoreboard()
 			score.Realtime[0].Reason = true
 			p := &realtimeProvider{f: newFakeRealtimeFactory(t), model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: score}
@@ -1167,7 +1275,11 @@ func TestRunRealtimeScenario(t *testing.T) {
 	})
 
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("unsupported", func(t *testing.T) {
+			t.Parallel()
+
 			p := &realtimeProvider{f: newFakeRealtimeFactory(t), model: "model"}
 			if sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false); err == nil || sc.Realtime != nil {
 				t.Fatalf("scenario=%+v err=%v", sc, err)
@@ -1175,6 +1287,8 @@ func TestRunRealtimeScenario(t *testing.T) {
 		})
 
 		t.Run("no model", func(t *testing.T) {
+			t.Parallel()
+
 			p := &realtimeProvider{f: newFakeRealtimeFactory(t), caps: genai.ProviderCapabilities{Realtime: true}}
 			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false); err == nil {
 				t.Fatal("missing model accepted")
@@ -1182,6 +1296,8 @@ func TestRunRealtimeScenario(t *testing.T) {
 		})
 
 		t.Run("flaky audio tool results", func(t *testing.T) {
+			t.Parallel()
+
 			for name, events := range map[string][]genai.RealtimeEvent{
 				"pass": fakeToolAnswer,
 				"fail": {
@@ -1190,6 +1306,8 @@ func TestRunRealtimeScenario(t *testing.T) {
 				},
 			} {
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					f := newFakeRealtimeFactory(t)
 					f.info.Capabilities.AudioCommit = true
 					f.audioTool = fakeToolCalls
@@ -1209,6 +1327,8 @@ func TestRunRealtimeScenario(t *testing.T) {
 		})
 
 		t.Run("image regression", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.InputModalities = []genai.Modality{genai.ModalityAudio, genai.ModalityText}
 			score := realtimeScoreboard()
@@ -1220,6 +1340,8 @@ func TestRunRealtimeScenario(t *testing.T) {
 		})
 
 		t.Run("image regression reason", func(t *testing.T) {
+			t.Parallel()
+
 			// Each reasoning mode has its own scoreboard entry; a recorded image in
 			// one mode applies to that mode only.
 			f := newFakeRealtimeFactory(t)
@@ -1238,6 +1360,8 @@ func TestRunRealtimeScenario(t *testing.T) {
 		})
 
 		t.Run("tool regression", func(t *testing.T) {
+			t.Parallel()
+
 			f := newFakeRealtimeFactory(t)
 			f.info.Capabilities.ToolResults = false
 			score := realtimeScoreboard()

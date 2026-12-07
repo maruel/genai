@@ -192,8 +192,11 @@ func (m *image) u16(va uint64) uint16 { return binary.LittleEndian.Uint16(m.must
 func (m *image) u32(va uint64) uint32 { return binary.LittleEndian.Uint32(m.must(va, 4)) }
 func (m *image) u64(va uint64) uint64 { return binary.LittleEndian.Uint64(m.must(va, 8)) }
 
-func (m *image) uvarint(va uint64) (uint64, uint64) {
+func (m *image) uvarint(va uint64) (v, size uint64) {
 	v, n := binary.Uvarint(m.must(va, min(10, m.avail(va))))
+	if n <= 0 {
+		panic(fmt.Sprintf("va %#x: invalid uvarint", va))
+	}
 	return v, uint64(n)
 }
 

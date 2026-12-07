@@ -181,7 +181,7 @@ func (r *Recorder) Start(target string) error {
 			return errors.New("websocketrecord: target must be an http, https, ws or wss URL")
 		}
 		r.target = target
-		if err := os.MkdirAll(filepath.Dir(r.fixture), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(r.fixture), 0o750); err != nil {
 			return fmt.Errorf("websocketrecord: failed to create directory: %w", err)
 		}
 		f, err := os.Create(r.fixture)

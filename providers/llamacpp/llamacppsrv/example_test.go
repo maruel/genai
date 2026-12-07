@@ -69,7 +69,7 @@ func startServer(ctx context.Context, author, repo, modelfile string) (*llamacpp
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(cache, 0o755); err != nil {
+	if err := os.MkdirAll(cache, 0o750); err != nil {
 		return nil, err
 	}
 	exe, err := llamacppsrv.DownloadVersion(ctx, cache, llamacppsrv.Version)
@@ -77,7 +77,7 @@ func startServer(ctx context.Context, author, repo, modelfile string) (*llamacpp
 		return nil, err
 	}
 	extraArgs := []string{"-hf", author + "/" + repo, "-hff", modelfile, "--no-warmup", "--jinja", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cors-origins", "", "--no-cors-credentials", "--no-ui", "--no-slots", "--parallel", "4", "--kv-unified"}
-	l, err := os.Create(filepath.Join(cache, "llama-server.log"))
+	l, err := os.Create(filepath.Join(cache, "llama-server.log")) //nolint:gosec // Example-owned path.
 	if err != nil {
 		return nil, err
 	}

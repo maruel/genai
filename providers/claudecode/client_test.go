@@ -70,6 +70,8 @@ func hasArg(args []string, flag, val string) bool {
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -78,11 +80,15 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "TestClient_Capabilities")
 		internaltest.TestCapabilities(t, c)
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c, err := New(t.Context())
 		if c != nil {
 			internaltest.CleanupCloser(t, c)
@@ -108,7 +114,7 @@ func TestClient(t *testing.T) {
 			models = append(models, scoreboard.Model{Model: id, Reason: reason})
 		}
 		// Ensure the recordings directory exists for the Stale Recordings check.
-		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join("testdata", "TestClient", "Scoreboard"), 0o750); err != nil {
 			t.Fatal(err)
 		}
 		getClient := func(t testing.TB, model scoreboard.Model, name string) genai.Provider {
@@ -136,6 +142,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("model_markers", func(t *testing.T) {
+		t.Parallel()
+
 		for m, want := range map[genai.ProviderOptionModel]string{
 			genai.ModelCheap: "haiku",
 			genai.ModelGood:  "sonnet",
@@ -151,8 +159,12 @@ func TestClient(t *testing.T) {
 		}
 	})
 	t.Run("usage_limit", func(t *testing.T) {
+		t.Parallel()
+
 		for _, name := range []string{"GenSync", "GenStream"} {
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				output, err := os.ReadFile("testdata/UsageLimit.jsonl")
 				if err != nil {
 					t.Fatal(err)
@@ -174,7 +186,11 @@ func TestClient(t *testing.T) {
 		}
 	})
 	t.Run("gen_sync", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("hello", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_hello", genai.ProviderOptionModel("sonnet"))
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
 			res, err := c.GenSync(t.Context(), msgs)
@@ -199,6 +215,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("session_id_always_in_opaque", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenSync_hello")
 			msgs := genai.Messages{genai.NewTextMessage("hello")}
 			res, err := c.GenSync(t.Context(), msgs)
@@ -216,6 +234,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("session_resumed_from_opaque", func(t *testing.T) {
+			t.Parallel()
+
 			const output = `{"type":"system","subtype":"init","session_id":"new-session"}
 {"type":"assistant","message":{"content":[{"type":"text","text":"You said hello."}],"usage":{"input_tokens":1,"output_tokens":1},"stop_reason":"end_turn"}}
 {"type":"result","subtype":"success","is_error":false,"duration_ms":1,"num_turns":1,"result":"You said hello.","stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1},"session_id":"new-session"}
@@ -248,6 +268,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("live_session_resume", func(t *testing.T) {
+			t.Parallel()
+
 			if os.Getenv("CLAUDECODE_LIVE_SESSION_TEST") == "" {
 				t.Skip("set CLAUDECODE_LIVE_SESSION_TEST=1 to check CLI session persistence")
 			}
@@ -258,16 +280,15 @@ func TestClient(t *testing.T) {
 			if err != nil {
 				t.Fatalf("New: %v", err)
 			}
-			first := make(genai.Messages, 1, 3)
-			first[0] = genai.NewTextMessage("Remember the token cedar-ember-47. Reply with exactly that token and nothing else.")
-			res, err := c.GenSync(t.Context(), first)
+			first := genai.NewTextMessage("Remember the token cedar-ember-47. Reply with exactly that token and nothing else.")
+			res, err := c.GenSync(t.Context(), genai.Messages{first})
 			if err != nil {
 				t.Fatalf("first GenSync: %v", err)
 			}
 			if id := msgutil.ExtractOpaqueID(genai.Messages{res.Message}, sessionIDKey); id == "" {
 				t.Fatal("first result has no session ID")
 			}
-			msgs := append(first, res.Message, genai.NewTextMessage("What token did I ask you to remember? Reply with exactly that token and nothing else."))
+			msgs := genai.Messages{first, res.Message, genai.NewTextMessage("What token did I ask you to remember? Reply with exactly that token and nothing else.")}
 			res, err = c.GenSync(t.Context(), msgs)
 			if err != nil {
 				t.Fatalf("resumed GenSync: %v", err)
@@ -277,6 +298,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("live_hello_without_session_persistence", func(t *testing.T) {
+			t.Parallel()
+
 			if os.Getenv("CLAUDECODE_LIVE_SESSION_TEST") == "" {
 				t.Skip("set CLAUDECODE_LIVE_SESSION_TEST=1 to check a stateless CLI call")
 			}
@@ -296,6 +319,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("malformed_output", func(t *testing.T) {
+			t.Parallel()
+
 			c := newOutputClient(t, "not-json\n", nil)
 			_, err := c.GenSync(t.Context(), genai.Messages{genai.NewTextMessage("hello")})
 			if err == nil || !strings.Contains(err.Error(), "parse output envelope") {
@@ -303,6 +328,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("ask_user_question_haiku", func(t *testing.T) {
+			t.Parallel()
+
 			const question = "Which login boundary should Google use in caic?"
 			const answer = "Identity only"
 			msg := genai.NewTextMessage(`Use the AskUserQuestion tool exactly once.
@@ -473,7 +500,11 @@ Do not answer the question yourself.`)
 		})
 	})
 	t.Run("gen_stream", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("hello", func(t *testing.T) {
+			t.Parallel()
+
 			c := newTestClient(t, "GenStream_hello", genai.ProviderOptionModel("sonnet"))
 			msgs := genai.Messages{genai.NewTextMessage("say hello")}
 			seq, finish := c.GenStream(t.Context(), msgs)
@@ -502,6 +533,8 @@ Do not answer the question yourself.`)
 			}
 		})
 		t.Run("thinking_delta", func(t *testing.T) {
+			t.Parallel()
+
 			const output = `{"type":"control_response","response":{"subtype":"success","request_id":"genai-init","response":{}}}
 {"type":"system","subtype":"init","session_id":"session"}
 {"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hello"}}}
@@ -553,6 +586,8 @@ Do not answer the question yourself.`)
 			t.Error("result missing duration_ms in opaque")
 		})
 		t.Run("error_event", func(t *testing.T) {
+			t.Parallel()
+
 			const output = `{"type":"stream_event","event":{"type":"error"}}
 `
 			c := newOutputClient(t, output, nil)
@@ -571,6 +606,8 @@ Do not answer the question yourself.`)
 	})
 
 	t.Run("ListModels", func(t *testing.T) {
+		t.Parallel()
+
 		c := newTestClient(t, "GenSync_hello")
 		models, err := c.ListModels(t.Context())
 		if err != nil {
@@ -588,7 +625,11 @@ Do not answer the question yourself.`)
 }
 
 func TestBuildResultContextUsage(t *testing.T) {
+	t.Parallel()
+
 	t.Run("context_usage", func(t *testing.T) {
+		t.Parallel()
+
 		res := buildResult(&OutputResultMsg{
 			ModelUsage: map[string]ModelUsageEntry{"m": {ContextWindow: 200000}},
 		}, nil, nil, "s", 1234, 10000)
@@ -597,12 +638,16 @@ func TestBuildResultContextUsage(t *testing.T) {
 		}
 	})
 	t.Run("cost", func(t *testing.T) {
+		t.Parallel()
+
 		res := buildResult(&OutputResultMsg{TotalCostUSD: 1.25}, nil, nil, "s", 0, 0)
 		if res.Usage.Cost.Total != 1.25 || res.Usage.Cost.Currency != "USD" {
 			t.Errorf("cost: got %+v, want 1.25 USD", res.Usage.Cost)
 		}
 	})
 	t.Run("model_usage_window", func(t *testing.T) {
+		t.Parallel()
+
 		res := buildResult(&OutputResultMsg{
 			ModelUsage: map[string]ModelUsageEntry{"m": {ContextWindow: 200000}},
 		}, nil, nil, "s", 0, 0)
@@ -613,9 +658,13 @@ func TestBuildResultContextUsage(t *testing.T) {
 }
 
 func TestClientContextUsage(t *testing.T) {
+	t.Parallel()
+
 	output := `{"type":"assistant","message":{"content":[{"type":"text","text":"Hello"}]},"context_usage":{"model":"m","total_tokens":1234,"raw_max_tokens":10000}}` + "\n" + `{"type":"result","subtype":"success","is_error":false,"stop_reason":"end_turn","result":"Hello"}`
 	for _, mode := range []string{"GenSync", "GenStream"} {
 		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+
 			c := newOutputClient(t, output, nil)
 			var res genai.Result
 			var err error
@@ -644,6 +693,6 @@ func (c *thinkingClient) GenSync(ctx context.Context, msgs genai.Messages, opts 
 	return c.Provider.GenSync(ctx, msgs, append(opts, genai.EffortMedium, genai.IncludeReasoning)...)
 }
 
-func (c *thinkingClient) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *thinkingClient) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	return c.Provider.GenStream(ctx, msgs, append(opts, genai.EffortMedium, genai.IncludeReasoning)...)
 }

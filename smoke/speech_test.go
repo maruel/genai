@@ -14,7 +14,11 @@ import (
 )
 
 func TestResamplePCM16(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		in := pcm16(0, 1000, 2000, 3000)
 		got, err := ResamplePCM16(in, 2, 1)
 		if err != nil {
@@ -38,6 +42,8 @@ func TestResamplePCM16(t *testing.T) {
 	})
 
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name     string
 			in       []byte
@@ -48,6 +54,8 @@ func TestResamplePCM16(t *testing.T) {
 			{"partial sample", []byte{0}, 16000, 24000},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				if _, err := ResamplePCM16(tc.in, tc.from, tc.to); err == nil {
 					t.Fatal("accepted invalid input")
 				}
@@ -57,7 +65,11 @@ func TestResamplePCM16(t *testing.T) {
 }
 
 func TestSpeech(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, fixture := range []speechFixture{speechFixtureCode, speechFixtureOrange} {
 			for _, rate := range []int{8000, 16000, 24000} {
 				got, err := speech(t.Context(), fixture, rate)
@@ -72,6 +84,8 @@ func TestSpeech(t *testing.T) {
 	})
 
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		if _, err := speech(t.Context(), speechFixture("unknown"), 16000); err == nil {
 			t.Fatal("accepted unknown fixture")
 		}
@@ -89,7 +103,7 @@ func TestSpeech(t *testing.T) {
 func pcm16(samples ...int16) []byte {
 	out := make([]byte, len(samples)*2)
 	for i, s := range samples {
-		binary.LittleEndian.PutUint16(out[i*2:], uint16(s))
+		binary.LittleEndian.PutUint16(out[i*2:], uint16(s)) //nolint:gosec // Test fixture sizes fit.
 	}
 	return out
 }
@@ -97,7 +111,7 @@ func pcm16(samples ...int16) []byte {
 func pcmSamples(in []byte) []int16 {
 	out := make([]int16, len(in)/2)
 	for i := range out {
-		out[i] = int16(binary.LittleEndian.Uint16(in[i*2:]))
+		out[i] = int16(binary.LittleEndian.Uint16(in[i*2:])) //nolint:gosec // Test fixture sizes fit.
 	}
 	return out
 }

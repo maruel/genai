@@ -66,7 +66,11 @@ func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, 
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	t.Run("SystemOne", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("CLEF", testClientDecisionGeneration)
 		t.Run("errors", testClientDecisionErrors)
 		t.Run("cancellation", testClientDecisionCancellation)
@@ -90,7 +94,6 @@ func TestClient(t *testing.T) {
 		t.Fatal(err2)
 	}
 	getClient := func(t *testing.T, m string) genai.Provider {
-		t.Parallel()
 		opts := []genai.ProviderOption{genai.ProviderOptionPreloadedModels(cachedModels)}
 		if m != "" {
 			opts = append(opts, genai.ProviderOptionModel(m))
@@ -105,10 +108,14 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, ""))
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		genaiModels, err := getClient(t, "").ListModels(t.Context())
 		if err != nil {
 			t.Fatal(err)
@@ -168,6 +175,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionModalities{modality},
@@ -183,12 +192,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad apiKey",
@@ -263,6 +276,8 @@ func clefQuestions() genai.Questions {
 }
 
 func testClientDecisionGeneration(t *testing.T) {
+	t.Parallel()
+
 	t.Run("reasoning usage", func(t *testing.T) {
 		c := clefClient(t, "@cf/cloudflare/clef", func(w http.ResponseWriter, _ *http.Request) {
 			body := strings.Replace(clefResponse, `"output_tokens":0`, `"output_tokens":3,"reasoning_tokens":2`, 1)
@@ -346,6 +361,8 @@ func testClientDecisionGeneration(t *testing.T) {
 }
 
 func testClientDecisionCancellation(t *testing.T) {
+	t.Parallel()
+
 	t.Run("cancellation", func(t *testing.T) {
 		c := clefClient(t, "@cf/cloudflare/clef", func(http.ResponseWriter, *http.Request) { t.Error("unexpected HTTP request") })
 		ctx, cancel := context.WithCancel(t.Context())
@@ -358,6 +375,8 @@ func testClientDecisionCancellation(t *testing.T) {
 }
 
 func testClientDecisionRaw(t *testing.T) {
+	t.Parallel()
+
 	t.Run("future selector escaped independently", func(t *testing.T) {
 		for _, tc := range []struct{ model, selector, path string }{
 			{"future?revision=2#%/branch", "future?revision=2#%/branch", "@cf/cloudflare/future%3Frevision=2%23%25%2Fbranch"},
@@ -439,6 +458,8 @@ func testClientDecisionRaw(t *testing.T) {
 }
 
 func testClientDecisionChat(t *testing.T) {
+	t.Parallel()
+
 	for _, model := range []string{"@cf/chat", "@cf/cloudflare/clef", "@cf/cloudflare/clef-flash"} {
 		t.Run(model, func(t *testing.T) {
 			c := clefClient(t, model, func(w http.ResponseWriter, r *http.Request) {
@@ -468,6 +489,8 @@ func testClientDecisionChat(t *testing.T) {
 }
 
 func testClientDecisionErrors(t *testing.T) {
+	t.Parallel()
+
 	t.Run("response errors", func(t *testing.T) {
 		for _, tc := range []struct {
 			name, body string
@@ -528,7 +551,11 @@ func testClientDecisionErrors(t *testing.T) {
 }
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	t.Run("decision capability", func(t *testing.T) {
+		t.Parallel()
+
 		c, err := cloudflare.New(t.Context(), genai.ProviderOptionAPIKey("test"), cloudflare.AccountID("test"), genai.ProviderOptionModalities{genai.ModalityDecision})
 		if err != nil {
 			t.Fatal(err)
@@ -539,8 +566,12 @@ func TestNew(t *testing.T) {
 		}
 	})
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, model := range []string{"@hf/future/decision-v2", "future-v2", "@cf/chat", "cheap"} {
 			t.Run(model, func(t *testing.T) {
+				t.Parallel()
+
 				c := clefClient(t, model, func(http.ResponseWriter, *http.Request) { t.Error("unexpected model discovery request") })
 				if c.ModelID() != model {
 					t.Errorf("model changed: %q", c.ModelID())
@@ -551,6 +582,8 @@ func TestNew(t *testing.T) {
 }
 
 func TestEffortLevel(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		level       genai.EffortLevel
 		model, want string
@@ -564,6 +597,8 @@ func TestEffortLevel(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.model+"/"+string(tc.level), func(t *testing.T) {
+			t.Parallel()
+
 			var req cloudflare.ChatRequest
 			if err := req.Init(genai.Messages{genai.NewTextMessage("test")}, tc.model, tc.level); err != nil {
 				t.Fatal(err)

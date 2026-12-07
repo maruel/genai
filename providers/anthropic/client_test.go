@@ -105,6 +105,8 @@ func TestClient(t *testing.T) {
 
 	// Verify that the embedded models.json is up to date with the live model list.
 	t.Run("EmbeddedModels", func(t *testing.T) {
+		t.Parallel()
+
 		want := modelsData{Models: make(map[string]modelData)}
 		for _, m := range cachedModels {
 			am, ok := m.(*anthropic.Model)
@@ -143,7 +145,7 @@ func TestClient(t *testing.T) {
 		}
 		if !bytes.Equal(b, actual) {
 			if *updateModels {
-				if err := os.WriteFile(path, b, 0o644); err != nil {
+				if err := os.WriteFile(path, b, 0o600); err != nil {
 					t.Fatal(err)
 				}
 				t.Logf("Updated %s with %d models", path, len(want.Models))
@@ -162,7 +164,6 @@ func TestClient(t *testing.T) {
 	})
 
 	getClient := func(t *testing.T, m string, ropts ...recorder.Option) genai.Provider {
-		t.Parallel()
 		opts := []genai.ProviderOption{genai.ProviderOptionPreloadedModels(cachedModels)}
 		if m != "" {
 			opts = append(opts, genai.ProviderOptionModel(m))
@@ -177,14 +178,20 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, ""))
 	})
 
 	t.Run("GenAsync-Text", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilitiesGenAsync(t, getClient(t, string(genai.ModelCheap)))
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		genaiModels, err := getClient(t, "").ListModels(t.Context())
 		if err != nil {
 			t.Fatal(err)
@@ -253,6 +260,8 @@ func TestClient(t *testing.T) {
 
 	// This is a tricky test since batch operations can take up to 24h to complete.
 	t.Run("Batch", func(t *testing.T) {
+		t.Parallel()
+
 		ctx := t.Context()
 		// Using a cheap model.
 		c := internaltest.AssertType[*anthropic.Client](t, getClient(t, "claude-haiku-4-5-20251001", myrecorder.TrimPolls()))
@@ -283,6 +292,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("BatchCRUD", func(t *testing.T) {
+		t.Parallel()
+
 		ctx := t.Context()
 		c := internaltest.AssertType[*anthropic.Client](t, getClient(t, "claude-haiku-4-5-20251001"))
 		msgs := genai.Messages{genai.NewTextMessage("Say hello")}
@@ -294,6 +305,8 @@ func TestClient(t *testing.T) {
 
 		// GetBatch works on in-progress batches.
 		t.Run("GetBatch", func(t *testing.T) {
+			t.Parallel()
+
 			b, err := c.GetBatch(ctx, batchID)
 			if err != nil {
 				t.Fatal(err)
@@ -306,6 +319,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("ListBatches", func(t *testing.T) {
+			t.Parallel()
+
 			batches, err := c.ListBatches(ctx)
 			if err != nil {
 				t.Fatal(err)
@@ -325,6 +340,8 @@ func TestClient(t *testing.T) {
 		// DeleteBatch requires the batch to have finished. Find an already-ended
 		// batch from the list instead of waiting for the one we just created.
 		t.Run("DeleteBatch", func(t *testing.T) {
+			t.Parallel()
+
 			batches, err := c.ListBatches(ctx)
 			if err != nil {
 				t.Fatal(err)
@@ -375,6 +392,8 @@ func TestClient(t *testing.T) {
 
 		// GetMetadata.
 		t.Run("GetMetadata", func(t *testing.T) {
+			t.Parallel()
+
 			m, err := c.FileGetMetadata(ctx, fm.ID)
 			if err != nil {
 				t.Fatal(err)
@@ -389,6 +408,8 @@ func TestClient(t *testing.T) {
 
 		// List.
 		t.Run("List", func(t *testing.T) {
+			t.Parallel()
+
 			files, err := c.FileList(ctx)
 			if err != nil {
 				t.Fatal(err)
@@ -408,6 +429,8 @@ func TestClient(t *testing.T) {
 		// Download. The file may not be downloadable immediately after upload;
 		// poll until it is ready.
 		t.Run("Download", func(t *testing.T) {
+			t.Parallel()
+
 			isRecording := os.Getenv("RECORD") == "all"
 			for {
 				m, err := c.FileGetMetadata(ctx, fm.ID)
@@ -439,6 +462,8 @@ func TestClient(t *testing.T) {
 
 		// Delete.
 		t.Run("Delete", func(t *testing.T) {
+			t.Parallel()
+
 			if err := c.FileDelete(ctx, fm.ID); err != nil {
 				t.Fatal(err)
 			}
@@ -446,6 +471,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("MCP", func(t *testing.T) {
+		t.Parallel()
+
 		// TODO: Re-record cassettes from a machine where Anthropic's MCP
 		// connector can reach the Smithery server.
 		t.Skip("MCP cassettes need re-recording with Smithery service token")
@@ -473,6 +500,8 @@ func TestClient(t *testing.T) {
 			ToolConfiguration:  anthropic.ToolConfiguration{Enabled: true},
 		}
 		t.Run("GenSyncRaw", func(t *testing.T) {
+			t.Parallel()
+
 			cc, err := getClientInner(t, func(h http.RoundTripper) http.RoundTripper {
 				return wrapper(testRecorder.Record(t, h))
 			}, genai.ModelGood)
@@ -498,6 +527,8 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("GenStreamRaw", func(t *testing.T) {
+			t.Parallel()
+
 			cc, err := getClientInner(t, func(h http.RoundTripper) http.RoundTripper {
 				return wrapper(testRecorder.Record(t, h))
 			}, genai.ModelGood)
@@ -537,6 +568,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("CountTokens", func(t *testing.T) {
+		t.Parallel()
+
 		c := internaltest.AssertType[*anthropic.Client](t, getClient(t, string(genai.ModelCheap)))
 		msgs := genai.Messages{genai.NewTextMessage("Hello, world!")}
 		resp, err := c.CountTokens(t.Context(), msgs)
@@ -549,6 +582,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("GetModel", func(t *testing.T) {
+		t.Parallel()
+
 		c := internaltest.AssertType[*anthropic.Client](t, getClient(t, ""))
 		m, err := c.GetModel(t.Context(), "claude-sonnet-4-20250514")
 		if err != nil {
@@ -566,7 +601,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ListModels", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			c := paginationClient(t, "/v1/models", []pageExchange{
 				{"limit=1000", `{"data":[{"id":"model_1"}],"has_more":true,"last_id":"model/1+"}`},
 				{"after_id=model%2F1%2B&limit=1000", `{"data":[{"id":"model_2"}],"has_more":false}`},
@@ -582,7 +621,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("ListBatches", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			const first = `{"data":[{"id":"batch_1"}],"has_more":true,"last_id":"batch_1"}`
 			c := paginationClient(t, "/v1/messages/batches", []pageExchange{
 				{"limit=1000", first},
@@ -605,7 +648,11 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("missing_cursor", func(t *testing.T) {
+				t.Parallel()
+
 				c := paginationClient(t, "/v1/messages/batches", []pageExchange{
 					{"limit=1000", `{"data":[{"id":"batch_1"}],"has_more":true}`},
 				})
@@ -615,6 +662,8 @@ func TestClient(t *testing.T) {
 				}
 			})
 			t.Run("later_page_error", func(t *testing.T) {
+				t.Parallel()
+
 				c := paginationClient(t, "/v1/messages/batches", []pageExchange{
 					{"limit=1000", `{"data":[{"id":"batch_1"}],"has_more":true,"last_id":"batch_1"}`},
 					{"after_id=batch_1&limit=1000", "invalid JSON"},
@@ -628,7 +677,11 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("FileList", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			c := paginationClient(t, "/v1/files", []pageExchange{
 				{"beta=true&limit=1000", `{"data":[{"id":"file_1"}],"has_more":true,"last_id":"file_1"}`},
 				{"after_id=file_1&beta=true&limit=1000", `{"data":[{"id":"file_2"}],"next_page":"page/a+b"}`},
@@ -643,7 +696,11 @@ func TestClient(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("repeated_cursor", func(t *testing.T) {
+				t.Parallel()
+
 				c := paginationClient(t, "/v1/files", []pageExchange{
 					{"beta=true&limit=1000", `{"data":[],"next_page":"page_1"}`},
 					{"beta=true&limit=1000&page=page_1", `{"data":[],"next_page":"page_2"}`},
@@ -658,6 +715,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionModalities{modality},
@@ -673,12 +732,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad apiKey",
@@ -710,6 +773,8 @@ func TestClient(t *testing.T) {
 }
 
 func TestWithBeta(t *testing.T) {
+	t.Parallel()
+
 	const model = "claude-haiku-4-5-20251001"
 	c, err := anthropic.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel(model),
 		genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
@@ -853,9 +918,15 @@ func paginationClient(t *testing.T, path string, pages []pageExchange) *anthropi
 }
 
 func TestThinking(t *testing.T) {
+	t.Parallel()
+
 	msgs := genai.Messages{genai.NewTextMessage("test")}
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("adaptive_max", func(t *testing.T) {
+			t.Parallel()
+
 			var r anthropic.ChatRequest
 			if err := r.Init(msgs, "claude-opus-4-8", genai.EffortMax); err != nil {
 				t.Fatal(err)
@@ -865,6 +936,8 @@ func TestThinking(t *testing.T) {
 			}
 		})
 		t.Run("budgeted", func(t *testing.T) {
+			t.Parallel()
+
 			var r anthropic.ChatRequest
 			if err := r.Init(msgs, "claude-haiku-4-5-20251001", genai.EffortLow); err != nil {
 				t.Fatal(err)
@@ -875,6 +948,8 @@ func TestThinking(t *testing.T) {
 		})
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		var r anthropic.ChatRequest
 		if err := r.Init(msgs, "claude-haiku-4-5-20251001", genai.EffortLow, &genai.GenOptionText{MaxTokens: 1024}); err == nil {
 			t.Fatal("accepted insufficient output budget")

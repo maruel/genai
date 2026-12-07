@@ -24,6 +24,8 @@ import (
 )
 
 func TestProviderReasoning(t *testing.T) {
+	t.Parallel()
+
 	msgs := genai.Messages{
 		genai.NewTextMessage("check task 3"), genai.NewTextMessage("actually task 7"),
 		{Replies: []genai.Reply{{Reasoning: "prior thinking"}, {ToolCall: genai.ToolCall{ID: "A", Name: "status", Arguments: `{}`}}}},
@@ -46,7 +48,11 @@ func TestProviderReasoning(t *testing.T) {
 		}
 	})
 	t.Run("GenSync", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			tests := []struct {
 				name       string
 				startToken string
@@ -94,6 +100,8 @@ func TestProviderReasoning(t *testing.T) {
 
 			for _, tc := range tests {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					mp := &mockProviderGenSync{
 						responses: []genai.Result{{Replies: []genai.Reply{{Text: tc.in}}}},
 					}
@@ -113,6 +121,8 @@ func TestProviderReasoning(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			tests := []struct {
 				name       string
 				startToken string
@@ -146,6 +156,8 @@ func TestProviderReasoning(t *testing.T) {
 
 			for _, tc := range tests {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					mp := &mockProviderGenSync{
 						responses: []genai.Result{{Replies: tc.in}},
 						err:       tc.err,
@@ -168,8 +180,14 @@ func TestProviderReasoning(t *testing.T) {
 	})
 
 	t.Run("GenStream", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("chronology", func(t *testing.T) {
+				t.Parallel()
+
 				p := &mockProviderGenStream{streamResponses: []streamResponse{{fragments: []genai.Reply{{Text: "<think>reason"}, {Text: "</think>waiting"}, {ToolCall: genai.ToolCall{ID: "C", Name: "status", Arguments: `{}`}}}}}}
 				w := &adapters.ProviderReasoning{Provider: p, ReasoningTokenStart: "<think>", ReasoningTokenEnd: "</think>"}
 				fragments, finish := w.GenStream(t.Context(), msgs)
@@ -234,6 +252,8 @@ func TestProviderReasoning(t *testing.T) {
 
 			for _, tc := range tests {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					mp := &mockProviderGenStream{streamResponses: []streamResponse{{}}}
 					for _, i := range tc.in {
 						mp.streamResponses[0].fragments = append(mp.streamResponses[0].fragments, genai.Reply{Text: i})
@@ -264,6 +284,8 @@ func TestProviderReasoning(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			tests := []struct {
 				name       string
 				startToken string
@@ -294,6 +316,8 @@ func TestProviderReasoning(t *testing.T) {
 
 			for _, tc := range tests {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					mp := &mockProviderGenStream{streamResponses: []streamResponse{{}}, err: tc.err}
 					if len(tc.fragments) > 0 {
 						mp.streamResponses[0].fragments = tc.fragments
@@ -401,7 +425,7 @@ func (m *mockProviderGenStream) Scoreboard() scoreboard.Score {
 	return scoreboard.Score{}
 }
 
-func (m *mockProviderGenStream) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (m *mockProviderGenStream) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	// Store messages
 	m.msgs = msgs
 	res := genai.Result{}

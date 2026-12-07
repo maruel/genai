@@ -74,7 +74,7 @@ func RunTranscriptionScenario(ctx context.Context, c genai.Provider) (scoreboard
 // transcribe sends the English speech fixture through one transcription
 // session in lang and returns the final transcript, which may be empty, and
 // whether transcripts preceded it.
-func transcribe(ctx context.Context, c genai.Provider, lang string) (genai.RealtimeSessionInfo, string, bool, error) {
+func transcribe(ctx context.Context, c genai.Provider, lang string) (info genai.RealtimeSessionInfo, final string, drafts bool, err error) {
 	opts := []genai.RealtimeOption{genai.RealtimeOptionTranscription{}}
 	if lang != "" {
 		opts = append(opts, &genai.RealtimeOptionAudio{InputLanguage: lang})
@@ -83,11 +83,11 @@ func transcribe(ctx context.Context, c genai.Provider, lang string) (genai.Realt
 	if err != nil {
 		return genai.RealtimeSessionInfo{}, "", false, err
 	}
-	final, drafts, err := transcribeSession(ctx, s)
+	final, drafts, err = transcribeSession(ctx, s)
 	return s.Info(), final, drafts, errors.Join(err, s.Close())
 }
 
-func transcribeSession(ctx context.Context, s genai.RealtimeSession) (string, bool, error) {
+func transcribeSession(ctx context.Context, s genai.RealtimeSession) (final string, drafts bool, err error) {
 	info := s.Info()
 	if err := realtimeValidateInfo(&info); err != nil {
 		return "", false, err
@@ -112,7 +112,6 @@ func transcribeSession(ctx context.Context, s genai.RealtimeSession) (string, bo
 	defer cancel()
 	sent := make(chan error, 1)
 	go func() { sent <- sendRealtimeAudio(sendCtx, s, audio, info.InputFormat.SampleRate, paced, true, false) }()
-	final, drafts := "", false
 	_, err = ev.await(RealtimeProbeTranscription, func(e *genai.RealtimeEvent) bool {
 		switch e.Kind {
 		case genai.RealtimeEventTranscriptInput, genai.RealtimeEventTranscriptInputInterim:

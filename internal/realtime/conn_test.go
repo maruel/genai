@@ -40,7 +40,11 @@ func (s *failingCloseStream) Close() error {
 }
 
 func TestConn(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Close", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ws, err := websocket.Accept(w, r, nil)
 			if err != nil {
@@ -61,6 +65,8 @@ func TestConn(t *testing.T) {
 		}
 	})
 	t.Run("Read", func(t *testing.T) {
+		t.Parallel()
+
 		const reason = "Operation is not implemented, or supported, or enabled."
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ws, err := websocket.Accept(w, r, nil)
@@ -83,6 +89,8 @@ func TestConn(t *testing.T) {
 		}
 	})
 	t.Run("write limit", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ws, err := websocket.Accept(w, r, nil)
 			if err != nil {

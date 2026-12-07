@@ -52,8 +52,14 @@ func getClientInner(t *testing.T, opts []genai.ProviderOption, fn func(http.Roun
 }
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	t.Run("SOTA", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			cl, err := groq.New(t.Context(), genai.ProviderOptionAPIKey("test-key"), genai.ModelSOTA,
 				genai.ProviderOptionPreloadedModels{&groq.Model{ID: "openai/gpt-oss-120b"}},
 			)
@@ -68,11 +74,21 @@ func TestNew(t *testing.T) {
 }
 
 func TestGenOption(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("ServiceTier", func(t *testing.T) {
+				t.Parallel()
+
 				for _, v := range []groq.ServiceTier{"", "auto", "flex", "on_demand", "performance"} {
 					t.Run(string(v), func(t *testing.T) {
+						t.Parallel()
+
 						o := groq.GenOption{ServiceTier: v}
 						if err := o.Validate(); err != nil {
 							t.Fatal(err)
@@ -82,6 +98,8 @@ func TestGenOption(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct {
 				name string
 				opt  groq.GenOption
@@ -90,6 +108,8 @@ func TestGenOption(t *testing.T) {
 				{name: "ServiceTier", opt: groq.GenOption{ServiceTier: "invalid"}, want: "invalid service tier"},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tc.opt.Validate(); err == nil || !strings.Contains(err.Error(), tc.want) {
 						t.Fatalf("unexpected error: %v", err)
 					}
@@ -99,8 +119,9 @@ func TestGenOption(t *testing.T) {
 	})
 }
 
-//nolint:tparallel // The parent owns a shared recording fixture and its cleanup.
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	t.Run("TranscriptionRaw", testClientTranscriptionRaw)
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
@@ -119,7 +140,6 @@ func TestClient(t *testing.T) {
 		t.Fatal(err2)
 	}
 	getClient := func(t *testing.T, m string) genai.Provider {
-		t.Parallel()
 		opts := []genai.ProviderOption{genai.ProviderOptionPreloadedModels(cachedModels)}
 		if m != "" {
 			opts = append(opts, genai.ProviderOptionModel(m))
@@ -134,10 +154,14 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, ""))
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		c := getClient(t, "")
 		genaiModels, err := c.ListModels(t.Context())
 		if err != nil {
@@ -191,6 +215,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionModalities{modality},
@@ -206,12 +232,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad apiKey",
@@ -531,7 +561,7 @@ func (h *handleGroqReasoning) GenSync(ctx context.Context, msgs genai.Messages, 
 	return h.Provider.GenSync(ctx, msgs, opts...)
 }
 
-func (h *handleGroqReasoning) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (h *handleGroqReasoning) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	opts = append(opts, h.opt)
 	return h.Provider.GenStream(ctx, msgs, opts...)
 }
@@ -541,7 +571,11 @@ func (h *handleGroqReasoning) Unwrap() genai.Provider {
 }
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			model string
 			level genai.EffortLevel
@@ -552,6 +586,8 @@ func TestChatRequest(t *testing.T) {
 			{"qwen/qwen3-32b", genai.EffortHigh, groq.ReasoningEffortDefault},
 		} {
 			t.Run(tc.model, func(t *testing.T) {
+				t.Parallel()
+
 				var r groq.ChatRequest
 				if err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, tc.model, tc.level, genai.IncludeReasoning); err != nil {
 					t.Fatal(err)

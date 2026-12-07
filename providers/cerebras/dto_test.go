@@ -26,8 +26,14 @@ func (f roundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 func TestReasoningFormat(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			err := cerebras.ReasoningFormat("chatty").Validate()
 			if err == nil {
 				t.Fatal("Validate() succeeded, want error")
@@ -37,8 +43,14 @@ func TestReasoningFormat(t *testing.T) {
 }
 
 func TestServiceTier(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			err := cerebras.ServiceTier("turbo").Validate()
 			if err == nil {
 				t.Fatal("Validate() succeeded, want error")
@@ -48,8 +60,14 @@ func TestServiceTier(t *testing.T) {
 }
 
 func TestToolChoice(t *testing.T) {
+	t.Parallel()
+
 	t.Run("MarshalJSON", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			err := (cerebras.ToolChoice{Mode: cerebras.ToolChoiceRequired, Function: "lookup"}).Validate()
 			if err == nil {
 				t.Fatal("Validate() succeeded, want error")
@@ -59,8 +77,14 @@ func TestToolChoice(t *testing.T) {
 }
 
 func TestPredictionContent(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, content := range []cerebras.PredictionContent{
 				{},
 				{Type: cerebras.ContentImageURL, Text: "known"},
@@ -74,8 +98,14 @@ func TestPredictionContent(t *testing.T) {
 }
 
 func TestPrediction(t *testing.T) {
+	t.Parallel()
+
 	t.Run("MarshalJSON", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			data, err := json.Marshal(cerebras.Prediction{Content: []cerebras.PredictionContent{{
 				Type: cerebras.ContentText,
 				Text: "known",
@@ -89,12 +119,16 @@ func TestPrediction(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			err := (cerebras.Prediction{Text: "text", Content: []cerebras.PredictionContent{{Text: "content"}}}).Validate()
 			if err == nil {
 				t.Fatal("Validate() succeeded, want error")
 			}
 		})
 		t.Run("unsupportedContentType", func(t *testing.T) {
+			t.Parallel()
+
 			err := (cerebras.Prediction{Content: []cerebras.PredictionContent{{Type: "image", Text: "known"}}}).Validate()
 			if err == nil {
 				t.Fatal("Validate() succeeded, want error")
@@ -104,6 +138,8 @@ func TestPrediction(t *testing.T) {
 }
 
 func TestChatRequestPredictionContent(t *testing.T) {
+	t.Parallel()
+
 	var got cerebras.ChatRequest
 	err := got.Init(genai.Messages{{Requests: []genai.Request{{Text: "hello"}}}}, "gemma-4-31b", &cerebras.GenOption{
 		Prediction: cerebras.Prediction{Content: []cerebras.PredictionContent{{Text: "known"}}},
@@ -117,8 +153,14 @@ func TestChatRequestPredictionContent(t *testing.T) {
 }
 
 func TestQueueThreshold(t *testing.T) {
+	t.Parallel()
+
 	t.Run("GenSync", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			var got string
 			c, err := cerebras.New(t.Context(),
 				genai.ProviderOptionAPIKey("api-key"),
@@ -159,6 +201,8 @@ func TestQueueThreshold(t *testing.T) {
 			}
 		})
 		t.Run("providerOptionError", func(t *testing.T) {
+			t.Parallel()
+
 			cl, err := cerebras.New(t.Context(), cerebras.ProviderOptionQueueThreshold(49*time.Millisecond))
 			if cl != nil {
 				internaltest.CleanupCloser(t, cl)
@@ -171,8 +215,14 @@ func TestQueueThreshold(t *testing.T) {
 }
 
 func TestReasoningEffort(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			err := cerebras.ReasoningEffort("maximum").Validate()
 			if err == nil {
 				t.Fatal("Validate() succeeded, want error")
@@ -182,8 +232,14 @@ func TestReasoningEffort(t *testing.T) {
 }
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("thinking", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct {
 				model string
 				level genai.EffortLevel
@@ -193,6 +249,8 @@ func TestChatRequest(t *testing.T) {
 				{"kimi-k3", genai.EffortMax, cerebras.ReasoningEffortMax},
 			} {
 				t.Run(tc.model, func(t *testing.T) {
+					t.Parallel()
+
 					var r cerebras.ChatRequest
 					if err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, tc.model, tc.level); err != nil {
 						t.Fatal(err)
@@ -204,7 +262,11 @@ func TestChatRequest(t *testing.T) {
 			}
 		})
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("providerOptions", func(t *testing.T) {
+				t.Parallel()
+
 				var got cerebras.ChatRequest
 				err := got.Init(genai.Messages{{Requests: []genai.Request{{Text: "hello"}}}}, "gpt-oss-120b", &cerebras.GenOption{
 					Prediction:     cerebras.Prediction{Text: "known output"},
@@ -232,6 +294,8 @@ func TestChatRequest(t *testing.T) {
 				}
 			})
 			t.Run("reasoningEffort", func(t *testing.T) {
+				t.Parallel()
+
 				var got cerebras.ChatRequest
 				err := got.Init(genai.Messages{{Requests: []genai.Request{{Text: "hello"}}}}, "gemma-4-31b", genai.EffortHigh)
 				if err != nil {
@@ -250,7 +314,11 @@ func TestChatRequest(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("promptCacheKey", func(t *testing.T) {
+				t.Parallel()
+
 				var got cerebras.ChatRequest
 				err := got.Init(genai.Messages{{Requests: []genai.Request{{Text: "hello"}}}}, "gemma-4-31b", &cerebras.GenOption{
 					PromptCacheKey: strings.Repeat("a", 1025),
@@ -260,6 +328,8 @@ func TestChatRequest(t *testing.T) {
 				}
 			})
 			t.Run("tooManyImagesAcrossMessages", func(t *testing.T) {
+				t.Parallel()
+
 				msgs := make(genai.Messages, 2)
 				for i := range msgs {
 					msgs[i].Requests = make([]genai.Request, 5)

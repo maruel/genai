@@ -53,7 +53,7 @@ const (
 	PatchIDToolFSSearch            PatchID = "tool-fs-search"
 	PatchIDToolGoal                PatchID = "tool-goal"
 	PatchIDToolJobs                PatchID = "tool-jobs"
-	PatchIDToolPwsh                PatchID = "tool-pwsh"
+	PatchIDToolPwsh                PatchID = "tool-pwsh" //nolint:gosec // Protocol identifier, not a credential.
 	PatchIDToolSkill               PatchID = "tool-skill"
 	PatchIDToolSubagent            PatchID = "tool-subagent"
 	PatchIDToolSubagentControl     PatchID = "tool-subagent-control"

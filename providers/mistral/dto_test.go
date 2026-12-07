@@ -23,14 +23,22 @@ import (
 )
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+
 		a, b := mistral.ToolCall{ID: "A", Type: "function"}, mistral.ToolCall{ID: "B", Type: "function"}
 		a.Function.Name, a.Function.Arguments = "status", `{"task":3}`
 		b.Function.Name, b.Function.Arguments = "status", `{"task":7}`
 		ca := genai.Reply{ToolCall: genai.ToolCall{ID: "A", Name: "status", Arguments: `{"task":3}`}}
 		cb := genai.Reply{ToolCall: genai.ToolCall{ID: "B", Name: "status", Arguments: `{"task":7}`}}
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("content_before_calls", func(t *testing.T) {
+				t.Parallel()
+
 				msgs := genai.Messages{
 					genai.NewTextMessage("user"),
 					{Replies: []genai.Reply{{Text: "before"}, ca, cb}},
@@ -52,7 +60,11 @@ func TestChatRequest(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("content_after_calls", func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range []struct {
 					name    string
 					replies []genai.Reply
@@ -60,6 +72,8 @@ func TestChatRequest(t *testing.T) {
 					{"content_after_calls", []genai.Reply{{Text: "before"}, ca, cb, {Text: "after"}}},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						msgs := genai.Messages{genai.NewTextMessage("user"), {Replies: tc.replies}}
 						before, err := json.Marshal(msgs)
 						if err != nil {
@@ -84,6 +98,8 @@ func TestChatRequest(t *testing.T) {
 }
 
 func TestUsageDurationS(t *testing.T) {
+	t.Parallel()
+
 	const input = `{"prompt_audio_seconds":2.5}`
 	var got mistral.Usage
 	if err := json.Unmarshal([]byte(input), &got); err != nil {
@@ -97,11 +113,13 @@ func TestUsageDurationS(t *testing.T) {
 	}
 }
 
+//nolint:paralleltest // Tests that toggle the process-wide internal.BeLenient run sequentially.
 func TestMessageResponse(t *testing.T) {
 	t.Run("MarshalJSON", testMessageContentRoundTrip[mistral.MessageResponse])
 	t.Run("UnmarshalJSONFrom", testContentDecodePolicy[mistral.MessageResponse])
 }
 
+//nolint:paralleltest // Tests that toggle the process-wide internal.BeLenient run sequentially.
 func TestMessageDelta(t *testing.T) {
 	t.Run("MarshalJSON", testMessageContentRoundTrip[mistral.MessageDelta])
 	t.Run("UnmarshalJSONFrom", testContentDecodePolicy[mistral.MessageDelta])
@@ -161,7 +179,11 @@ func testMessageContentRoundTrip[T any](t *testing.T) {
 }
 
 func TestContent(t *testing.T) {
+	t.Parallel()
+
 	t.Run("signed_thinking", func(t *testing.T) {
+		t.Parallel()
+
 		src := mistral.Content{Type: mistral.ContentThinking, Thinking: []mistral.ThinkingContent{{Type: mistral.ContentText, Text: "verify"}}, Signature: "signed", Closed: new(true)}
 		var reply genai.Reply
 		if err := src.ToReply(&reply); err != nil {
@@ -179,6 +201,8 @@ func TestContent(t *testing.T) {
 }
 
 func TestProcessStream(t *testing.T) {
+	t.Parallel()
+
 	chunks := make([]mistral.ChatStreamChunkResponse, 0, 5)
 	for _, body := range []string{
 		`{"choices":[{"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":"first "}],"closed":false}]}}]}`,

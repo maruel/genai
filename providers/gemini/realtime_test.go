@@ -74,6 +74,8 @@ func TestRealtimeVoiceActivity(t *testing.T) {
 }
 
 func TestRealtimeContextUpdate(t *testing.T) {
+	t.Parallel()
+
 	sent := make(chan struct{})
 	endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
 		m := realtimetest.Read(t, ctx, ws)
@@ -149,6 +151,8 @@ func TestRealtimeContextUpdate(t *testing.T) {
 }
 
 func TestRealtimeSendRaw(t *testing.T) {
+	t.Parallel()
+
 	sent := make(chan struct{})
 	endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
 		m := realtimetest.Read(t, ctx, ws)

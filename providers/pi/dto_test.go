@@ -12,7 +12,11 @@ import (
 )
 
 func TestToolExecResult(t *testing.T) {
+	t.Parallel()
+
 	t.Run("unmarshal_end_event", func(t *testing.T) {
+		t.Parallel()
+
 		raw := `{"type":"tool_execution_end","toolCallId":"call_1","toolName":"read","result":{"content":[{"type":"text","text":"# README\nHello"}],"isError":true,"details":{"source":"tool"}},"isError":true}`
 		var ev ToolExecEndEvent
 		if err := json.Unmarshal([]byte(raw), &ev); err != nil {

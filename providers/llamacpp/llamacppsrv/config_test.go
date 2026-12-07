@@ -14,7 +14,11 @@ import (
 )
 
 func TestConfig(t *testing.T) {
+	t.Parallel()
+
 	t.Run("args", func(t *testing.T) {
+		t.Parallel()
+
 		cfg := Config{
 			ModelPath:     filepath.Join(t.TempDir(), "model.gguf"),
 			ProjectorPath: filepath.Join(t.TempDir(), "projector.gguf"),
@@ -36,6 +40,8 @@ func TestConfig(t *testing.T) {
 		}
 	})
 	t.Run("defaults", func(t *testing.T) {
+		t.Parallel()
+
 		cfg := Config{}
 		if err := cfg.Validate(); err != nil {
 			t.Fatal(err)
@@ -46,7 +52,11 @@ func TestConfig(t *testing.T) {
 		}
 	})
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, cfg := range []Config{
 				{},
 				{HostPort: "localhost"},
@@ -59,6 +69,8 @@ func TestConfig(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			root := t.TempDir()
 			for _, cfg := range []*Config{
 				nil,
@@ -80,7 +92,11 @@ func TestConfig(t *testing.T) {
 }
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	t.Run("error before process start", func(t *testing.T) {
+		t.Parallel()
+
 		root := t.TempDir()
 		for _, tc := range []struct {
 			exe string

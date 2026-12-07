@@ -18,6 +18,8 @@ import (
 )
 
 func TestRealtimeWithToolCallLoop(t *testing.T) {
+	t.Parallel()
+
 	info := genai.RealtimeSessionInfo{Capabilities: genai.RealtimeCapabilities{ToolResults: true}}
 	s := realtimetest.NewFakeSession(info)
 	t.Cleanup(func() {
@@ -82,6 +84,8 @@ func TestRealtimeWithToolCallLoop(t *testing.T) {
 }
 
 func TestRealtimeWithToolCallLoopMissingCallback(t *testing.T) {
+	t.Parallel()
+
 	s := realtimetest.NewFakeSession(genai.RealtimeSessionInfo{Capabilities: genai.RealtimeCapabilities{ToolResults: true}})
 	t.Cleanup(func() {
 		if err := s.Close(); err != nil {

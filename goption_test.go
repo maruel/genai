@@ -14,7 +14,11 @@ import (
 )
 
 func TestModalities(t *testing.T) {
+	t.Parallel()
+
 	t.Run("String", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name string
 			in   Modalities
@@ -38,6 +42,8 @@ func TestModalities(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				if got := tt.in.String(); got != tt.want {
 					t.Errorf("String() = %q, want %q", got, tt.want)
 				}
@@ -47,8 +53,14 @@ func TestModalities(t *testing.T) {
 }
 
 func TestGenOptionSeed(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, v := range []GenOptionSeed{1, 42, 1000} {
 				if err := v.Validate(); err != nil {
 					t.Errorf("Validate(%d) got unexpected error: %v", v, err)
@@ -56,6 +68,8 @@ func TestGenOptionSeed(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, v := range []GenOptionSeed{0, -1, -100} {
 				if err := v.Validate(); err == nil || err.Error() != "must be >= 1" {
 					t.Errorf("Validate(%d) want error %q, got %q", v, "must be >= 1", err)
@@ -66,8 +80,14 @@ func TestGenOptionSeed(t *testing.T) {
 }
 
 func TestGenOptionPollInterval(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, v := range []GenOptionPollInterval{
 				GenOptionPollInterval(time.Millisecond),
 				GenOptionPollInterval(time.Second),
@@ -78,6 +98,8 @@ func TestGenOptionPollInterval(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, v := range []GenOptionPollInterval{-1, 0} {
 				if err := v.Validate(); err == nil || err.Error() != "must be >= 1ms" {
 					t.Errorf("Validate(%d) want error %q, got %q", v, "must be >= 1ms", err)
@@ -88,8 +110,14 @@ func TestGenOptionPollInterval(t *testing.T) {
 }
 
 func TestEffortLevel(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, l := range []EffortLevel{"", EffortOff, EffortMinimal, EffortLow, EffortMedium, EffortHigh, EffortXHigh, EffortMax} {
 				if err := l.Validate(); err != nil {
 					t.Errorf("Validate(%q): %v", l, err)
@@ -97,6 +125,8 @@ func TestEffortLevel(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			l := EffortLevel("invalid")
 			if err := l.Validate(); err == nil || err.Error() != "invalid effort level \"invalid\"" {
 				t.Fatalf("Validate(%q) = %v", l, err)
@@ -106,8 +136,14 @@ func TestEffortLevel(t *testing.T) {
 }
 
 func TestGenOptionText(t *testing.T) {
+	t.Parallel()
+
 	t.Run("DecodeSchema", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("struct pointer generates schema", func(t *testing.T) {
+			t.Parallel()
+
 			type circle struct {
 				Radius float64 `json:"radius" jsonschema_description:"circle radius"`
 			}
@@ -129,6 +165,8 @@ func TestGenOptionText(t *testing.T) {
 			}
 		})
 		t.Run("empty JSONSchema passthrough", func(t *testing.T) {
+			t.Parallel()
+
 			schema := JSONSchema(`{}`)
 			opts := GenOptionText{DecodeAs: schema}
 			got, err := opts.DecodeSchema()
@@ -142,7 +180,11 @@ func TestGenOptionText(t *testing.T) {
 	})
 
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			tests := []struct {
 				name string
 				in   GenOptionText
@@ -154,6 +196,8 @@ func TestGenOptionText(t *testing.T) {
 			}
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tt.in.Validate(); err != nil {
 						t.Fatalf("unexpected error: %q", err)
 					}
@@ -161,6 +205,8 @@ func TestGenOptionText(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			tests := []struct {
 				name   string
 				in     GenOptionText
@@ -204,6 +250,8 @@ func TestGenOptionText(t *testing.T) {
 			}
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tt.in.Validate(); err == nil || err.Error() != tt.errMsg {
 						t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 					}
@@ -214,8 +262,14 @@ func TestGenOptionText(t *testing.T) {
 }
 
 func TestGenOptionTools(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			tests := []struct {
 				name string
 				in   GenOptionTools
@@ -235,6 +289,8 @@ func TestGenOptionTools(t *testing.T) {
 			}
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tt.in.Validate(); err != nil {
 						t.Fatalf("unexpected error: %q", err)
 					}
@@ -242,6 +298,8 @@ func TestGenOptionTools(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			tests := []struct {
 				name   string
 				in     GenOptionTools
@@ -276,6 +334,8 @@ func TestGenOptionTools(t *testing.T) {
 			}
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tt.in.Validate(); err == nil || err.Error() != tt.errMsg {
 						t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 					}
@@ -286,11 +346,17 @@ func TestGenOptionTools(t *testing.T) {
 }
 
 func TestToolDef(t *testing.T) {
+	t.Parallel()
+
 	type inputStruct struct {
 		Name string
 	}
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			tests := []struct {
 				name   string
 				in     ToolDef
@@ -367,6 +433,8 @@ func TestToolDef(t *testing.T) {
 			}
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tt.in.Validate(); err == nil || err.Error() != tt.errMsg {
 						t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 					}
@@ -376,6 +444,8 @@ func TestToolDef(t *testing.T) {
 	})
 
 	t.Run("GetInputSchema", func(t *testing.T) {
+		t.Parallel()
+
 		type testInput struct {
 			Value string `json:"value"`
 		}
@@ -402,7 +472,11 @@ func TestToolDef(t *testing.T) {
 }
 
 func TestGenOptionWeb(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		for _, o := range []*GenOptionWeb{
 			{},
 			{Search: true},
@@ -417,7 +491,11 @@ func TestGenOptionWeb(t *testing.T) {
 }
 
 func TestGenOptionAudio(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		o := &GenOptionAudio{}
 		if err := o.Validate(); err != nil {
 			t.Errorf("Validate() got unexpected error: %v", err)
@@ -426,14 +504,22 @@ func TestGenOptionAudio(t *testing.T) {
 }
 
 func TestGenOptionImage(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			o := &GenOptionImage{Width: 100, Height: 200}
 			if err := o.Validate(); err != nil {
 				t.Errorf("Validate() got unexpected error: %v", err)
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			tests := []struct {
 				name   string
 				in     GenOptionImage
@@ -452,6 +538,8 @@ func TestGenOptionImage(t *testing.T) {
 			}
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
+					t.Parallel()
+
 					if err := tt.in.Validate(); err == nil || err.Error() != tt.errMsg {
 						t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 					}
@@ -462,7 +550,11 @@ func TestGenOptionImage(t *testing.T) {
 }
 
 func TestGenOptionVideo(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		o := &GenOptionVideo{}
 		if err := o.Validate(); err != nil {
 			t.Errorf("Validate() got unexpected error: %v", err)
@@ -471,7 +563,11 @@ func TestGenOptionVideo(t *testing.T) {
 }
 
 func TestValidateReflectedToJSON(t *testing.T) {
+	t.Parallel()
+
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name   string
 			in     any
@@ -485,6 +581,8 @@ func TestValidateReflectedToJSON(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				if err := validateReflectedToJSON(tt.in); err == nil || err.Error() != tt.errMsg {
 					t.Fatalf("error mismatch\nwant %q\ngot  %q", tt.errMsg, err)
 				}

@@ -22,7 +22,11 @@ import (
 )
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	t.Run("discard", func(t *testing.T) {
+		t.Parallel()
+
 		path := filepath.Join(t.TempDir(), "test")
 		rec := newRecorder(t, path, echoServer(t))
 		recordMessages(t, rec.WSURL())
@@ -46,6 +50,8 @@ func TestNew(t *testing.T) {
 		}
 	})
 	t.Run("base URL keeps the dialed path", func(t *testing.T) {
+		t.Parallel()
+
 		// The caller passes the base URL it gives the client, not the endpoint: the
 		// proxy appends what the client dialed.
 		var got []string
@@ -81,6 +87,8 @@ func TestNew(t *testing.T) {
 		}
 	})
 	t.Run("handshake headers are replayed", func(t *testing.T) {
+		t.Parallel()
+
 		path := filepath.Join(t.TempDir(), "test")
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("X-Ratelimit-Remaining", "7")
@@ -130,6 +138,8 @@ func TestNew(t *testing.T) {
 		assertHeader(t, replay.URL(), "7")
 	})
 	t.Run("empty fixture is kept", func(t *testing.T) {
+		t.Parallel()
+
 		// A fixture is numbered by the call that created it, so a session that
 		// exchanged no frame must leave an empty file: removing it shifts every
 		// later number.
@@ -149,6 +159,8 @@ func TestNew(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for name, data := range map[string]string{
 			"invalid_json":      "not json\n",
 			"invalid_direction": `{"dir":"?","msg":"x"}` + "\n",
@@ -157,8 +169,10 @@ func TestNew(t *testing.T) {
 			"binary_with_text":  `{"dir":">","type":"binary","msg":"x"}` + "\n",
 		} {
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				path := filepath.Join(t.TempDir(), "test")
-				if err := os.WriteFile(path+".ndjson", []byte(data), 0o644); err != nil {
+				if err := os.WriteFile(path+".ndjson", []byte(data), 0o600); err != nil {
 					t.Fatal(err)
 				}
 				if _, err := New(path); err == nil {
@@ -170,8 +184,14 @@ func TestNew(t *testing.T) {
 }
 
 func TestRecorder(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("text_and_binary", func(t *testing.T) {
+			t.Parallel()
+
 			path := filepath.Join(t.TempDir(), "test")
 			rec := newRecorder(t, path, echoServer(t))
 			recordMessages(t, rec.WSURL())
@@ -198,7 +218,11 @@ func TestRecorder(t *testing.T) {
 		})
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("start_target", func(t *testing.T) {
+			t.Parallel()
+
 			rec, err := New(filepath.Join(t.TempDir(), "test"))
 			if err != nil {
 				t.Fatal(err)
@@ -218,6 +242,8 @@ func TestRecorder(t *testing.T) {
 			}
 		})
 		t.Run("mismatch", func(t *testing.T) {
+			t.Parallel()
+
 			path := filepath.Join(t.TempDir(), "test")
 			rec := newRecorder(t, path, echoServer(t))
 			recordMessages(t, rec.WSURL())

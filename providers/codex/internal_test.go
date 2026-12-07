@@ -21,8 +21,14 @@ import (
 )
 
 func TestProviderOption(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, p := range []ProviderOption{
 				{},
 				{DangerouslySkipPermissions: true, ExtraArgs: []string{"-c", "model_verbosity=\"low\""}},
@@ -33,6 +39,8 @@ func TestProviderOption(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, p := range []ProviderOption{
 				{ExtraArgs: []string{"--listen", "ws://127.0.0.1:1"}},
 			} {
@@ -45,7 +53,11 @@ func TestProviderOption(t *testing.T) {
 }
 
 func TestParseOpts(t *testing.T) {
+	t.Parallel()
+
 	t.Run("thinking", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			level genai.EffortLevel
 			want  string
@@ -58,6 +70,8 @@ func TestParseOpts(t *testing.T) {
 			{genai.EffortMax, "max"},
 		} {
 			t.Run(string(tc.level), func(t *testing.T) {
+				t.Parallel()
+
 				got, err := parseOpts(&ProviderOption{}, []genai.GenOption{tc.level})
 				if err != nil {
 					t.Fatal(err)
@@ -70,6 +84,8 @@ func TestParseOpts(t *testing.T) {
 	})
 
 	t.Run("default_effort", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			p    ProviderOption
@@ -89,6 +105,8 @@ func TestParseOpts(t *testing.T) {
 		}
 	})
 	t.Run("unsupported", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			opts []genai.GenOption
@@ -97,6 +115,8 @@ func TestParseOpts(t *testing.T) {
 			{"Temperature", []genai.GenOption{&genai.GenOptionText{Temperature: 0.5}}, "GenOptionText.Temperature"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				_, err := parseOpts(&ProviderOption{}, tc.opts)
 				uerr, ok := errors.AsType[*base.ErrNotSupported](err)
 				if !ok {
@@ -111,7 +131,11 @@ func TestParseOpts(t *testing.T) {
 }
 
 func TestHandshake(t *testing.T) {
+	t.Parallel()
+
 	t.Run("dangerously_skip_permissions", func(t *testing.T) {
+		t.Parallel()
+
 		responses := strings.Join([]string{
 			`{"id":1,"result":{}}`,
 			`{"id":2,"result":{"data":[]}}`,
@@ -136,6 +160,8 @@ func TestHandshake(t *testing.T) {
 		}
 	})
 	t.Run("bare", func(t *testing.T) {
+		t.Parallel()
+
 		responses := strings.Join([]string{
 			`{"id":1,"result":{}}`,
 			`{"id":2,"result":{"data":[]}}`,
@@ -168,7 +194,11 @@ func TestHandshake(t *testing.T) {
 }
 
 func TestInitAndListModels(t *testing.T) {
+	t.Parallel()
+
 	t.Run("pagination", func(t *testing.T) {
+		t.Parallel()
+
 		responses := strings.Join([]string{
 			`{"id":1,"result":{}}`,
 			`{"id":2,"result":{"data":[{"id":"one"}],"nextCursor":"next"}}`,
@@ -201,13 +231,19 @@ func TestInitAndListModels(t *testing.T) {
 }
 
 func TestReadResponse(t *testing.T) {
+	t.Parallel()
+
 	t.Run("server_request", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := readResponse(bufio.NewScanner(strings.NewReader(`{"id":7,"method":"item/tool/requestUserInput","params":{}}`)), 1)
 		if err == nil || !strings.Contains(err.Error(), "unsupported server request") {
 			t.Fatalf("error = %v", err)
 		}
 	})
 	t.Run("wrong_id", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := readResponse(bufio.NewScanner(strings.NewReader(`{"id":2,"result":{}}`)), 1)
 		if err == nil || !strings.Contains(err.Error(), "unexpected JSON-RPC response id") {
 			t.Fatalf("error = %v", err)
@@ -216,7 +252,11 @@ func TestReadResponse(t *testing.T) {
 }
 
 func TestParseCompletedItem(t *testing.T) {
+	t.Parallel()
+
 	t.Run("reasoning", func(t *testing.T) {
+		t.Parallel()
+
 		const input = `{"item":{"type":"reasoning","id":"r","summary":["first","second"],"content":[]},"threadId":"t","turnId":"u","completedAtMs":1}`
 		r, ok, err := parseCompletedItem([]byte(input))
 		if err != nil {
@@ -229,19 +269,27 @@ func TestParseCompletedItem(t *testing.T) {
 }
 
 func TestReadTurnSync(t *testing.T) {
+	t.Parallel()
+
 	t.Run("server_request", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := readTurnSync(bufio.NewScanner(strings.NewReader(`{"id":7,"method":"item/tool/requestUserInput","params":{}}`)), "thread")
 		if err == nil || !strings.Contains(err.Error(), "unsupported server request") {
 			t.Fatalf("error = %v", err)
 		}
 	})
 	t.Run("notification_decode_error", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := readTurnSync(bufio.NewScanner(strings.NewReader(`{"method":"turn/completed","params":{"unknown":true}}`)), "thread")
 		if err == nil || !strings.Contains(err.Error(), "decode turn/completed") {
 			t.Fatalf("error = %v", err)
 		}
 	})
 	t.Run("error_notification", func(t *testing.T) {
+		t.Parallel()
+
 		line := `{"method":"error","params":{"error":{"message":"internal server error","codexErrorInfo":null,"additionalDetails":null,"misalignment":null},"willRetry":false,"threadId":"thread","turnId":"turn"}}`
 		_, err := readTurnSync(bufio.NewScanner(strings.NewReader(line)), "thread")
 		if err == nil || err.Error() != "codex error: internal server error" {
@@ -249,6 +297,8 @@ func TestReadTurnSync(t *testing.T) {
 		}
 	})
 	t.Run("misalignment", func(t *testing.T) {
+		t.Parallel()
+
 		line := `{"method":"turn/completed","params":{"threadId":"thread","turn":{"id":"turn","items":[],"itemsView":"full","status":"failed","error":{"message":"blocked","codexErrorInfo":null,"additionalDetails":null,"misalignment":{"errorType":"policy","detailedExplanation":"details","steer":{"message":"continue"},"reviewTarget":"opaque-block"}},"startedAt":null,"completedAt":null,"durationMs":null}}}`
 		_, err := readTurnSync(bufio.NewScanner(strings.NewReader(line)), "thread")
 		if err == nil || err.Error() != "blocked" {
@@ -258,7 +308,11 @@ func TestReadTurnSync(t *testing.T) {
 }
 
 func TestNotificationTimeMS(t *testing.T) {
+	t.Parallel()
+
 	t.Run("item_started", func(t *testing.T) {
+		t.Parallel()
+
 		const input = `{"item":{"id":"u1","type":"userMessage"},"threadId":"t1","turnId":"turn_1","startedAtMs":1780832660165}`
 		var got ItemStartedNotification
 		if err := json.Unmarshal([]byte(input), &got); err != nil {
@@ -274,7 +328,11 @@ func TestNotificationTimeMS(t *testing.T) {
 }
 
 func TestDurationMS(t *testing.T) {
+	t.Parallel()
+
 	t.Run("dynamic_tool_call", func(t *testing.T) {
+		t.Parallel()
+
 		const input = `{"id":"dyn_1","type":"dynamicToolCall","durationMs":7.75}`
 		var got DynamicToolCallItem
 		if err := json.Unmarshal([]byte(input), &got); err != nil {
@@ -290,6 +348,8 @@ func TestDurationMS(t *testing.T) {
 }
 
 func TestDurationS(t *testing.T) {
+	t.Parallel()
+
 	const input = `{"threadId":"t1","objective":"ship","status":"active","tokensUsed":12,"timeUsedSeconds":3.25,"createdAt":1,"updatedAt":2}`
 	var got ThreadGoal
 	if err := json.Unmarshal([]byte(input), &got); err != nil {
@@ -310,7 +370,11 @@ func TestDurationS(t *testing.T) {
 }
 
 func TestTimeS(t *testing.T) {
+	t.Parallel()
+
 	t.Run("thread", func(t *testing.T) {
+		t.Parallel()
+
 		const input = `{"id":"t1","createdAt":1780832660.165,"updatedAt":1780832661.25}`
 		var got Thread
 		if err := json.Unmarshal([]byte(input), &got); err != nil {
@@ -329,7 +393,11 @@ func TestTimeS(t *testing.T) {
 }
 
 func TestInitializeResponse(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Version", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			userAgent string
 			want      string

@@ -69,7 +69,7 @@ type Config struct {
 // The keys are aliases and there can be duplicate aliases. "openai" links to "openairesponses". Use
 // [genai.Provider.Name] to get the real provider name.
 var All = map[string]Config{
-	"alibaba": {
+	"alibaba": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "DASHSCOPE_API_KEY",
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
 			p, err := alibaba.New(ctx, opts...)
@@ -79,7 +79,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"anthropic": {
+	"anthropic": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "ANTHROPIC_API_KEY",
 		Scoreboard:   anthropic.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -101,7 +101,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"baseten": {
+	"baseten": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "BASETEN_API_KEY",
 		Scoreboard:   baseten.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -112,7 +112,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"bfl": {
+	"bfl": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "BFL_API_KEY",
 		Scoreboard:   bfl.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -123,7 +123,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"cerebras": {
+	"cerebras": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "CEREBRAS_API_KEY",
 		Scoreboard:   cerebras.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -156,7 +156,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"cloudflare": {
+	"cloudflare": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "CLOUDFLARE_API_KEY",
 		Scoreboard:   cloudflare.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -167,7 +167,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"cohere": {
+	"cohere": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "COHERE_API_KEY",
 		Scoreboard:   cohere.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -178,7 +178,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"deepseek": {
+	"deepseek": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "DEEPSEEK_API_KEY",
 		Scoreboard:   deepseek.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -200,7 +200,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"gemini": {
+	"gemini": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "GEMINI_API_KEY",
 		Scoreboard:   gemini.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -211,7 +211,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"groq": {
+	"groq": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "GROQ_API_KEY",
 		Scoreboard:   groq.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -233,7 +233,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"llamacpp": {
+	"llamacpp": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar:   "LLAMA_API_KEY",
 		APIKeyOptional: true,
 		Scoreboard:     llamacpp.Scoreboard,
@@ -245,7 +245,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"mistral": {
+	"mistral": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "MISTRAL_API_KEY",
 		Scoreboard:   mistral.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -256,7 +256,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"ollama": {
+	"ollama": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar:   "OLLAMA_API_KEY",
 		APIKeyOptional: true,
 		Scoreboard:     ollama.Scoreboard,
@@ -268,7 +268,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"openai": {
+	"openai": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "OPENAI_API_KEY",
 		Alias:        "openairesponses",
 		Scoreboard:   openairesponses.Scoreboard,
@@ -280,7 +280,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"openaichat": {
+	"openaichat": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "OPENAI_API_KEY",
 		Scoreboard:   openaichat.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -291,7 +291,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"openairesponses": {
+	"openairesponses": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "OPENAI_API_KEY",
 		Scoreboard:   openairesponses.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -334,7 +334,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"openrouter": {
+	"openrouter": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "OPENROUTER_API_KEY",
 		Scoreboard:   openrouter.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -368,7 +368,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"typesafe": {
+	"typesafe": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "TYPESAFE_API_KEY",
 		Scoreboard:   typesafe.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -379,7 +379,7 @@ var All = map[string]Config{
 			return p, err
 		},
 	},
-	"xiaomi": {
+	"xiaomi": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
 		APIKeyEnvVar: "MIMO_API_KEY",
 		Scoreboard:   xiaomi.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {

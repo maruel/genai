@@ -34,7 +34,7 @@ func (a *ttsAdapter) GenSync(ctx context.Context, msgs genai.Messages, opts ...g
 	return a.Provider.GenSync(ctx, a.transform(msgs), opts...)
 }
 
-func (a *ttsAdapter) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (a *ttsAdapter) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	return a.Provider.GenStream(ctx, a.transform(msgs), opts...)
 }
 
@@ -80,7 +80,11 @@ func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, 
 }
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name   string
 			pref   genai.ProviderOptionModel
@@ -94,8 +98,12 @@ func TestNew(t *testing.T) {
 			{name: "old_pro", pref: genai.ModelSOTA, models: []string{"mimo-v2.5-pro"}, want: "mimo-v2.5-pro"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				for _, order := range []string{"forward", "reverse"} {
 					t.Run(order, func(t *testing.T) {
+						t.Parallel()
+
 						models := make(genai.ProviderOptionPreloadedModels, 0, len(tc.models))
 						for _, id := range tc.models {
 							models = append(models, &xiaomi.Model{ID: id})
@@ -119,6 +127,8 @@ func TestNew(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name string
 			id   string
@@ -127,6 +137,8 @@ func TestNew(t *testing.T) {
 			{name: "minor_overflow", id: "mimo-v2.999999999999999999999-pro"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				cl, err := xiaomi.New(t.Context(), genai.ProviderOptionAPIKey("test-key"), genai.ModelSOTA,
 					genai.ProviderOptionPreloadedModels{&xiaomi.Model{ID: tc.id}},
 				)
@@ -142,6 +154,8 @@ func TestNew(t *testing.T) {
 }
 
 func TestClient(t *testing.T) {
+	t.Parallel()
+
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -159,7 +173,6 @@ func TestClient(t *testing.T) {
 		t.Fatal(err2)
 	}
 	getClient := func(t *testing.T, m string) genai.Provider {
-		t.Parallel()
 		opts := []genai.ProviderOption{genai.ProviderOptionPreloadedModels(cachedModels)}
 		if m != "" {
 			opts = append(opts, genai.ProviderOptionModel(m))
@@ -174,10 +187,14 @@ func TestClient(t *testing.T) {
 	}
 
 	t.Run("Capabilities", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestCapabilities(t, getClient(t, ""))
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
+		t.Parallel()
+
 		sb := xiaomi.Scoreboard()
 		var models []scoreboard.Model
 		for _, m := range cachedModels {
@@ -227,6 +244,8 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("Preferred", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestPreferredModels(t, func(st *testing.T, model string, modality genai.Modality) (genai.Provider, error) {
 			opts := []genai.ProviderOption{
 				genai.ProviderOptionModalities{modality},
@@ -242,12 +261,16 @@ func TestClient(t *testing.T) {
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {
+		t.Parallel()
+
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		data := []internaltest.ProviderError{
 			{
 				Name: "bad apiKey",

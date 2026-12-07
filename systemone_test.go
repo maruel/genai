@@ -14,6 +14,8 @@ import (
 )
 
 func TestParseDecisionContent(t *testing.T) {
+	t.Parallel()
+
 	data := []struct {
 		name    string
 		in      string
@@ -31,6 +33,8 @@ func TestParseDecisionContent(t *testing.T) {
 	}
 	for _, line := range data {
 		t.Run(line.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, err := ParseDecisionContent([]byte(line.in))
 			if line.wantErr == "" {
 				if err != nil {
@@ -69,9 +73,15 @@ func TestParseDecisionContent(t *testing.T) {
 }
 
 func TestSystemOneRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("ReadState", func(t *testing.T) {
+		t.Parallel()
+
 		qs := Questions{"q": {Type: QuestionNoul, Instructions: Text("yes?")}}
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, raw := range []string{`{"z":1,"a":2}`, `[1,{"x":2}]`, `"state"`} {
 				r := SystemOneRequest{Questions: qs, Docs: []Doc{{Filename: "state.json", Src: strings.NewReader(raw)}}}
 				state, docs, err := r.ReadState(int64(len(raw)))
@@ -88,6 +98,8 @@ func TestSystemOneRequest(t *testing.T) {
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, raw := range []string{`{`, `null`, `42`, `true`, `{"x":1} {"y":2}`} {
 				r := SystemOneRequest{Questions: qs, Docs: []Doc{{Filename: "state.json", Src: strings.NewReader(raw)}}}
 				if state, docs, err := r.ReadState(64); err == nil || state != nil || docs != nil {
@@ -102,6 +114,8 @@ func TestSystemOneRequest(t *testing.T) {
 			}
 		})
 		t.Run("attachments stay lazy", func(t *testing.T) {
+			t.Parallel()
+
 			src := strings.NewReader("image")
 			if _, err := src.Seek(1, io.SeekStart); err != nil {
 				t.Fatal(err)
@@ -118,7 +132,11 @@ func TestSystemOneRequest(t *testing.T) {
 		})
 	})
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("document types are provider-owned", func(t *testing.T) {
+			t.Parallel()
+
 			for _, filename := range []string{"image.png", "report.pdf", "clip.wav", "attachment.custom"} {
 				r := SystemOneRequest{State: Text("state"), Questions: Questions{"yes": {Type: QuestionNoul, Instructions: Text("yes?")}}, Docs: []Doc{{Filename: filename, Src: strings.NewReader("data")}}}
 				if err := r.Validate(); err != nil {
@@ -143,7 +161,11 @@ func TestSystemOneRequest(t *testing.T) {
 }
 
 func TestQuestions(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		qs := Questions{"nil": nil}
 		if err := qs.Validate(); err == nil {
 			t.Fatal("accepted nil question")
@@ -152,7 +174,11 @@ func TestQuestions(t *testing.T) {
 }
 
 func TestAnswers(t *testing.T) {
+	t.Parallel()
+
 	t.Run("MarshalJSON", func(t *testing.T) {
+		t.Parallel()
+
 		as := Answers{"dynamic.name": {Type: QuestionNoul, Noul: 0}}
 		b, err := json.Marshal(as)
 		if err != nil || string(b) != `{"dynamic.name":{"type":"noul","noul":0}}` {
@@ -162,7 +188,11 @@ func TestAnswers(t *testing.T) {
 }
 
 func TestSystemOneResponse(t *testing.T) {
+	t.Parallel()
+
 	t.Run("ValidateQuestions", func(t *testing.T) {
+		t.Parallel()
+
 		qs := Questions{"yes": {Type: QuestionNoul, Instructions: Text("yes?")}}
 		for _, tc := range []struct {
 			name    string
@@ -176,6 +206,8 @@ func TestSystemOneResponse(t *testing.T) {
 			{name: "wrong type", answers: Answers{"yes": {Type: QuestionChoice}}},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				r := SystemOneResponse{Answers: tc.answers, Usage: tc.usage}
 				if err := r.ValidateQuestions(&qs); err == nil {
 					t.Fatal("expected error")
@@ -186,8 +218,14 @@ func TestSystemOneResponse(t *testing.T) {
 }
 
 func TestQuestion(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			q := Question{Type: QuestionChoice, Noul: &NoulCriteria{}, Choice: map[string]DecisionContent{"only": nil}}
 			if err := q.Validate(); err == nil {
 				t.Fatal("expected inconsistent union error")
@@ -197,8 +235,14 @@ func TestQuestion(t *testing.T) {
 }
 
 func TestNoulCriteria(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			c := NoulCriteria{True: Object{"invalid": make(chan int)}}
 			if err := c.Validate(); err == nil {
 				t.Fatal("expected invalid content error")

@@ -45,6 +45,7 @@ type transportFunc func(*http.Request) (*http.Response, error)
 
 func (f transportFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
+//nolint:tparallel // t.Setenv in this test forbids t.Parallel at the top level.
 func TestCredentialStore(t *testing.T) {
 	t.Run("path", func(t *testing.T) {
 		home, err := os.UserHomeDir()
@@ -71,9 +72,15 @@ func TestCredentialStore(t *testing.T) {
 		}
 	})
 	t.Run("load", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, raw := range []string{`null`, `{`, `{"auth_mode":"apikey"}`, `{"tokens":{}}`, `{"tokens":{"access_token":"bad","account_id":"account"}}`, `{"tokens":{"access_token":"header.e30.signature","account_id":"account"}}`} {
 				t.Run(fmt.Sprintf("case-%d", len(raw)), func(t *testing.T) {
+					t.Parallel()
+
 					dir := t.TempDir()
 					if err := os.WriteFile(filepath.Join(dir, "auth.json"), []byte(raw), 0o600); err != nil {
 						t.Fatal(err)
@@ -91,7 +98,11 @@ func TestCredentialStore(t *testing.T) {
 		})
 	})
 	t.Run("current", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("renewal", func(t *testing.T) {
+			t.Parallel()
+
 			dir := writeCredentials(t, 1)
 			var requests atomic.Int64
 			s := credentialStore{path: filepath.Join(dir, "auth.json"), client: http.Client{Transport: transportFunc(func(r *http.Request) (*http.Response, error) {
@@ -145,6 +156,8 @@ func TestCredentialStore(t *testing.T) {
 			}
 		})
 		t.Run("rejection", func(t *testing.T) {
+			t.Parallel()
+
 			dir := writeCredentials(t, 1)
 			s := credentialStore{path: filepath.Join(dir, "auth.json"), client: http.Client{Transport: transportFunc(func(*http.Request) (*http.Response, error) {
 				return &http.Response{StatusCode: http.StatusUnauthorized, Body: io.NopCloser(strings.NewReader("test-refresh"))}, nil
@@ -164,7 +177,11 @@ func TestCredentialStore(t *testing.T) {
 }
 
 func TestAuthTransport(t *testing.T) {
+	t.Parallel()
+
 	t.Run("confinement", func(t *testing.T) {
+		t.Parallel()
+
 		transport := authTransport{transport: transportFunc(func(*http.Request) (*http.Response, error) {
 			t.Fatal("credential reached foreign endpoint")
 			return nil, errors.New("unexpected foreign request")
@@ -181,6 +198,8 @@ func TestAuthTransport(t *testing.T) {
 		}
 	})
 	t.Run("cancel", func(t *testing.T) {
+		t.Parallel()
+
 		dir := writeCredentials(t, 1)
 		s := credentialStore{path: filepath.Join(dir, "auth.json")}
 		ctx, cancel := context.WithCancel(t.Context())
@@ -206,7 +225,7 @@ func TestCodexCredentialIdentity(t *testing.T) {
 	}
 	internaltest.CleanupCloser(t, c)
 	var d map[string]jsontext.Value
-	raw, err := os.ReadFile(filepath.Join(dir, "auth.json"))
+	raw, err := os.ReadFile(filepath.Join(dir, "auth.json")) //nolint:gosec // Test-owned path.
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,6 +258,7 @@ func TestCodexCredentialIdentity(t *testing.T) {
 	}
 }
 
+//nolint:tparallel // t.Setenv in this test forbids t.Parallel at the top level.
 func TestCodexRawStreamCompletion(t *testing.T) {
 	t.Setenv("CODEX_HOME", writeCredentials(t, 4102444800))
 	for _, tc := range []struct{ name, event, want string }{
@@ -248,6 +268,8 @@ func TestCodexRawStreamCompletion(t *testing.T) {
 		{"incomplete", `{"type":"response.incomplete","response":{"incomplete_details":{"reason":"budget"}}}`, "codex response incomplete: budget"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			stream := "data: {\"type\":\"response.output_text.delta\",\"delta\":\"partial\"}\n\n"
 			packets := 1
 			if tc.event != "" {
@@ -307,12 +329,16 @@ func userToken(exp int64, account, user string) string {
 }
 
 func TestCodexCredentialIdentityMismatch(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct{ name, account, accessUser, idUser string }{
 		{"token_mismatch", "test-account", "test-user", "another-user"},
 		{"renewed_user", "test-account", "another-user", "another-user"},
 		{"renewed_workspace", "another-account", "test-user", "test-user"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			dir := writeCredentials(t, 1)
 			s := credentialStore{path: filepath.Join(dir, "auth.json"), client: http.Client{Transport: transportFunc(func(*http.Request) (*http.Response, error) {
 				body, err := json.Marshal(refreshResponse{AccessToken: userToken(4102444800, tc.account, tc.accessUser), IDToken: userToken(4102444800, tc.account, tc.idUser), RefreshToken: "rotated"})

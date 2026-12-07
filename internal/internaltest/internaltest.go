@@ -218,7 +218,7 @@ func Log(tb testing.TB) (context.Context, *slog.Logger) {
 // This makes it possible to inspect the logs for debugging, yet keeps the test cacheable by "go test".
 func LogFile(tb testing.TB, cache, name string) *os.File {
 	p := filepath.Join(tb.TempDir(), name)
-	l, err := os.Create(p)
+	l, err := os.Create(p) //nolint:gosec // Recording under the package testdata.
 	if err != nil {
 		tb.Fatal(err)
 	}
@@ -230,15 +230,15 @@ func LogFile(tb testing.TB, cache, name string) *os.File {
 			dst := filepath.Join(cache, name)
 			if err2 := os.Rename(p, dst); err2 != nil {
 				// Fallback for cross-device rename (Windows "different disk drive"). Copy then delete.
-				srcF, err3 := os.Open(p)
+				srcF, err3 := os.Open(p) //nolint:gosec // Recording under the package testdata.
 				if err3 != nil {
 					tb.Error(err2)
 				} else {
 					defer func() { _ = srcF.Close() }()
-					if err4 := os.MkdirAll(filepath.Dir(dst), 0o755); err4 != nil {
+					if err4 := os.MkdirAll(filepath.Dir(dst), 0o750); err4 != nil {
 						tb.Error(err4)
 					} else {
-						dstF, err5 := os.Create(dst)
+						dstF, err5 := os.Create(dst) //nolint:gosec // Recording under the package testdata.
 						if err5 != nil {
 							tb.Error(err5)
 						} else {
@@ -281,7 +281,7 @@ func (i *InjectOptions) GenSync(ctx context.Context, msgs genai.Messages, opts .
 }
 
 // GenStream implements [genai.Provider].
-func (i *InjectOptions) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (i *InjectOptions) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	return i.Provider.GenStream(ctx, msgs, i.inject(opts)...)
 }
 
@@ -382,7 +382,7 @@ func (r *RetryOnRateLimit) GenSync(ctx context.Context, msgs genai.Messages, opt
 }
 
 // GenStream implements [genai.Provider].
-func (r *RetryOnRateLimit) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (r *RetryOnRateLimit) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], done func() (genai.Result, error)) {
 	fragments, finish := r.Provider.GenStream(ctx, msgs, opts...)
 	return fragments, func() (genai.Result, error) {
 		res, err := finish()
@@ -435,7 +435,7 @@ func (h *HideHTTPCode) GenSync(ctx context.Context, msgs genai.Messages, opts ..
 }
 
 // GenStream implements [genai.Provider].
-func (h *HideHTTPCode) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (h *HideHTTPCode) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], done func() (genai.Result, error)) {
 	fragments, finish := h.Provider.GenStream(ctx, msgs, opts...)
 	return fragments, func() (genai.Result, error) {
 		res, err := finish()

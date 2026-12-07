@@ -194,7 +194,7 @@ func Run(t *testing.T, rf smoke.RecorderFactory, models []scoreboard.Model, opts
 				t.Fatalf("%s is out of date, run with -update-scoreboard to update it", scoreboardFile)
 			}
 			t.Logf("Updating %s", scoreboardPath)
-			if err := os.WriteFile(scoreboardPath, rawNew, 0o644); err != nil {
+			if err := os.WriteFile(scoreboardPath, rawNew, 0o600); err != nil {
 				t.Fatalf("failed to write scoreboard.json: %v", err)
 			}
 		} else {
@@ -534,7 +534,7 @@ func clearNotes[T scoreboard.ScoreRow](r T) {
 // and sorts every section so SOTA/Good/Cheap appear first.
 // Returns the old and new scoreboard JSON bytes.
 func generateUpdatedScoreboard(t testing.TB, scoreboardPath string, measured *collected, staleModels []scoreboard.Key, filtered bool, served []scoreboard.Wire) (rawOld, rawNew []byte) {
-	rawOld, err := os.ReadFile(scoreboardPath)
+	rawOld, err := os.ReadFile(scoreboardPath) //nolint:gosec // Scoreboard.json in the package directory.
 	if err != nil {
 		t.Fatalf("failed to read scoreboard.json: %v", err)
 	}

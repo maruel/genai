@@ -24,6 +24,8 @@ import (
 )
 
 func TestRunEmbeddings(t *testing.T) {
+	t.Parallel()
+
 	unsupportedDims := fmt.Errorf("wrapped: %w", &base.ErrNotSupported{Options: []string{"EmbeddingRequest.Dimensions"}})
 	unsupportedOther := &base.ErrNotSupported{Options: []string{"GenOptionText.Seed"}}
 	failed := errors.New("failed")
@@ -38,6 +40,8 @@ func TestRunEmbeddings(t *testing.T) {
 		{name: "bad default batch", defect: "initial", wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			p := &embeddingProvider{t: t, defect: tc.defect, dimErr: tc.dimErr}
 			switch tc.name {
 			case "routing modalities":
@@ -81,6 +85,8 @@ func TestRunEmbeddings(t *testing.T) {
 	}
 
 	t.Run("Media", func(t *testing.T) {
+		t.Parallel()
+
 		unsupportedDoc := fmt.Errorf("wrapped: %w", &base.ErrNotSupported{Options: []string{"Request.Doc"}})
 		cases := []embeddingMediaCase{
 			{name: "supported"},
@@ -96,11 +102,15 @@ func TestRunEmbeddings(t *testing.T) {
 		}
 		for _, group := range []string{"Valid", "Error"} {
 			t.Run(group, func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range cases {
 					if tc.wantErr != (group == "Error") {
 						continue
 					}
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						p := &embeddingProvider{t: t, defect: tc.defect, mediaErr: tc.err, audioOnly: tc.audioOnly}
 						sc, u, err := smoke.RunEmbeddings(t.Context(), func(string) genai.Provider { return p }, 0)
 						if (err != nil) != tc.wantErr {

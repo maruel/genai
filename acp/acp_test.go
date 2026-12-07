@@ -23,6 +23,8 @@ import (
 )
 
 func TestSession(t *testing.T) {
+	t.Parallel()
+
 	newOptions := func() *Options {
 		return &Options{
 			ClientName:         "genai-test",
@@ -46,7 +48,11 @@ func TestSession(t *testing.T) {
 	}
 
 	t.Run("Handshake", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct {
 				name string
 				req  SessionRequest
@@ -60,6 +66,8 @@ func TestSession(t *testing.T) {
 				}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					var sb strings.Builder
 					sb.WriteString(`{"jsonrpc":"2.0","id":1,"result":{"agentCapabilities":{"promptCapabilities":{"image":true}}}}`)
 					sb.WriteString("\n")
@@ -92,6 +100,8 @@ func TestSession(t *testing.T) {
 				})
 			}
 			t.Run("input_modalities", func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range []struct {
 					name string
 					init string
@@ -103,6 +113,8 @@ func TestSession(t *testing.T) {
 					{"image_audio", `{"jsonrpc":"2.0","id":1,"result":{"agentCapabilities":{"promptCapabilities":{"image":true,"audio":true}}}}`, []genai.Modality{genai.ModalityText, genai.ModalityDocument, genai.ModalityImage, genai.ModalityAudio}},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						s, _ := newSession(t, tc.init+"\n"+sessionResponse, newOptions(), SessionRequest{})
 						if !slices.Equal(s.InputModalities, tc.want) {
 							t.Errorf("InputModalities: got %v, want %v", s.InputModalities, tc.want)
@@ -111,6 +123,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("authenticate", func(t *testing.T) {
+				t.Parallel()
+
 				o := newOptions()
 				o.AuthMethod = "oauth-personal"
 				responses := strings.Join([]string{
@@ -138,6 +152,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("cwd", func(t *testing.T) {
+				t.Parallel()
+
 				o := newOptions()
 				o.Cwd = "/work"
 				responses := `{"jsonrpc":"2.0","id":1,"result":{}}` + "\n" + sessionResponse
@@ -161,6 +177,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("load", func(t *testing.T) {
+				t.Parallel()
+
 				o := newOptions()
 				o.Cwd = "/work"
 				o.ResumeMethod = MethodSessionLoad
@@ -198,6 +216,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("permission_cancelled", func(t *testing.T) {
+				t.Parallel()
+
 				responses := strings.Join([]string{
 					`{"jsonrpc":"2.0","id":"permission-1","method":"session/request_permission","params":{"sessionId":"session-1","toolCall":{"toolCallId":"tool-1"},"options":[{"optionId":"allow","kind":"allow_once","name":"Allow once"}]}}`,
 					`{"jsonrpc":"2.0","id":1,"result":{}}`,
@@ -211,8 +231,12 @@ func TestSession(t *testing.T) {
 		})
 
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			init := `{"jsonrpc":"2.0","id":1,"result":{}}` + "\n" + sessionResponse
 			t.Run("missing_cwd", func(t *testing.T) {
+				t.Parallel()
+
 				o := newOptions()
 				o.Cwd = ""
 				_, err := Handshake(&bytes.Buffer{}, strings.NewReader(""), o, SessionRequest{})
@@ -221,6 +245,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("unsupported_effort", func(t *testing.T) {
+				t.Parallel()
+
 				responses := `{"jsonrpc":"2.0","id":1,"result":{}}` + "\n" +
 					`{"jsonrpc":"2.0","id":2,"result":{"sessionId":"session-1","configOptions":[{"id":"model","name":"Model","category":"model","type":"select","currentValue":"openai/gpt-5.4","options":[{"value":"openai/gpt-5.4","name":"GPT-5.4"}]}]}}`
 				_, err := Handshake(&bytes.Buffer{}, strings.NewReader(responses), newOptions(), SessionRequest{Effort: "custom"})
@@ -229,12 +255,16 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("unlisted_effort", func(t *testing.T) {
+				t.Parallel()
+
 				_, err := Handshake(&bytes.Buffer{}, strings.NewReader(init), newOptions(), SessionRequest{Effort: "custom"})
 				if err == nil || !strings.Contains(err.Error(), `"effort" "custom" is unavailable`) {
 					t.Fatalf("expected unlisted effort error, got %v", err)
 				}
 			})
 			t.Run("unlisted_model", func(t *testing.T) {
+				t.Parallel()
+
 				o := newOptions()
 				o.AllowUnlistedModel = false
 				_, err := Handshake(&bytes.Buffer{}, strings.NewReader(init), o, SessionRequest{Model: "other/model"})
@@ -243,30 +273,40 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("malformed_response", func(t *testing.T) {
+				t.Parallel()
+
 				_, err := Handshake(&bytes.Buffer{}, strings.NewReader(`{"jsonrpc":"2.0","id":1`), newOptions(), SessionRequest{})
 				if err == nil || !strings.Contains(err.Error(), "unmarshal JSON-RPC message") {
 					t.Fatalf("expected malformed JSON error, got %v", err)
 				}
 			})
 			t.Run("unexpected_id", func(t *testing.T) {
+				t.Parallel()
+
 				_, err := Handshake(&bytes.Buffer{}, strings.NewReader(`{"jsonrpc":"2.0","id":2,"result":{}}`), newOptions(), SessionRequest{})
 				if err == nil || !strings.Contains(err.Error(), "unexpected JSON-RPC response id 2, want 1") {
 					t.Fatalf("expected unexpected ID error, got %v", err)
 				}
 			})
 			t.Run("unknown_envelope_field", func(t *testing.T) {
+				t.Parallel()
+
 				_, err := Handshake(&bytes.Buffer{}, strings.NewReader(`{"jsonrpc":"2.0","id":1,"result":{},"unexpected":true}`), newOptions(), SessionRequest{})
 				if err == nil || !strings.Contains(err.Error(), "unmarshal JSON-RPC message") {
 					t.Fatalf("expected unknown envelope field error, got %v", err)
 				}
 			})
 			t.Run("jsonrpc_error", func(t *testing.T) {
+				t.Parallel()
+
 				_, err := Handshake(&bytes.Buffer{}, strings.NewReader(`{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"invalid params","data":{"field":"cwd"}}}`), newOptions(), SessionRequest{})
 				if err == nil || !strings.Contains(err.Error(), `JSON-RPC error -32602: invalid params: {"field":"cwd"}`) {
 					t.Fatalf("expected complete JSON-RPC error, got %v", err)
 				}
 			})
 			t.Run("exited", func(t *testing.T) {
+				t.Parallel()
+
 				_, err := Handshake(&bytes.Buffer{}, strings.NewReader(""), newOptions(), SessionRequest{})
 				if err == nil || !strings.Contains(err.Error(), "exited during handshake") {
 					t.Fatalf("expected exit error, got %v", err)
@@ -276,6 +316,8 @@ func TestSession(t *testing.T) {
 	})
 
 	t.Run("ModelChoices", func(t *testing.T) {
+		t.Parallel()
+
 		// DeepSeek Harness groups model values by provider.
 		responses := `{"jsonrpc":"2.0","id":1,"result":{}}` + "\n" +
 			`{"jsonrpc":"2.0","id":2,"result":{"sessionId":"session-1","configOptions":[{"id":"model","name":"Model","category":"model","type":"select","currentValue":"first/a","options":[{"group":"first","name":"First","options":[{"value":"first/a","name":"A"}]},{"group":"second","name":"Second","options":[{"value":"second/b","name":"B"}]}]}]}}`
@@ -288,7 +330,11 @@ func TestSession(t *testing.T) {
 	})
 
 	t.Run("SendPrompt", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			s, written := newSession(t, `{"jsonrpc":"2.0","id":1,"result":{}}`+"\n"+sessionResponse, newOptions(), SessionRequest{})
 			msg := genai.Message{Requests: []genai.Request{
 				{Text: "hello"},
@@ -315,6 +361,8 @@ func TestSession(t *testing.T) {
 				t.Errorf("prompt (-want +got):\n%s", diff)
 			}
 			t.Run("audio", func(t *testing.T) {
+				t.Parallel()
+
 				s, written := newSession(t, `{"jsonrpc":"2.0","id":1,"result":{"agentCapabilities":{"promptCapabilities":{"audio":true}}}}`+"\n"+sessionResponse, newOptions(), SessionRequest{})
 				msg := genai.Message{Requests: []genai.Request{{Doc: genai.Doc{Filename: "a.mp3", Src: bytes.NewReader([]byte("audio"))}}}}
 				id, err := s.SendPrompt(&msg)
@@ -339,6 +387,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("image", func(t *testing.T) {
+				t.Parallel()
+
 				s, written := newSession(t, `{"jsonrpc":"2.0","id":1,"result":{"agentCapabilities":{"promptCapabilities":{"image":true}}}}`+"\n"+sessionResponse, newOptions(), SessionRequest{})
 				msg := genai.Message{Requests: []genai.Request{{Doc: genai.Doc{Filename: "a.png", Src: bytes.NewReader([]byte("image"))}}}}
 				if _, err := s.SendPrompt(&msg); err != nil {
@@ -351,6 +401,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("document_url", func(t *testing.T) {
+				t.Parallel()
+
 				for _, tc := range []struct {
 					name     string
 					doc      genai.Doc
@@ -363,6 +415,8 @@ func TestSession(t *testing.T) {
 					{"audio_url", genai.Doc{URL: "https://example.com/a.mp3"}, "a.mp3", "audio/mpeg"},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
 						s, written := newSession(t, `{"jsonrpc":"2.0","id":1,"result":{}}`+"\n"+sessionResponse, newOptions(), SessionRequest{})
 						msg := genai.Message{Requests: []genai.Request{{Doc: tc.doc}}}
 						if _, err := s.SendPrompt(&msg); err != nil {
@@ -377,6 +431,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("image_file_url", func(t *testing.T) {
+				t.Parallel()
+
 				s, written := newSession(t, `{"jsonrpc":"2.0","id":1,"result":{}}`+"\n"+sessionResponse, newOptions(), SessionRequest{})
 				msg := genai.Message{Requests: []genai.Request{{Doc: genai.Doc{URL: "file:///tmp/image.png"}}}}
 				if _, err := s.SendPrompt(&msg); err != nil {
@@ -390,25 +446,35 @@ func TestSession(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			s, _ := newSession(t, `{"jsonrpc":"2.0","id":1,"result":{}}`+"\n"+sessionResponse, newOptions(), SessionRequest{})
 			t.Run("empty_message", func(t *testing.T) {
+				t.Parallel()
+
 				if _, err := s.SendPrompt(&genai.Message{}); err == nil || !strings.Contains(err.Error(), "has no content") {
 					t.Fatalf("expected empty message error, got %v", err)
 				}
 			})
 			t.Run("audio_not_supported", func(t *testing.T) {
+				t.Parallel()
+
 				msg := genai.Message{Requests: []genai.Request{{Doc: genai.Doc{Filename: "a.mp3", Src: bytes.NewReader([]byte("audio"))}}}}
 				if _, err := s.SendPrompt(&msg); err == nil || !strings.Contains(err.Error(), "does not support inline audio input") {
 					t.Fatalf("expected audio error, got %v", err)
 				}
 			})
 			t.Run("image_not_supported", func(t *testing.T) {
+				t.Parallel()
+
 				msg := genai.Message{Requests: []genai.Request{{Doc: genai.Doc{Filename: "a.png", Src: bytes.NewReader([]byte("image"))}}}}
 				if _, err := s.SendPrompt(&msg); err == nil || !strings.Contains(err.Error(), "does not support inline image input") {
 					t.Fatalf("expected image error, got %v", err)
 				}
 			})
 			t.Run("unsupported_doc", func(t *testing.T) {
+				t.Parallel()
+
 				msg := genai.Message{Requests: []genai.Request{{Doc: genai.Doc{Filename: "a.pdf", Src: bytes.NewReader([]byte("pdf"))}}}}
 				if _, err := s.SendPrompt(&msg); err == nil || !strings.Contains(err.Error(), "unsupported doc MIME type") {
 					t.Fatalf("expected unsupported doc error, got %v", err)
@@ -418,6 +484,8 @@ func TestSession(t *testing.T) {
 	})
 
 	t.Run("ReadTurn", func(t *testing.T) {
+		t.Parallel()
+
 		newTurnSession := func(t *testing.T, input string) (*Session, *bytes.Buffer) {
 			responses := `{"jsonrpc":"2.0","id":1,"result":{}}` + "\n" + sessionResponse
 			if input != "" {
@@ -427,7 +495,11 @@ func TestSession(t *testing.T) {
 		}
 
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("turn", func(t *testing.T) {
+				t.Parallel()
+
 				input := strings.Join([]string{
 					`{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"session-1","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"thinking"}}}}`,
 					`{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"session-1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Hello"}}}}`,
@@ -463,6 +535,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("permission_rejected", func(t *testing.T) {
+				t.Parallel()
+
 				input := `{"jsonrpc":"2.0","id":"permission-1","method":"session/request_permission","params":{"sessionId":"session-1","toolCall":{"toolCallId":"tool-1"},"options":[{"optionId":"allow","kind":"allow_once","name":"Allow once"},{"optionId":"reject","kind":"reject_once","name":"Reject"}]}}` + "\n" + `{"jsonrpc":"2.0","id":3,"result":{"stopReason":"end_turn"}}`
 				s, out := newTurnSession(t, input)
 				if _, err := s.ReadTurn(3, false, func(string, string) bool { return true }); err != nil {
@@ -474,6 +548,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("permission_cancelled", func(t *testing.T) {
+				t.Parallel()
+
 				input := `{"jsonrpc":"2.0","id":"permission-1","method":"session/request_permission","params":{"sessionId":"session-1","toolCall":{"toolCallId":"tool-1"},"options":[{"optionId":"allow","kind":"allow_once","name":"Allow once"}]}}` + "\n" + `{"jsonrpc":"2.0","id":3,"result":{"stopReason":"end_turn"}}`
 				s, out := newTurnSession(t, input)
 				if _, err := s.ReadTurn(3, false, func(string, string) bool { return true }); err != nil {
@@ -484,6 +560,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("unsupported_method", func(t *testing.T) {
+				t.Parallel()
+
 				input := `{"jsonrpc":"2.0","id":"fs-1","method":"fs/write_text_file","params":{"sessionId":"session-1","path":"a.txt","content":"new"}}` + "\n" + `{"jsonrpc":"2.0","id":3,"result":{"stopReason":"end_turn"}}`
 				s, out := newTurnSession(t, input)
 				if _, err := s.ReadTurn(3, false, func(string, string) bool { return true }); err != nil {
@@ -495,6 +573,8 @@ func TestSession(t *testing.T) {
 				}
 			})
 			t.Run("stream_cancel", func(t *testing.T) {
+				t.Parallel()
+
 				input := `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"session-1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"partial"}}}}`
 				s, out := newTurnSession(t, input)
 				if _, err := s.ReadTurn(3, false, func(string, string) bool { return false }); err != nil {
@@ -521,6 +601,8 @@ func TestSession(t *testing.T) {
 			})
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, tc := range []struct {
 				name  string
 				input string
@@ -533,6 +615,8 @@ func TestSession(t *testing.T) {
 				{"exited", "", "exited without prompt response"},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
 					s, _ := newTurnSession(t, tc.input)
 					_, err := s.ReadTurn(3, false, func(string, string) bool { return true })
 					if err == nil || !strings.Contains(err.Error(), tc.want) {

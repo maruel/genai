@@ -714,10 +714,8 @@ func (m *Model) Context() int64 {
 }
 
 // Price returns the input and output price per token.
-func (m *Model) Price() (float64, float64) {
+func (m *Model) Price() (in, out float64) {
 	var mp []ModelPricing
-	in := 0.
-	out := 0.
 	for _, p := range m.Properties {
 		if p.PropertyID != "price" {
 			continue

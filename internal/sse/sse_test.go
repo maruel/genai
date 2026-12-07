@@ -17,7 +17,11 @@ type testResponse struct {
 }
 
 func TestProcess(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name  string
 			input string
@@ -48,6 +52,8 @@ func TestProcess(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				it, finish := Process[testResponse](strings.NewReader(tt.input), nil, false)
 				got := make([]testResponse, 0, len(tt.want))
 				for msg := range it {
@@ -69,6 +75,8 @@ func TestProcess(t *testing.T) {
 	})
 
 	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name  string
 			input string
@@ -87,6 +95,8 @@ func TestProcess(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				it, finish := Process[testResponse](strings.NewReader(tt.input), nil, false)
 				for range it {
 				}
@@ -100,6 +110,8 @@ func TestProcess(t *testing.T) {
 	})
 
 	t.Run("ReaderError", func(t *testing.T) {
+		t.Parallel()
+
 		// Test with a reader that returns an error
 		errorReader := &errorReaderMock{err: errors.New("read error")}
 		it, finish := Process[testResponse](errorReader, nil, false)

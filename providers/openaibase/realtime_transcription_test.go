@@ -23,6 +23,8 @@ import (
 const transcriptionSessionJSON = `{"id":"sess","object":"realtime.transcription_session","type":"transcription","audio":{"input":{"format":{"type":"audio/pcm","rate":24000},"turn_detection":null}}}`
 
 func TestConnectTranscriptionSession(t *testing.T) {
+	t.Parallel()
+
 	connect := func(t *testing.T, endpoint string, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 		opts = append([]genai.RealtimeOption{genai.RealtimeOptionTranscription{}}, opts...)
 		if endpoint != "" {
@@ -31,6 +33,8 @@ func TestConnectTranscriptionSession(t *testing.T) {
 		return ConnectRealtimeSession(t.Context(), http.DefaultClient, "gpt-live-transcribe", opts...)
 	}
 	t.Run("options", func(t *testing.T) {
+		t.Parallel()
+
 		for _, opts := range [][]genai.RealtimeOption{
 			{&genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 16000}, Voice: "v", OutputTranscription: true}},
 			{genai.RealtimeTurnServer},
@@ -52,6 +56,8 @@ func TestConnectTranscriptionSession(t *testing.T) {
 		}
 	})
 	t.Run("rejected setup", func(t *testing.T) {
+		t.Parallel()
+
 		endpoint := realtimetest.Peer(t, func(r *http.Request) {
 			if r.URL.RawQuery != "intent=transcription" {
 				t.Error(r.URL)
@@ -67,6 +73,8 @@ func TestConnectTranscriptionSession(t *testing.T) {
 		}
 	})
 	t.Run("session", func(t *testing.T) {
+		t.Parallel()
+
 		endpoint := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
 			realtimetest.Write(t, ctx, ws, `{"type":"session.created","event_id":"e","session":`+transcriptionSessionJSON+`}`)
 			realtimetest.Read(t, ctx, ws)

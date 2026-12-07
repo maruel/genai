@@ -275,7 +275,7 @@ func (e *cmdExecutor) start(ctx context.Context, args []string) (io.WriteCloser,
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("create temp dir: %w", err)
 	}
-	cmd := exec.CommandContext(ctx, e.bin, args...)
+	cmd := exec.CommandContext(ctx, e.bin, args...) //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
 	cmd.Dir = dir
 	// Unset CLAUDECODE so that claude can be launched even when the caller is
 	// itself running inside a Claude Code session (nested session guard).
@@ -417,7 +417,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, c.bin, "--version")
+	cmd := exec.CommandContext(ctx, c.bin, "--version") //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
 	out, err := cmd.Output()
 	if err != nil {
 		return fmt.Errorf("claude --version: %w", err)
@@ -566,7 +566,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, msgs genai.Messages, opts ...ge
 }
 
 // GenStream implements [genai.Provider].
-func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
 	}
@@ -1096,7 +1096,7 @@ func hasOAuth() bool {
 	if err != nil {
 		return false
 	}
-	f, err := os.Open(filepath.Join(home, ".claude", "claude.json"))
+	f, err := os.Open(filepath.Join(home, ".claude", "claude.json")) //nolint:gosec // Claude Code configuration in the user's home.
 	if err != nil {
 		return false
 	}

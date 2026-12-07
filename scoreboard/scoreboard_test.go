@@ -12,7 +12,11 @@ import (
 )
 
 func TestKey(t *testing.T) {
+	t.Parallel()
+
 	t.Run("String", func(t *testing.T) {
+		t.Parallel()
+
 		cases := []struct {
 			key  Key
 			want string
@@ -34,14 +38,22 @@ func TestKey(t *testing.T) {
 }
 
 func TestRealtimeFunctionality(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			f := RealtimeFunctionality{Voices: []string{"alpha", "zulu"}}
 			if err := f.Validate(); err != nil {
 				t.Fatal(err)
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
 			for _, voices := range [][]string{{" "}, {"alpha", "alpha"}, {"zulu", "alpha"}} {
 				f := RealtimeFunctionality{Voices: voices}
 				if err := f.Validate(); err == nil {
@@ -53,7 +65,11 @@ func TestRealtimeFunctionality(t *testing.T) {
 }
 
 func TestScore(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		text := map[Modality]ModalCapability{ModalityText: {Inline: true}}
 		cases := []struct {
 			name  string
@@ -91,6 +107,8 @@ func TestScore(t *testing.T) {
 		}
 		for _, c := range cases {
 			t.Run(c.name, func(t *testing.T) {
+				t.Parallel()
+
 				err := c.score.Validate()
 				if c.want == "" {
 					if err != nil {
@@ -105,6 +123,8 @@ func TestScore(t *testing.T) {
 		}
 	})
 	t.Run("Rows", func(t *testing.T) {
+		t.Parallel()
+
 		text := map[Modality]ModalCapability{ModalityText: {Inline: true}}
 		s := Score{
 			Chat:      []Chat{{Models: []string{"chat"}, In: text, Reason: true, Out: text}},
@@ -131,6 +151,8 @@ func TestScore(t *testing.T) {
 		}
 	})
 	t.Run("Embedding", func(t *testing.T) {
+		t.Parallel()
+
 		s := Score{Embed: []Embed{
 			{Models: []string{"pending"}, Embed: &EmbeddingFunctionality{}},
 			{Models: []string{"measured"}, Embed: &EmbeddingFunctionality{Dimensions: 768}},
@@ -148,6 +170,8 @@ func TestScore(t *testing.T) {
 }
 
 func TestSortRows(t *testing.T) {
+	t.Parallel()
+
 	text := map[Modality]ModalCapability{ModalityText: {Inline: true}}
 	rows := []Chat{
 		{Models: []string{"zzz"}, In: text, Out: text},
@@ -166,6 +190,8 @@ func TestSortRows(t *testing.T) {
 }
 
 func TestConsolidateQueue(t *testing.T) {
+	t.Parallel()
+
 	rows := []Embed{
 		{Models: []string{"b"}, Comments: "pending"},
 		{Models: []string{"a"}, Comments: "pending"},
@@ -185,6 +211,8 @@ func TestConsolidateQueue(t *testing.T) {
 }
 
 func TestScoreJSON(t *testing.T) {
+	t.Parallel()
+
 	text := map[Modality]ModalCapability{ModalityText: {Inline: true}}
 	in := Score{
 		Country:      "US",
@@ -218,7 +246,11 @@ func TestScoreJSON(t *testing.T) {
 }
 
 func TestModality(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		if err := ModalityText.Validate(); err != nil {
 			t.Fatal(err)
 		}
@@ -229,6 +261,8 @@ func TestModality(t *testing.T) {
 }
 
 func TestTriState(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		in   TriState
 		want string
@@ -246,7 +280,11 @@ func TestTriState(t *testing.T) {
 }
 
 func TestFunctionality(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
 		f := Functionality{Seed: true, ReportTokenUsage: True}
 		if err := f.Validate(); err != nil {
 			t.Fatal(err)
@@ -259,6 +297,8 @@ func TestFunctionality(t *testing.T) {
 }
 
 func TestReason(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		in   Reason
 		want string

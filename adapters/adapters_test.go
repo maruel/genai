@@ -24,6 +24,8 @@ import (
 )
 
 func TestGenSyncWithToolCallLoop(t *testing.T) {
+	t.Parallel()
+
 	provider := &mockProviderGenSync{
 		responses: []genai.Result{
 			{
@@ -80,6 +82,8 @@ func TestGenSyncWithToolCallLoop(t *testing.T) {
 }
 
 func TestGenStreamWithToolCallLoop(t *testing.T) {
+	t.Parallel()
+
 	provider := &mockProviderGenStream{
 		streamResponses: []streamResponse{
 			{
@@ -144,7 +148,11 @@ func TestGenStreamWithToolCallLoop(t *testing.T) {
 }
 
 func TestProviderUsage(t *testing.T) {
+	t.Parallel()
+
 	t.Run("ConnectRealtime through stacked adapters", func(t *testing.T) {
+		t.Parallel()
+
 		connectErr := errors.New("realtime setup failed")
 		provider := &realtimeProviderSpy{err: connectErr}
 		var p genai.Provider = &adapters.ProviderReasoning{Provider: &adapters.ProviderAppend{Provider: &adapters.ProviderUsage{Provider: provider}}}
@@ -163,7 +171,11 @@ func TestProviderUsage(t *testing.T) {
 		}
 	})
 	t.Run("Embed", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
 			provider := &embeddingProviderSpy{}
 			p := adapters.ProviderUsage{Provider: provider}
 			if !p.Capabilities().Embed {
@@ -189,6 +201,8 @@ func TestProviderUsage(t *testing.T) {
 		})
 	})
 	t.Run("SystemOne", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			if _, err := w.Write([]byte(`{"model":"kev","answers":{"yes":{"type":"noul","noul":0.8}},"usage":{"input_tokens":42,"output_tokens":3,"reasoning_tokens":2}}`)); err != nil {
@@ -216,6 +230,8 @@ func TestProviderUsage(t *testing.T) {
 		}
 	})
 	t.Run("GenSync", func(t *testing.T) {
+		t.Parallel()
+
 		provider := &mockProviderGenSync{
 			responses: []genai.Result{
 				{Usage: genai.Usage{InputTokens: 10, OutputTokens: 20, TotalTokens: 30, Cost: genai.Cost{Total: 0.25, Currency: "USD"}, ContextTokens: 100, ContextWindow: 1000}},
@@ -231,6 +247,8 @@ func TestProviderUsage(t *testing.T) {
 		}
 	})
 	t.Run("GenStream", func(t *testing.T) {
+		t.Parallel()
+
 		provider := &mockProviderGenStream{
 			streamResponses: []streamResponse{
 				{usage: genai.Usage{InputTokens: 10, OutputTokens: 20, TotalTokens: 30, Cost: genai.Cost{Total: 0.25, Currency: "USD"}, ContextTokens: 100, ContextWindow: 1000}},
@@ -252,6 +270,8 @@ func TestProviderUsage(t *testing.T) {
 		}
 	})
 	t.Run("Unwrap", func(t *testing.T) {
+		t.Parallel()
+
 		provider := &mockProviderGenSync{}
 		wrapped := &adapters.ProviderUsage{Provider: provider}
 		if wrapped.Unwrap() != provider {
@@ -261,7 +281,11 @@ func TestProviderUsage(t *testing.T) {
 }
 
 func TestProviderAppend(t *testing.T) {
+	t.Parallel()
+
 	t.Run("GenSync", func(t *testing.T) {
+		t.Parallel()
+
 		provider := &mockProviderGenSync{
 			responses: []genai.Result{{}},
 		}
@@ -277,6 +301,8 @@ func TestProviderAppend(t *testing.T) {
 		}
 	})
 	t.Run("GenStream", func(t *testing.T) {
+		t.Parallel()
+
 		provider := &mockProviderGenStream{
 			streamResponses: []streamResponse{{}},
 		}
@@ -292,6 +318,8 @@ func TestProviderAppend(t *testing.T) {
 		}
 	})
 	t.Run("Unwrap", func(t *testing.T) {
+		t.Parallel()
+
 		provider := &mockProviderGenSync{}
 		wrapped := &adapters.ProviderAppend{Provider: provider}
 		if wrapped.Unwrap() != provider {

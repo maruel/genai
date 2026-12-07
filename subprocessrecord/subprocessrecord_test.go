@@ -28,11 +28,17 @@ func fakeStarter(output string) genai.Starter {
 }
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("record_when_empty_fixture", func(t *testing.T) {
+			t.Parallel()
+
 			dir := t.TempDir()
 			path := filepath.Join(dir, "test")
-			if err := os.WriteFile(path+".ndjson", nil, 0o644); err != nil {
+			if err := os.WriteFile(path+".ndjson", nil, 0o600); err != nil {
 				t.Fatal(err)
 			}
 			rec, err := New(path, nil)
@@ -44,6 +50,8 @@ func TestNew(t *testing.T) {
 			}
 		})
 		t.Run("record_sanitized", func(t *testing.T) {
+			t.Parallel()
+
 			dir := t.TempDir()
 			path := filepath.Join(dir, "test")
 			rec, err := New(path, func(line []byte) ([]byte, error) {
@@ -76,7 +84,7 @@ func TestNew(t *testing.T) {
 			if err := rec.Stop(); err != nil {
 				t.Fatal(err)
 			}
-			fixture, err := os.ReadFile(path + ".ndjson")
+			fixture, err := os.ReadFile(path + ".ndjson") //nolint:gosec // Test-owned path.
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -88,8 +96,14 @@ func TestNew(t *testing.T) {
 }
 
 func TestRecorder(t *testing.T) {
+	t.Parallel()
+
 	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("delete_empty_recording", func(t *testing.T) {
+			t.Parallel()
+
 			dir := t.TempDir()
 			path := filepath.Join(dir, "test")
 			fixture := path + ".ndjson"
@@ -122,10 +136,12 @@ func TestRecorder(t *testing.T) {
 			}
 		})
 		t.Run("replay", func(t *testing.T) {
+			t.Parallel()
+
 			dir := t.TempDir()
 			path := filepath.Join(dir, "test")
 			want := `{"msg":"replayed"}` + "\n"
-			if err := os.WriteFile(path+".ndjson", []byte(want), 0o644); err != nil {
+			if err := os.WriteFile(path+".ndjson", []byte(want), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			rec, err := New(path, nil)
@@ -170,7 +186,11 @@ func TestRecorder(t *testing.T) {
 		})
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("record_inner_error", func(t *testing.T) {
+			t.Parallel()
+
 			dir := t.TempDir()
 			path := filepath.Join(dir, "test")
 			rec, err := New(path, nil)
@@ -188,6 +208,8 @@ func TestRecorder(t *testing.T) {
 			}
 		})
 		t.Run("replay_missing_fixture", func(t *testing.T) {
+			t.Parallel()
+
 			dir := t.TempDir()
 			path := filepath.Join(dir, "test")
 			// Manually force replay mode with a missing fixture.

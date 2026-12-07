@@ -27,7 +27,7 @@ import (
 // error is returned and the iterator is stopped.
 //
 // https://developer.mozilla.org/en-US/docs/Web/API/Server-sent%5Fevents/Using%5Fserver-sent%5Fevents
-func Process[T any](body io.Reader, er error, lenient bool) (iter.Seq[T], func() error) {
+func Process[T any](body io.Reader, er error, lenient bool) (events iter.Seq[T], finish func() error) {
 	var finalErr error
 	opts := json.RejectUnknownMembers(!lenient)
 	it := func(yield func(T) bool) {

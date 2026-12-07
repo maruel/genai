@@ -13,10 +13,18 @@ import (
 )
 
 func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("web search", func(t *testing.T) {
+			t.Parallel()
+
 			msgs := genai.Messages{genai.NewTextMessage("search")}
 			t.Run("legacy model", func(t *testing.T) {
+				t.Parallel()
+
 				var r ChatRequest
 				if err := r.Init(msgs, "gpt-4o-search-preview", &genai.GenOptionWeb{Search: true}); err != nil {
 					t.Fatal(err)
@@ -27,8 +35,14 @@ func TestChatRequest(t *testing.T) {
 			})
 		})
 		t.Run("tools", func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("valid", func(t *testing.T) {
+				t.Parallel()
+
 				t.Run("snapshot disables reasoning by default", func(t *testing.T) {
+					t.Parallel()
+
 					opts := &genai.GenOptionTools{
 						Tools: []genai.ToolDef{
 							{
@@ -50,8 +64,12 @@ func TestChatRequest(t *testing.T) {
 			})
 		})
 		t.Run("options", func(t *testing.T) {
+			t.Parallel()
+
 			msgs := genai.Messages{genai.NewTextMessage("hello")}
 			t.Run("valid", func(t *testing.T) {
+				t.Parallel()
+
 				var r ChatRequest
 				opt := &GenOptionText{
 					ServiceTier:          ServiceTierPriority,
@@ -68,6 +86,8 @@ func TestChatRequest(t *testing.T) {
 				}
 			})
 			t.Run("error", func(t *testing.T) {
+				t.Parallel()
+
 				var r ChatRequest
 				if err := r.Init(msgs, "gpt-5", &GenOptionText{Verbosity: "invalid"}); err == nil {
 					t.Fatal("expected invalid verbosity error")

@@ -69,7 +69,7 @@ func (c *ProviderReasoning) GenSync(ctx context.Context, msgs genai.Messages, op
 // GenStream implements the Provider interface for streaming by delegating to the wrapped provider
 // and processing each fragment to extract reasoning blocks.
 // If no reasoning tags are present, the first part of the message is assumed to be reasoning.
-func (c *ProviderReasoning) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+func (c *ProviderReasoning) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], done func() (genai.Result, error)) {
 	accumulated := genai.Message{}
 	var finalErr error
 	fragments, finish := c.Provider.GenStream(ctx, msgs, opts...)

@@ -29,11 +29,17 @@ import (
 )
 
 func TestSystemOne(t *testing.T) {
+	t.Parallel()
+
 	t.Run("docs", testSystemOneDocs)
 	for _, name := range []string{"cloudflare", "llamacpp", "typesafe"} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			for _, model := range []string{"default", "configured"} {
 				t.Run("model="+model, func(t *testing.T) {
+					t.Parallel()
+
 					want := model
 					id := strings.Join([]string{"billing", name, want}, ".")
 					calls := 0
@@ -106,7 +112,7 @@ func TestSystemOne(t *testing.T) {
 					if calls != 1 || out.Answers[id].Noul != 0.9 || out.Usage.InputTokens != 42 {
 						t.Fatalf("unexpected response: %+v; calls=%d", out, calls)
 					}
-					t.Run("JSON state", func(t *testing.T) {
+					t.Run("JSON state", func(t *testing.T) { //nolint:paralleltest // Shares the fake server state with its siblings.
 						for _, raw := range []string{`{"z":1,"a":2}`, `[1,{"x":2}]`, `"state"`} {
 							wantState = raw
 							in := genai.SystemOneRequest{Questions: req.Questions, Docs: []genai.Doc{{Filename: "state.json", Src: strings.NewReader(raw)}}}
@@ -120,7 +126,7 @@ func TestSystemOne(t *testing.T) {
 							}
 						}
 					})
-					t.Run("invalid JSON state", func(t *testing.T) {
+					t.Run("invalid JSON state", func(t *testing.T) { //nolint:paralleltest // Shares the fake server state with its siblings.
 						for _, raw := range []string{`{`, `null`, `42`} {
 							in := genai.SystemOneRequest{Questions: req.Questions, Docs: []genai.Doc{{Filename: "state.json", Src: strings.NewReader(raw)}}}
 							before := calls
@@ -129,7 +135,7 @@ func TestSystemOne(t *testing.T) {
 							}
 						}
 					})
-					t.Run("null answer", func(t *testing.T) {
+					t.Run("null answer", func(t *testing.T) { //nolint:paralleltest // Shares the fake server state with its siblings.
 						wantState = `"ticket"`
 						answer = `null`
 						if _, err := c.SystemOne(t.Context(), &req); err == nil {
@@ -148,6 +154,8 @@ type decisionDocCase struct {
 }
 
 func testSystemOneDocs(t *testing.T) {
+	t.Parallel()
+
 	var pngData bytes.Buffer
 	if err := png.Encode(&pngData, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
 		t.Fatal(err)

@@ -18,6 +18,7 @@ import (
 	"net"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/coder/websocket"
 
@@ -27,44 +28,77 @@ import (
 	"github.com/maruel/genai/scoreboard"
 )
 
+const (
+	wsMaxLanes          = 64
+	wsMaxBufferedEvents = 16384
+)
+
+var (
+	errWSClosed       = errors.New("websocket connection is closed")
+	errWSLaneClosed   = errors.New("websocket lane is closed")
+	errWSReconnecting = errors.New("websocket connection is reconnecting")
+	errWSBufferLimit  = errors.New("websocket receive buffer limit exceeded")
+)
+
+// WebSocketRecoveryOptions configures bounded reconnect attempts for [WebSocketConn.Recover].
+type WebSocketRecoveryOptions struct {
+	// MaxAttempts bounds the number of dial attempts. Zero defaults to 1.
+	MaxAttempts int
+	// RetryDelay is a fixed cancellable delay between failed dial attempts.
+	RetryDelay time.Duration
+}
+
 // WebSocketConn is a persistent WebSocket connection to the OpenAI Responses API.
 //
-// It implements [genai.Provider] and [io.Closer]. Each GenSync/GenStream call sends a
-// response.create message and collects the streaming response. Responses are
-// automatically chained via previous_response_id for lower latency on multi-turn
-// tool-call loops.
+// It implements [genai.Provider] and [io.Closer]. Each [WebSocketConn.GenSync] or
+// [WebSocketConn.GenStream] call sends a response.create message and collects the
+// streaming response. Responses are automatically chained via previous_response_id
+// for lower latency on multi-turn tool-call loops.
 //
-// The connection tracks previously sent messages via Reply.Opaque metadata.
+// The connection tracks previously sent messages via [genai.Reply] Opaque metadata.
 // On subsequent calls, only new messages (the delta) are sent to the server,
 // since it already has the prior conversation via previous_response_id.
 //
+// A single background reader goroutine decodes incoming frames and routes them by
+// stream_id. Call [WebSocketConn.Lane] to run concurrent conversations over one
+// socket, [WebSocketConn.Steer] or [WebSocketConn.SteerRaw] to steer an in-flight
+// response, and [WebSocketConn.Reconnect] or [WebSocketConn.Recover] to re-dial
+// after a disconnect.
+//
 // Key constraints:
-//   - One response in-flight at a time: a call reads every frame on the socket, so a
-//     frame another exchange sent would be read here. The API can carry several
-//     conversations on one socket with stream_id, and running them needs a lane
-//     router between the reader and the callers.
 //   - 60-minute connection limit
 //   - Compatible with store=false and ZDR
 //
-// Create via [Client.WebSocket]().
+// Create via [Client.WebSocket].
 //
 // https://developers.openai.com/api/docs/guides/websocket-mode
-//
-// TODO: Plan advanced Responses WebSocket features (openai-go v4.3.0 responses/responses_websocket.go):
-//   - Multiplexed lanes keyed by stream_id (shared reader routing frames per lane).
-//   - Mid-flight steering (response.steer client event, response.steer.{accepted,pending,failed}
-//     server events, and incomplete_details.reason == "steered" successor lifecycle).
-//   - Connection recovery/reconnect with bounded retries.
-//   - Verify whether OpenAI-Beta: responses=v1 header in client.go is still required (openai-go
-//     v4.3.0 responses_websocket_binding.go omits it; check WS recording compatibility first).
 type WebSocketConn struct {
 	base.NotImplemented
 
 	client *Client
 
-	mu sync.Mutex
-	// Protected by mu.
-	ws *websocket.Conn
+	writeMu sync.Mutex
+
+	mu              sync.Mutex
+	ws              *websocket.Conn
+	readerCancel    context.CancelFunc
+	reconnectCancel context.CancelFunc
+	closed          bool
+	reconnecting    bool
+	readErr         error
+	notify          chan struct{}
+	lanes           map[string]*wsLaneQueue
+	bufferedEvents  int
+
+	readerWG sync.WaitGroup
+}
+
+func newWebSocketConn(ctx context.Context, c *Client, raw *websocket.Conn) *WebSocketConn {
+	w := &WebSocketConn{client: c}
+	w.mu.Lock()
+	w.attachSocketLocked(ctx, raw)
+	w.mu.Unlock()
+	return w
 }
 
 // Name implements [genai.Provider].
@@ -111,20 +145,169 @@ func (w *WebSocketConn) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return w.client.ListModels(ctx)
 }
 
-// Close implements [io.Closer]. It closes the WebSocket connection.
+// Close implements [io.Closer]. It closes the WebSocket connection and waits for
+// the background reader goroutine to exit.
 func (w *WebSocketConn) Close() error {
 	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.ws == nil {
+	if w.closed {
+		w.mu.Unlock()
 		return nil
 	}
-	err := w.ws.CloseNow()
+	w.closed = true
+	ws := w.ws
+	readerCancel := w.readerCancel
+	reconnCancel := w.reconnectCancel
 	w.ws = nil
+	w.readerCancel = nil
+	w.reconnectCancel = nil
+	if w.readErr == nil {
+		w.readErr = errWSClosed
+	}
+	w.closeLanesLocked()
+	w.signalLocked()
+	w.mu.Unlock()
+
+	if reconnCancel != nil {
+		reconnCancel()
+	}
+	if readerCancel != nil {
+		readerCancel()
+	}
+	var err error
+	if ws != nil {
+		err = ws.CloseNow()
+	}
+	w.readerWG.Wait()
 	if errors.Is(err, net.ErrClosed) {
 		// The peer closed the connection first; the socket is gone either way.
 		return nil
 	}
 	return err
+}
+
+// Reconnect closes any existing or dead socket and re-dials the Responses
+// WebSocket endpoint once. It never replays previous requests or restores
+// server-side session state.
+func (w *WebSocketConn) Reconnect(ctx context.Context) error {
+	return w.Recover(ctx, WebSocketRecoveryOptions{})
+}
+
+// Recover closes any existing or dead socket and re-dials the Responses
+// WebSocket endpoint with bounded retries configured by opts. Previously
+// attached [WebSocketLane] instances are detached and must be re-created on the
+// recovered connection.
+func (w *WebSocketConn) Recover(ctx context.Context, opts WebSocketRecoveryOptions) error {
+	if opts.MaxAttempts == 0 {
+		opts.MaxAttempts = 1
+	}
+	if opts.MaxAttempts < 1 || opts.RetryDelay < 0 {
+		return errors.New("invalid websocket recovery options")
+	}
+	if w.client == nil {
+		return errors.New("websocket client is nil")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	dialCtx, dialCancel := context.WithCancel(ctx)
+	w.mu.Lock()
+	if w.closed {
+		w.mu.Unlock()
+		dialCancel()
+		return errWSClosed
+	}
+	if w.reconnecting {
+		w.mu.Unlock()
+		dialCancel()
+		return errors.New("websocket reconnect already in progress")
+	}
+	w.reconnecting = true
+	w.reconnectCancel = dialCancel
+	oldWS := w.ws
+	oldCancel := w.readerCancel
+	w.ws = nil
+	w.readerCancel = nil
+	if w.readErr == nil {
+		w.readErr = errWSReconnecting
+	}
+	w.closeLanesLocked()
+	w.signalLocked()
+	w.mu.Unlock()
+
+	defer func() {
+		dialCancel()
+		w.mu.Lock()
+		w.reconnecting = false
+		w.reconnectCancel = nil
+		w.mu.Unlock()
+	}()
+
+	if oldCancel != nil {
+		oldCancel()
+	}
+	if oldWS != nil {
+		_ = oldWS.CloseNow()
+	}
+	w.readerWG.Wait()
+
+	var lastErr error
+	for attempt := range opts.MaxAttempts {
+		if err := dialCtx.Err(); err != nil {
+			return err
+		}
+		if attempt > 0 && opts.RetryDelay > 0 {
+			timer := time.NewTimer(opts.RetryDelay)
+			select {
+			case <-timer.C:
+			case <-dialCtx.Done():
+				timer.Stop()
+				return dialCtx.Err()
+			}
+		}
+		raw, err := w.client.dialWebSocket(dialCtx)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		w.mu.Lock()
+		if w.closed {
+			w.mu.Unlock()
+			_ = raw.CloseNow()
+			return errWSClosed
+		}
+		w.attachSocketLocked(ctx, raw)
+		w.mu.Unlock()
+		return nil
+	}
+	return lastErr
+}
+
+// Lane attaches a multiplexed consumer keyed by streamID without starting an
+// additional socket reader. streamID must be 1-256 ASCII letters, digits,
+// underscores, hyphens, or periods, and remains reserved until the connection
+// closes or reconnects.
+func (w *WebSocketConn) Lane(streamID string) (*WebSocketLane, error) {
+	if !validStreamID(streamID) {
+		return nil, errors.New("stream_id must contain 1-256 ASCII letters, digits, underscores, hyphens, or periods")
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.closed || w.ws == nil {
+		return nil, errWSClosed
+	}
+	if w.readErr != nil {
+		return nil, w.readErr
+	}
+	if w.lanes[streamID] != nil {
+		return nil, fmt.Errorf("stream_id %q already attached on this connection", streamID)
+	}
+	if len(w.lanes)-1 >= wsMaxLanes {
+		return nil, fmt.Errorf("websocket lane limit (%d) exceeded", wsMaxLanes)
+	}
+	q := &wsLaneQueue{}
+	w.lanes[streamID] = q
+	return &WebSocketLane{conn: w, streamID: streamID, queue: q}, nil
 }
 
 // SendRaw writes one complete Responses WebSocket message verbatim. It bypasses
@@ -134,13 +317,51 @@ func (w *WebSocketConn) SendRaw(ctx context.Context, message []byte) error {
 	if len(message) == 0 {
 		return errors.New("raw websocket message is empty")
 	}
+	w.writeMu.Lock()
+	defer w.writeMu.Unlock()
 	w.mu.Lock()
 	ws := w.ws
 	w.mu.Unlock()
 	if ws == nil {
-		return errors.New("websocket connection is closed")
+		return errWSClosed
 	}
 	return ws.Write(ctx, websocket.MessageText, message)
+}
+
+// RecvRaw receives the next server event not claimed by an attached
+// [WebSocketLane]. Canceling ctx cancels only this wait and leaves the
+// connection usable.
+func (w *WebSocketConn) RecvRaw(ctx context.Context) (ResponseStreamChunkResponse, error) {
+	return w.recv(ctx, nil)
+}
+
+// Steer sends a mid-flight response.steer event with user messages for the
+// target response. If prevRespID is empty, the most recent active response ID
+// observed on the default lane is used.
+func (w *WebSocketConn) Steer(ctx context.Context, prevRespID string, msgs genai.Messages) error {
+	return w.steer(ctx, nil, prevRespID, msgs)
+}
+
+// SteerRaw sends a raw [WSSteerRequest] over the WebSocket connection.
+func (w *WebSocketConn) SteerRaw(ctx context.Context, in *WSSteerRequest) error {
+	if in == nil {
+		return errors.New("steer request is required")
+	}
+	if in.PreviousResponseID == "" {
+		return errors.New("previous_response_id is required")
+	}
+	if in.Input.IsZero() {
+		return errors.New("steer input is required")
+	}
+	req := *in
+	if req.Type == "" {
+		req.Type = WSClientEventResponseSteer
+	}
+	data, err := json.Marshal(&req, internal.JSONMarshalOptions)
+	if err != nil {
+		return fmt.Errorf("failed to marshal steer request: %w", err)
+	}
+	return w.SendRaw(ctx, data)
 }
 
 // GenSync implements [genai.Provider].
@@ -156,17 +377,199 @@ func (w *WebSocketConn) GenSync(ctx context.Context, msgs genai.Messages, opts .
 
 // GenStream implements [genai.Provider].
 func (w *WebSocketConn) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
+	return w.genStream(ctx, "", nil, msgs, opts...)
+}
+
+// GenStreamRaw sends a raw request over the WebSocket and returns the streaming events.
+//
+// This gives direct access to the WebSocket protocol for power users.
+func (w *WebSocketConn) GenStreamRaw(ctx context.Context, in *Response) (events iter.Seq[ResponseStreamChunkResponse], finish func() error) {
+	return w.genStreamRaw(ctx, "", nil, in)
+}
+
+// GenSyncRaw sends a raw request over the WebSocket and returns the raw response.
+//
+// It wraps [WebSocketConn.GenStreamRaw], collecting all streaming events into a single response.
+func (w *WebSocketConn) GenSyncRaw(ctx context.Context, in *Response) (*Response, error) {
+	return w.genSyncRaw(ctx, "", nil, in)
+}
+
+func (w *WebSocketConn) attachSocketLocked(ctx context.Context, raw *websocket.Conn) {
+	readerCtx, readerCancel := context.WithCancel(context.WithoutCancel(ctx))
+	w.ws = raw
+	w.readerCancel = readerCancel
+	w.readErr = nil
+	w.notify = make(chan struct{})
+	w.lanes = map[string]*wsLaneQueue{"": {}}
+	w.bufferedEvents = 0
+	w.readerWG.Go(func() {
+		w.readLoop(readerCtx, raw)
+	})
+}
+
+func (w *WebSocketConn) closeLanesLocked() {
+	for _, q := range w.lanes {
+		q.closed = true
+		q.events = nil
+	}
+	w.bufferedEvents = 0
+}
+
+func (w *WebSocketConn) signalLocked() {
+	if w.notify != nil {
+		close(w.notify)
+		w.notify = make(chan struct{})
+	}
+}
+
+func (w *WebSocketConn) failReader(ws *websocket.Conn, err error) {
+	w.mu.Lock()
+	if w.ws == ws && w.readErr == nil {
+		w.readErr = err
+		w.signalLocked()
+	}
+	w.mu.Unlock()
+}
+
+func (w *WebSocketConn) readLoop(ctx context.Context, ws *websocket.Conn) {
+	for {
+		typ, data, err := ws.Read(ctx)
+		if err != nil {
+			switch {
+			case ctx.Err() != nil:
+				w.failReader(ws, ctx.Err())
+			case websocket.CloseStatus(err) == websocket.StatusNormalClosure || websocket.CloseStatus(err) == websocket.StatusGoingAway:
+				w.failReader(ws, io.EOF)
+			default:
+				w.failReader(ws, fmt.Errorf("websocket receive: %w", err))
+			}
+			return
+		}
+		if typ != websocket.MessageText {
+			w.failReader(ws, fmt.Errorf("unexpected websocket message type %v", typ))
+			_ = ws.CloseNow()
+			return
+		}
+		var chunk ResponseStreamChunkResponse
+		if err := json.Unmarshal(data, &chunk, json.RejectUnknownMembers(!w.client.impl.Lenient)); err != nil {
+			w.failReader(ws, fmt.Errorf("failed to decode event: %w; raw: %s", err, data))
+			_ = ws.CloseNow()
+			return
+		}
+		w.mu.Lock()
+		if w.ws != ws || w.readErr != nil {
+			w.mu.Unlock()
+			return
+		}
+		if w.bufferedEvents >= wsMaxBufferedEvents {
+			w.readErr = errWSBufferLimit
+			w.signalLocked()
+			w.mu.Unlock()
+			_ = ws.CloseNow()
+			return
+		}
+		q := w.lanes[chunk.StreamID]
+		if q == nil || q.closed {
+			q = w.lanes[""]
+		}
+		if q != nil && !q.closed {
+			if chunk.Response.ID != "" {
+				q.activeResp = chunk.Response.ID
+			}
+			q.events = append(q.events, chunk)
+			w.bufferedEvents++
+			w.signalLocked()
+		}
+		w.mu.Unlock()
+	}
+}
+
+func (w *WebSocketConn) recv(ctx context.Context, q *wsLaneQueue) (ResponseStreamChunkResponse, error) {
+	var zero ResponseStreamChunkResponse
+	for {
+		w.mu.Lock()
+		if err := ctx.Err(); err != nil {
+			w.mu.Unlock()
+			return zero, err
+		}
+		target := q
+		if target == nil {
+			target = w.lanes[""]
+		}
+		if target == nil {
+			w.mu.Unlock()
+			return zero, errWSClosed
+		}
+		if len(target.events) != 0 {
+			chunk := target.events[0]
+			target.events[0] = ResponseStreamChunkResponse{}
+			target.events = target.events[1:]
+			w.bufferedEvents--
+			w.mu.Unlock()
+			return chunk, nil
+		}
+		if target.closed {
+			err := errWSLaneClosed
+			if w.readErr != nil {
+				err = w.readErr
+			}
+			w.mu.Unlock()
+			return zero, err
+		}
+		if w.readErr != nil {
+			err := w.readErr
+			w.mu.Unlock()
+			return zero, err
+		}
+		if w.ws == nil {
+			w.mu.Unlock()
+			return zero, errWSClosed
+		}
+		notify := w.notify
+		w.mu.Unlock()
+		select {
+		case <-notify:
+		case <-ctx.Done():
+			return zero, ctx.Err()
+		}
+	}
+}
+
+func (w *WebSocketConn) recvEvents(ctx context.Context, q *wsLaneQueue) (events iter.Seq[ResponseStreamChunkResponse], finish func() error) {
+	var finalErr error
+	return func(yield func(ResponseStreamChunkResponse) bool) {
+			for {
+				chunk, err := w.recv(ctx, q)
+				if err != nil {
+					if !errors.Is(err, io.EOF) {
+						finalErr = err
+					}
+					return
+				}
+				if !yield(chunk) {
+					return
+				}
+				if isTerminalWSEvent(&chunk) {
+					return
+				}
+			}
+		}, func() error {
+			return finalErr
+		}
+}
+
+func (w *WebSocketConn) genStream(ctx context.Context, streamID string, q *wsLaneQueue, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	res := genai.Result{}
 	var finalErr error
 	var respID string
 	msgCount := len(msgs)
 
 	fnFragments := func(yield func(genai.Reply) bool) {
-		if err := w.sendRequest(ctx, msgs, opts...); err != nil {
+		if err := w.sendRequest(ctx, streamID, msgs, opts...); err != nil {
 			finalErr = err
 			return
 		}
-		chunks, finish := w.recvEvents(ctx)
+		chunks, finish := w.recvEvents(ctx, q)
 		filtered := streamWithRespID(chunks, &respID)
 		fragments, finish2 := ProcessStream(filtered)
 		sent := false
@@ -215,15 +618,13 @@ func (w *WebSocketConn) GenStream(ctx context.Context, msgs genai.Messages, opts
 	return fnFragments, fnFinish
 }
 
-// GenStreamRaw sends a raw request over the WebSocket and returns the streaming events.
-//
-// This gives direct access to the WebSocket protocol for power users.
-func (w *WebSocketConn) GenStreamRaw(ctx context.Context, in *Response) (events iter.Seq[ResponseStreamChunkResponse], finish func() error) {
+func (w *WebSocketConn) genStreamRaw(ctx context.Context, streamID string, q *wsLaneQueue, in *Response) (events iter.Seq[ResponseStreamChunkResponse], finish func() error) {
 	req := WSRequest{
-		Type:     "response.create",
+		Type:     WSClientEventResponseCreate,
+		StreamID: streamID,
 		Response: *in,
 	}
-	data, err := json.Marshal(req, internal.JSONMarshalOptions)
+	data, err := json.Marshal(&req, internal.JSONMarshalOptions)
 	if err != nil {
 		return func(yield func(ResponseStreamChunkResponse) bool) {}, func() error {
 			return fmt.Errorf("failed to marshal request: %w", err)
@@ -232,14 +633,11 @@ func (w *WebSocketConn) GenStreamRaw(ctx context.Context, in *Response) (events 
 	if err := w.SendRaw(ctx, data); err != nil {
 		return func(yield func(ResponseStreamChunkResponse) bool) {}, func() error { return err }
 	}
-	return w.recvEvents(ctx)
+	return w.recvEvents(ctx, q)
 }
 
-// GenSyncRaw sends a raw request over the WebSocket and returns the raw response.
-//
-// It wraps GenStreamRaw, collecting all streaming events into a single response.
-func (w *WebSocketConn) GenSyncRaw(ctx context.Context, in *Response) (*Response, error) {
-	chunks, finish := w.GenStreamRaw(ctx, in)
+func (w *WebSocketConn) genSyncRaw(ctx context.Context, streamID string, q *wsLaneQueue, in *Response) (*Response, error) {
+	chunks, finish := w.genStreamRaw(ctx, streamID, q, in)
 	var lastResp *Response
 	for pkt := range chunks {
 		if pkt.Type == ResponseCompleted || pkt.Type == ResponseFailed || pkt.Type == ResponseIncomplete {
@@ -256,87 +654,54 @@ func (w *WebSocketConn) GenSyncRaw(ctx context.Context, in *Response) (*Response
 	return lastResp, nil
 }
 
-var (
-	_ genai.Provider = &WebSocketConn{}
-	_ io.Closer      = &WebSocketConn{}
-)
-
-// recvEvents returns an iterator of streaming events from the WebSocket.
-//
-// The iterator runs a goroutine that reads messages from the WebSocket.
-// The caller must fully consume or discard the iterator to ensure the goroutine exits.
-func (w *WebSocketConn) recvEvents(ctx context.Context) (events iter.Seq[ResponseStreamChunkResponse], finish func() error) {
-	out := make(chan ResponseStreamChunkResponse, 16)
-	errCh := make(chan error, 1)
-	ctx, cancel := context.WithCancel(ctx)
-
-	go func() {
-		defer close(out)
-		defer cancel()
-		for {
-			w.mu.Lock()
-			ws := w.ws
-			w.mu.Unlock()
-			if ws == nil {
-				errCh <- errors.New("websocket connection is closed")
-				return
-			}
-			typ, data, err := ws.Read(ctx)
-			if err != nil {
-				switch {
-				case ctx.Err() != nil:
-					errCh <- ctx.Err()
-				case websocket.CloseStatus(err) == websocket.StatusNormalClosure || websocket.CloseStatus(err) == websocket.StatusGoingAway:
-					errCh <- nil
-				default:
-					errCh <- fmt.Errorf("websocket receive: %w", err)
-				}
-				return
-			}
-			if typ != websocket.MessageText {
-				errCh <- fmt.Errorf("unexpected websocket message type %v", typ)
-				return
-			}
-			var chunk ResponseStreamChunkResponse
-			if err := json.Unmarshal(data, &chunk, json.RejectUnknownMembers(!w.client.impl.Lenient)); err != nil {
-				errCh <- fmt.Errorf("failed to decode event: %w; raw: %s", err, data)
-				return
-			}
-			select {
-			case out <- chunk:
-			case <-ctx.Done():
-				errCh <- ctx.Err()
-				return
-			}
-			switch chunk.Type {
-			case ResponseCompleted, ResponseFailed, ResponseIncomplete, ResponseError:
-				// The response is over. The socket stays open for the next turn, so
-				// stop reading here instead of waiting for a message that never comes.
-				errCh <- nil
-				return
-			default:
-			}
+func (w *WebSocketConn) steer(ctx context.Context, q *wsLaneQueue, prevRespID string, msgs genai.Messages) error {
+	if len(msgs) == 0 {
+		return errors.New("steer messages are required")
+	}
+	if err := msgs.Validate(); err != nil {
+		return err
+	}
+	if prevRespID == "" {
+		w.mu.Lock()
+		target := q
+		if target == nil {
+			target = w.lanes[""]
 		}
-	}()
-
-	return func(yield func(ResponseStreamChunkResponse) bool) {
-			defer cancel()
-			for pkt := range out {
-				if !yield(pkt) {
-					break
-				}
-			}
-			// Drain remaining events to let the goroutine exit.
-			for range out {
-			}
-		}, func() error {
-			return <-errCh
+		if target != nil {
+			prevRespID = target.activeResp
 		}
+		w.mu.Unlock()
+	}
+	if prevRespID == "" {
+		return errors.New("previous_response_id is required")
+	}
+	items := make([]Message, 0, len(msgs))
+	for i := range msgs {
+		if len(msgs[i].Requests) == 0 {
+			return fmt.Errorf("steer message #%d: only user messages are supported", i)
+		}
+		var m Message
+		skip, err := m.From(&msgs[i])
+		if err != nil {
+			return fmt.Errorf("steer message #%d: %w", i, err)
+		}
+		if !skip {
+			items = append(items, m)
+		}
+	}
+	if len(items) == 0 {
+		return errors.New("steer input is empty")
+	}
+	return w.SteerRaw(ctx, &WSSteerRequest{
+		Type:               WSClientEventResponseSteer,
+		PreviousResponseID: prevRespID,
+		Input:              SteerInput{Items: items},
+	})
 }
 
-// buildRequest creates a WSRequest from messages and options.
+// buildRequest creates a [WSRequest] from messages and options.
 //
-// If the messages contain WebSocket metadata from a prior call (via Reply.Opaque),
+// If the messages contain WebSocket metadata from a prior call (via [genai.Reply] Opaque),
 // only new messages (the delta) are sent. The server already has prior messages
 // via previous_response_id.
 func (w *WebSocketConn) buildRequest(msgs genai.Messages, opts ...genai.GenOption) (WSRequest, error) {
@@ -362,20 +727,174 @@ func (w *WebSocketConn) buildRequest(msgs genai.Messages, opts ...genai.GenOptio
 		}
 	}
 	return WSRequest{
-		Type:     "response.create",
+		Type:     WSClientEventResponseCreate,
 		Response: req,
 	}, nil
 }
 
-// sendRequest builds and sends a WSRequest.
-func (w *WebSocketConn) sendRequest(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) error {
+// sendRequest builds and sends a [WSRequest].
+func (w *WebSocketConn) sendRequest(ctx context.Context, streamID string, msgs genai.Messages, opts ...genai.GenOption) error {
 	req, err := w.buildRequest(msgs, opts...)
 	if err != nil {
 		return err
 	}
+	req.StreamID = streamID
 	data, err := json.Marshal(&req, internal.JSONMarshalOptions)
 	if err != nil {
 		return fmt.Errorf("failed to marshal request: %w", err)
 	}
 	return w.SendRaw(ctx, data)
+}
+
+// WebSocketLane is a multiplexed conversation lane over a shared [WebSocketConn],
+// keyed by stream_id.
+//
+// It implements [genai.Provider] and [io.Closer]. Calling [WebSocketLane.Close]
+// detaches only the lane; it does not close the underlying [WebSocketConn].
+type WebSocketLane struct {
+	base.NotImplemented
+
+	conn     *WebSocketConn
+	streamID string
+	queue    *wsLaneQueue
+}
+
+// StreamID returns the stream_id assigned to this lane.
+func (l *WebSocketLane) StreamID() string {
+	return l.streamID
+}
+
+// Name implements [genai.Provider].
+func (l *WebSocketLane) Name() string {
+	return l.conn.Name()
+}
+
+// ModelID implements [genai.Provider].
+func (l *WebSocketLane) ModelID() string {
+	return l.conn.ModelID()
+}
+
+// OutputModalities implements [genai.Provider].
+func (l *WebSocketLane) OutputModalities() genai.Modalities {
+	return l.conn.OutputModalities()
+}
+
+// Capabilities implements [genai.Provider].
+func (l *WebSocketLane) Capabilities() genai.ProviderCapabilities {
+	return l.conn.Capabilities()
+}
+
+// Scoreboard implements [genai.Provider].
+func (l *WebSocketLane) Scoreboard() scoreboard.Score {
+	return l.conn.Scoreboard()
+}
+
+// HTTPClient implements [genai.Provider].
+func (l *WebSocketLane) HTTPClient() *http.Client {
+	return l.conn.HTTPClient()
+}
+
+// Embed implements [genai.Provider] using the underlying client's HTTP endpoint.
+func (l *WebSocketLane) Embed(ctx context.Context, in *genai.EmbeddingRequest) (*genai.EmbeddingResponse, error) {
+	return l.conn.Embed(ctx, in)
+}
+
+// ListModels implements [genai.Provider].
+func (l *WebSocketLane) ListModels(ctx context.Context) ([]genai.Model, error) {
+	return l.conn.ListModels(ctx)
+}
+
+// Close implements [io.Closer]. It detaches this lane and discards its buffered
+// events without closing the underlying [WebSocketConn].
+func (l *WebSocketLane) Close() error {
+	w := l.conn
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if l.queue.closed {
+		return nil
+	}
+	l.queue.closed = true
+	w.bufferedEvents -= len(l.queue.events)
+	l.queue.events = nil
+	w.signalLocked()
+	return nil
+}
+
+// RecvRaw receives the next server event routed to this lane.
+func (l *WebSocketLane) RecvRaw(ctx context.Context) (ResponseStreamChunkResponse, error) {
+	return l.conn.recv(ctx, l.queue)
+}
+
+// Steer sends a mid-flight response.steer event for a response running on this
+// lane. If prevRespID is empty, the most recent active response ID observed on
+// this lane is used.
+func (l *WebSocketLane) Steer(ctx context.Context, prevRespID string, msgs genai.Messages) error {
+	return l.conn.steer(ctx, l.queue, prevRespID, msgs)
+}
+
+// SteerRaw sends a raw [WSSteerRequest] over the underlying connection.
+func (l *WebSocketLane) SteerRaw(ctx context.Context, in *WSSteerRequest) error {
+	return l.conn.SteerRaw(ctx, in)
+}
+
+// GenSync implements [genai.Provider] on this lane.
+func (l *WebSocketLane) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
+	fragments, finish := l.GenStream(ctx, msgs, opts...)
+	for range fragments {
+	}
+	return finish()
+}
+
+// GenStream implements [genai.Provider] on this lane.
+func (l *WebSocketLane) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
+	return l.conn.genStream(ctx, l.streamID, l.queue, msgs, opts...)
+}
+
+// GenStreamRaw sends a raw request on this lane and returns its streaming events.
+func (l *WebSocketLane) GenStreamRaw(ctx context.Context, in *Response) (events iter.Seq[ResponseStreamChunkResponse], finish func() error) {
+	return l.conn.genStreamRaw(ctx, l.streamID, l.queue, in)
+}
+
+// GenSyncRaw sends a raw request on this lane and returns the final raw response.
+func (l *WebSocketLane) GenSyncRaw(ctx context.Context, in *Response) (*Response, error) {
+	return l.conn.genSyncRaw(ctx, l.streamID, l.queue, in)
+}
+
+var (
+	_ genai.Provider = &WebSocketConn{}
+	_ io.Closer      = &WebSocketConn{}
+	_ genai.Provider = &WebSocketLane{}
+	_ io.Closer      = &WebSocketLane{}
+)
+
+type wsLaneQueue struct {
+	events     []ResponseStreamChunkResponse
+	activeResp string
+	closed     bool
+}
+
+func isTerminalWSEvent(chunk *ResponseStreamChunkResponse) bool {
+	switch chunk.Type {
+	case ResponseCompleted, ResponseFailed, ResponseError:
+		return true
+	case ResponseIncomplete:
+		return chunk.Response.IncompleteDetails.Reason != IncompleteReasonSteered
+	case ResponseSteerFailed:
+		return SteerErrorCode(chunk.ErrorVal.Code) == SteerErrorSuccessorCreationFailed
+	default:
+		return false
+	}
+}
+
+func validStreamID(id string) bool {
+	if id == "" || len(id) > 256 {
+		return false
+	}
+	for i := range len(id) {
+		ch := id[i]
+		if (ch < 'a' || ch > 'z') && (ch < 'A' || ch > 'Z') && (ch < '0' || ch > '9') && ch != '_' && ch != '-' && ch != '.' {
+			return false
+		}
+	}
+	return true
 }

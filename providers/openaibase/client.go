@@ -301,14 +301,22 @@ func (c *Client) GenDocStream(ctx context.Context, msg *genai.Message, opts ...g
 	return fnFragments, fnFinish
 }
 
-// WantsImageStream reports whether opts requests native SSE partial image streaming.
-func WantsImageStream(opts []genai.GenOption) bool {
+// SupportsImageStream reports whether the configured image model and options
+// support native SSE image streaming via [Client.GenDocStream].
+//
+// DALL-E models and GIF/SVG output formats do not support streaming.
+func (c *Client) SupportsImageStream(opts ...genai.GenOption) bool {
+	if strings.HasPrefix(c.Impl.Model, "dall-e") {
+		return false
+	}
 	for _, opt := range opts {
-		if v, ok := opt.(*GenOptionImage); ok && v.PartialImages > 0 {
-			return true
+		if v, ok := opt.(*GenOptionImage); ok {
+			if v.OutputFormat == ImageOutputFormatGIF || v.OutputFormat == ImageOutputFormatSVG {
+				return false
+			}
 		}
 	}
-	return false
+	return true
 }
 
 func imageFormatExt(format string) string {
@@ -322,48 +330,82 @@ func imageFormatExt(format string) string {
 	}
 }
 
-// FileAdd uploads a file. The TTL is one month.
+// FileAdd uploads a file with configurable purpose and optional expiration policy.
+// When opts is nil, Purpose defaults to [FilePurposeBatch].
 //
-// TODO: Generalize Files API and add shared Audio/platform helpers:
-//   - FileAdd hardcodes purpose="batch" and omits expires_after; FilesListRaw omits cursor pagination
-//     (after/limit/order/purpose); GET /v1/files/{id} metadata and chunked POST /v1/uploads (>512MB)
-//     are not implemented (openai-go v4.3.0 file.go, upload.go).
-//   - Evaluate file-based Audio Transcription (POST /v1/audio/transcriptions, gpt-transcribe, diarization,
-//     SSE streaming; note /audio/speech and /audio/translations are deprecated in v4.3.0) and
-//     non-genai.Provider endpoints (Moderations /v1/moderations, Vector Stores /v1/vector_stores,
-//     Audio Voices/Consents, GET/DELETE /v1/models/{model}).
-func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker) (string, error) {
+// TODO: Evaluate file-based Audio Transcription (POST /v1/audio/transcriptions, gpt-transcribe, diarization,
+// SSE streaming; note /audio/speech and /audio/translations are deprecated in v4.3.0) and
+// non-genai.Provider endpoints (Moderations /v1/moderations, Vector Stores /v1/vector_stores,
+// Audio Voices/Consents, GET/DELETE /v1/models/{model}).
+func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker, opts *FileAddOptions) (*File, error) {
 	// https://platform.openai.com/docs/api-reference/files/create
+	purpose := FilePurposeBatch
+	if opts != nil {
+		if err := opts.Validate(); err != nil {
+			return nil, err
+		}
+		if opts.Purpose != "" {
+			purpose = opts.Purpose
+		}
+	}
 	buf := bytes.Buffer{}
 	w := multipart.NewWriter(&buf)
 	// We don't need this to be random, and setting it to be deterministic makes HTTP playback possible.
 	_ = w.SetBoundary("80309819a837f26826233a299e185d0ccf3f559362092bd3278b8a045ee1")
-	if err := w.WriteField("purpose", "batch"); err != nil {
-		return "", err
+	if err := w.WriteField("purpose", string(purpose)); err != nil {
+		return nil, err
+	}
+	if opts != nil && opts.ExpiresAfter != nil {
+		anchor := opts.ExpiresAfter.Anchor
+		if anchor == "" {
+			anchor = "created_at"
+		}
+		if err := w.WriteField("expires_after[anchor]", anchor); err != nil {
+			return nil, err
+		}
+		if err := w.WriteField("expires_after[seconds]", strconv.FormatInt(opts.ExpiresAfter.Seconds, 10)); err != nil {
+			return nil, err
+		}
 	}
 	part, err := w.CreateFormFile("file", filename)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if _, err = io.Copy(part, r); err != nil {
-		return "", err
+		return nil, err
 	}
 	if err := w.Close(); err != nil {
-		return "", err
+		return nil, err
 	}
 	u := c.BaseURL + "/files"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, &buf)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	req.Header.Set("Content-Type", w.FormDataContentType())
 	resp, err := c.Impl.Client.Do(req) //nolint:bodyclose // DecodeResponse closes the body.
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	f := File{}
-	err = c.Impl.DecodeResponse(resp, u, &f)
-	return f.ID, err
+	f := &File{}
+	if err := c.Impl.DecodeResponse(resp, u, f); err != nil {
+		return nil, err
+	}
+	return f, nil
+}
+
+// FileGetMeta retrieves a file's metadata via GET /v1/files/{id}.
+func (c *Client) FileGetMeta(ctx context.Context, id string) (*File, error) {
+	// https://platform.openai.com/docs/api-reference/files/retrieve
+	if id == "" {
+		return nil, errors.New("file ID is required")
+	}
+	out := &File{}
+	u := c.BaseURL + "/files/" + url.PathEscape(id)
+	if err := c.Impl.DoRequest(ctx, http.MethodGet, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // FileGet retrieves a file's contents.
@@ -392,12 +434,140 @@ func (c *Client) FileDel(ctx context.Context, id string) error {
 	return c.Impl.DoRequest(ctx, "DELETE", u, nil, &out)
 }
 
+// FilesList lists files with optional cursor pagination and filtering via GET /v1/files.
+func (c *Client) FilesList(ctx context.Context, opts *FilesListOptions) (*FileListResponse, error) {
+	// https://platform.openai.com/docs/api-reference/files/list
+	u := c.BaseURL + "/files"
+	if opts != nil {
+		if err := opts.Validate(); err != nil {
+			return nil, err
+		}
+		q := url.Values{}
+		if opts.After != "" {
+			q.Set("after", opts.After)
+		}
+		if opts.Limit > 0 {
+			q.Set("limit", strconv.FormatInt(opts.Limit, 10))
+		}
+		if opts.Order != "" {
+			q.Set("order", string(opts.Order))
+		}
+		if opts.Purpose != "" {
+			q.Set("purpose", string(opts.Purpose))
+		}
+		if len(q) != 0 {
+			u += "?" + q.Encode()
+		}
+	}
+	resp := &FileListResponse{}
+	if err := c.Impl.DoRequest(ctx, http.MethodGet, u, nil, resp); err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
 // FilesListRaw lists files.
 func (c *Client) FilesListRaw(ctx context.Context) ([]File, error) {
-	// TODO: Pagination. It defaults at 10000 items per page.
-	resp := FileListResponse{}
-	err := c.Impl.DoRequest(ctx, "GET", c.BaseURL+"/files", nil, &resp)
-	return resp.Data, err
+	resp, err := c.FilesList(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	return resp.Data, nil
+}
+
+// UploadCreate creates a chunked upload session via POST /v1/uploads.
+func (c *Client) UploadCreate(ctx context.Context, req *UploadCreateRequest) (*Upload, error) {
+	// https://platform.openai.com/docs/api-reference/uploads/create
+	if req == nil {
+		return nil, errors.New("upload create request is required")
+	}
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
+	wireReq := *req
+	if wireReq.ExpiresAfter != nil && wireReq.ExpiresAfter.Anchor == "" {
+		exp := *wireReq.ExpiresAfter
+		exp.Anchor = "created_at"
+		wireReq.ExpiresAfter = &exp
+	}
+	out := &Upload{}
+	if err := c.Impl.DoRequest(ctx, http.MethodPost, c.BaseURL+"/uploads", &wireReq, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UploadPartAdd uploads a chunk of bytes to an active upload via POST /v1/uploads/{id}/parts.
+func (c *Client) UploadPartAdd(ctx context.Context, uploadID string, data io.Reader) (*UploadPart, error) {
+	// https://platform.openai.com/docs/api-reference/uploads/add-part
+	if uploadID == "" {
+		return nil, errors.New("upload ID is required")
+	}
+	if data == nil {
+		return nil, errors.New("upload part data is required")
+	}
+	buf := bytes.Buffer{}
+	w := multipart.NewWriter(&buf)
+	_ = w.SetBoundary("80309819a837f26826233a299e185d0ccf3f559362092bd3278b8a045ee1")
+	part, err := w.CreateFormFile("data", "part")
+	if err != nil {
+		return nil, err
+	}
+	if _, err := io.Copy(part, data); err != nil {
+		return nil, err
+	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+	u := c.BaseURL + "/uploads/" + url.PathEscape(uploadID) + "/parts"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, &buf)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	resp, err := c.Impl.Client.Do(req) //nolint:bodyclose // DecodeResponse closes the body.
+	if err != nil {
+		return nil, err
+	}
+	out := &UploadPart{}
+	if err := c.Impl.DecodeResponse(resp, u, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UploadComplete finalizes a chunked upload via POST /v1/uploads/{id}/complete.
+func (c *Client) UploadComplete(ctx context.Context, uploadID string, req *UploadCompleteRequest) (*Upload, error) {
+	// https://platform.openai.com/docs/api-reference/uploads/complete
+	if uploadID == "" {
+		return nil, errors.New("upload ID is required")
+	}
+	if req == nil {
+		return nil, errors.New("upload complete request is required")
+	}
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
+	out := &Upload{}
+	u := c.BaseURL + "/uploads/" + url.PathEscape(uploadID) + "/complete"
+	if err := c.Impl.DoRequest(ctx, http.MethodPost, u, req, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UploadCancel cancels a pending chunked upload via POST /v1/uploads/{id}/cancel.
+func (c *Client) UploadCancel(ctx context.Context, uploadID string) (*Upload, error) {
+	// https://platform.openai.com/docs/api-reference/uploads/cancel
+	if uploadID == "" {
+		return nil, errors.New("upload ID is required")
+	}
+	out := &Upload{}
+	u := c.BaseURL + "/uploads/" + url.PathEscape(uploadID) + "/cancel"
+	if err := c.Impl.DoRequest(ctx, http.MethodPost, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // BatchCreate creates and executes a batch from an uploaded file of requests.
@@ -443,6 +613,23 @@ func (c *Client) BatchList(ctx context.Context, after string, limit int64) (Batc
 	}
 	var resp BatchListResponse
 	err := c.Impl.DoRequest(ctx, http.MethodGet, u, nil, &resp)
+	return resp, err
+}
+
+// RealtimeClientSecretCreate creates an ephemeral client secret for WebRTC or
+// WebSocket Realtime sessions via POST /v1/realtime/client_secrets.
+//
+// https://developers.openai.com/api/reference/resources/realtime/subresources/client_secrets/methods/create
+func (c *Client) RealtimeClientSecretCreate(ctx context.Context, req *RealtimeClientSecretRequest) (RealtimeClientSecretResponse, error) {
+	var resp RealtimeClientSecretResponse
+	if req != nil {
+		if err := req.Validate(); err != nil {
+			return resp, err
+		}
+	} else {
+		req = &RealtimeClientSecretRequest{}
+	}
+	err := c.Impl.DoRequest(ctx, http.MethodPost, c.BaseURL+"/realtime/client_secrets", req, &resp)
 	return resp, err
 }
 

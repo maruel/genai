@@ -933,6 +933,252 @@ func TestClient(t *testing.T) {
 			}
 		})
 	})
+
+	t.Run("RealtimeClientSecretCreate", func(t *testing.T) {
+		t.Parallel()
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodPost || r.URL.Path != "/realtime/client_secrets" {
+					t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"value":"ek_resp_1","expires_at":1700000600,"session":{"id":"sess_1","object":"realtime.session","type":"realtime","output_modalities":["audio"],"audio":{"input":{"format":{"type":"audio/pcm","rate":24000},"turn_detection":null,"transcription":null},"output":{"format":{"type":"audio/pcm","rate":24000}}},"tools":[]}}`))
+			})
+			got, err := c.RealtimeClientSecretCreate(t.Context(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Value != "ek_resp_1" || got.Session.ID != "sess_1" {
+				t.Fatalf("got = %+v", got)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			if _, err := codexClient.RealtimeClientSecretCreate(t.Context(), nil); !errors.As(err, new(*base.ErrNotSupported)) {
+				t.Fatalf("codex error = %v, want ErrNotSupported", err)
+			}
+		})
+	})
+
+	t.Run("Conversations", func(t *testing.T) {
+		t.Parallel()
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			var gotCalls []string
+			var gotCreateReq ConversationCreateRequest
+			var gotUpdateReq ConversationUpdateRequest
+			var gotItemsReq ConversationItemsCreateRequest
+			c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				entry := r.Method + " " + r.URL.EscapedPath()
+				if r.URL.RawQuery != "" {
+					entry += "?" + r.URL.RawQuery
+				}
+				gotCalls = append(gotCalls, entry)
+				w.Header().Set("Content-Type", "application/json")
+				switch {
+				case r.Method == http.MethodPost && r.URL.Path == "/conversations":
+					if err := json.UnmarshalRead(r.Body, &gotCreateReq); err != nil {
+						http.Error(w, err.Error(), http.StatusBadRequest)
+						return
+					}
+					_, _ = w.Write([]byte(`{"id":"conv/1","object":"conversation","created_at":1700000000,"metadata":{"topic":"go"}}`))
+				case r.Method == http.MethodGet && r.URL.EscapedPath() == "/conversations/conv%2F1":
+					_, _ = w.Write([]byte(`{"id":"conv/1","object":"conversation","created_at":1700000000,"metadata":{"topic":"go"}}`))
+				case r.Method == http.MethodPost && r.URL.EscapedPath() == "/conversations/conv%2F1":
+					if err := json.UnmarshalRead(r.Body, &gotUpdateReq); err != nil {
+						http.Error(w, err.Error(), http.StatusBadRequest)
+						return
+					}
+					_, _ = w.Write([]byte(`{"id":"conv/1","object":"conversation","created_at":1700000000,"metadata":{"topic":"updated"}}`))
+				case r.Method == http.MethodPost && r.URL.EscapedPath() == "/conversations/conv%2F1/items":
+					if err := json.UnmarshalRead(r.Body, &gotItemsReq); err != nil {
+						http.Error(w, err.Error(), http.StatusBadRequest)
+						return
+					}
+					_, _ = w.Write([]byte(`{"object":"list","first_id":"item/1","last_id":"item/1","has_more":false,"data":[{"type":"message","id":"item/1","role":"user","content":[{"type":"input_text","text":"hello"}]}]}`))
+				case r.Method == http.MethodGet && r.URL.EscapedPath() == "/conversations/conv%2F1/items/item%2F1":
+					_, _ = w.Write([]byte(`{"type":"message","id":"item/1","role":"user","content":[{"type":"input_text","text":"hello"}]}`))
+				case r.Method == http.MethodGet && r.URL.EscapedPath() == "/conversations/conv%2F1/items":
+					_, _ = w.Write([]byte(`{"object":"list","first_id":"item/1","last_id":"item/1","has_more":false,"data":[{"type":"message","id":"item/1","role":"user","content":[{"type":"input_text","text":"hello"}]}]}`))
+				case r.Method == http.MethodDelete && r.URL.EscapedPath() == "/conversations/conv%2F1/items/item%2F1":
+					_, _ = w.Write([]byte(`{"id":"conv/1","object":"conversation","created_at":1700000000,"metadata":{"topic":"updated"}}`))
+				case r.Method == http.MethodDelete && r.URL.EscapedPath() == "/conversations/conv%2F1":
+					_, _ = w.Write([]byte(`{"id":"conv/1","object":"conversation.deleted","deleted":true}`))
+				default:
+					http.NotFound(w, r)
+				}
+			})
+
+			created, err := c.ConversationCreateRaw(t.Context(), &ConversationCreateRequest{
+				Metadata:         map[string]string{"topic": "go"},
+				SafetyIdentifier: "user-1",
+				Items:            []Message{{Type: MessageMessage, Role: "user", Content: []Content{{Type: ContentInputText, Text: "hi"}}}},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if created.ID != "conv/1" || created.Object != "conversation" || created.Metadata["topic"] != "go" || gotCreateReq.SafetyIdentifier != "user-1" || len(gotCreateReq.Items) != 1 {
+				t.Fatalf("created=%+v req=%+v", created, gotCreateReq)
+			}
+
+			// Nil create request sends an empty JSON object.
+			if _, err := c.ConversationCreateRaw(t.Context(), nil); err != nil {
+				t.Fatal(err)
+			}
+
+			fetched, err := c.ConversationGetRaw(t.Context(), "conv/1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if fetched.ID != "conv/1" || fetched.CreatedAt != 1700000000 {
+				t.Fatalf("fetched=%+v", fetched)
+			}
+
+			updated, err := c.ConversationUpdateRaw(t.Context(), "conv/1", &ConversationUpdateRequest{Metadata: map[string]string{"topic": "updated"}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if updated.Metadata["topic"] != "updated" || gotUpdateReq.Metadata["topic"] != "updated" {
+				t.Fatalf("updated=%+v req=%+v", updated, gotUpdateReq)
+			}
+
+			added, err := c.ConversationItemsCreateRaw(t.Context(), "conv/1", &ConversationItemsCreateRequest{
+				Items:   []Message{{Type: MessageMessage, Role: "user", Content: []Content{{Type: ContentInputText, Text: "hello"}}}},
+				Include: []string{IncludeReasoningEncryptedContent},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(added.Data) != 1 || added.FirstID != "item/1" || len(gotItemsReq.Items) != 1 {
+				t.Fatalf("added=%+v req=%+v", added, gotItemsReq)
+			}
+
+			item, err := c.ConversationItemGetRaw(t.Context(), "conv/1", "item/1", IncludeFileSearchCallResults)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if item.ID != "item/1" || item.Type != MessageMessage {
+				t.Fatalf("item=%+v", item)
+			}
+
+			listed, err := c.ConversationItemsListRaw(t.Context(), "conv/1", &ConversationItemsListOptions{
+				After:   "item_0",
+				Include: []string{IncludeReasoningEncryptedContent},
+				Limit:   20,
+				Order:   ListOrderAsc,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(listed.Data) != 1 || listed.LastID != "item/1" {
+				t.Fatalf("listed=%+v", listed)
+			}
+
+			afterItemDel, err := c.ConversationItemDeleteRaw(t.Context(), "conv/1", "item/1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if afterItemDel.ID != "conv/1" {
+				t.Fatalf("afterItemDel=%+v", afterItemDel)
+			}
+
+			deleted, err := c.ConversationDeleteRaw(t.Context(), "conv/1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !deleted.Deleted || deleted.Object != "conversation.deleted" {
+				t.Fatalf("deleted=%+v", deleted)
+			}
+
+			wantCalls := []string{
+				"POST /conversations",
+				"POST /conversations",
+				"GET /conversations/conv%2F1",
+				"POST /conversations/conv%2F1",
+				"POST /conversations/conv%2F1/items?include%5B%5D=reasoning.encrypted_content",
+				"GET /conversations/conv%2F1/items/item%2F1?include%5B%5D=file_search_call.results",
+				"GET /conversations/conv%2F1/items?after=item_0&include%5B%5D=reasoning.encrypted_content&limit=20&order=asc",
+				"DELETE /conversations/conv%2F1/items/item%2F1",
+				"DELETE /conversations/conv%2F1",
+			}
+			if diff := cmp.Diff(wantCalls, gotCalls); diff != "" {
+				t.Fatal(diff)
+			}
+		})
+
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			if _, err := codexClient.ConversationCreateRaw(t.Context(), nil); !errors.As(err, new(*base.ErrNotSupported)) {
+				t.Fatalf("codex create = %v", err)
+			}
+			if _, err := codexClient.ConversationGetRaw(t.Context(), "c1"); !errors.As(err, new(*base.ErrNotSupported)) {
+				t.Fatalf("codex get = %v", err)
+			}
+			if _, err := codexClient.ConversationUpdateRaw(t.Context(), "c1", &ConversationUpdateRequest{}); !errors.As(err, new(*base.ErrNotSupported)) {
+				t.Fatalf("codex update = %v", err)
+			}
+			if _, err := codexClient.ConversationDeleteRaw(t.Context(), "c1"); !errors.As(err, new(*base.ErrNotSupported)) {
+				t.Fatalf("codex delete = %v", err)
+			}
+			if _, err := codexClient.ConversationItemsCreateRaw(t.Context(), "c1", &ConversationItemsCreateRequest{Items: []Message{{}}}); !errors.As(err, new(*base.ErrNotSupported)) {
+				t.Fatalf("codex items create = %v", err)
+			}
+			if _, err := codexClient.ConversationItemGetRaw(t.Context(), "c1", "i1"); !errors.As(err, new(*base.ErrNotSupported)) {
+				t.Fatalf("codex item get = %v", err)
+			}
+			if _, err := codexClient.ConversationItemsListRaw(t.Context(), "c1", nil); !errors.As(err, new(*base.ErrNotSupported)) {
+				t.Fatalf("codex items list = %v", err)
+			}
+			if _, err := codexClient.ConversationItemDeleteRaw(t.Context(), "c1", "i1"); !errors.As(err, new(*base.ErrNotSupported)) {
+				t.Fatalf("codex item delete = %v", err)
+			}
+
+			c := newTestClient(t, http.NotFound)
+			if _, err := c.ConversationGetRaw(t.Context(), ""); err == nil {
+				t.Fatal("expected error for empty id")
+			}
+			if _, err := c.ConversationUpdateRaw(t.Context(), "", &ConversationUpdateRequest{}); err == nil {
+				t.Fatal("expected error for empty id")
+			}
+			if _, err := c.ConversationUpdateRaw(t.Context(), "c1", nil); err == nil {
+				t.Fatal("expected error for nil update request")
+			}
+			if _, err := c.ConversationDeleteRaw(t.Context(), ""); err == nil {
+				t.Fatal("expected error for empty id")
+			}
+			if _, err := c.ConversationItemsCreateRaw(t.Context(), "", &ConversationItemsCreateRequest{Items: []Message{{}}}); err == nil {
+				t.Fatal("expected error for empty conversation id")
+			}
+			if _, err := c.ConversationItemsCreateRaw(t.Context(), "c1", nil); err == nil {
+				t.Fatal("expected error for nil items request")
+			}
+			if _, err := c.ConversationItemsCreateRaw(t.Context(), "c1", &ConversationItemsCreateRequest{}); err == nil {
+				t.Fatal("expected error for empty items")
+			}
+			if _, err := c.ConversationItemGetRaw(t.Context(), "", "i1"); err == nil {
+				t.Fatal("expected error for empty conversation id")
+			}
+			if _, err := c.ConversationItemGetRaw(t.Context(), "c1", ""); err == nil {
+				t.Fatal("expected error for empty item id")
+			}
+			if _, err := c.ConversationItemsListRaw(t.Context(), "", nil); err == nil {
+				t.Fatal("expected error for empty conversation id")
+			}
+			if _, err := c.ConversationItemsListRaw(t.Context(), "c1", &ConversationItemsListOptions{Limit: 101}); err == nil {
+				t.Fatal("expected error for limit > 100")
+			}
+			if _, err := c.ConversationItemsListRaw(t.Context(), "c1", &ConversationItemsListOptions{Order: "sideways"}); err == nil {
+				t.Fatal("expected error for invalid order")
+			}
+			if _, err := c.ConversationItemDeleteRaw(t.Context(), "", "i1"); err == nil {
+				t.Fatal("expected error for empty conversation id")
+			}
+			if _, err := c.ConversationItemDeleteRaw(t.Context(), "c1", ""); err == nil {
+				t.Fatal("expected error for empty item id")
+			}
+		})
+	})
 }
 
 func assertStrictRoundTrip[T any](t *testing.T, in string, want T) {
@@ -1599,5 +1845,220 @@ func TestMessage(t *testing.T) {
 				}
 			})
 		}
+	})
+}
+
+func TestResponseModeration(t *testing.T) {
+	t.Parallel()
+	strict := json.RejectUnknownMembers(true)
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+		for _, tc := range []struct {
+			name string
+			in   string
+			want ResponseModeration
+		}{
+			{
+				"request_config",
+				`{"model":"omni-moderation-latest","policy":{"input":{"mode":"block"},"output":{"mode":"score"}}}`,
+				ResponseModeration{
+					Model: "omni-moderation-latest",
+					Policy: &ModerationPolicy{
+						Input:  &ModerationPolicyRule{Mode: ModerationPolicyModeBlock},
+						Output: &ModerationPolicyRule{Mode: ModerationPolicyModeScore},
+					},
+				},
+			},
+			{
+				"response_result_and_error",
+				`{"input":{"type":"moderation_result","model":"omni-moderation-latest","flagged":false,"categories":{"harassment":false},"category_scores":{"harassment":0.01},"category_applied_input_types":{"harassment":["text"]}},"output":{"type":"error","code":"moderation_unavailable","message":"service error"}}`,
+				ResponseModeration{
+					Input: &ModerationResult{
+						Type:                      ModerationResultTypeModerationResult,
+						Model:                     "omni-moderation-latest",
+						Flagged:                   false,
+						Categories:                map[string]bool{"harassment": false},
+						CategoryScores:            map[string]float64{"harassment": 0.01},
+						CategoryAppliedInputTypes: map[string][]string{"harassment": {"text"}},
+					},
+					Output: &ModerationResult{
+						Type:    ModerationResultTypeError,
+						Code:    "moderation_unavailable",
+						Message: "service error",
+					},
+				},
+			},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+				var got ResponseModeration
+				if err := internal.DecodeJSON([]byte(tc.in), &got, strict); err != nil {
+					t.Fatal(err)
+				}
+				if diff := cmp.Diff(tc.want, got); diff != "" {
+					t.Fatal(diff)
+				}
+				b, err := json.Marshal(&got, internal.JSONMarshalOptions)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var rt ResponseModeration
+				if err := internal.DecodeJSON(b, &rt, strict); err != nil {
+					t.Fatal(err)
+				}
+				if diff := cmp.Diff(tc.want, rt); diff != "" {
+					t.Fatal(diff)
+				}
+			})
+		}
+		t.Run("null", func(t *testing.T) {
+			t.Parallel()
+			var r Response
+			if err := internal.DecodeJSON([]byte(`{"model":"gpt-5","moderation":null}`), &r, strict); err != nil {
+				t.Fatal(err)
+			}
+			if r.Moderation != nil {
+				t.Fatalf("Moderation = %+v, want nil", r.Moderation)
+			}
+		})
+	})
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+		for _, tc := range []struct {
+			name string
+			in   string
+		}{
+			{"non_object", `123`},
+			{"mixed_request_and_response", `{"model":"omni-moderation-latest","input":{"type":"error","code":"e","message":"m"}}`},
+			{"unknown_request_field", `{"model":"omni-moderation-latest","bogus":1}`},
+			{"unknown_response_field", `{"input":{"type":"error","code":"e","message":"m"},"bogus":1}`},
+			{"bad_result_non_object", `{"input":123}`},
+			{"unknown_result_type", `{"input":{"type":"future_type"}}`},
+			{"unknown_moderation_result_field", `{"input":{"type":"moderation_result","model":"m","flagged":false,"code":"nope"}}`},
+			{"unknown_error_result_field", `{"output":{"type":"error","code":"e","message":"m","flagged":true}}`},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+				var got ResponseModeration
+				if err := internal.DecodeJSON([]byte(tc.in), &got, strict); err == nil {
+					t.Fatal("expected decode error")
+				}
+			})
+		}
+		t.Run("marshal_mixed", func(t *testing.T) {
+			t.Parallel()
+			m := ResponseModeration{
+				Model: "omni-moderation-latest",
+				Input: &ModerationResult{Type: ModerationResultTypeError, Code: "e", Message: "m"},
+			}
+			if _, err := json.Marshal(&m, internal.JSONMarshalOptions); err == nil {
+				t.Fatal("expected marshal error")
+			}
+		})
+		t.Run("marshal_bad_result_type", func(t *testing.T) {
+			t.Parallel()
+			r := ModerationResult{Type: "unknown"}
+			if _, err := json.Marshal(&r, internal.JSONMarshalOptions); err == nil {
+				t.Fatal("expected marshal error")
+			}
+		})
+	})
+}
+
+func TestPromptCacheDiagnostics(t *testing.T) {
+	t.Parallel()
+	strict := json.RejectUnknownMembers(true)
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+		for _, tc := range []struct {
+			name string
+			in   string
+			want PromptCacheDiagnostics
+		}{
+			{
+				"cache_miss",
+				`{"type":"cache_miss","cache_missed_tokens":128,"reason":"tools_changed","comparison_reusable_tokens":512}`,
+				PromptCacheDiagnostics{
+					Type:                     PromptCacheDiagnosticsCacheMiss,
+					CacheMissedTokens:        128,
+					Reason:                   PromptCacheMissToolsChanged,
+					ComparisonReusableTokens: 512,
+				},
+			},
+			{
+				"cache_hit",
+				`{"type":"cache_hit"}`,
+				PromptCacheDiagnostics{Type: PromptCacheDiagnosticsCacheHit},
+			},
+			{
+				"comparison_response_not_found",
+				`{"type":"comparison_response_not_found"}`,
+				PromptCacheDiagnostics{Type: PromptCacheDiagnosticsComparisonResponseNotFound},
+			},
+			{
+				"unavailable",
+				`{"type":"unavailable"}`,
+				PromptCacheDiagnostics{Type: PromptCacheDiagnosticsUnavailable},
+			},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+				var got PromptCacheDiagnostics
+				if err := internal.DecodeJSON([]byte(tc.in), &got, strict); err != nil {
+					t.Fatal(err)
+				}
+				if diff := cmp.Diff(tc.want, got); diff != "" {
+					t.Fatal(diff)
+				}
+				b, err := json.Marshal(&got, internal.JSONMarshalOptions)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var rt PromptCacheDiagnostics
+				if err := internal.DecodeJSON(b, &rt, strict); err != nil {
+					t.Fatal(err)
+				}
+				if diff := cmp.Diff(tc.want, rt); diff != "" {
+					t.Fatal(diff)
+				}
+			})
+		}
+		t.Run("null", func(t *testing.T) {
+			t.Parallel()
+			var r Response
+			if err := internal.DecodeJSON([]byte(`{"model":"gpt-5","prompt_cache_diagnostics":null}`), &r, strict); err != nil {
+				t.Fatal(err)
+			}
+			if r.PromptCacheDiagnostics != nil {
+				t.Fatalf("PromptCacheDiagnostics = %+v, want nil", r.PromptCacheDiagnostics)
+			}
+		})
+	})
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+		for _, tc := range []struct {
+			name string
+			in   string
+		}{
+			{"non_object", `123`},
+			{"unknown_type", `{"type":"future_variant"}`},
+			{"unknown_cache_miss_field", `{"type":"cache_miss","cache_missed_tokens":1,"reason":"input_changed","bogus":true}`},
+			{"extra_field_on_cache_hit", `{"type":"cache_hit","cache_missed_tokens":1}`},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+				var got PromptCacheDiagnostics
+				if err := internal.DecodeJSON([]byte(tc.in), &got, strict); err == nil {
+					t.Fatal("expected decode error")
+				}
+			})
+		}
+		t.Run("marshal_bad_type", func(t *testing.T) {
+			t.Parallel()
+			d := PromptCacheDiagnostics{Type: "unknown"}
+			if _, err := json.Marshal(&d, internal.JSONMarshalOptions); err == nil {
+				t.Fatal("expected marshal error")
+			}
+		})
 	})
 }

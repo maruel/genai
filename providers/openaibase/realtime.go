@@ -82,10 +82,7 @@ const maxMessageBytes = 16 << 20
 // TODO: Plan and implement missing OpenAI Realtime v4.3.0 capabilities (openai-go/realtime/):
 //   - Realtime Translations API (/realtime/translations, session kind "translation", drain lifecycle,
 //     and POST /realtime/translations/client_secrets).
-//   - Client Secrets REST API (POST /realtime/client_secrets) and WebRTC/SIP Calls REST API
-//     (POST /realtime/calls and /accept, /hangup, /refer, /reject).
-//   - MCP tools runtime & approval workflow: wire types exist in dto_realtime.go, but acceptTools
-//     rejects ToolMCP and translateLocked drops mcp_list_tools.* / response.mcp_call* events.
+//   - WebRTC/SIP Calls REST API (POST /realtime/calls and /accept, /hangup, /refer, /reject).
 //   - Conversation item management & out-of-band responses: expose EventItemDelete, EventItemRetrieve,
 //     EventAudioClear, EventOutputAudioBufferClear, item_reference, and per-response overrides
 //     (conversation: "none") through Session.
@@ -185,6 +182,41 @@ func (s *Session) Close() error { return s.ws.Close() }
 // resulting state changes. Use Send for portable commands.
 func (s *Session) SendRaw(ctx context.Context, message []byte) error {
 	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
+}
+
+// SendMCPApprovalResponse sends an [ItemMcpApprovalResponse] conversation item
+// approving or denying an MCP tool invocation identified by approvalRequestID.
+func (s *Session) SendMCPApprovalResponse(ctx context.Context, approvalRequestID string, approve bool, reason string) error {
+	if approvalRequestID == "" {
+		return errors.New("realtime MCP approval request ID is required")
+	}
+	select {
+	case s.sendMu <- struct{}{}:
+		defer func() { <-s.sendMu }()
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-s.ws.Done():
+		return s.ws.Err()
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := s.ws.Err(); err != nil {
+		return err
+	}
+	b, err := json.Marshal(&ClientMessage{
+		Type: EventItemCreate,
+		Item: &Item{
+			Type:              ItemMcpApprovalResponse,
+			ApprovalRequestID: approvalRequestID,
+			Approve:           &approve,
+			Reason:            reason,
+		},
+	}, internal.JSONMarshalOptions)
+	if err != nil {
+		return err
+	}
+	return s.ws.Write(ctx, b)
 }
 
 // Send implements [genai.RealtimeSession].
@@ -660,6 +692,74 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 		e.Kind = genai.RealtimeEventProvider
 		e.ProviderEvent = &OutputAudioBufferEvent{Type: m.Type, ResponseID: m.ResponseID}
 		s.pending = append(s.pending, e)
+	case EventMcpListToolsInProgress, EventMcpListToolsCompleted, EventMcpListToolsFailed:
+		if m.ItemID == "" {
+			return errors.New("invalid realtime MCP list tools event")
+		}
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &MCPListToolsEvent{Type: m.Type, ItemID: m.ItemID}
+		s.pending = append(s.pending, e)
+	case EventMcpCallArgsDelta:
+		if suppressed {
+			return nil
+		}
+		if m.ResponseID == "" || m.ItemID == "" {
+			return errors.New("invalid realtime MCP call arguments delta")
+		}
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &MCPCallEvent{
+			Type:        m.Type,
+			ResponseID:  m.ResponseID,
+			ItemID:      m.ItemID,
+			OutputIndex: m.OutputIndex,
+			Delta:       m.Delta,
+			Obfuscation: m.Obfuscation,
+		}
+		s.pending = append(s.pending, e)
+	case EventMcpCallArgsDone:
+		if suppressed {
+			return nil
+		}
+		if m.ResponseID == "" || m.ItemID == "" {
+			return errors.New("invalid realtime MCP call arguments completion")
+		}
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &MCPCallEvent{
+			Type:        m.Type,
+			ResponseID:  m.ResponseID,
+			ItemID:      m.ItemID,
+			OutputIndex: m.OutputIndex,
+			Arguments:   m.Arguments,
+		}
+		s.pending = append(s.pending, e)
+	case EventMcpCallInProgress, EventMcpCallCompleted, EventMcpCallFailed:
+		if m.ItemID == "" {
+			return errors.New("invalid realtime MCP call event")
+		}
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &MCPCallEvent{
+			Type:        m.Type,
+			ItemID:      m.ItemID,
+			OutputIndex: m.OutputIndex,
+		}
+		s.pending = append(s.pending, e)
+	case EventItemAdded, EventItemDone:
+		if m.Item == nil || m.Item.Type != ItemMcpApprovalRequest {
+			return nil
+		}
+		if m.Item.ID == "" || m.Item.ServerLabel == "" || m.Item.Name == "" {
+			return errors.New("invalid realtime MCP approval request")
+		}
+		e.ItemID = m.Item.ID
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &MCPApprovalRequestEvent{
+			Type:              m.Type,
+			ApprovalRequestID: m.Item.ID,
+			ServerLabel:       m.Item.ServerLabel,
+			Name:              m.Item.Name,
+			Arguments:         m.Item.Arguments,
+		}
+		s.pending = append(s.pending, e)
 	case EventError, EventInputTranscriptFailed:
 		if m.Error == nil {
 			return errors.New("realtime error event omitted error")
@@ -789,7 +889,7 @@ func acceptSetup(want, got *SessionConfig, info *genai.RealtimeSessionInfo) erro
 	info.Capabilities = genai.RealtimeCapabilities{
 		AudioCommit:    info.TurnDetection == genai.RealtimeTurnManual,
 		CancelResponse: true,
-		ToolResults:    len(want.Tools) != 0,
+		ToolResults:    len(want.Tools.Names()) != 0,
 		Truncate:       got.OutputModalities[0] == genai.ModalityAudio,
 		Update: genai.RealtimeUpdateCapabilities{
 			Instructions:       true,
@@ -810,16 +910,28 @@ func acceptTools(want, got []Tool) error {
 		return errors.New("realtime provider did not accept tool declarations")
 	}
 	for i := range want {
-		if got[i].Name != want[i].Name || got[i].Type != ToolFunction || got[i].Description != want[i].Description {
+		if got[i].Type != want[i].Type {
 			return errors.New("realtime provider did not accept tools")
 		}
-		a, err := parseSchema(got[i].Parameters)
-		if err != nil {
-			return errors.New("realtime provider acknowledged invalid tool schema")
-		}
-		b, err := parseSchema(want[i].Parameters)
-		if err != nil || !reflect.DeepEqual(a, b) {
-			return errors.New("realtime provider did not accept tool schemas")
+		switch want[i].Type {
+		case ToolFunction:
+			if got[i].Name != want[i].Name || got[i].Description != want[i].Description {
+				return errors.New("realtime provider did not accept tools")
+			}
+			a, err := parseSchema(got[i].Parameters)
+			if err != nil {
+				return errors.New("realtime provider acknowledged invalid tool schema")
+			}
+			b, err := parseSchema(want[i].Parameters)
+			if err != nil || !reflect.DeepEqual(a, b) {
+				return errors.New("realtime provider did not accept tool schemas")
+			}
+		case ToolMCP:
+			if got[i].ServerLabel != want[i].ServerLabel || got[i].ServerURL != want[i].ServerURL || got[i].ConnectorID != want[i].ConnectorID {
+				return errors.New("realtime provider did not accept MCP tools")
+			}
+		default:
+			return errors.New("realtime provider did not accept tools")
 		}
 	}
 	return nil

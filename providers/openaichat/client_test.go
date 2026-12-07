@@ -14,6 +14,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"iter"
 	"net/http"
 	"path/filepath"
@@ -1527,7 +1528,7 @@ func TestClient(t *testing.T) {
 					genai.ProviderOptionModalities{genai.ModalityImage},
 				},
 				ErrGenSync:   "http 400\nimage_generation_user_error/invalid_value for \"model\": The model 'bad model' does not exist.",
-				ErrGenStream: "http 400\nimage_generation_user_error/invalid_value for \"model\": The model 'bad model' does not exist.",
+				ErrGenStream: "http 400\ninvalid_request_error/invalid_value for \"model\": Invalid model ID.",
 			},
 		}
 		f := func(t *testing.T, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -1537,6 +1538,284 @@ func TestClient(t *testing.T) {
 		}
 		internaltest.TestClientProviderErrors(t, f, data)
 	})
+
+	t.Run("StoredCompletions", func(t *testing.T) {
+		t.Parallel()
+
+		newMockClient := func(t *testing.T, fn func(*http.Request) (*http.Response, error)) *openaichat.Client {
+			c, err := openaichat.New(t.Context(),
+				genai.ProviderOptionAPIKey("test-key"),
+				genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+					return roundTripFunc(fn)
+				}),
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			internaltest.CleanupCloser(t, c)
+			return c
+		}
+
+		jsonResp := func(body string) *http.Response {
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": {"application/json"}},
+				Body:       io.NopCloser(strings.NewReader(body)),
+			}
+		}
+
+		t.Run("CompletionGetRaw", func(t *testing.T) {
+			t.Parallel()
+
+			t.Run("valid", func(t *testing.T) {
+				t.Parallel()
+
+				c := newMockClient(t, func(r *http.Request) (*http.Response, error) {
+					if r.Method != http.MethodGet || r.URL.Path != "/v1/chat/completions/chatcmpl-123" {
+						t.Fatalf("unexpected request %s %s", r.Method, r.URL.String())
+					}
+					return jsonResp(`{"id":"chatcmpl-123","object":"chat.completion","created":1700000000,"model":"gpt-5","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"hello"}}],"metadata":{"env":"prod"}}`), nil
+				})
+				got, err := c.CompletionGetRaw(t.Context(), "chatcmpl-123")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.ID != "chatcmpl-123" || got.Metadata["env"] != "prod" {
+					t.Fatalf("got = %+v", got)
+				}
+			})
+			t.Run("error", func(t *testing.T) {
+				t.Parallel()
+
+				c := newMockClient(t, func(*http.Request) (*http.Response, error) {
+					t.Fatal("unexpected HTTP request")
+					return nil, errors.New("unexpected")
+				})
+				if _, err := c.CompletionGetRaw(t.Context(), ""); err == nil {
+					t.Fatal("expected error for empty ID")
+				}
+			})
+		})
+
+		t.Run("CompletionUpdateRaw", func(t *testing.T) {
+			t.Parallel()
+
+			t.Run("valid", func(t *testing.T) {
+				t.Parallel()
+
+				c := newMockClient(t, func(r *http.Request) (*http.Response, error) {
+					if r.Method != http.MethodPost || r.URL.Path != "/v1/chat/completions/chatcmpl-123" {
+						t.Fatalf("unexpected request %s %s", r.Method, r.URL.String())
+					}
+					body, err := io.ReadAll(r.Body)
+					if err != nil {
+						t.Fatal(err)
+					}
+					var req openaichat.CompletionUpdateRequest
+					if err := json.Unmarshal(body, &req, json.RejectUnknownMembers(true)); err != nil {
+						t.Fatalf("unmarshal request: %v", err)
+					}
+					if req.Metadata["tag"] != "v2" {
+						t.Fatalf("metadata = %+v", req.Metadata)
+					}
+					return jsonResp(`{"id":"chatcmpl-123","object":"chat.completion","created":1700000000,"model":"gpt-5","choices":[],"metadata":{"tag":"v2"}}`), nil
+				})
+				got, err := c.CompletionUpdateRaw(t.Context(), "chatcmpl-123", &openaichat.CompletionUpdateRequest{
+					Metadata: map[string]string{"tag": "v2"},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.ID != "chatcmpl-123" || got.Metadata["tag"] != "v2" {
+					t.Fatalf("got = %+v", got)
+				}
+			})
+			t.Run("error", func(t *testing.T) {
+				t.Parallel()
+
+				c := newMockClient(t, func(*http.Request) (*http.Response, error) {
+					t.Fatal("unexpected HTTP request")
+					return nil, errors.New("unexpected")
+				})
+				if _, err := c.CompletionUpdateRaw(t.Context(), "", &openaichat.CompletionUpdateRequest{}); err == nil {
+					t.Fatal("expected error for empty ID")
+				}
+				if _, err := c.CompletionUpdateRaw(t.Context(), "chatcmpl-123", nil); err == nil {
+					t.Fatal("expected error for nil request")
+				}
+			})
+		})
+
+		t.Run("CompletionDeleteRaw", func(t *testing.T) {
+			t.Parallel()
+
+			t.Run("valid", func(t *testing.T) {
+				t.Parallel()
+
+				c := newMockClient(t, func(r *http.Request) (*http.Response, error) {
+					if r.Method != http.MethodDelete || r.URL.Path != "/v1/chat/completions/chatcmpl-123" {
+						t.Fatalf("unexpected request %s %s", r.Method, r.URL.String())
+					}
+					return jsonResp(`{"id":"chatcmpl-123","deleted":true,"object":"chat.completion.deleted"}`), nil
+				})
+				got, err := c.CompletionDeleteRaw(t.Context(), "chatcmpl-123")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.ID != "chatcmpl-123" || !got.Deleted || got.Object != "chat.completion.deleted" {
+					t.Fatalf("got = %+v", got)
+				}
+			})
+			t.Run("error", func(t *testing.T) {
+				t.Parallel()
+
+				c := newMockClient(t, func(*http.Request) (*http.Response, error) {
+					t.Fatal("unexpected HTTP request")
+					return nil, errors.New("unexpected")
+				})
+				if _, err := c.CompletionDeleteRaw(t.Context(), ""); err == nil {
+					t.Fatal("expected error for empty ID")
+				}
+			})
+		})
+
+		t.Run("CompletionsListRaw", func(t *testing.T) {
+			t.Parallel()
+
+			t.Run("valid", func(t *testing.T) {
+				t.Parallel()
+
+				c := newMockClient(t, func(r *http.Request) (*http.Response, error) {
+					if r.Method != http.MethodGet || r.URL.Path != "/v1/chat/completions" {
+						t.Fatalf("unexpected request %s %s", r.Method, r.URL.String())
+					}
+					q := r.URL.Query()
+					if q.Get("after") != "chatcmpl-0" || q.Get("limit") != "5" || q.Get("model") != "gpt-5" || q.Get("order") != "desc" || q.Get("metadata[env]") != "prod" {
+						t.Fatalf("unexpected query: %s", r.URL.RawQuery)
+					}
+					return jsonResp(`{"object":"list","data":[{"id":"chatcmpl-1","object":"chat.completion","created":1700000001,"model":"gpt-5","choices":[]}],"first_id":"chatcmpl-1","last_id":"chatcmpl-1","has_more":false}`), nil
+				})
+				got, err := c.CompletionsListRaw(t.Context(), &openaichat.CompletionsListOptions{
+					After:    "chatcmpl-0",
+					Limit:    5,
+					Metadata: map[string]string{"env": "prod"},
+					Model:    "gpt-5",
+					Order:    openaichat.ListOrderDesc,
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.Object != "list" || len(got.Data) != 1 || got.Data[0].ID != "chatcmpl-1" || got.FirstID != "chatcmpl-1" || got.LastID != "chatcmpl-1" || got.HasMore {
+					t.Fatalf("got = %+v", got)
+				}
+			})
+			t.Run("error", func(t *testing.T) {
+				t.Parallel()
+
+				c := newMockClient(t, func(*http.Request) (*http.Response, error) {
+					t.Fatal("unexpected HTTP request")
+					return nil, errors.New("unexpected")
+				})
+				if _, err := c.CompletionsListRaw(t.Context(), &openaichat.CompletionsListOptions{Limit: -1}); err == nil {
+					t.Fatal("expected error for negative limit")
+				}
+				if _, err := c.CompletionsListRaw(t.Context(), &openaichat.CompletionsListOptions{Order: "bogus"}); err == nil {
+					t.Fatal("expected error for invalid order")
+				}
+			})
+		})
+
+		t.Run("CompletionMessagesListRaw", func(t *testing.T) {
+			t.Parallel()
+
+			t.Run("valid", func(t *testing.T) {
+				t.Parallel()
+
+				c := newMockClient(t, func(r *http.Request) (*http.Response, error) {
+					if r.Method != http.MethodGet || r.URL.Path != "/v1/chat/completions/chatcmpl-123/messages" {
+						t.Fatalf("unexpected request %s %s", r.Method, r.URL.String())
+					}
+					q := r.URL.Query()
+					if q.Get("after") != "msg-0" || q.Get("limit") != "10" || q.Get("order") != "asc" {
+						t.Fatalf("unexpected query: %s", r.URL.RawQuery)
+					}
+					return jsonResp(`{"object":"list","data":[{"id":"msg-1","role":"user","content":"hi","content_parts":[{"type":"text","text":"hi"},{"type":"image_url","image_url":{"url":"https://example.com/a.png","detail":"low"}}]}],"first_id":"msg-1","last_id":"msg-1","has_more":false}`), nil
+				})
+				got, err := c.CompletionMessagesListRaw(t.Context(), "chatcmpl-123", &openaichat.CompletionMessagesListOptions{
+					After: "msg-0",
+					Limit: 10,
+					Order: openaichat.ListOrderAsc,
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.Object != "list" || len(got.Data) != 1 || got.Data[0].ID != "msg-1" || got.Data[0].Role != "user" || len(got.Data[0].ContentParts) != 2 || got.Data[0].ContentParts[1].ImageURL.Detail != "low" {
+					t.Fatalf("got = %+v", got)
+				}
+			})
+			t.Run("error", func(t *testing.T) {
+				t.Parallel()
+
+				c := newMockClient(t, func(*http.Request) (*http.Response, error) {
+					t.Fatal("unexpected HTTP request")
+					return nil, errors.New("unexpected")
+				})
+				if _, err := c.CompletionMessagesListRaw(t.Context(), "", nil); err == nil {
+					t.Fatal("expected error for empty ID")
+				}
+				if _, err := c.CompletionMessagesListRaw(t.Context(), "chatcmpl-123", &openaichat.CompletionMessagesListOptions{Limit: -1}); err == nil {
+					t.Fatal("expected error for negative limit")
+				}
+				if _, err := c.CompletionMessagesListRaw(t.Context(), "chatcmpl-123", &openaichat.CompletionMessagesListOptions{Order: "bogus"}); err == nil {
+					t.Fatal("expected error for invalid order")
+				}
+			})
+		})
+	})
+}
+
+func TestProcessStream(t *testing.T) {
+	t.Parallel()
+
+	t.Run("custom tool call deltas", func(t *testing.T) {
+		t.Parallel()
+
+		rawChunks := []string{
+			`{"id":"chatcmpl-1","object":"chat.completion.chunk","created":1,"model":"gpt-5","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_custom_1","type":"custom","custom":{"name":"sql_query","input":"SELECT "}}]}}]}`,
+			`{"id":"chatcmpl-1","object":"chat.completion.chunk","created":1,"model":"gpt-5","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"custom":{"input":"1 + 1"}}]}}]}`,
+			`{"id":"chatcmpl-1","object":"chat.completion.chunk","created":1,"model":"gpt-5","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}`,
+		}
+		chunks := make([]openaichat.ChatStreamChunkResponse, len(rawChunks))
+		for i, raw := range rawChunks {
+			if err := json.Unmarshal([]byte(raw), &chunks[i], json.RejectUnknownMembers(true)); err != nil {
+				t.Fatalf("chunk %d: %v", i, err)
+			}
+		}
+		replies, finish := openaichat.ProcessStream(slices.Values(chunks))
+		var got []genai.Reply
+		for r := range replies {
+			if !r.IsZero() {
+				got = append(got, r)
+			}
+		}
+		u, _, err := finish()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if u.FinishReason != genai.FinishedToolCalls {
+			t.Fatalf("FinishReason = %q, want %q", u.FinishReason, genai.FinishedToolCalls)
+		}
+		want := []genai.Reply{{ToolCall: genai.ToolCall{ID: "call_custom_1", Name: "sql_query", Arguments: "SELECT 1 + 1"}}}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("got = %#v, want %#v", got, want)
+		}
+	})
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
 }
 
 // OpenAI returns the count of reasoning tokens but never return them. Duh. This messes up the scoreboard so

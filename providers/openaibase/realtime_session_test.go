@@ -57,6 +57,13 @@ func TestRealtimeOption(t *testing.T) {
 				{"tracing empty", RealtimeOption{Tracing: &Tracing{}}},
 				{"tracing invalid json", RealtimeOption{Tracing: &Tracing{Metadata: jsontext.Value("{")}}},
 				{"image detail", RealtimeOption{ImageDetail: "ultra"}},
+				{"mcp wrong type", RealtimeOption{MCPTools: []Tool{{Type: ToolFunction, ServerLabel: "srv", ServerURL: "https://mcp.example"}}}},
+				{"mcp missing label", RealtimeOption{MCPTools: []Tool{{Type: ToolMCP, ServerURL: "https://mcp.example"}}}},
+				{"mcp missing url and connector", RealtimeOption{MCPTools: []Tool{{Type: ToolMCP, ServerLabel: "srv"}}}},
+				{"mcp both url and connector", RealtimeOption{MCPTools: []Tool{{Type: ToolMCP, ServerLabel: "srv", ServerURL: "https://mcp.example", ConnectorID: MCPConnectorGmail}}}},
+				{"mcp allowed both", RealtimeOption{MCPTools: []Tool{{Type: ToolMCP, ServerLabel: "srv", ServerURL: "https://mcp.example", AllowedTools: &McpAllowedTools{Names: []string{"a"}, Filter: &McpToolFilter{ReadOnly: new(true)}}}}}},
+				{"mcp approval both", RealtimeOption{MCPTools: []Tool{{Type: ToolMCP, ServerLabel: "srv", ServerURL: "https://mcp.example", RequireApproval: &McpRequireApproval{Setting: ApprovalAlways, Filter: &McpApprovalFilter{}}}}}},
+				{"mcp approval unknown", RealtimeOption{MCPTools: []Tool{{Type: ToolMCP, ServerLabel: "srv", ServerURL: "https://mcp.example", RequireApproval: &McpRequireApproval{Setting: "maybe"}}}}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					t.Parallel()
@@ -187,6 +194,137 @@ func TestConnectRealtimeSession(t *testing.T) {
 			if buf, ok := ev.ProviderEvent.(*OutputAudioBufferEvent); !ok || buf.Type != wantType || buf.RealtimeEventName() != string(wantType) || buf.ResponseID != "resp_1" {
 				t.Fatalf("output buffer event = %#v, want %q", ev.ProviderEvent, wantType)
 			}
+		}
+	})
+
+	t.Run("MCP tools events and approval", func(t *testing.T) {
+		t.Parallel()
+		approvalCh := make(chan map[string]any, 1)
+		endpoint := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
+			realtimetest.Write(t, ctx, ws, `{"type":"session.created","event_id":"e0","session":{"id":"sess_mcp","type":"realtime","instructions":"","output_modalities":["audio"],"audio":{"input":{"format":{"type":"audio/pcm","rate":24000},"turn_detection":null,"transcription":null},"output":{"format":{"type":"audio/pcm","rate":24000}}},"tools":[]}}`)
+			upd := realtimetest.Read(t, ctx, ws)
+			sess, ok := upd["session"].(map[string]any)
+			if !ok {
+				t.Errorf("unexpected setup %#v", upd)
+				return
+			}
+			sess["id"] = "sess_mcp"
+			b, err := json.Marshal(map[string]any{"type": "session.updated", "event_id": "e1", "session": sess})
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			realtimetest.Write(t, ctx, ws, string(b))
+			realtimetest.Write(t, ctx, ws, `{"type":"mcp_list_tools.in_progress","event_id":"e2","item_id":"mcp_list_1"}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"mcp_list_tools.completed","event_id":"e3","item_id":"mcp_list_1"}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"mcp_list_tools.failed","event_id":"e4","item_id":"mcp_list_2"}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"response.mcp_call_arguments.delta","event_id":"e5","response_id":"resp_1","item_id":"mcp_call_1","output_index":0,"delta":"{\"q\":","obfuscation":"x"}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"response.mcp_call_arguments.done","event_id":"e6","response_id":"resp_1","item_id":"mcp_call_1","output_index":0,"arguments":"{\"q\":\"go\"}"}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"response.mcp_call.in_progress","event_id":"e7","item_id":"mcp_call_1","output_index":0}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"response.mcp_call.completed","event_id":"e8","item_id":"mcp_call_1","output_index":0}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"response.mcp_call.failed","event_id":"e9","item_id":"mcp_call_2","output_index":1}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"conversation.item.added","event_id":"e10","item":{"type":"mcp_approval_request","id":"mcpr_1","server_label":"docs","name":"search","arguments":"{\"q\":\"go\"}"}}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"conversation.item.done","event_id":"e11","item":{"type":"mcp_approval_request","id":"mcpr_1","server_label":"docs","name":"search","arguments":"{\"q\":\"go\"}"}}`)
+			// Non-approval items on conversation.item.added/done are ignored.
+			realtimetest.Write(t, ctx, ws, `{"type":"conversation.item.done","event_id":"e12","item":{"type":"message","id":"msg_1","role":"user"}}`)
+			approvalCh <- realtimetest.Read(t, ctx, ws)
+			_, _, _ = ws.Read(ctx)
+		})
+		s, err := ConnectRealtimeSession(t.Context(), http.DefaultClient, "gpt-realtime",
+			&genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "local_fn", Description: "local", Callback: func(context.Context, *struct{}) (string, error) { return "", nil }}}},
+			&RealtimeOption{
+				Endpoint: "ws" + strings.TrimPrefix(endpoint, "http"),
+				MCPTools: []Tool{{
+					Type:            ToolMCP,
+					ServerLabel:     "docs",
+					ServerURL:       "https://mcp.example.com/sse",
+					RequireApproval: &McpRequireApproval{Setting: ApprovalAlways},
+				}},
+			},
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s)
+		rs := internaltest.AssertType[*Session](t, s)
+		if !rs.Info().Capabilities.ToolResults {
+			t.Fatal("expected ToolResults capability when function tool is present")
+		}
+		for _, want := range []struct {
+			typ    EventType
+			itemID string
+		}{
+			{EventMcpListToolsInProgress, "mcp_list_1"},
+			{EventMcpListToolsCompleted, "mcp_list_1"},
+			{EventMcpListToolsFailed, "mcp_list_2"},
+		} {
+			ev := realtimetest.Receive(t, s, genai.RealtimeEventProvider)
+			lt, ok := ev.ProviderEvent.(*MCPListToolsEvent)
+			if !ok || lt.Type != want.typ || lt.RealtimeEventName() != string(want.typ) || lt.ItemID != want.itemID {
+				t.Fatalf("list tools event = %#v, want %+v", ev.ProviderEvent, want)
+			}
+		}
+		ev := realtimetest.Receive(t, s, genai.RealtimeEventProvider)
+		if mc, ok := ev.ProviderEvent.(*MCPCallEvent); !ok || mc.Type != EventMcpCallArgsDelta || mc.ResponseID != "resp_1" || mc.ItemID != "mcp_call_1" || mc.Delta != `{"q":` || mc.Obfuscation != "x" {
+			t.Fatalf("args delta = %#v", ev.ProviderEvent)
+		}
+		ev = realtimetest.Receive(t, s, genai.RealtimeEventProvider)
+		if mc, ok := ev.ProviderEvent.(*MCPCallEvent); !ok || mc.Type != EventMcpCallArgsDone || mc.Arguments != `{"q":"go"}` {
+			t.Fatalf("args done = %#v", ev.ProviderEvent)
+		}
+		for _, want := range []struct {
+			typ    EventType
+			itemID string
+			idx    int
+		}{
+			{EventMcpCallInProgress, "mcp_call_1", 0},
+			{EventMcpCallCompleted, "mcp_call_1", 0},
+			{EventMcpCallFailed, "mcp_call_2", 1},
+		} {
+			ev = realtimetest.Receive(t, s, genai.RealtimeEventProvider)
+			mc, ok := ev.ProviderEvent.(*MCPCallEvent)
+			if !ok || mc.Type != want.typ || mc.RealtimeEventName() != string(want.typ) || mc.ItemID != want.itemID || mc.OutputIndex != want.idx {
+				t.Fatalf("mcp call event = %#v, want %+v", ev.ProviderEvent, want)
+			}
+		}
+		for _, wantType := range []EventType{EventItemAdded, EventItemDone} {
+			ev = realtimetest.Receive(t, s, genai.RealtimeEventProvider)
+			ar, ok := ev.ProviderEvent.(*MCPApprovalRequestEvent)
+			if !ok || ar.Type != wantType || ar.RealtimeEventName() != string(wantType) || ar.ApprovalRequestID != "mcpr_1" || ar.ServerLabel != "docs" || ar.Name != "search" || ar.Arguments != `{"q":"go"}` {
+				t.Fatalf("approval request = %#v, want %q", ev.ProviderEvent, wantType)
+			}
+		}
+		if err := rs.SendMCPApprovalResponse(t.Context(), "", true, ""); err == nil {
+			t.Fatal("expected error for empty approvalRequestID")
+		}
+		if err := rs.SendMCPApprovalResponse(t.Context(), "mcpr_1", true, "allowed"); err != nil {
+			t.Fatal(err)
+		}
+		got := <-approvalCh
+		if got["type"] != string(EventItemCreate) {
+			t.Fatalf("approval msg = %#v", got)
+		}
+		item := internaltest.AssertType[map[string]any](t, got["item"])
+		if item["type"] != string(ItemMcpApprovalResponse) || item["approval_request_id"] != "mcpr_1" || item["approve"] != true || item["reason"] != "allowed" {
+			t.Fatalf("approval item = %#v", item)
+		}
+	})
+
+	t.Run("MCP acceptTools mismatch", func(t *testing.T) {
+		t.Parallel()
+		endpoint := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
+			realtimetest.Write(t, ctx, ws, `{"type":"session.created","event_id":"e0","session":{"id":"sess_bad","type":"realtime","instructions":"","output_modalities":["audio"],"audio":{"input":{"format":{"type":"audio/pcm","rate":24000},"turn_detection":null,"transcription":null},"output":{"format":{"type":"audio/pcm","rate":24000}}},"tools":[]}}`)
+			_ = realtimetest.Read(t, ctx, ws)
+			realtimetest.Write(t, ctx, ws, `{"type":"session.updated","event_id":"e1","session":{"id":"sess_bad","type":"realtime","instructions":"","output_modalities":["audio"],"audio":{"input":{"format":{"type":"audio/pcm","rate":24000},"turn_detection":{"type":"server_vad","create_response":true,"interrupt_response":true},"transcription":null},"output":{"format":{"type":"audio/pcm","rate":24000}}},"tools":[{"type":"mcp","server_label":"other","server_url":"https://mcp.example.com/sse"}]}}`)
+			_, _, _ = ws.Read(ctx)
+		})
+		if _, err := ConnectRealtimeSession(t.Context(), http.DefaultClient, "gpt-realtime",
+			&RealtimeOption{
+				Endpoint: "ws" + strings.TrimPrefix(endpoint, "http"),
+				MCPTools: []Tool{{Type: ToolMCP, ServerLabel: "docs", ServerURL: "https://mcp.example.com/sse"}},
+			},
+		); err == nil {
+			t.Fatal("expected acceptTools error")
 		}
 	})
 }

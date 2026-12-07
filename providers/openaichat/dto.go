@@ -20,6 +20,8 @@ import (
 	"errors"
 	"fmt"
 	"mime"
+	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/maruel/genai"
@@ -212,6 +214,8 @@ type (
 	ModelsResponse = openaibase.ModelsResponse
 	// File is an alias to the shared OpenAI file type.
 	File = openaibase.File
+	// FileAddOptions is an alias to the shared OpenAI file upload options type.
+	FileAddOptions = openaibase.FileAddOptions
 	// FileDeleteResponse is an alias to the shared OpenAI file deletion response type.
 	FileDeleteResponse = openaibase.FileDeleteResponse
 	// FileListResponse is an alias to the shared OpenAI file list response type.
@@ -239,31 +243,318 @@ type PromptCacheOptions struct {
 	TTL  PromptCacheTTL  `json:"ttl,omitzero"`
 }
 
+// ModerationPolicyMode selects the moderation action for request input or generated output.
+type ModerationPolicyMode string
+
+// Moderation policy mode values.
+const (
+	ModerationPolicyModeBlock ModerationPolicyMode = "block"
+	ModerationPolicyModeScore ModerationPolicyMode = "score"
+)
+
+// ModerationPolicyRule configures the moderation mode for one direction (input or output).
+type ModerationPolicyRule struct {
+	Mode ModerationPolicyMode `json:"mode,omitzero"`
+}
+
+// ModerationPolicy configures moderation policies for request input and generated output.
+type ModerationPolicy struct {
+	Input  *ModerationPolicyRule `json:"input,omitzero"`
+	Output *ModerationPolicyRule `json:"output,omitzero"`
+}
+
+// ChatModerationRequest configures moderation on the request input and generated output.
+type ChatModerationRequest struct {
+	Model  string            `json:"model"`
+	Policy *ModerationPolicy `json:"policy,omitzero"`
+}
+
+// ModerationResultType identifies the variant of a [ModerationOutcome] or [ModerationResult].
+type ModerationResultType string
+
+// Moderation result variant types.
+const (
+	ModerationResultTypeError             ModerationResultType = "error"
+	ModerationResultTypeModerationResult  ModerationResultType = "moderation_result"
+	ModerationResultTypeModerationResults ModerationResultType = "moderation_results"
+)
+
+// ModerationResult is a single moderation result item for request input or generated output.
+type ModerationResult struct {
+	Type                      ModerationResultType `json:"type"`
+	Model                     string               `json:"model,omitzero"`
+	Flagged                   bool                 `json:"flagged"`
+	Categories                map[string]bool      `json:"categories,omitzero"`
+	CategoryScores            map[string]float64   `json:"category_scores,omitzero"`
+	CategoryAppliedInputTypes map[string][]string  `json:"category_applied_input_types,omitzero"`
+}
+
+// ModerationOutcome holds either moderation results or a moderation error for
+// request input or generated output.
+type ModerationOutcome struct {
+	Type ModerationResultType
+
+	// Fields when Type is [ModerationResultTypeModerationResults].
+	Model   string
+	Results []ModerationResult
+
+	// Fields when Type is [ModerationResultTypeError].
+	Code    string
+	Message string
+}
+
+// MarshalJSON emits the moderation results or error variant selected by Type.
+func (m *ModerationOutcome) MarshalJSON() ([]byte, error) {
+	switch m.Type {
+	case ModerationResultTypeModerationResults:
+		return json.Marshal(moderationOutcomeResults{
+			Type:    m.Type,
+			Model:   m.Model,
+			Results: m.Results,
+		}, internal.JSONMarshalOptions)
+	case ModerationResultTypeError:
+		return json.Marshal(moderationOutcomeError{
+			Type:    m.Type,
+			Code:    m.Code,
+			Message: m.Message,
+		}, internal.JSONMarshalOptions)
+	default:
+		return nil, fmt.Errorf("unsupported moderation outcome type %q", m.Type)
+	}
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (m *ModerationOutcome) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	opts := internal.JSONDecoderOptions(dec)
+	*m = ModerationOutcome{}
+	if bytes.Equal(b, []byte("null")) {
+		return nil
+	}
+	if b[0] != '{' {
+		return fmt.Errorf("moderation outcome must be an object, got %s", b)
+	}
+	var disc moderationOutcomeDisc
+	if err := json.Unmarshal(b, &disc); err != nil {
+		return err
+	}
+	switch disc.Type {
+	case ModerationResultTypeModerationResults:
+		var v moderationOutcomeResults
+		if err := internal.DecodeJSON(b, &v, opts); err != nil {
+			return err
+		}
+		m.Type = v.Type
+		m.Model = v.Model
+		m.Results = v.Results
+		return nil
+	case ModerationResultTypeError:
+		var v moderationOutcomeError
+		if err := internal.DecodeJSON(b, &v, opts); err != nil {
+			return err
+		}
+		m.Type = v.Type
+		m.Code = v.Code
+		m.Message = v.Message
+		return nil
+	default:
+		return fmt.Errorf("unsupported moderation outcome type %q", disc.Type)
+	}
+}
+
+type moderationOutcomeDisc struct {
+	Type ModerationResultType `json:"type"`
+}
+
+type moderationOutcomeResults struct {
+	Type    ModerationResultType `json:"type"`
+	Model   string               `json:"model,omitzero"`
+	Results []ModerationResult   `json:"results,omitzero"`
+}
+
+type moderationOutcomeError struct {
+	Type    ModerationResultType `json:"type"`
+	Code    string               `json:"code,omitzero"`
+	Message string               `json:"message,omitzero"`
+}
+
+// ChatModerationResponse carries moderation results for request input and generated output.
+type ChatModerationResponse struct {
+	Input  *ModerationOutcome `json:"input,omitzero"`
+	Output *ModerationOutcome `json:"output,omitzero"`
+}
+
+// AudioVoice selects the voice for audio output: either a built-in voice name string
+// (e.g. "alloy") or a custom voice object ({"id": "voice_..."}).
+type AudioVoice struct {
+	Name string
+	ID   string
+}
+
+// IsZero reports whether the audio voice is unset.
+func (v *AudioVoice) IsZero() bool {
+	return v.Name == "" && v.ID == ""
+}
+
+// MarshalJSON emits a built-in voice name string or a custom voice object {"id": "..."}.
+func (v *AudioVoice) MarshalJSON() ([]byte, error) {
+	if v.Name != "" && v.ID != "" {
+		return nil, errors.New("audio voice cannot set both Name and ID")
+	}
+	if v.ID != "" {
+		return json.Marshal(audioVoiceID{ID: v.ID}, internal.JSONMarshalOptions)
+	}
+	return json.Marshal(v.Name, internal.JSONMarshalOptions)
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (v *AudioVoice) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	opts := internal.JSONDecoderOptions(dec)
+	*v = AudioVoice{}
+	if bytes.Equal(b, []byte("null")) {
+		return nil
+	}
+	switch b[0] {
+	case '"':
+		return json.Unmarshal(b, &v.Name)
+	case '{':
+		var o audioVoiceID
+		if err := internal.DecodeJSON(b, &o, opts); err != nil {
+			return err
+		}
+		v.ID = o.ID
+		return nil
+	default:
+		return fmt.Errorf("audio voice must be a string or object, got %s", b)
+	}
+}
+
+type audioVoiceID struct {
+	ID string `json:"id"`
+}
+
+// ToolChoiceMode selects the string form of tool_choice or the mode of allowed_tools.
+type ToolChoiceMode string
+
+// Tool choice modes.
+const (
+	ToolChoiceNone     ToolChoiceMode = "none"
+	ToolChoiceAuto     ToolChoiceMode = "auto"
+	ToolChoiceRequired ToolChoiceMode = "required"
+)
+
+// ToolChoiceType identifies the object variant of tool_choice.
+type ToolChoiceType string
+
+// Tool choice object types.
+const (
+	ToolChoiceTypeAllowedTools ToolChoiceType = "allowed_tools"
+	ToolChoiceTypeCustom       ToolChoiceType = "custom"
+	ToolChoiceTypeFunction     ToolChoiceType = "function"
+)
+
+// ToolChoiceNamed identifies a specific function or custom tool by name.
+type ToolChoiceNamed struct {
+	Name string `json:"name"`
+}
+
+// AllowedTools constrains tool selection to a subset of declared tools.
+type AllowedTools struct {
+	Mode ToolChoiceMode `json:"mode"`
+	// Tools lists allowed tool descriptors (e.g. {"type":"function","function":{"name":"..."}}).
+	Tools []map[string]any `json:"tools"`
+}
+
+// ToolChoice selects how the model chooses tools: a mode string ("none", "auto", "required"),
+// a named function or custom tool object, or an allowed_tools constraint.
+type ToolChoice struct {
+	Mode         ToolChoiceMode
+	Type         ToolChoiceType
+	Function     *ToolChoiceNamed
+	Custom       *ToolChoiceNamed
+	AllowedTools *AllowedTools
+}
+
+// IsZero reports whether the tool choice is unset.
+func (t *ToolChoice) IsZero() bool {
+	return t.Mode == "" && t.Type == "" && t.Function == nil && t.Custom == nil && t.AllowedTools == nil
+}
+
+// MarshalJSON emits a mode string or a tool_choice object.
+func (t *ToolChoice) MarshalJSON() ([]byte, error) {
+	hasObj := t.Type != "" || t.Function != nil || t.Custom != nil || t.AllowedTools != nil
+	if t.Mode != "" && hasObj {
+		return nil, errors.New("tool_choice cannot set both Mode and object fields")
+	}
+	if !hasObj {
+		return json.Marshal(t.Mode, internal.JSONMarshalOptions)
+	}
+	return json.Marshal(toolChoiceObject{
+		Type:         t.Type,
+		Function:     t.Function,
+		Custom:       t.Custom,
+		AllowedTools: t.AllowedTools,
+	}, internal.JSONMarshalOptions)
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (t *ToolChoice) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	opts := internal.JSONDecoderOptions(dec)
+	*t = ToolChoice{}
+	if bytes.Equal(b, []byte("null")) {
+		return nil
+	}
+	switch b[0] {
+	case '"':
+		return json.Unmarshal(b, &t.Mode)
+	case '{':
+		var o toolChoiceObject
+		if err := internal.DecodeJSON(b, &o, opts); err != nil {
+			return err
+		}
+		t.Type = o.Type
+		t.Function = o.Function
+		t.Custom = o.Custom
+		t.AllowedTools = o.AllowedTools
+		return nil
+	default:
+		return fmt.Errorf("tool_choice must be a string or object, got %s", b)
+	}
+}
+
+type toolChoiceObject struct {
+	Type         ToolChoiceType   `json:"type"`
+	Function     *ToolChoiceNamed `json:"function,omitzero"`
+	Custom       *ToolChoiceNamed `json:"custom,omitzero"`
+	AllowedTools *AllowedTools    `json:"allowed_tools,omitzero"`
+}
+
 // ChatRequest is documented at https://platform.openai.com/docs/api-reference/chat/create
-//
-// TODO: Plan and implement remaining Chat Completions v4.3.0 features (openai-go chatcompletion.go):
-//   - Moderation on ChatRequest, ChatResponse, and ChatStreamChunkResponse (discriminated unions
-//     for input/output moderation_results vs error) and genai.Result surfacing.
-//   - Custom tools (type: "custom" with text/lark/regex grammar formats) on Tool and ToolCall,
-//     plus streaming delta support.
-//   - Object forms of ToolChoice (named function, named custom, allowed_tools) and custom Voice IDs
-//     ({"id": "voice_..."}) in Audio.Voice (breaking changes from string fields on exported DTOs).
-//   - Option wiring for Store: false override (without altering Init's store=true default),
-//     Prediction (including string content union), FrequencyPenalty/PresencePenalty/LogitBias,
-//     WebSearchOptions.UserLocation, and cross-provider PromptCacheBreakpoint ergonomics.
 type ChatRequest struct {
-	Model            string             `json:"model"`
-	MaxTokens        int64              `json:"max_tokens,omitzero"` // Deprecated
-	MaxChatTokens    int64              `json:"max_completion_tokens,omitzero"`
-	Stream           bool               `json:"stream"`
-	Messages         []Message          `json:"messages"`
-	Seed             int64              `json:"seed,omitzero"`
-	Temperature      float64            `json:"temperature,omitzero"` // [0, 2]
-	Store            bool               `json:"store,omitzero"`
-	ReasoningEffort  ReasoningEffort    `json:"reasoning_effort,omitzero"`
-	Metadata         map[string]string  `json:"metadata,omitzero"`
-	FrequencyPenalty float64            `json:"frequency_penalty,omitzero"` // [-2.0, 2.0]
-	LogitBias        map[string]float64 `json:"logit_bias,omitzero"`
+	Model            string                 `json:"model"`
+	MaxTokens        int64                  `json:"max_tokens,omitzero"` // Deprecated
+	MaxChatTokens    int64                  `json:"max_completion_tokens,omitzero"`
+	Stream           bool                   `json:"stream"`
+	Messages         []Message              `json:"messages"`
+	Seed             int64                  `json:"seed,omitzero"`
+	Temperature      float64                `json:"temperature,omitzero"` // [0, 2]
+	Store            bool                   `json:"store"`
+	ReasoningEffort  ReasoningEffort        `json:"reasoning_effort,omitzero"`
+	Metadata         map[string]string      `json:"metadata,omitzero"`
+	Moderation       *ChatModerationRequest `json:"moderation,omitzero"`
+	FrequencyPenalty float64                `json:"frequency_penalty,omitzero"` // [-2.0, 2.0]
+	LogitBias        map[string]float64     `json:"logit_bias,omitzero"`
 	// See https://cookbook.openai.com/examples/using_logprobs
 	Logprobs    bool     `json:"logprobs,omitzero"`
 	TopLogprobs int64    `json:"top_logprobs,omitzero"` // [0, 20]
@@ -278,7 +569,7 @@ type ChatRequest struct {
 	} `json:"prediction,omitzero"`
 	Audio struct {
 		// https://platform.openai.com/docs/guides/text-to-speech#voice-options
-		Voice string `json:"voice,omitzero"` // "alloy", "ash", "ballad", "cedar", "coral", "echo", "fable", "marin", "nova", "onyx", "sage", "shimmer", "verse"
+		Voice AudioVoice `json:"voice,omitzero"`
 		// https://platform.openai.com/docs/guides/text-to-speech#supported-output-formats
 		Format string `json:"format,omitzero"` // "mp3", "wav", "flac", "opus", "pcm16", "aac"
 	} `json:"audio,omitzero"`
@@ -302,17 +593,9 @@ type ChatRequest struct {
 		IncludeObfuscation *bool `json:"include_obfuscation,omitzero"`
 		IncludeUsage       bool  `json:"include_usage,omitzero"`
 	} `json:"stream_options,omitzero"`
-	TopP  float64 `json:"top_p,omitzero"` // [0, 1]
-	Tools []Tool  `json:"tools,omitzero"`
-	// Alternative when forcing a specific function. This can probably be achieved
-	// by providing a single tool and ToolChoice == "required".
-	// ToolChoice struct {
-	// 	Type     string `json:"type,omitzero"` // "function"
-	// 	Function struct {
-	// 		Name string `json:"name,omitzero"`
-	// 	} `json:"function,omitzero"`
-	// } `json:"tool_choice,omitzero"`
-	ToolChoice        string            `json:"tool_choice,omitzero"` // "none", "auto", "required"
+	TopP              float64           `json:"top_p,omitzero"` // [0, 1]
+	Tools             []Tool            `json:"tools,omitzero"`
+	ToolChoice        ToolChoice        `json:"tool_choice,omitzero"`
 	ParallelToolCalls bool              `json:"parallel_tool_calls,omitzero"`
 	User              string            `json:"user,omitzero"`
 	Verbosity         Verbosity         `json:"verbosity,omitzero"`
@@ -340,6 +623,9 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 			c.PromptCacheRetention = v.PromptCacheRetention
 			c.SafetyIdentifier = v.SafetyIdentifier
 			c.Verbosity = v.Verbosity
+			if v.Store != nil {
+				c.Store = *v.Store
+			}
 		case genai.EffortLevel:
 			e, err := openaibase.ThinkingEffort(v, model)
 			if err != nil {
@@ -372,9 +658,13 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 			}
 		case *GenOptionAudio:
 			c.Modalities = []string{"text", "audio"}
-			c.Audio.Voice = v.Voice
-			if c.Audio.Voice == "" {
-				c.Audio.Voice = "alloy"
+			switch {
+			case v.VoiceID != "":
+				c.Audio.Voice = AudioVoice{ID: v.VoiceID}
+			case v.Voice != "":
+				c.Audio.Voice = AudioVoice{Name: v.Voice}
+			default:
+				c.Audio.Voice = AudioVoice{Name: "alloy"}
 			}
 			c.Audio.Format = v.Format
 			if c.Audio.Format == "" {
@@ -382,7 +672,7 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 			}
 		case *genai.GenOptionAudio:
 			c.Modalities = []string{"text", "audio"}
-			c.Audio.Voice = "alloy"
+			c.Audio.Voice = AudioVoice{Name: "alloy"}
 			c.Audio.Format = "mp3"
 		case genai.GenOptionSeed:
 			if strings.HasPrefix(model, "gpt-4o-") && strings.Contains(model, "-search") {
@@ -462,8 +752,8 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 	// and no output modality was set, default to text+audio output with minimal config.
 	if len(c.Modalities) == 0 && strings.Contains(model, "audio") && !openaibase.HasInputWithMimePrefix(msgs, "audio/") {
 		c.Modalities = []string{"text", "audio"}
-		if c.Audio.Voice == "" {
-			c.Audio.Voice = "alloy"
+		if c.Audio.Voice.IsZero() {
+			c.Audio.Voice = AudioVoice{Name: "alloy"}
 		}
 		if c.Audio.Format == "" {
 			c.Audio.Format = "mp3"
@@ -527,15 +817,15 @@ func (c *ChatRequest) initOptionsTools(v *genai.GenOptionTools, model string) er
 		}
 		switch v.Force {
 		case genai.ToolCallAny:
-			c.ToolChoice = "auto"
+			c.ToolChoice = ToolChoice{Mode: ToolChoiceAuto}
 		case genai.ToolCallRequired:
-			c.ToolChoice = "required"
+			c.ToolChoice = ToolChoice{Mode: ToolChoiceRequired}
 		case genai.ToolCallNone:
-			c.ToolChoice = "none"
+			c.ToolChoice = ToolChoice{Mode: ToolChoiceNone}
 		}
 		c.Tools = make([]Tool, len(v.Tools))
 		for i, t := range v.Tools {
-			c.Tools[i].Type = "function"
+			c.Tools[i].Type = ToolTypeFunction
 			c.Tools[i].Function.Name = t.Name
 			c.Tools[i].Function.Description = t.Description
 			s, err := t.GetInputSchema()
@@ -956,15 +1246,68 @@ const (
 // Tool types.
 // ============================================================
 
+// ToolType identifies the kind of tool definition or tool call.
+type ToolType string
+
+// Tool types.
+const (
+	ToolTypeCustom   ToolType = "custom"
+	ToolTypeFunction ToolType = "function"
+)
+
+// CustomToolFormatType identifies the input format for a custom tool.
+type CustomToolFormatType string
+
+// Custom tool format types.
+const (
+	CustomToolFormatGrammar CustomToolFormatType = "grammar"
+	CustomToolFormatText    CustomToolFormatType = "text"
+)
+
+// CustomToolGrammarSyntax identifies the syntax of a custom tool grammar.
+type CustomToolGrammarSyntax string
+
+// Custom tool grammar syntaxes.
+const (
+	CustomToolGrammarSyntaxLark  CustomToolGrammarSyntax = "lark"
+	CustomToolGrammarSyntaxRegex CustomToolGrammarSyntax = "regex"
+)
+
+// CustomToolGrammar defines a grammar constraining custom tool input.
+type CustomToolGrammar struct {
+	Definition string                  `json:"definition"`
+	Syntax     CustomToolGrammarSyntax `json:"syntax"`
+}
+
+// CustomToolFormat configures the input format for a custom tool.
+type CustomToolFormat struct {
+	Type    CustomToolFormatType `json:"type"`
+	Grammar *CustomToolGrammar   `json:"grammar,omitzero"`
+}
+
+// CustomTool defines a custom tool that accepts free-form text or grammar-constrained input.
+type CustomTool struct {
+	Name        string            `json:"name"`
+	Description string            `json:"description,omitzero"`
+	Format      *CustomToolFormat `json:"format,omitzero"`
+}
+
+// CustomToolCall is the payload of a custom tool call generated by the model.
+type CustomToolCall struct {
+	Name  string `json:"name,omitzero"`
+	Input string `json:"input,omitzero"`
+}
+
 // ToolCall is a provider-specific tool call.
 type ToolCall struct {
-	Index    int64  `json:"index,omitzero"`
-	ID       string `json:"id,omitzero"`
-	Type     string `json:"type,omitzero"` // "function"
+	Index    int64    `json:"index,omitzero"`
+	ID       string   `json:"id,omitzero"`
+	Type     ToolType `json:"type,omitzero"`
 	Function struct {
 		Name      string `json:"name,omitzero"`
 		Arguments string `json:"arguments,omitzero"`
 	} `json:"function,omitzero"`
+	Custom *CustomToolCall `json:"custom,omitzero"`
 }
 
 // From converts from the genai equivalent.
@@ -972,7 +1315,7 @@ func (t *ToolCall) From(in *genai.ToolCall) error {
 	if len(in.Opaque) != 0 {
 		return errors.New("field ToolCall.Opaque not supported")
 	}
-	t.Type = "function"
+	t.Type = ToolTypeFunction
 	t.ID = in.ID
 	t.Function.Name = in.Name
 	t.Function.Arguments = in.Arguments
@@ -982,6 +1325,13 @@ func (t *ToolCall) From(in *genai.ToolCall) error {
 // To converts to the genai equivalent.
 func (t *ToolCall) To(out *genai.ToolCall) {
 	out.ID = t.ID
+	if t.Type == ToolTypeCustom || t.Custom != nil {
+		if t.Custom != nil {
+			out.Name = t.Custom.Name
+			out.Arguments = t.Custom.Input
+		}
+		return
+	}
 	out.Name = t.Function.Name
 	// The model sends an empty string when it sends no arguments.
 	out.Arguments = t.Function.Arguments
@@ -992,13 +1342,14 @@ func (t *ToolCall) To(out *genai.ToolCall) {
 
 // Tool is a provider-specific tool definition.
 type Tool struct {
-	Type     string `json:"type,omitzero"` // "function"
+	Type     ToolType `json:"type,omitzero"`
 	Function struct {
 		Description string           `json:"description,omitzero"`
 		Name        string           `json:"name,omitzero"`
 		Parameters  genai.JSONSchema `json:"parameters,omitzero"`
 		Strict      bool             `json:"strict,omitzero"`
 	} `json:"function,omitzero"`
+	Custom *CustomTool `json:"custom,omitzero"`
 }
 
 // ============================================================
@@ -1014,14 +1365,15 @@ type ChatResponse struct {
 		Message      Message      `json:"message"`
 		Logprobs     Logprobs     `json:"logprobs"`
 	} `json:"choices"`
-	Created           base.TimeS        `json:"created"`
-	ID                string            `json:"id"`
-	Metadata          map[string]string `json:"metadata,omitzero"`
-	Model             string            `json:"model"`
-	Object            string            `json:"object"`
-	Usage             Usage             `json:"usage"`
-	ServiceTier       string            `json:"service_tier"`
-	SystemFingerprint string            `json:"system_fingerprint"`
+	Created           base.TimeS              `json:"created"`
+	ID                string                  `json:"id"`
+	Metadata          map[string]string       `json:"metadata,omitzero"`
+	Moderation        *ChatModerationResponse `json:"moderation,omitzero"`
+	Model             string                  `json:"model"`
+	Object            string                  `json:"object"`
+	Usage             Usage                   `json:"usage"`
+	ServiceTier       string                  `json:"service_tier"`
+	SystemFingerprint string                  `json:"system_fingerprint"`
 
 	audioFormat string // Set by GenSyncRaw after Init; used by ToResult for Doc filenames.
 }
@@ -1173,16 +1525,17 @@ type ChatStreamChunkResponse struct {
 		Index        int64        `json:"index"`
 		Logprobs     Logprobs     `json:"logprobs"`
 	} `json:"choices"`
-	Created           base.TimeS          `json:"created"`
-	ID                string              `json:"id"`
-	Model             string              `json:"model"`
-	Object            string              `json:"object"` // "chat.completion.chunk"
-	ServiceTier       string              `json:"service_tier"`
-	SystemFingerprint string              `json:"system_fingerprint"`
-	Usage             Usage               `json:"usage"`
-	Obfuscation       string              `json:"obfuscation"`
-	Error             *ErrorResponseError `json:"error,omitzero"`
-	Detail            *ErrorResponseError `json:"detail,omitzero"`
+	Created           base.TimeS              `json:"created"`
+	ID                string                  `json:"id"`
+	Model             string                  `json:"model"`
+	Moderation        *ChatModerationResponse `json:"moderation,omitzero"`
+	Object            string                  `json:"object"` // "chat.completion.chunk"
+	ServiceTier       string                  `json:"service_tier"`
+	SystemFingerprint string                  `json:"system_fingerprint"`
+	Usage             Usage                   `json:"usage"`
+	Obfuscation       string                  `json:"obfuscation"`
+	Error             *ErrorResponseError     `json:"error,omitzero"`
+	Detail            *ErrorResponseError     `json:"detail,omitzero"`
 }
 
 // ============================================================
@@ -1210,4 +1563,131 @@ type BatchRequestOutput struct {
 		RequestID  string       `json:"request_id"` // To use when contacting support
 		Body       ChatResponse `json:"body"`
 	} `json:"response"`
+}
+
+// ============================================================
+// Stored Chat Completions CRUD and Messages types.
+// ============================================================
+
+// ListOrder selects the sort order for paginated list endpoints.
+type ListOrder string
+
+// List sort orders.
+const (
+	ListOrderAsc  ListOrder = "asc"
+	ListOrderDesc ListOrder = "desc"
+)
+
+// CompletionUpdateRequest updates metadata on a stored chat completion.
+type CompletionUpdateRequest struct {
+	Metadata map[string]string `json:"metadata"`
+}
+
+// CompletionDeleteResponse is returned when deleting a stored chat completion.
+type CompletionDeleteResponse struct {
+	ID      string `json:"id"`
+	Deleted bool   `json:"deleted"`
+	Object  string `json:"object"` // "chat.completion.deleted"
+}
+
+// CompletionsListOptions configures pagination and filtering for [Client.CompletionsListRaw].
+type CompletionsListOptions struct {
+	After    string
+	Limit    int64
+	Metadata map[string]string
+	Model    string
+	Order    ListOrder
+}
+
+// Validate checks for invalid query parameters.
+func (o *CompletionsListOptions) Validate() error {
+	if o.Limit < 0 {
+		return fmt.Errorf("limit must be non-negative, got %d", o.Limit)
+	}
+	switch o.Order {
+	case "", ListOrderAsc, ListOrderDesc:
+	default:
+		return fmt.Errorf("invalid order %q", o.Order)
+	}
+	return nil
+}
+
+func (o *CompletionsListOptions) query() string {
+	q := url.Values{}
+	if o.After != "" {
+		q.Set("after", o.After)
+	}
+	if o.Limit > 0 {
+		q.Set("limit", strconv.FormatInt(o.Limit, 10))
+	}
+	for k, v := range o.Metadata {
+		q.Set("metadata["+k+"]", v)
+	}
+	if o.Model != "" {
+		q.Set("model", o.Model)
+	}
+	if o.Order != "" {
+		q.Set("order", string(o.Order))
+	}
+	return q.Encode()
+}
+
+// CompletionsListResponse is a page of stored chat completions.
+type CompletionsListResponse struct {
+	Data    []ChatResponse `json:"data,omitzero"`
+	FirstID string         `json:"first_id,omitzero"`
+	HasMore bool           `json:"has_more,omitzero"`
+	LastID  string         `json:"last_id,omitzero"`
+	Object  string         `json:"object,omitzero"` // "list"
+}
+
+// StoreMessage is a stored chat completion message returned by [Client.CompletionMessagesListRaw].
+type StoreMessage struct {
+	Message
+
+	ID           string    `json:"id"`
+	ContentParts []Content `json:"content_parts,omitzero"`
+}
+
+// CompletionMessagesListOptions configures pagination for [Client.CompletionMessagesListRaw].
+type CompletionMessagesListOptions struct {
+	After string
+	Limit int64
+	Order ListOrder
+}
+
+// Validate checks for invalid query parameters.
+func (o *CompletionMessagesListOptions) Validate() error {
+	if o.Limit < 0 {
+		return fmt.Errorf("limit must be non-negative, got %d", o.Limit)
+	}
+	switch o.Order {
+	case "", ListOrderAsc, ListOrderDesc:
+	default:
+		return fmt.Errorf("invalid order %q", o.Order)
+	}
+	return nil
+}
+
+func (o *CompletionMessagesListOptions) query() string {
+	q := url.Values{}
+	if o.After != "" {
+		q.Set("after", o.After)
+	}
+	if o.Limit > 0 {
+		q.Set("limit", strconv.FormatInt(o.Limit, 10))
+	}
+	if o.Order != "" {
+		q.Set("order", string(o.Order))
+	}
+	return q.Encode()
+}
+
+// CompletionMessagesListResponse is a page of messages from a stored chat completion.
+type CompletionMessagesListResponse struct {
+	Data    []StoreMessage `json:"data,omitzero"`
+	FirstID string         `json:"first_id,omitzero"`
+	HasMore bool           `json:"has_more,omitzero"`
+	LastID  string         `json:"last_id,omitzero"`
+	Object  string         `json:"object,omitzero"` // "list"
 }

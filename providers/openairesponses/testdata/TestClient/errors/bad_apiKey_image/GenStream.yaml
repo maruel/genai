@@ -6,10 +6,10 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 73
+        content_length: 87
         host: api.openai.com
         body: |
-            {"prompt":"Tell a short joke.","model":"gpt-image-1","moderation":"low"}
+            {"prompt":"Tell a short joke.","model":"gpt-image-1","moderation":"low","stream":true}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -30,18 +30,21 @@ interactions:
               }
             }
         headers:
+            Access-Control-Expose-Headers:
+                - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
+                - CF-Ray
             Alt-Svc:
                 - h3=":443"; ma=86400
             Cf-Cache-Status:
                 - DYNAMIC
             Cf-Ray:
-                - 9edba189ba7aa241-YYZ
+                - a666332c8a5c2df2-YUL
             Content-Length:
                 - "239"
             Content-Type:
                 - application/json
             Openai-Processing-Ms:
-                - "16"
+                - "14"
             Openai-Version:
                 - "2020-10-01"
             Server:
@@ -54,4 +57,4 @@ interactions:
                 - nosniff
         status: 401 Unauthorized
         code: 401
-        duration: 110ms
+        duration: 144ms

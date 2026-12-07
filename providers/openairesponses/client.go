@@ -460,10 +460,8 @@ func (c *Client) PokeResult(ctx context.Context, job genai.Job) (genai.Result, e
 
 // PokeResultRaw provides raw access to poll a background response.
 //
-// TODO: Plan and implement remaining OpenAI Responses REST endpoints (openai-go v4.3.0 conversations/):
-//   - /v1/conversations and /v1/conversations/{id}/items CRUD
-//   - Shared /v1/batches methods ([BatchRequestInput] and [BatchRequestOutput] already defined in dto.go)
-//     and [genai.Provider] cache evaluation.
+// TODO: Plan and implement shared /v1/batches methods ([BatchRequestInput] and [BatchRequestOutput]
+// already defined in dto.go) and [genai.Provider] cache evaluation.
 func (c *Client) PokeResultRaw(ctx context.Context, job genai.Job) (*Response, error) {
 	if c.auth == AuthCodex {
 		return nil, &base.ErrNotSupported{}
@@ -640,12 +638,193 @@ func (c *Client) PokeStreamRaw(ctx context.Context, id string, opts *PokeStreamO
 		}
 }
 
-// FileAdd uploads a file. The TTL is one month.
-func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker) (string, error) {
+// ConversationCreateRaw creates a conversation via POST /v1/conversations.
+//
+// https://platform.openai.com/docs/api-reference/conversations/create
+func (c *Client) ConversationCreateRaw(ctx context.Context, in *ConversationCreateRequest) (*ConversationResource, error) {
 	if c.auth == AuthCodex {
-		return "", &base.ErrNotSupported{}
+		return nil, &base.ErrNotSupported{}
 	}
-	return c.shared.FileAdd(ctx, filename, r)
+	if in == nil {
+		in = &ConversationCreateRequest{}
+	}
+	out := &ConversationResource{}
+	if err := c.impl.DoRequest(ctx, http.MethodPost, c.baseURL+"/conversations", in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConversationGetRaw retrieves a conversation via GET /v1/conversations/{id}.
+//
+// https://platform.openai.com/docs/api-reference/conversations/retrieve
+func (c *Client) ConversationGetRaw(ctx context.Context, id string) (*ConversationResource, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if id == "" {
+		return nil, errors.New("conversation ID is required")
+	}
+	out := &ConversationResource{}
+	u := c.baseURL + "/conversations/" + url.PathEscape(id)
+	if err := c.impl.DoRequest(ctx, http.MethodGet, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConversationUpdateRaw updates a conversation's metadata via POST /v1/conversations/{id}.
+//
+// https://platform.openai.com/docs/api-reference/conversations/update
+func (c *Client) ConversationUpdateRaw(ctx context.Context, id string, in *ConversationUpdateRequest) (*ConversationResource, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if id == "" {
+		return nil, errors.New("conversation ID is required")
+	}
+	if in == nil {
+		return nil, errors.New("conversation update request is required")
+	}
+	out := &ConversationResource{}
+	u := c.baseURL + "/conversations/" + url.PathEscape(id)
+	if err := c.impl.DoRequest(ctx, http.MethodPost, u, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConversationDeleteRaw deletes a conversation via DELETE /v1/conversations/{id}.
+//
+// https://platform.openai.com/docs/api-reference/conversations/delete
+func (c *Client) ConversationDeleteRaw(ctx context.Context, id string) (*ConversationDeleteResponse, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if id == "" {
+		return nil, errors.New("conversation ID is required")
+	}
+	out := &ConversationDeleteResponse{}
+	u := c.baseURL + "/conversations/" + url.PathEscape(id)
+	if err := c.impl.DoRequest(ctx, http.MethodDelete, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConversationItemsCreateRaw adds items to a conversation via POST /v1/conversations/{id}/items.
+//
+// https://platform.openai.com/docs/api-reference/conversations/create-items
+func (c *Client) ConversationItemsCreateRaw(ctx context.Context, conversationID string, in *ConversationItemsCreateRequest) (*ConversationItemsListResponse, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if conversationID == "" {
+		return nil, errors.New("conversation ID is required")
+	}
+	if in == nil {
+		return nil, errors.New("conversation items request is required")
+	}
+	if err := in.Validate(); err != nil {
+		return nil, err
+	}
+	u := c.baseURL + "/conversations/" + url.PathEscape(conversationID) + "/items"
+	if len(in.Include) > 0 {
+		q := url.Values{}
+		for _, inc := range in.Include {
+			q.Add("include[]", inc)
+		}
+		u += "?" + q.Encode()
+	}
+	out := &ConversationItemsListResponse{}
+	if err := c.impl.DoRequest(ctx, http.MethodPost, u, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConversationItemGetRaw retrieves a single conversation item via GET /v1/conversations/{id}/items/{item_id}.
+//
+// https://platform.openai.com/docs/api-reference/conversations/retrieve-item
+func (c *Client) ConversationItemGetRaw(ctx context.Context, conversationID, itemID string, include ...string) (*Message, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if conversationID == "" {
+		return nil, errors.New("conversation ID is required")
+	}
+	if itemID == "" {
+		return nil, errors.New("item ID is required")
+	}
+	u := c.baseURL + "/conversations/" + url.PathEscape(conversationID) + "/items/" + url.PathEscape(itemID)
+	if len(include) > 0 {
+		q := url.Values{}
+		for _, inc := range include {
+			q.Add("include[]", inc)
+		}
+		u += "?" + q.Encode()
+	}
+	out := &Message{}
+	if err := c.impl.DoRequest(ctx, http.MethodGet, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConversationItemsListRaw lists items in a conversation via GET /v1/conversations/{id}/items.
+//
+// https://platform.openai.com/docs/api-reference/conversations/list-items
+func (c *Client) ConversationItemsListRaw(ctx context.Context, conversationID string, opts *ConversationItemsListOptions) (*ConversationItemsListResponse, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if conversationID == "" {
+		return nil, errors.New("conversation ID is required")
+	}
+	u := c.baseURL + "/conversations/" + url.PathEscape(conversationID) + "/items"
+	if opts != nil {
+		if err := opts.Validate(); err != nil {
+			return nil, err
+		}
+		if q := opts.query(); q != "" {
+			u += "?" + q
+		}
+	}
+	out := &ConversationItemsListResponse{}
+	if err := c.impl.DoRequest(ctx, http.MethodGet, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConversationItemDeleteRaw deletes a single item from a conversation via DELETE /v1/conversations/{id}/items/{item_id}.
+//
+// https://platform.openai.com/docs/api-reference/conversations/delete-item
+func (c *Client) ConversationItemDeleteRaw(ctx context.Context, conversationID, itemID string) (*ConversationResource, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if conversationID == "" {
+		return nil, errors.New("conversation ID is required")
+	}
+	if itemID == "" {
+		return nil, errors.New("item ID is required")
+	}
+	out := &ConversationResource{}
+	u := c.baseURL + "/conversations/" + url.PathEscape(conversationID) + "/items/" + url.PathEscape(itemID)
+	if err := c.impl.DoRequest(ctx, http.MethodDelete, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// FileAdd uploads a file with configurable purpose and optional expiration policy.
+// When opts is nil, Purpose defaults to [openaibase.FilePurposeBatch].
+func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker, opts *FileAddOptions) (*File, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	return c.shared.FileAdd(ctx, filename, r, opts)
 }
 
 // FileGet retrieves a file's contents.
@@ -783,7 +962,7 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 				return genai.Result{}, errors.New("must pass exactly one Message")
 			}
 		}
-		if openaibase.WantsImageStream(opts) {
+		if c.shared.SupportsImageStream(opts...) {
 			return c.shared.GenDocStream(ctx, &msgs[0], opts...)
 		}
 		return base.SimulateStream(ctx, c, msgs, opts...)
@@ -882,30 +1061,25 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	return s, nil
 }
 
+// RealtimeClientSecretCreate creates an ephemeral client secret for Realtime
+// sessions via POST /v1/realtime/client_secrets.
+func (c *Client) RealtimeClientSecretCreate(ctx context.Context, req *openaibase.RealtimeClientSecretRequest) (openaibase.RealtimeClientSecretResponse, error) {
+	if c.auth == AuthCodex {
+		return openaibase.RealtimeClientSecretResponse{}, &base.ErrNotSupported{}
+	}
+	return c.shared.RealtimeClientSecretCreate(ctx, req)
+}
+
 // WebSocket opens a persistent WebSocket connection to the OpenAI Responses API.
 //
 // The returned connection inherits the client's model, API key, and base URL.
-// Call Close() when done.
+// Call [WebSocketConn.Close] when done.
 func (c *Client) WebSocket(ctx context.Context) (*WebSocketConn, error) {
-	if c.auth == AuthCodex {
-		return nil, &base.ErrNotSupported{}
-	}
-	if c.impl.Model == "" {
-		return nil, errors.New("a model is required")
-	}
-	// Derive WebSocket URL from the client's base URL.
-	wsURL := strings.Replace(c.baseURL, "https://", "wss://", 1)
-	wsURL = strings.Replace(wsURL, "http://", "ws://", 1)
-	wsURL += "/responses"
-
-	raw, _, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{ //nolint:bodyclose // coder/websocket owns the response body.
-		HTTPClient: &c.impl.Client,
-		HTTPHeader: http.Header{"OpenAI-Beta": []string{"responses=v1"}},
-	})
+	raw, err := c.dialWebSocket(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to connect to websocket %s: %w", wsURL, err)
+		return nil, err
 	}
-	return &WebSocketConn{client: c, ws: raw}, nil
+	return newWebSocketConn(ctx, c, raw), nil
 }
 
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
@@ -977,6 +1151,11 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 				case ResponseIncomplete:
 					// https://platform.openai.com/docs/api-reference/responses_streaming/response/incomplete
 					pkt.Response.Usage.To(&u)
+					if pkt.Response.IncompleteDetails.Reason == IncompleteReasonSteered {
+						// The server stopped at a safe output boundary after response.steer and
+						// continues automatically into a successor response on the same lane.
+						break
+					}
 					if pkt.Response.IncompleteDetails.Reason == "max_output_tokens" {
 						u.FinishReason = genai.FinishedLength
 					}
@@ -1193,6 +1372,13 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 				case ResponseQueued:
 					// https://platform.openai.com/docs/api-reference/responses_streaming/response/queued
 					// Ignore.
+				case ResponseSteerAccepted, ResponseSteerPending:
+					// WebSocket steering lifecycle notifications; surfaced in full via GenStreamRaw.
+				case ResponseSteerFailed:
+					if SteerErrorCode(pkt.ErrorVal.Code) == SteerErrorSuccessorCreationFailed {
+						finalErr = &pkt.ErrorResponse
+						return
+					}
 
 				case ResponseCustomToolCallInputDelta, ResponseCustomToolCallInputDone:
 					// https://platform.openai.com/docs/api-reference/responses_streaming/response/custom_tool_call_input/delta
@@ -1439,4 +1625,26 @@ func (c *Client) prepareDelta(msgs genai.Messages, opts []genai.GenOption) (clea
 		return cleaned, respID
 	}
 	return msgs, ""
+}
+
+func (c *Client) dialWebSocket(ctx context.Context) (*websocket.Conn, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if c.impl.Model == "" {
+		return nil, errors.New("a model is required")
+	}
+	// Derive WebSocket URL from the client's base URL.
+	wsURL := strings.Replace(c.baseURL, "https://", "wss://", 1)
+	wsURL = strings.Replace(wsURL, "http://", "ws://", 1)
+	wsURL += "/responses"
+
+	raw, _, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{ //nolint:bodyclose // coder/websocket owns the response body.
+		HTTPClient: &c.impl.Client,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to websocket %s: %w", wsURL, err)
+	}
+	raw.SetReadLimit(-1)
+	return raw, nil
 }

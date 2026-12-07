@@ -24,6 +24,7 @@ import (
 	"io"
 	"iter"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -60,6 +61,8 @@ type GenOptionText struct {
 	PromptCacheRetention string
 	// SafetyIdentifier is a stable end-user identifier for abuse detection.
 	SafetyIdentifier string
+	// Store overrides server-side completion storage when non-nil (default true).
+	Store *bool
 	// Verbosity constrains the verbosity of the model's response ("low", "medium", or "high").
 	Verbosity Verbosity
 }
@@ -76,11 +79,15 @@ func (o *GenOptionText) Validate() error {
 //
 // See https://platform.openai.com/docs/guides/audio
 type GenOptionAudio struct {
-	// Voice is the voice to use for speech synthesis.
+	// Voice is the built-in voice name to use for speech synthesis.
 	//
 	// Supported voices: "alloy", "ash", "ballad", "cedar", "coral", "echo", "fable", "marin", "nova", "onyx", "sage", "shimmer", "verse".
-	// When empty, defaults to "alloy".
+	// Mutually exclusive with VoiceID. When both Voice and VoiceID are empty, defaults to "alloy".
 	Voice string
+	// VoiceID is a custom voice ID (e.g. "voice_1234"), serialized as {"id": "..."}.
+	//
+	// Mutually exclusive with Voice.
+	VoiceID string
 	// Format is the output audio format.
 	//
 	// Supported formats: "mp3", "wav", "flac", "opus", "pcm16", "aac".
@@ -90,6 +97,9 @@ type GenOptionAudio struct {
 
 // Validate checks for invalid fields.
 func (o *GenOptionAudio) Validate() error {
+	if o.Voice != "" && o.VoiceID != "" {
+		return errors.New("GenOptionAudio.Voice and VoiceID are mutually exclusive")
+	}
 	return nil
 }
 
@@ -300,6 +310,97 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (events iter
 	return c.impl.GenStreamRaw(ctx, in)
 }
 
+// CompletionGetRaw retrieves a stored chat completion via GET /v1/chat/completions/{id}.
+//
+// https://platform.openai.com/docs/api-reference/chat/get
+func (c *Client) CompletionGetRaw(ctx context.Context, id string) (*ChatResponse, error) {
+	if id == "" {
+		return nil, errors.New("completion ID is required")
+	}
+	out := &ChatResponse{}
+	u := c.shared.BaseURL + "/chat/completions/" + url.PathEscape(id)
+	if err := c.impl.DoRequest(ctx, http.MethodGet, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CompletionUpdateRaw updates metadata on a stored chat completion via POST /v1/chat/completions/{id}.
+//
+// https://platform.openai.com/docs/api-reference/chat/update
+func (c *Client) CompletionUpdateRaw(ctx context.Context, id string, in *CompletionUpdateRequest) (*ChatResponse, error) {
+	if id == "" {
+		return nil, errors.New("completion ID is required")
+	}
+	if in == nil {
+		return nil, errors.New("completion update request is required")
+	}
+	out := &ChatResponse{}
+	u := c.shared.BaseURL + "/chat/completions/" + url.PathEscape(id)
+	if err := c.impl.DoRequest(ctx, http.MethodPost, u, in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CompletionDeleteRaw deletes a stored chat completion via DELETE /v1/chat/completions/{id}.
+//
+// https://platform.openai.com/docs/api-reference/chat/delete
+func (c *Client) CompletionDeleteRaw(ctx context.Context, id string) (*CompletionDeleteResponse, error) {
+	if id == "" {
+		return nil, errors.New("completion ID is required")
+	}
+	out := &CompletionDeleteResponse{}
+	u := c.shared.BaseURL + "/chat/completions/" + url.PathEscape(id)
+	if err := c.impl.DoRequest(ctx, http.MethodDelete, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CompletionsListRaw lists stored chat completions via GET /v1/chat/completions.
+//
+// https://platform.openai.com/docs/api-reference/chat/list
+func (c *Client) CompletionsListRaw(ctx context.Context, opts *CompletionsListOptions) (*CompletionsListResponse, error) {
+	u := c.shared.BaseURL + "/chat/completions"
+	if opts != nil {
+		if err := opts.Validate(); err != nil {
+			return nil, err
+		}
+		if q := opts.query(); q != "" {
+			u += "?" + q
+		}
+	}
+	out := &CompletionsListResponse{}
+	if err := c.impl.DoRequest(ctx, http.MethodGet, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CompletionMessagesListRaw lists messages in a stored chat completion via GET /v1/chat/completions/{id}/messages.
+//
+// https://platform.openai.com/docs/api-reference/chat/getMessages
+func (c *Client) CompletionMessagesListRaw(ctx context.Context, id string, opts *CompletionMessagesListOptions) (*CompletionMessagesListResponse, error) {
+	if id == "" {
+		return nil, errors.New("completion ID is required")
+	}
+	u := c.shared.BaseURL + "/chat/completions/" + url.PathEscape(id) + "/messages"
+	if opts != nil {
+		if err := opts.Validate(); err != nil {
+			return nil, err
+		}
+		if q := opts.query(); q != "" {
+			u += "?" + q
+		}
+	}
+	out := &CompletionMessagesListResponse{}
+	if err := c.impl.DoRequest(ctx, http.MethodGet, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GenAsync implements [genai.Provider].
 //
 // It requests the providers' batch API and returns the job ID. It can take up to 24 hours to complete.
@@ -324,11 +425,6 @@ func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...gena
 }
 
 // GenAsyncRaw runs an asynchronous generation request.
-//
-// TODO: Evaluate Stored Chat Completions CRUD & Messages endpoints
-// (GET/POST/DELETE /v1/chat/completions/{id}, GET /v1/chat/completions,
-// GET /v1/chat/completions/{id}/messages; openai-go v4.3.0
-// chatcompletion.go, chatcompletionmessage.go).
 func (c *Client) GenAsyncRaw(ctx context.Context, b BatchRequest) (Batch, error) {
 	return c.shared.BatchCreate(ctx, &b)
 }
@@ -403,7 +499,11 @@ func (c *Client) CacheAddRequest(ctx context.Context, msgs genai.Messages, name,
 	if err != nil {
 		return "", err
 	}
-	return c.shared.FileAdd(ctx, displayName, bytes.NewReader(raw))
+	f, err := c.shared.FileAdd(ctx, displayName, bytes.NewReader(raw), nil)
+	if err != nil {
+		return "", err
+	}
+	return f.ID, nil
 }
 
 // CacheList lists cache entries.
@@ -424,9 +524,10 @@ func (c *Client) CacheDelete(ctx context.Context, name string) error {
 	return c.shared.FileDel(ctx, name)
 }
 
-// FileAdd uploads a file. The TTL is one month.
-func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker) (string, error) {
-	return c.shared.FileAdd(ctx, filename, r)
+// FileAdd uploads a file with configurable purpose and optional expiration policy.
+// When opts is nil, Purpose defaults to [openaibase.FilePurposeBatch].
+func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker, opts *FileAddOptions) (*File, error) {
+	return c.shared.FileAdd(ctx, filename, r, opts)
 }
 
 // FileGet retrieves a file.
@@ -516,6 +617,12 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	return s, nil
 }
 
+// RealtimeClientSecretCreate creates an ephemeral client secret for Realtime
+// sessions via POST /v1/realtime/client_secrets.
+func (c *Client) RealtimeClientSecretCreate(ctx context.Context, req *openaibase.RealtimeClientSecretRequest) (openaibase.RealtimeClientSecretResponse, error) {
+	return c.shared.RealtimeClientSecretCreate(ctx, req)
+}
+
 // ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return c.shared.ListModels(ctx)
@@ -565,7 +672,7 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 				return genai.Result{}, errors.New("must pass exactly one Message")
 			}
 		}
-		if openaibase.WantsImageStream(opts) {
+		if c.shared.SupportsImageStream(opts...) {
 			return c.shared.GenDocStream(ctx, &msgs[0], opts...)
 		}
 		return base.SimulateStream(ctx, c, msgs, opts...)
@@ -727,6 +834,10 @@ func makeProcessStream(audioFormat string) func(iter.Seq[ChatStreamChunkResponse
 					// OpenAI streams the arguments. Buffer the arguments to send the fragment as a whole tool call.
 					if len(pkt.Choices[0].Delta.ToolCalls) == 1 {
 						if t := pkt.Choices[0].Delta.ToolCalls[0]; t.ID != "" {
+							if t.Custom != nil {
+								cp := *t.Custom
+								t.Custom = &cp
+							}
 							// A new call.
 							if pendingToolCall.ID == "" {
 								pendingToolCall = t
@@ -742,6 +853,15 @@ func makeProcessStream(audioFormat string) func(iter.Seq[ChatStreamChunkResponse
 						} else if pendingToolCall.ID != "" {
 							// Continuation.
 							pendingToolCall.Function.Arguments += t.Function.Arguments
+							if t.Custom != nil {
+								if pendingToolCall.Custom == nil {
+									pendingToolCall.Custom = &CustomToolCall{}
+								}
+								if pendingToolCall.Custom.Name == "" {
+									pendingToolCall.Custom.Name = t.Custom.Name
+								}
+								pendingToolCall.Custom.Input += t.Custom.Input
+							}
 							if !f.IsZero() {
 								finalErr = &internal.BadError{Err: fmt.Errorf("implement tool call with metadata: %#v", pkt)}
 								return

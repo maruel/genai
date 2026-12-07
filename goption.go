@@ -161,6 +161,12 @@ func (ReasoningOutput) Validate() error { return nil }
 // thinking or guarantee that the model returns reasoning.
 var IncludeReasoning ReasoningOutput
 
+// TODO: Design portable cross-provider explicit prompt caching options (e.g. a GenOption and/or
+// per-content breakpoint marker) bridging OpenAI's prompt_cache_options/prompt_cache_breakpoint
+// (providers/openaibase, providers/openaichat, providers/openairesponses) and Anthropic's
+// cache_control (providers/anthropic). Currently callers must use provider-specific DTOs or
+// raw requests to configure explicit cache breakpoints and TTLs.
+
 // GenOptionText is a list of frequent options supported by most Provider with text output modality.
 // Each provider is free to support more options through a specialized struct.
 //

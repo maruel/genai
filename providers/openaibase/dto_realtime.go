@@ -1374,6 +1374,157 @@ func (e *OutputAudioBufferEvent) RealtimeEventName() string {
 	return string(e.Type)
 }
 
+// MCPListToolsEvent reports an MCP server tool discovery lifecycle transition
+// ([EventMcpListToolsInProgress], [EventMcpListToolsCompleted], or
+// [EventMcpListToolsFailed]).
+type MCPListToolsEvent struct {
+	Type   EventType
+	ItemID string
+}
+
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
+func (e *MCPListToolsEvent) RealtimeEventName() string {
+	return string(e.Type)
+}
+
+// MCPCallEvent reports an MCP tool call argument update or lifecycle transition
+// ([EventMcpCallArgsDelta], [EventMcpCallArgsDone], [EventMcpCallInProgress],
+// [EventMcpCallCompleted], or [EventMcpCallFailed]).
+type MCPCallEvent struct {
+	Type        EventType
+	ResponseID  string
+	ItemID      string
+	OutputIndex int
+	Delta       string
+	Arguments   string
+	Obfuscation string
+}
+
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
+func (e *MCPCallEvent) RealtimeEventName() string {
+	return string(e.Type)
+}
+
+// MCPApprovalRequestEvent reports an MCP tool approval request item delivered
+// by [EventItemAdded] or [EventItemDone].
+//
+// Call [Session.SendMCPApprovalResponse] with ApprovalRequestID to approve or
+// deny the invocation.
+type MCPApprovalRequestEvent struct {
+	Type              EventType
+	ApprovalRequestID string
+	ServerLabel       string
+	Name              string
+	Arguments         string
+}
+
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
+func (e *MCPApprovalRequestEvent) RealtimeEventName() string {
+	return string(e.Type)
+}
+
+// RealtimeClientSecretAnchor is the reference point for client secret
+// expiration.
+type RealtimeClientSecretAnchor string
+
+// Client secret expiration anchors.
+const (
+	RealtimeClientSecretAnchorCreatedAt RealtimeClientSecretAnchor = "created_at"
+)
+
+// RealtimeClientSecretExpiresAfter configures ephemeral client secret
+// expiration.
+type RealtimeClientSecretExpiresAfter struct {
+	// Anchor is the reference point for Seconds; only
+	// [RealtimeClientSecretAnchorCreatedAt] is supported.
+	Anchor RealtimeClientSecretAnchor `json:"anchor,omitzero"`
+	// Seconds is the lifetime from Anchor, in [10, 7200]. Zero uses the server
+	// default (600).
+	Seconds int64 `json:"seconds,omitzero"`
+}
+
+// Validate checks expiration parameters.
+func (e *RealtimeClientSecretExpiresAfter) Validate() error {
+	if e.Anchor != "" && e.Anchor != RealtimeClientSecretAnchorCreatedAt {
+		return fmt.Errorf("unknown OpenAI realtime client secret anchor %q", e.Anchor)
+	}
+	if e.Seconds != 0 && (e.Seconds < 10 || e.Seconds > 7200) {
+		return fmt.Errorf("OpenAI realtime client secret expiration seconds must be in [10, 7200], got %d", e.Seconds)
+	}
+	return nil
+}
+
+// RealtimeClientSecretSession configures the session attached to an ephemeral
+// client secret. Set Type to [SessionRealtime] or [SessionTranscription].
+type RealtimeClientSecretSession struct {
+	Type              SessionKind        `json:"type"`
+	Model             string             `json:"model,omitzero"`
+	Instructions      string             `json:"instructions,omitzero"`
+	OutputModalities  Modalities         `json:"output_modalities,omitzero"`
+	Audio             SessionUpdateAudio `json:"audio,omitzero"`
+	Tools             ToolList           `json:"tools,omitzero"`
+	ToolChoice        ToolChoice         `json:"tool_choice,omitzero"`
+	Reasoning         *ReasoningConfig   `json:"reasoning,omitzero"`
+	MaxOutputTokens   MaxOutputTokens    `json:"max_output_tokens,omitzero"`
+	Include           []IncludeKind      `json:"include,omitzero"`
+	Prompt            *Prompt            `json:"prompt,omitzero"`
+	Tracing           Nullable[Tracing]  `json:"tracing,omitzero"`
+	Truncation        *Truncation        `json:"truncation,omitzero"`
+	ParallelToolCalls *bool              `json:"parallel_tool_calls,omitzero"`
+}
+
+// Validate checks the session configuration for a client secret request.
+func (s *RealtimeClientSecretSession) Validate() error {
+	switch s.Type {
+	case SessionRealtime:
+		return nil
+	case SessionTranscription:
+		if s.Model != "" || s.Instructions != "" || len(s.OutputModalities) != 0 ||
+			s.Audio.Output != (SessionUpdateAudioOutput{}) || len(s.Tools) != 0 ||
+			s.ToolChoice != (ToolChoice{}) || s.Reasoning != nil ||
+			s.MaxOutputTokens != (MaxOutputTokens{}) || s.Prompt != nil ||
+			s.Tracing.Set || s.Truncation != nil || s.ParallelToolCalls != nil {
+			return errors.New("transcription client secret session accepts only audio.input and include")
+		}
+		return nil
+	default:
+		return fmt.Errorf("unknown OpenAI realtime client secret session type %q", s.Type)
+	}
+}
+
+// RealtimeClientSecretRequest is the request body for
+// POST /v1/realtime/client_secrets.
+type RealtimeClientSecretRequest struct {
+	ExpiresAfter *RealtimeClientSecretExpiresAfter `json:"expires_after,omitzero"`
+	Session      *RealtimeClientSecretSession      `json:"session,omitzero"`
+}
+
+// Validate checks the client secret request.
+func (r *RealtimeClientSecretRequest) Validate() error {
+	if r.ExpiresAfter != nil {
+		if err := r.ExpiresAfter.Validate(); err != nil {
+			return err
+		}
+	}
+	if r.Session != nil {
+		if err := r.Session.Validate(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// RealtimeClientSecretResponse is the response from
+// POST /v1/realtime/client_secrets.
+type RealtimeClientSecretResponse struct {
+	// Value is the ephemeral client secret token (e.g. "ek_...").
+	Value string `json:"value"`
+	// ExpiresAt is the Unix timestamp in seconds when the secret expires.
+	ExpiresAt int64 `json:"expires_at"`
+	// Session is the effective realtime or transcription session configuration.
+	Session SessionConfig `json:"session"`
+}
+
 // Modalities bounds the two output modalities a provider may negotiate.
 // Each provider rejects combinations it does not implement.
 type Modalities []genai.Modality
@@ -1408,11 +1559,13 @@ func (l *ToolList) Init(tools []genai.ToolDef) error {
 	return nil
 }
 
-// Names returns the declared tool names.
+// Names returns the declared function tool names.
 func (l ToolList) Names() []string {
-	names := make([]string, len(l))
+	names := make([]string, 0, len(l))
 	for i := range l {
-		names[i] = l[i].Name
+		if l[i].Type == ToolFunction && l[i].Name != "" {
+			names = append(names, l[i].Name)
+		}
 	}
 	return names
 }

@@ -218,6 +218,8 @@ type (
 	ModelsResponse = openaibase.ModelsResponse
 	// File is an alias to the shared OpenAI file type.
 	File = openaibase.File
+	// FileAddOptions is an alias to the shared OpenAI file upload options type.
+	FileAddOptions = openaibase.FileAddOptions
 	// FileDeleteResponse is an alias to the shared OpenAI file deletion response type.
 	FileDeleteResponse = openaibase.FileDeleteResponse
 	// FileListResponse is an alias to the shared OpenAI file list response type.
@@ -297,6 +299,113 @@ type PromptCacheOptions struct {
 	Mode                 PromptCacheMode `json:"mode,omitzero"`
 	Prewarm              *bool           `json:"prewarm,omitzero"` // Prepare prompt cache without generating output
 	TTL                  PromptCacheTTL  `json:"ttl,omitzero"`
+}
+
+// PromptCacheDiagnosticsType identifies the variant of [PromptCacheDiagnostics].
+type PromptCacheDiagnosticsType string
+
+// Prompt cache diagnostics variant types.
+const (
+	PromptCacheDiagnosticsCacheHit                   PromptCacheDiagnosticsType = "cache_hit"
+	PromptCacheDiagnosticsCacheMiss                  PromptCacheDiagnosticsType = "cache_miss"
+	PromptCacheDiagnosticsComparisonResponseNotFound PromptCacheDiagnosticsType = "comparison_response_not_found"
+	PromptCacheDiagnosticsUnavailable                PromptCacheDiagnosticsType = "unavailable"
+)
+
+// PromptCacheMissReason explains why prompt cache reuse did not occur.
+type PromptCacheMissReason string
+
+// Prompt cache miss reason values.
+const (
+	PromptCacheMissContextCompacted       PromptCacheMissReason = "context_compacted"
+	PromptCacheMissInputChanged           PromptCacheMissReason = "input_changed"
+	PromptCacheMissModelChanged           PromptCacheMissReason = "model_changed"
+	PromptCacheMissPromptCacheKeyChanged  PromptCacheMissReason = "prompt_cache_key_changed"
+	PromptCacheMissReasoningEffortChanged PromptCacheMissReason = "reasoning_effort_changed"
+	PromptCacheMissServiceTierChanged     PromptCacheMissReason = "service_tier_changed"
+	PromptCacheMissTextFormatChanged      PromptCacheMissReason = "text_format_changed"
+	PromptCacheMissToolsChanged           PromptCacheMissReason = "tools_changed"
+	PromptCacheMissVerbosityChanged       PromptCacheMissReason = "verbosity_changed"
+)
+
+// PromptCacheDiagnostics holds server-emitted prompt cache reuse diagnostics when
+// ComparisonResponseID is set on [PromptCacheOptions].
+type PromptCacheDiagnostics struct {
+	Type PromptCacheDiagnosticsType
+
+	// Fields when Type is [PromptCacheDiagnosticsCacheMiss].
+	CacheMissedTokens        int64
+	Reason                   PromptCacheMissReason
+	ComparisonReusableTokens int64
+}
+
+// MarshalJSON emits the variant JSON object selected by Type.
+func (d *PromptCacheDiagnostics) MarshalJSON() ([]byte, error) {
+	switch d.Type {
+	case PromptCacheDiagnosticsCacheMiss:
+		return json.Marshal(promptCacheDiagnosticsCacheMiss{
+			Type:                     d.Type,
+			CacheMissedTokens:        d.CacheMissedTokens,
+			Reason:                   d.Reason,
+			ComparisonReusableTokens: d.ComparisonReusableTokens,
+		}, internal.JSONMarshalOptions)
+	case PromptCacheDiagnosticsCacheHit, PromptCacheDiagnosticsComparisonResponseNotFound, PromptCacheDiagnosticsUnavailable:
+		return json.Marshal(promptCacheDiagnosticsTyped{Type: d.Type}, internal.JSONMarshalOptions)
+	default:
+		return nil, fmt.Errorf("unsupported prompt cache diagnostics type %q", d.Type)
+	}
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (d *PromptCacheDiagnostics) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	opts := internal.JSONDecoderOptions(dec)
+	*d = PromptCacheDiagnostics{}
+	if bytes.Equal(b, []byte("null")) {
+		return nil
+	}
+	if b[0] != '{' {
+		return fmt.Errorf("prompt_cache_diagnostics must be an object, got %s", b)
+	}
+	var disc promptCacheDiagnosticsTyped
+	if err := json.Unmarshal(b, &disc); err != nil {
+		return err
+	}
+	switch disc.Type {
+	case PromptCacheDiagnosticsCacheMiss:
+		var v promptCacheDiagnosticsCacheMiss
+		if err := internal.DecodeJSON(b, &v, opts); err != nil {
+			return err
+		}
+		d.Type = v.Type
+		d.CacheMissedTokens = v.CacheMissedTokens
+		d.Reason = v.Reason
+		d.ComparisonReusableTokens = v.ComparisonReusableTokens
+		return nil
+	case PromptCacheDiagnosticsCacheHit, PromptCacheDiagnosticsComparisonResponseNotFound, PromptCacheDiagnosticsUnavailable:
+		var v promptCacheDiagnosticsTyped
+		if err := internal.DecodeJSON(b, &v, opts); err != nil {
+			return err
+		}
+		d.Type = v.Type
+		return nil
+	default:
+		return fmt.Errorf("unsupported prompt cache diagnostics type %q", disc.Type)
+	}
+}
+
+type promptCacheDiagnosticsTyped struct {
+	Type PromptCacheDiagnosticsType `json:"type"`
+}
+
+type promptCacheDiagnosticsCacheMiss struct {
+	Type                     PromptCacheDiagnosticsType `json:"type"`
+	CacheMissedTokens        int64                      `json:"cache_missed_tokens"`
+	Reason                   PromptCacheMissReason      `json:"reason"`
+	ComparisonReusableTokens int64                      `json:"comparison_reusable_tokens,omitzero"`
 }
 
 // StreamOptions configures response streaming behavior.
@@ -555,12 +664,226 @@ type InputTransformation struct {
 	Type   string                    `json:"type"` // "reasoning"
 }
 
+// ModerationPolicyMode selects the moderation action for response input or output.
+type ModerationPolicyMode string
+
+// Moderation policy mode values.
+const (
+	ModerationPolicyModeBlock ModerationPolicyMode = "block"
+	ModerationPolicyModeScore ModerationPolicyMode = "score"
+)
+
+// ModerationPolicyRule configures the moderation mode for one direction (input or output).
+type ModerationPolicyRule struct {
+	Mode ModerationPolicyMode `json:"mode,omitzero"`
+}
+
+// ModerationPolicy configures moderation policies for response input and output.
+type ModerationPolicy struct {
+	Input  *ModerationPolicyRule `json:"input,omitzero"`
+	Output *ModerationPolicyRule `json:"output,omitzero"`
+}
+
+// ModerationResultType identifies the variant of a [ModerationResult].
+type ModerationResultType string
+
+// Moderation result variant types.
+const (
+	ModerationResultTypeError            ModerationResultType = "error"
+	ModerationResultTypeModerationResult ModerationResultType = "moderation_result"
+)
+
+// ModerationResult holds either a moderation result or a moderation error for response
+// input or output.
+type ModerationResult struct {
+	Type ModerationResultType
+
+	// Fields when Type is [ModerationResultTypeModerationResult].
+	Model                     string
+	Flagged                   bool
+	Categories                map[string]bool
+	CategoryScores            map[string]float64
+	CategoryAppliedInputTypes map[string][]string
+
+	// Fields when Type is [ModerationResultTypeError].
+	Code    string
+	Message string
+}
+
+// MarshalJSON emits the moderation result or error variant selected by Type.
+func (r *ModerationResult) MarshalJSON() ([]byte, error) {
+	switch r.Type {
+	case ModerationResultTypeModerationResult:
+		return json.Marshal(moderationResultPayload{
+			Type:                      r.Type,
+			Model:                     r.Model,
+			Flagged:                   r.Flagged,
+			Categories:                r.Categories,
+			CategoryScores:            r.CategoryScores,
+			CategoryAppliedInputTypes: r.CategoryAppliedInputTypes,
+		}, internal.JSONMarshalOptions)
+	case ModerationResultTypeError:
+		return json.Marshal(moderationResultError{
+			Type:    r.Type,
+			Code:    r.Code,
+			Message: r.Message,
+		}, internal.JSONMarshalOptions)
+	default:
+		return nil, fmt.Errorf("unsupported moderation result type %q", r.Type)
+	}
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (r *ModerationResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	opts := internal.JSONDecoderOptions(dec)
+	*r = ModerationResult{}
+	if bytes.Equal(b, []byte("null")) {
+		return nil
+	}
+	if b[0] != '{' {
+		return fmt.Errorf("moderation result must be an object, got %s", b)
+	}
+	var disc moderationResultDisc
+	if err := json.Unmarshal(b, &disc); err != nil {
+		return err
+	}
+	switch disc.Type {
+	case ModerationResultTypeModerationResult:
+		var v moderationResultPayload
+		if err := internal.DecodeJSON(b, &v, opts); err != nil {
+			return err
+		}
+		r.Type = v.Type
+		r.Model = v.Model
+		r.Flagged = v.Flagged
+		r.Categories = v.Categories
+		r.CategoryScores = v.CategoryScores
+		r.CategoryAppliedInputTypes = v.CategoryAppliedInputTypes
+		return nil
+	case ModerationResultTypeError:
+		var v moderationResultError
+		if err := internal.DecodeJSON(b, &v, opts); err != nil {
+			return err
+		}
+		r.Type = v.Type
+		r.Code = v.Code
+		r.Message = v.Message
+		return nil
+	default:
+		return fmt.Errorf("unsupported moderation result type %q", disc.Type)
+	}
+}
+
+type moderationResultDisc struct {
+	Type ModerationResultType `json:"type"`
+}
+
+type moderationResultPayload struct {
+	Type                      ModerationResultType `json:"type"`
+	Model                     string               `json:"model,omitzero"`
+	Flagged                   bool                 `json:"flagged"`
+	Categories                map[string]bool      `json:"categories,omitzero"`
+	CategoryScores            map[string]float64   `json:"category_scores,omitzero"`
+	CategoryAppliedInputTypes map[string][]string  `json:"category_applied_input_types,omitzero"`
+}
+
+type moderationResultError struct {
+	Type    ModerationResultType `json:"type"`
+	Code    string               `json:"code,omitzero"`
+	Message string               `json:"message,omitzero"`
+}
+
+// ResponseModeration configures moderation on a request ({model, policy}) or carries
+// moderation results on a response ({input, output}).
+type ResponseModeration struct {
+	// Request fields.
+	Model  string
+	Policy *ModerationPolicy
+
+	// Response fields.
+	Input  *ModerationResult
+	Output *ModerationResult
+}
+
+// MarshalJSON emits either the request config ({model, policy}) or the response result ({input, output}).
+func (m *ResponseModeration) MarshalJSON() ([]byte, error) {
+	hasReq := m.Model != "" || m.Policy != nil
+	hasResp := m.Input != nil || m.Output != nil
+	if hasReq && hasResp {
+		return nil, errors.New("moderation cannot set both request (model/policy) and response (input/output) fields")
+	}
+	if hasResp {
+		return json.Marshal(responseModerationResult{
+			Input:  m.Input,
+			Output: m.Output,
+		}, internal.JSONMarshalOptions)
+	}
+	return json.Marshal(responseModerationRequest{
+		Model:  m.Model,
+		Policy: m.Policy,
+	}, internal.JSONMarshalOptions)
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (m *ResponseModeration) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	opts := internal.JSONDecoderOptions(dec)
+	*m = ResponseModeration{}
+	if bytes.Equal(b, []byte("null")) {
+		return nil
+	}
+	if b[0] != '{' {
+		return fmt.Errorf("moderation must be an object, got %s", b)
+	}
+	var raw map[string]jsontext.Value
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	_, hasModel := raw["model"]
+	_, hasPolicy := raw["policy"]
+	_, hasInput := raw["input"]
+	_, hasOutput := raw["output"]
+	if (hasModel || hasPolicy) && (hasInput || hasOutput) {
+		return errors.New("moderation cannot mix request (model/policy) and response (input/output) fields")
+	}
+	if hasInput || hasOutput {
+		var v responseModerationResult
+		if err := internal.DecodeJSON(b, &v, opts); err != nil {
+			return err
+		}
+		m.Input = v.Input
+		m.Output = v.Output
+		return nil
+	}
+	var v responseModerationRequest
+	if err := internal.DecodeJSON(b, &v, opts); err != nil {
+		return err
+	}
+	m.Model = v.Model
+	m.Policy = v.Policy
+	return nil
+}
+
+type responseModerationRequest struct {
+	Model  string            `json:"model,omitzero"`
+	Policy *ModerationPolicy `json:"policy,omitzero"`
+}
+
+type responseModerationResult struct {
+	Input  *ModerationResult `json:"input,omitzero"`
+	Output *ModerationResult `json:"output,omitzero"`
+}
+
 // Response represents a request to the OpenAI Responses API.
 //
 // https://platform.openai.com/docs/api-reference/responses/object
-//
-// TODO: Model typed Moderation request ({model, policy}) vs response ({input, output}) union structs;
-// currently any.
 type Response struct {
 	codex bool
 
@@ -627,11 +950,11 @@ type Response struct {
 	Usage             Usage             `json:"usage,omitzero"`
 	Billing           map[string]string `json:"billing,omitzero"` // e.g. {"payer": "openai"}
 	// Moderation is either a request config ({model, policy}) or a response result ({input, output}).
-	Moderation           any                   `json:"moderation,omitzero"`
+	Moderation           *ResponseModeration   `json:"moderation,omitzero"`
 	AccessPrograms       *AccessPrograms       `json:"access_programs,omitzero"`
 	InputTransformations []InputTransformation `json:"input_transformations,omitzero"`
 	// PromptCacheDiagnostics is a server-emitted diagnostic union object when comparison_response_id is set.
-	PromptCacheDiagnostics any `json:"prompt_cache_diagnostics,omitzero"`
+	PromptCacheDiagnostics *PromptCacheDiagnostics `json:"prompt_cache_diagnostics,omitzero"`
 }
 
 // Init implements [base.InitializableRequest].
@@ -2379,6 +2702,11 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("%s: %s", e.Code, e.Message)
 }
 
+// IncompleteReasonSteered is the [IncompleteDetails] Reason value when a
+// response stops at a safe output boundary after a WebSocket response.steer
+// event and continues into an automatic successor response on the same lane.
+const IncompleteReasonSteered = "steered"
+
 // IncompleteDetails represents details about why a response is incomplete.
 type IncompleteDetails struct {
 	Reason string `json:"reason"` // "max_output_tokens", "max_messages", "content_filter", "steered"
@@ -2617,6 +2945,11 @@ type ResponseStreamChunkResponse struct {
 
 	Obfuscation string `json:"obfuscation,omitzero"`
 
+	// Type == [ResponseSteerAccepted], [ResponseSteerPending], [ResponseSteerFailed].
+	Steer         SteerEvent           `json:"steer,omitzero"`
+	Reason        SteerPendingReason   `json:"reason,omitzero"`
+	RequiredInput []SteerRequiredInput `json:"required_input,omitzero"`
+
 	// WebSocket and additional tool streaming event fields.
 	StreamID          string `json:"stream_id,omitzero"`
 	Code              string `json:"code,omitzero"`
@@ -2635,6 +2968,98 @@ type ResponseStreamChunkResponse struct {
 // WebSocket types.
 //
 
+// WSClientEventType identifies an outbound Responses WebSocket client event.
+type WSClientEventType string
+
+// Responses WebSocket client event types.
+const (
+	WSClientEventResponseCreate WSClientEventType = "response.create"
+	WSClientEventResponseSteer  WSClientEventType = "response.steer"
+)
+
+// SteerErrorCode is a machine-readable error code returned by [ResponseSteerFailed].
+//
+// Source: github.com/openai/openai-go v4.3.0 (f6b76b000a04b828595c3a694345c5604b0134b6).
+type SteerErrorCode string
+
+// Known steering error codes.
+const (
+	SteerErrorInvalidInput             SteerErrorCode = "invalid_input"
+	SteerErrorResponseAlreadyCompleted SteerErrorCode = "response_already_completed"
+	SteerErrorResponseNotActive        SteerErrorCode = "response_not_active"
+	SteerErrorResponseNotFound         SteerErrorCode = "response_not_found"
+	SteerErrorSteeringNotSupported     SteerErrorCode = "steering_not_supported"
+	SteerErrorSuccessorCreationFailed  SteerErrorCode = "successor_creation_failed"
+	SteerErrorTooManyPendingSteers     SteerErrorCode = "too_many_pending_steers"
+)
+
+// SteerPendingReason describes why accepted steering input remains queued in
+// [ResponseSteerPending].
+type SteerPendingReason string
+
+// Known steering pending reasons.
+const (
+	SteerPendingWaitingForRequiredInput SteerPendingReason = "waiting_for_required_input"
+)
+
+// SteerInput carries steering input as either a plain string or a list of input items.
+type SteerInput struct {
+	Text  string
+	Items []Message
+}
+
+// IsZero reports whether the steering input is unset.
+func (s *SteerInput) IsZero() bool {
+	return s.Text == "" && len(s.Items) == 0
+}
+
+// MarshalJSON emits a string or an array of input items.
+func (s *SteerInput) MarshalJSON() ([]byte, error) {
+	if len(s.Items) != 0 {
+		return json.Marshal(s.Items, internal.JSONMarshalOptions)
+	}
+	return json.Marshal(s.Text, internal.JSONMarshalOptions)
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (s *SteerInput) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	opts := internal.JSONDecoderOptions(dec)
+	*s = SteerInput{}
+	if bytes.Equal(b, []byte("null")) {
+		return nil
+	}
+	switch b[0] {
+	case '"':
+		return json.Unmarshal(b, &s.Text)
+	case '[':
+		return internal.DecodeJSON(b, &s.Items, opts)
+	default:
+		return fmt.Errorf("steer input must be a string or array, got %s", b)
+	}
+}
+
+// SteerEvent carries steering submission metadata in [ResponseSteerAccepted],
+// [ResponseSteerPending], and [ResponseSteerFailed] events.
+type SteerEvent struct {
+	ID                 string     `json:"id,omitzero"`
+	PreviousResponseID string     `json:"previous_response_id,omitzero"`
+	Input              SteerInput `json:"input,omitzero"`
+}
+
+// SteerRequiredInput identifies an outstanding client-owned tool result or
+// approval decision reported by [ResponseSteerPending].
+type SteerRequiredInput struct {
+	Type              MessageType `json:"type,omitzero"`
+	CallID            string      `json:"call_id,omitzero"`
+	Name              string      `json:"name,omitzero"`
+	Execution         string      `json:"execution,omitzero"`
+	ApprovalRequestID string      `json:"approval_request_id,omitzero"`
+}
+
 // WSRequest is a WebSocket message to create a response.
 //
 // It adds the "type" field required by the WebSocket protocol.
@@ -2644,10 +3069,10 @@ type ResponseStreamChunkResponse struct {
 //
 // https://developers.openai.com/api/docs/guides/websocket-mode
 type WSRequest struct {
-	Type     string `json:"type"` // Always "response.create"
-	StreamID string `json:"stream_id,omitzero"`
-	Generate *bool  `json:"generate,omitzero"`
-	Response        //nolint:embeddedstructfieldcheck // Preserve serialized or displayed field order.
+	Type     WSClientEventType `json:"type"` // Always [WSClientEventResponseCreate]
+	StreamID string            `json:"stream_id,omitzero"`
+	Generate *bool             `json:"generate,omitzero"`
+	Response                   //nolint:embeddedstructfieldcheck // Preserve serialized or displayed field order.
 }
 
 // MarshalJSON implements [json.Marshaler] to exclude Stream and Background.
@@ -2661,12 +3086,26 @@ func (r *WSRequest) MarshalJSON() ([]byte, error) {
 }
 
 type wsRequestEncoding struct {
-	Type             string `json:"type"`
-	StreamID         string `json:"stream_id,omitzero"`
-	Generate         *bool  `json:"generate,omitzero"`
-	responseEncoding        //nolint:embeddedstructfieldcheck // Preserve serialized or displayed field order.
-	Stream           bool   `json:"-"`
-	Background       bool   `json:"-"`
+	Type             WSClientEventType `json:"type"`
+	StreamID         string            `json:"stream_id,omitzero"`
+	Generate         *bool             `json:"generate,omitzero"`
+	responseEncoding                   //nolint:embeddedstructfieldcheck // Preserve serialized or displayed field order.
+	Stream           bool              `json:"-"`
+	Background       bool              `json:"-"`
+}
+
+// WSSteerRequest is a WebSocket client event that queues user input to steer an
+// active response on the connection.
+//
+// Per the OpenAI Responses WebSocket protocol, this event accepts only type,
+// previous_response_id, and input; do not send stream_id (the target response
+// determines the WebSocket lane).
+//
+// Source: github.com/openai/openai-go v4.3.0 (f6b76b000a04b828595c3a694345c5604b0134b6).
+type WSSteerRequest struct {
+	Type               WSClientEventType `json:"type"` // Always [WSClientEventResponseSteer]
+	PreviousResponseID string            `json:"previous_response_id"`
+	Input              SteerInput        `json:"input,omitzero"`
 }
 
 //
@@ -2850,6 +3289,99 @@ func (o *PokeStreamOptions) apply(q url.Values) {
 	if o.StartingAfter != nil {
 		q.Set("starting_after", strconv.FormatInt(*o.StartingAfter, 10))
 	}
+}
+
+//
+// Conversations API types (POST/GET/DELETE /v1/conversations and /items).
+//
+
+// ConversationResource represents a stored conversation returned by /v1/conversations.
+type ConversationResource struct {
+	ID        string            `json:"id"`
+	CreatedAt base.TimeS        `json:"created_at"`
+	Metadata  map[string]string `json:"metadata,omitzero"`
+	Object    string            `json:"object"` // "conversation"
+}
+
+// ConversationCreateRequest is the request body for POST /v1/conversations.
+type ConversationCreateRequest struct {
+	Items            []Message         `json:"items,omitzero"`
+	Metadata         map[string]string `json:"metadata,omitzero"`
+	SafetyIdentifier string            `json:"safety_identifier,omitzero"`
+}
+
+// ConversationUpdateRequest is the request body for POST /v1/conversations/{id}.
+type ConversationUpdateRequest struct {
+	Metadata map[string]string `json:"metadata"`
+}
+
+// ConversationDeleteResponse is the response body from DELETE /v1/conversations/{id}.
+type ConversationDeleteResponse struct {
+	ID      string `json:"id"`
+	Deleted bool   `json:"deleted"`
+	Object  string `json:"object"` // "conversation.deleted"
+}
+
+// ConversationItemsCreateRequest is the request body and query options for POST /v1/conversations/{id}/items.
+type ConversationItemsCreateRequest struct {
+	Items   []Message `json:"items"`
+	Include []string  `json:"-"`
+}
+
+// Validate checks for invalid fields.
+func (r *ConversationItemsCreateRequest) Validate() error {
+	if len(r.Items) == 0 {
+		return errors.New("items is required")
+	}
+	return nil
+}
+
+// ConversationItemsListOptions configures GET /v1/conversations/{id}/items.
+type ConversationItemsListOptions struct {
+	After   string
+	Include []string
+	Limit   int64
+	Order   ListOrder
+}
+
+// Validate checks for invalid query parameters.
+func (o *ConversationItemsListOptions) Validate() error {
+	if o.Limit < 0 || o.Limit > 100 {
+		return fmt.Errorf("limit must be between 0 and 100, got %d", o.Limit)
+	}
+	switch o.Order {
+	case "", ListOrderAsc, ListOrderDesc:
+	default:
+		return fmt.Errorf("invalid order %q", o.Order)
+	}
+	return nil
+}
+
+func (o *ConversationItemsListOptions) query() string {
+	q := url.Values{}
+	if o.After != "" {
+		q.Set("after", o.After)
+	}
+	for _, inc := range o.Include {
+		q.Add("include[]", inc)
+	}
+	if o.Limit > 0 {
+		q.Set("limit", strconv.FormatInt(o.Limit, 10))
+	}
+	if o.Order != "" {
+		q.Set("order", string(o.Order))
+	}
+	return q.Encode()
+}
+
+// ConversationItemsListResponse is the response body from GET /v1/conversations/{id}/items
+// and POST /v1/conversations/{id}/items.
+type ConversationItemsListResponse struct {
+	Data    []Message `json:"data,omitzero"`
+	FirstID string    `json:"first_id,omitzero"`
+	HasMore bool      `json:"has_more,omitzero"`
+	LastID  string    `json:"last_id,omitzero"`
+	Object  string    `json:"object,omitzero"` // "list"
 }
 
 //

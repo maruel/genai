@@ -258,11 +258,61 @@
   transcription sessions surface `InputTranscriptDelta`,
   `InputTranscriptCompleted`, `InputTranscriptSegment`, `DTMFEvent`,
   `InputAudioTimeout`, and `OutputAudioBufferEvent` provider events.
+- `openaibase` Realtime MCP & client secrets: `RealtimeOption.MCPTools`
+  declares MCP tools alongside portable function tools; `Session` accepts
+  `ToolMCP` in setup acknowledgements, surfaces `MCPListToolsEvent`,
+  `MCPCallEvent`, and `MCPApprovalRequestEvent` provider events, and adds
+  `Session.SendMCPApprovalResponse`; and `openaibase.Client`,
+  `openaichat.Client`, and `openairesponses.Client` add
+  `RealtimeClientSecretCreate` (`POST /v1/realtime/client_secrets`, rejecting
+  `AuthCodex` with `base.ErrNotSupported`).
 - OpenAI (`openaibase`, `openaichat`, `openairesponses`) image support adds
   multipart image edits (`POST /v1/images/edits` for up to 16 inline input
   image `Doc`s via `GenDoc` and `GenDocStream`), native SSE image streaming
-  (`openaibase.Client.GenDocStream`, and `GenStream` when
-  `GenOptionImage.PartialImages > 0`), and expanded `GenOptionImage` controls
-  (`Quality`, `OutputFormat`, `OutputCompression`, `Moderation`, `Complexity`,
-  `SafetyIdentifier`, and `PartialImages`) with typed enums (`ImageQuality`,
-  `ImageOutputFormat`, `ImageModeration`, `ImageStreamEventType`).
+  (`openaibase.Client.GenDocStream`, now the default for `GenStream` on GPT
+  image models except `gif`/`svg` output formats, falling back to simulated
+  streaming for `dall-e-*` and non-streaming formats), and expanded
+  `GenOptionImage` controls (`Quality`, `OutputFormat`, `OutputCompression`,
+  `Moderation`, `Complexity`, `SafetyIdentifier`, and `PartialImages`) with
+  typed enums (`ImageQuality`, `ImageOutputFormat`, `ImageModeration`,
+  `ImageStreamEventType`).
+- `openairesponses.WebSocketConn` adds `stream_id` multiplexed lanes via
+  `Lane` (`WebSocketLane`, implementing `genai.Provider` and `io.Closer`),
+  mid-flight steering (`Steer`, `SteerRaw`, `WSSteerRequest`, `SteerInput`,
+  `SteerEvent`, `SteerRequiredInput`, `SteerErrorCode`, `SteerPendingReason`,
+  and automatic continuation across `incomplete_details.reason == "steered"`
+  into the successor response), `RecvRaw`, and bounded connection recovery
+  (`Reconnect`, `Recover`, `WebSocketRecoveryOptions`). `Client.WebSocket`
+  no longer sends the legacy `OpenAI-Beta: responses=v1` header.
+- `openaibase.Client`, `openaichat.Client`, and `openairesponses.Client`
+  generalize `FileAdd` to accept `*FileAddOptions` (configurable `FilePurpose`
+  and `FileExpiresAfter`, defaulting to `batch` when `nil`) and return `*File`.
+  `openaibase.Client` also adds `FileGetMeta` (`GET /v1/files/{id}`),
+  `FilesList` (cursor pagination and filtering via `FilesListOptions`), and
+  chunked `/v1/uploads` (`UploadCreate`, `UploadPartAdd`, `UploadComplete`,
+  `UploadCancel`). `openairesponses.Client`
+  adds `/v1/conversations` and `/v1/conversations/{id}/items` CRUD
+  (`ConversationCreateRaw`, `ConversationGetRaw`, `ConversationUpdateRaw`,
+  `ConversationDeleteRaw`, `ConversationItemsCreateRaw`,
+  `ConversationItemGetRaw`, `ConversationItemsListRaw`, and
+  `ConversationItemDeleteRaw`, rejecting `AuthCodex` with
+  `base.ErrNotSupported`).
+- `openaichat` completes Chat Completions `openai-go` v4.3.0 parity:
+  - Adds typed Moderation unions (`ChatModerationRequest`,
+    `ChatModerationResponse`, `ModerationOutcome`, `ModerationResult`) on
+    `ChatRequest`, `ChatResponse`, and `ChatStreamChunkResponse`.
+  - Adds custom tools (`ToolTypeCustom`, `CustomTool`, `CustomToolFormat` with
+    `text`/`lark`/`regex` grammar formats, `CustomToolCall`) with streaming
+    delta accumulation in `ProcessStream`.
+  - Breaking: `ChatRequest.ToolChoice` is now a typed `ToolChoice` union
+    (mode strings, named function/custom tools, and `allowed_tools`),
+    `ChatRequest.Audio.Voice` is now a typed `AudioVoice` union (built-in voice
+    name or `{"id": "voice_..."}`), and `Tool.Type`/`ToolCall.Type` use typed
+    `ToolType`. `GenOptionAudio` adds `VoiceID` (mutually exclusive with
+    `Voice`).
+  - `GenOptionText` adds `Store *bool` to opt out of server-side storage while
+    preserving `Init`'s `store: true` default.
+  - `openaichat.Client` adds Stored Chat Completions CRUD and Messages
+    endpoints: `CompletionGetRaw`, `CompletionUpdateRaw`,
+    `CompletionDeleteRaw`, `CompletionsListRaw`, and
+    `CompletionMessagesListRaw` (`StoreMessage` with `content_parts`).

@@ -616,6 +616,105 @@ func (r *ModelsResponse) ToModels() []genai.Model {
 	return models
 }
 
+// FilePurpose is the intended purpose of an uploaded file.
+type FilePurpose string
+
+// Validate checks that the file purpose is a known upload purpose.
+func (p FilePurpose) Validate() error {
+	switch p {
+	case "", FilePurposeAssistants, FilePurposeBatch, FilePurposeEvals, FilePurposeFineTune, FilePurposeUserData, FilePurposeVision:
+		return nil
+	default:
+		return fmt.Errorf("invalid file purpose %q", p)
+	}
+}
+
+// File purpose values.
+const (
+	FilePurposeAssistants FilePurpose = "assistants"
+	FilePurposeBatch      FilePurpose = "batch"
+	FilePurposeEvals      FilePurpose = "evals"
+	FilePurposeFineTune   FilePurpose = "fine-tune"
+	FilePurposeUserData   FilePurpose = "user_data"
+	FilePurposeVision     FilePurpose = "vision"
+)
+
+// FileOrder sets the sort order for listing files by created_at.
+type FileOrder string
+
+// Validate checks that the sort order is known.
+func (o FileOrder) Validate() error {
+	switch o {
+	case "", FileOrderAsc, FileOrderDesc:
+		return nil
+	default:
+		return fmt.Errorf("invalid file order %q", o)
+	}
+}
+
+// File sort order values.
+const (
+	FileOrderAsc  FileOrder = "asc"
+	FileOrderDesc FileOrder = "desc"
+)
+
+// FileExpiresAfter configures the expiration policy for an uploaded file.
+type FileExpiresAfter struct {
+	// Anchor is the timestamp anchor after which the expiration policy applies.
+	// Defaults to "created_at" when empty.
+	Anchor string `json:"anchor"`
+	// Seconds is the lifetime after Anchor, between 3600 (1 hour) and 2592000 (30 days).
+	Seconds int64 `json:"seconds"`
+}
+
+// Validate checks for invalid fields.
+func (e *FileExpiresAfter) Validate() error {
+	if e.Anchor != "" && e.Anchor != "created_at" {
+		return fmt.Errorf("invalid expires_after anchor %q", e.Anchor)
+	}
+	if e.Seconds < 3600 || e.Seconds > 2592000 {
+		return fmt.Errorf("expires_after seconds must be between 3600 and 2592000, got %d", e.Seconds)
+	}
+	return nil
+}
+
+// FileAddOptions configures [Client.FileAdd].
+type FileAddOptions struct {
+	// Purpose is the intended purpose of the uploaded file. Defaults to [FilePurposeBatch].
+	Purpose FilePurpose
+	// ExpiresAfter optionally overrides the file expiration policy.
+	ExpiresAfter *FileExpiresAfter
+}
+
+// Validate checks for invalid fields.
+func (o *FileAddOptions) Validate() error {
+	if err := o.Purpose.Validate(); err != nil {
+		return err
+	}
+	if o.ExpiresAfter != nil {
+		if err := o.ExpiresAfter.Validate(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// FilesListOptions configures [Client.FilesList].
+type FilesListOptions struct {
+	After   string
+	Limit   int64
+	Order   FileOrder
+	Purpose FilePurpose
+}
+
+// Validate checks for invalid query parameters.
+func (o *FilesListOptions) Validate() error {
+	if o.Limit < 0 || o.Limit > 10000 {
+		return fmt.Errorf("limit must be between 0 and 10000, got %d", o.Limit)
+	}
+	return o.Order.Validate()
+}
+
 // File is documented at https://platform.openai.com/docs/api-reference/files/object
 type File struct {
 	Bytes         int64      `json:"bytes"` // File size
@@ -658,6 +757,89 @@ type FileListResponse struct {
 	FirstID string `json:"first_id,omitzero"`
 	LastID  string `json:"last_id,omitzero"`
 	HasMore bool   `json:"has_more,omitzero"`
+}
+
+// UploadPurpose is the intended purpose of a chunked upload.
+type UploadPurpose = FilePurpose
+
+// UploadStatus is the lifecycle status of a chunked upload.
+type UploadStatus string
+
+// Upload status values.
+const (
+	UploadStatusCancelled UploadStatus = "cancelled"
+	UploadStatusCompleted UploadStatus = "completed"
+	UploadStatusExpired   UploadStatus = "expired"
+	UploadStatusPending   UploadStatus = "pending"
+)
+
+// UploadCreateRequest is the request body for POST /v1/uploads.
+type UploadCreateRequest struct {
+	Bytes        int64             `json:"bytes"`
+	Filename     string            `json:"filename"`
+	MIMEType     string            `json:"mime_type"`
+	Purpose      UploadPurpose     `json:"purpose"`
+	ExpiresAfter *FileExpiresAfter `json:"expires_after,omitzero"`
+}
+
+// Validate checks for invalid fields.
+func (r *UploadCreateRequest) Validate() error {
+	if r.Bytes <= 0 {
+		return fmt.Errorf("bytes must be positive, got %d", r.Bytes)
+	}
+	if r.Filename == "" {
+		return errors.New("filename is required")
+	}
+	if r.MIMEType == "" {
+		return errors.New("mime_type is required")
+	}
+	if r.Purpose == "" {
+		return errors.New("purpose is required")
+	}
+	if err := r.Purpose.Validate(); err != nil {
+		return err
+	}
+	if r.ExpiresAfter != nil {
+		if err := r.ExpiresAfter.Validate(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Upload represents a chunked file upload object returned by /v1/uploads.
+type Upload struct {
+	ID        string       `json:"id"`
+	Bytes     int64        `json:"bytes"`
+	CreatedAt base.TimeS   `json:"created_at"`
+	ExpiresAt base.TimeS   `json:"expires_at"`
+	Filename  string       `json:"filename"`
+	Object    string       `json:"object"` // "upload"
+	Purpose   string       `json:"purpose"`
+	Status    UploadStatus `json:"status"`
+	File      *File        `json:"file,omitzero"`
+}
+
+// UploadPart represents an uploaded chunk returned by POST /v1/uploads/{id}/parts.
+type UploadPart struct {
+	ID        string     `json:"id"`
+	CreatedAt base.TimeS `json:"created_at"`
+	Object    string     `json:"object"` // "upload.part"
+	UploadID  string     `json:"upload_id"`
+}
+
+// UploadCompleteRequest is the request body for POST /v1/uploads/{id}/complete.
+type UploadCompleteRequest struct {
+	PartIDs []string `json:"part_ids"`
+	MD5     string   `json:"md5,omitzero"`
+}
+
+// Validate checks for invalid fields.
+func (r *UploadCompleteRequest) Validate() error {
+	if len(r.PartIDs) == 0 {
+		return errors.New("part_ids is required")
+	}
+	return nil
 }
 
 // BatchExpiresAfter configures expiration for batch output files.

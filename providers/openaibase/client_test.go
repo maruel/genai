@@ -175,6 +175,89 @@ func TestClient(t *testing.T) {
 		}
 	})
 
+	t.Run("RealtimeClientSecretCreate", func(t *testing.T) {
+		t.Parallel()
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			const respBody = `{"value":"ek_test_123","expires_at":1700000600,"session":{"id":"sess_1","object":"realtime.session","type":"realtime","model":"gpt-realtime","instructions":"Be brief.","output_modalities":["audio"],"audio":{"input":{"format":{"type":"audio/pcm","rate":24000},"turn_detection":{"type":"server_vad","create_response":true,"interrupt_response":true},"transcription":null},"output":{"format":{"type":"audio/pcm","rate":24000},"voice":"marin"}},"tools":[]}}`
+			tr := &batchTransport{body: respBody}
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: tr}}, BaseURL: "http://localhost/v1"}
+			got, err := c.RealtimeClientSecretCreate(t.Context(), &RealtimeClientSecretRequest{
+				ExpiresAfter: &RealtimeClientSecretExpiresAfter{Anchor: RealtimeClientSecretAnchorCreatedAt, Seconds: 600},
+				Session: &RealtimeClientSecretSession{
+					Type:             SessionRealtime,
+					Model:            "gpt-realtime",
+					Instructions:     "Be brief.",
+					OutputModalities: Modalities{genai.ModalityAudio},
+					Audio: SessionUpdateAudio{
+						Output: SessionUpdateAudioOutput{Voice: &Voice{Name: "marin"}},
+					},
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tr.method != http.MethodPost || tr.url != "http://localhost/v1/realtime/client_secrets" {
+				t.Fatalf("method=%q url=%q", tr.method, tr.url)
+			}
+			if got.Value != "ek_test_123" || got.ExpiresAt != 1700000600 || got.Session.ID != "sess_1" || got.Session.Type != SessionRealtime || got.Session.Audio.Output.Voice.Name != "marin" {
+				t.Fatalf("got = %+v", got)
+			}
+			// Nil request sends an empty JSON object.
+			trNil := &batchTransport{body: respBody}
+			cNil := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: trNil}}, BaseURL: "http://localhost/v1"}
+			if _, err := cNil.RealtimeClientSecretCreate(t.Context(), nil); err != nil {
+				t.Fatal(err)
+			}
+			if strings.TrimSpace(trNil.reqBody) != "{}" {
+				t.Fatalf("nil req body = %q, want {}", trNil.reqBody)
+			}
+			// Transcription session request.
+			const txResp = `{"value":"ek_tx_1","expires_at":1700000600,"session":{"id":"sess_tx","object":"realtime.transcription_session","type":"transcription","audio":{"input":{"format":{"type":"audio/pcm","rate":24000},"turn_detection":null,"transcription":{"model":"gpt-transcribe"}}},"include":["item.input_audio_transcription.logprobs"]}}`
+			trTx := &batchTransport{body: txResp}
+			cTx := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: trTx}}, BaseURL: "http://localhost/v1"}
+			gotTx, err := cTx.RealtimeClientSecretCreate(t.Context(), &RealtimeClientSecretRequest{
+				Session: &RealtimeClientSecretSession{
+					Type: SessionTranscription,
+					Audio: SessionUpdateAudio{
+						Input: SessionUpdateAudioInput{
+							Transcription: Nullable[Transcription]{Set: true, Value: &Transcription{Model: "gpt-transcribe"}},
+							TurnDetection: Nullable[TurnDetection]{Set: true, Value: nil},
+						},
+					},
+					Include: []IncludeKind{IncludeLogprobs},
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if gotTx.Value != "ek_tx_1" || gotTx.Session.Type != SessionTranscription || gotTx.Session.Object != ObjectTranscriptionSession {
+				t.Fatalf("gotTx = %+v", gotTx)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+			for _, tc := range []struct {
+				name string
+				req  *RealtimeClientSecretRequest
+			}{
+				{"bad anchor", &RealtimeClientSecretRequest{ExpiresAfter: &RealtimeClientSecretExpiresAfter{Anchor: "other"}}},
+				{"seconds low", &RealtimeClientSecretRequest{ExpiresAfter: &RealtimeClientSecretExpiresAfter{Seconds: 9}}},
+				{"seconds high", &RealtimeClientSecretRequest{ExpiresAfter: &RealtimeClientSecretExpiresAfter{Seconds: 7201}}},
+				{"bad session type", &RealtimeClientSecretRequest{Session: &RealtimeClientSecretSession{Type: "other"}}},
+				{"transcription with model", &RealtimeClientSecretRequest{Session: &RealtimeClientSecretSession{Type: SessionTranscription, Model: "gpt-realtime"}}},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+					if _, err := c.RealtimeClientSecretCreate(t.Context(), tc.req); err == nil {
+						t.Fatalf("expected error for %+v", tc.req)
+					}
+				})
+			}
+		})
+	})
+
 	t.Run("SelectBestTextModel", func(t *testing.T) {
 		t.Parallel()
 
@@ -655,6 +738,29 @@ func TestClient(t *testing.T) {
 				}
 			})
 
+			t.Run("sse error event", func(t *testing.T) {
+				t.Parallel()
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					w.Header().Set("Content-Type", "text/event-stream")
+					_, _ = io.WriteString(w, "event: error\n")
+					_, _ = io.WriteString(w, `data: {"error":{"type":"server_error","code":"internal_error","message":"boom"}}`+"\n\n")
+				}))
+				t.Cleanup(srv.Close)
+
+				c := &Client{
+					Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: *srv.Client()},
+					BaseURL: srv.URL + "/v1",
+				}
+				msg := genai.NewTextMessage("hi")
+				chunks, finish := c.GenDocStream(t.Context(), &msg)
+				for range chunks {
+				}
+				_, err := finish()
+				if e, ok := errors.AsType[*ErrorResponse](err); !ok || e.ErrorVal.Message != "boom" {
+					t.Fatalf("err = %v", err)
+				}
+			})
+
 			t.Run("no completed event", func(t *testing.T) {
 				t.Parallel()
 				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -675,6 +781,396 @@ func TestClient(t *testing.T) {
 					t.Fatalf("err = %v", err)
 				}
 			})
+		})
+	})
+
+	t.Run("SupportsImageStream", func(t *testing.T) {
+		t.Parallel()
+		cases := []struct {
+			name  string
+			model string
+			opts  []genai.GenOption
+			want  bool
+		}{
+			{name: "gpt-image default", model: "gpt-image-2.5-sunburst", want: true},
+			{name: "gpt-image webp", model: "gpt-image-1-mini", opts: []genai.GenOption{&GenOptionImage{OutputFormat: ImageOutputFormatWebP}}, want: true},
+			{name: "chatgpt-image-latest", model: "chatgpt-image-latest", want: true},
+			{name: "gpt-image gif", model: "gpt-image-2.5-sunburst", opts: []genai.GenOption{&GenOptionImage{OutputFormat: ImageOutputFormatGIF}}, want: false},
+			{name: "gpt-image svg", model: "gpt-image-2.5-sunburst", opts: []genai.GenOption{&GenOptionImage{OutputFormat: ImageOutputFormatSVG}}, want: false},
+			{name: "dall-e-2", model: "dall-e-2", want: false},
+			{name: "dall-e-3", model: "dall-e-3", want: false},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+				c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: tc.model}}
+				if got := c.SupportsImageStream(tc.opts...); got != tc.want {
+					t.Fatalf("SupportsImageStream() = %v, want %v", got, tc.want)
+				}
+			})
+		}
+	})
+
+	t.Run("FileAdd", func(t *testing.T) {
+		t.Parallel()
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			t.Run("default batch", func(t *testing.T) {
+				t.Parallel()
+				var gotFields map[string]string
+				var gotFileName string
+				var gotFileBytes []byte
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if r.Method != http.MethodPost || r.URL.Path != "/v1/files" {
+						t.Errorf("got %s %s", r.Method, r.URL.Path)
+						return
+					}
+					mr, err := r.MultipartReader()
+					if err != nil {
+						t.Errorf("multipart reader: %v", err)
+						return
+					}
+					gotFields = map[string]string{}
+					for {
+						p, err := mr.NextPart()
+						if errors.Is(err, io.EOF) {
+							break
+						}
+						if err != nil {
+							t.Errorf("next part: %v", err)
+							return
+						}
+						data, _ := io.ReadAll(p)
+						if p.FileName() != "" {
+							gotFileName = p.FileName()
+							gotFileBytes = data
+						} else {
+							gotFields[p.FormName()] = string(data)
+						}
+					}
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = io.WriteString(w, `{"id":"file_1","object":"file","bytes":5,"created_at":1700000000,"filename":"jobs.jsonl","purpose":"batch"}`)
+				}))
+				t.Cleanup(srv.Close)
+
+				c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: *srv.Client()}, BaseURL: srv.URL + "/v1"}
+				got, err := c.FileAdd(t.Context(), "jobs.jsonl", strings.NewReader("hello"), nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.ID != "file_1" || gotFileName != "jobs.jsonl" || string(gotFileBytes) != "hello" || !reflect.DeepEqual(gotFields, map[string]string{"purpose": "batch"}) {
+					t.Fatalf("got=%+v file=%q/%q fields=%+v", got, gotFileName, gotFileBytes, gotFields)
+				}
+			})
+
+			t.Run("purpose and expires_after", func(t *testing.T) {
+				t.Parallel()
+				var gotFields map[string]string
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					mr, err := r.MultipartReader()
+					if err != nil {
+						t.Errorf("multipart reader: %v", err)
+						return
+					}
+					gotFields = map[string]string{}
+					for {
+						p, err := mr.NextPart()
+						if errors.Is(err, io.EOF) {
+							break
+						}
+						if err != nil {
+							t.Errorf("next part: %v", err)
+							return
+						}
+						data, _ := io.ReadAll(p)
+						if p.FileName() == "" {
+							gotFields[p.FormName()] = string(data)
+						}
+					}
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = io.WriteString(w, `{"id":"file_2","object":"file","bytes":4,"created_at":1700000000,"expires_at":1700003600,"filename":"doc.pdf","purpose":"user_data"}`)
+				}))
+				t.Cleanup(srv.Close)
+
+				c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: *srv.Client()}, BaseURL: srv.URL + "/v1"}
+				got, err := c.FileAdd(t.Context(), "doc.pdf", strings.NewReader("data"), &FileAddOptions{
+					Purpose:      FilePurposeUserData,
+					ExpiresAfter: &FileExpiresAfter{Seconds: 3600},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				wantFields := map[string]string{
+					"purpose":                "user_data",
+					"expires_after[anchor]":  "created_at",
+					"expires_after[seconds]": "3600",
+				}
+				if !reflect.DeepEqual(gotFields, wantFields) || got.ID != "file_2" || got.Purpose != "user_data" || got.ExpiresAt != 1700003600 {
+					t.Fatalf("fields=%+v got=%+v", gotFields, got)
+				}
+			})
+		})
+
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+			for _, tc := range []struct {
+				name string
+				opts *FileAddOptions
+			}{
+				{"bad purpose", &FileAddOptions{Purpose: "invalid"}},
+				{"bad anchor", &FileAddOptions{ExpiresAfter: &FileExpiresAfter{Anchor: "updated_at", Seconds: 3600}}},
+				{"seconds too low", &FileAddOptions{ExpiresAfter: &FileExpiresAfter{Seconds: 3599}}},
+				{"seconds too high", &FileAddOptions{ExpiresAfter: &FileExpiresAfter{Seconds: 2592001}}},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+					if _, err := c.FileAdd(t.Context(), "a.txt", strings.NewReader("x"), tc.opts); err == nil {
+						t.Fatalf("expected error for %+v", tc.opts)
+					}
+				})
+			}
+		})
+	})
+
+	t.Run("FileGetMeta", func(t *testing.T) {
+		t.Parallel()
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			var gotMethod, gotEscapedPath string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotMethod = r.Method
+				gotEscapedPath = r.URL.EscapedPath()
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"id":"file/1","object":"file","bytes":12,"created_at":1700000000,"filename":"a.jsonl","purpose":"batch"}`)
+			}))
+			t.Cleanup(srv.Close)
+
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: *srv.Client()}, BaseURL: srv.URL + "/v1"}
+			got, err := c.FileGetMeta(t.Context(), "file/1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if gotMethod != http.MethodGet || gotEscapedPath != "/v1/files/file%2F1" || got.ID != "file/1" || got.Bytes != 12 {
+				t.Fatalf("method=%q path=%q got=%+v", gotMethod, gotEscapedPath, got)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+			if _, err := c.FileGetMeta(t.Context(), ""); err == nil {
+				t.Fatal("expected error for empty file ID")
+			}
+		})
+	})
+
+	t.Run("FilesList", func(t *testing.T) {
+		t.Parallel()
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			var gotMethod, gotPath, gotQuery string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotMethod = r.Method
+				gotPath = r.URL.Path
+				gotQuery = r.URL.RawQuery
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"object":"list","data":[{"id":"file_2","object":"file","bytes":9,"created_at":1700000000,"filename":"b.jsonl","purpose":"batch"}],"first_id":"file_2","last_id":"file_2","has_more":true}`)
+			}))
+			t.Cleanup(srv.Close)
+
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: *srv.Client()}, BaseURL: srv.URL + "/v1"}
+			got, err := c.FilesList(t.Context(), &FilesListOptions{
+				After:   "file_1",
+				Limit:   25,
+				Order:   FileOrderAsc,
+				Purpose: FilePurposeBatch,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if gotMethod != http.MethodGet || gotPath != "/v1/files" || gotQuery != "after=file_1&limit=25&order=asc&purpose=batch" {
+				t.Fatalf("method=%q path=%q query=%q", gotMethod, gotPath, gotQuery)
+			}
+			if len(got.Data) != 1 || got.Data[0].ID != "file_2" || got.FirstID != "file_2" || got.LastID != "file_2" || !got.HasMore {
+				t.Fatalf("got=%+v", got)
+			}
+			files, err := c.FilesListRaw(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if gotQuery != "" || len(files) != 1 || files[0].ID != "file_2" {
+				t.Fatalf("raw query=%q files=%+v", gotQuery, files)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+			for _, tc := range []struct {
+				name string
+				opts *FilesListOptions
+			}{
+				{"negative limit", &FilesListOptions{Limit: -1}},
+				{"limit over max", &FilesListOptions{Limit: 10001}},
+				{"bad order", &FilesListOptions{Order: "random"}},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+					if _, err := c.FilesList(t.Context(), tc.opts); err == nil {
+						t.Fatalf("expected error for %+v", tc.opts)
+					}
+				})
+			}
+		})
+	})
+
+	t.Run("Uploads", func(t *testing.T) {
+		t.Parallel()
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			var gotCreateReq UploadCreateRequest
+			var gotPartField string
+			var gotPartBytes []byte
+			var gotCompleteReq UploadCompleteRequest
+			var gotPaths []string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotPaths = append(gotPaths, r.Method+" "+r.URL.EscapedPath())
+				w.Header().Set("Content-Type", "application/json")
+				switch {
+				case r.Method == http.MethodPost && r.URL.Path == "/v1/uploads":
+					if err := json.UnmarshalRead(r.Body, &gotCreateReq); err != nil {
+						t.Errorf("unmarshal create: %v", err)
+						return
+					}
+					_, _ = io.WriteString(w, `{"id":"upload/1","object":"upload","bytes":10,"created_at":1700000000,"expires_at":1700003600,"filename":"big.jsonl","purpose":"batch","status":"pending","file":null}`)
+				case r.Method == http.MethodPost && r.URL.EscapedPath() == "/v1/uploads/upload%2F1/parts":
+					mr, err := r.MultipartReader()
+					if err != nil {
+						t.Errorf("multipart reader: %v", err)
+						return
+					}
+					p, err := mr.NextPart()
+					if err != nil {
+						t.Errorf("next part: %v", err)
+						return
+					}
+					gotPartField = p.FormName()
+					gotPartBytes, _ = io.ReadAll(p)
+					_, _ = io.WriteString(w, `{"id":"part_1","object":"upload.part","created_at":1700000001,"upload_id":"upload/1"}`)
+				case r.Method == http.MethodPost && r.URL.EscapedPath() == "/v1/uploads/upload%2F1/complete":
+					if err := json.UnmarshalRead(r.Body, &gotCompleteReq); err != nil {
+						t.Errorf("unmarshal complete: %v", err)
+						return
+					}
+					_, _ = io.WriteString(w, `{"id":"upload/1","object":"upload","bytes":10,"created_at":1700000000,"expires_at":1700003600,"filename":"big.jsonl","purpose":"batch","status":"completed","file":{"id":"file_99","object":"file","bytes":10,"created_at":1700000002,"filename":"big.jsonl","purpose":"batch"}}`)
+				case r.Method == http.MethodPost && r.URL.EscapedPath() == "/v1/uploads/upload%2F1/cancel":
+					_, _ = io.WriteString(w, `{"id":"upload/1","object":"upload","bytes":10,"created_at":1700000000,"expires_at":1700003600,"filename":"big.jsonl","purpose":"batch","status":"cancelled","file":null}`)
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			t.Cleanup(srv.Close)
+
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: *srv.Client()}, BaseURL: srv.URL + "/v1"}
+			createReq := &UploadCreateRequest{
+				Bytes:        10,
+				Filename:     "big.jsonl",
+				MIMEType:     "application/jsonl",
+				Purpose:      FilePurposeBatch,
+				ExpiresAfter: &FileExpiresAfter{Seconds: 7200},
+			}
+			up, err := c.UploadCreate(t.Context(), createReq)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if createReq.ExpiresAfter.Anchor != "" {
+				t.Fatal("UploadCreate mutated caller ExpiresAfter.Anchor")
+			}
+			if gotCreateReq.ExpiresAfter == nil || gotCreateReq.ExpiresAfter.Anchor != "created_at" || gotCreateReq.ExpiresAfter.Seconds != 7200 {
+				t.Fatalf("create req = %+v", gotCreateReq)
+			}
+			if up.ID != "upload/1" || up.Status != UploadStatusPending || up.File != nil {
+				t.Fatalf("upload = %+v", up)
+			}
+
+			part, err := c.UploadPartAdd(t.Context(), up.ID, strings.NewReader("0123456789"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if gotPartField != "data" || string(gotPartBytes) != "0123456789" || part.ID != "part_1" || part.UploadID != "upload/1" {
+				t.Fatalf("field=%q bytes=%q part=%+v", gotPartField, gotPartBytes, part)
+			}
+
+			done, err := c.UploadComplete(t.Context(), up.ID, &UploadCompleteRequest{PartIDs: []string{part.ID}, MD5: "abc"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(gotCompleteReq.PartIDs, []string{"part_1"}) || gotCompleteReq.MD5 != "abc" {
+				t.Fatalf("complete req = %+v", gotCompleteReq)
+			}
+			if done.Status != UploadStatusCompleted || done.File == nil || done.File.ID != "file_99" {
+				t.Fatalf("completed = %+v", done)
+			}
+
+			cancelled, err := c.UploadCancel(t.Context(), up.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cancelled.Status != UploadStatusCancelled || cancelled.File != nil {
+				t.Fatalf("cancelled = %+v", cancelled)
+			}
+			wantPaths := []string{
+				"POST /v1/uploads",
+				"POST /v1/uploads/upload%2F1/parts",
+				"POST /v1/uploads/upload%2F1/complete",
+				"POST /v1/uploads/upload%2F1/cancel",
+			}
+			if !reflect.DeepEqual(gotPaths, wantPaths) {
+				t.Fatalf("paths = %+v, want %+v", gotPaths, wantPaths)
+			}
+		})
+
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+			if _, err := c.UploadCreate(t.Context(), nil); err == nil {
+				t.Fatal("expected error for nil UploadCreateRequest")
+			}
+			for _, tc := range []struct {
+				name string
+				req  *UploadCreateRequest
+			}{
+				{"zero bytes", &UploadCreateRequest{Filename: "a", MIMEType: "text/plain", Purpose: FilePurposeBatch}},
+				{"empty filename", &UploadCreateRequest{Bytes: 1, MIMEType: "text/plain", Purpose: FilePurposeBatch}},
+				{"empty mime", &UploadCreateRequest{Bytes: 1, Filename: "a", Purpose: FilePurposeBatch}},
+				{"empty purpose", &UploadCreateRequest{Bytes: 1, Filename: "a", MIMEType: "text/plain"}},
+				{"bad purpose", &UploadCreateRequest{Bytes: 1, Filename: "a", MIMEType: "text/plain", Purpose: "bad"}},
+				{"bad expires", &UploadCreateRequest{Bytes: 1, Filename: "a", MIMEType: "text/plain", Purpose: FilePurposeBatch, ExpiresAfter: &FileExpiresAfter{Seconds: 10}}},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+					if _, err := c.UploadCreate(t.Context(), tc.req); err == nil {
+						t.Fatalf("expected error for %+v", tc.req)
+					}
+				})
+			}
+			if _, err := c.UploadPartAdd(t.Context(), "", strings.NewReader("x")); err == nil {
+				t.Fatal("expected error for empty uploadID")
+			}
+			if _, err := c.UploadPartAdd(t.Context(), "upload_1", nil); err == nil {
+				t.Fatal("expected error for nil part data")
+			}
+			if _, err := c.UploadComplete(t.Context(), "", &UploadCompleteRequest{PartIDs: []string{"p1"}}); err == nil {
+				t.Fatal("expected error for empty uploadID")
+			}
+			if _, err := c.UploadComplete(t.Context(), "upload_1", nil); err == nil {
+				t.Fatal("expected error for nil complete request")
+			}
+			if _, err := c.UploadComplete(t.Context(), "upload_1", &UploadCompleteRequest{}); err == nil {
+				t.Fatal("expected error for empty part_ids")
+			}
+			if _, err := c.UploadCancel(t.Context(), ""); err == nil {
+				t.Fatal("expected error for empty uploadID")
+			}
 		})
 	})
 }
@@ -744,14 +1240,19 @@ func TestGenOptionImage(t *testing.T) {
 }
 
 type batchTransport struct {
-	body   string
-	method string
-	url    string
+	body    string
+	method  string
+	url     string
+	reqBody string
 }
 
 func (b *batchTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	b.method = r.Method
 	b.url = r.URL.String()
+	if r.Body != nil {
+		raw, _ := io.ReadAll(r.Body)
+		b.reqBody = string(raw)
+	}
 	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(b.body)), Request: r}, nil
 }
 

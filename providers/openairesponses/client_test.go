@@ -399,7 +399,7 @@ func TestClient(t *testing.T) {
 					genai.ProviderOptionModalities{genai.ModalityImage},
 				},
 				ErrGenSync:   "http 400\nimage_generation_user_error/invalid_value for \"model\": The model 'bad model' does not exist.",
-				ErrGenStream: "http 400\nimage_generation_user_error/invalid_value for \"model\": The model 'bad model' does not exist.",
+				ErrGenStream: "http 400\ninvalid_request_error/invalid_value for \"model\": Invalid model ID.",
 			},
 			/* TODO:
 			{

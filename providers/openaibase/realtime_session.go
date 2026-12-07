@@ -81,6 +81,11 @@ type RealtimeOption struct {
 	// ImageDetail sets the resolution hint ([DetailAuto], [DetailLow], or
 	// [DetailHigh]) on user image documents sent through [Session.Send].
 	ImageDetail ImageDetail
+	// MCPTools declares remote or hosted MCP servers available to the model
+	// alongside portable function tools from [genai.RealtimeOptionTools]. Each
+	// entry must set Type to [ToolMCP], a non-empty ServerLabel, and either
+	// ServerURL or ConnectorID.
+	MCPTools []Tool
 	// PingInterval and PingTimeout default to 30 and 10 seconds respectively.
 	PingInterval time.Duration
 	PingTimeout  time.Duration
@@ -176,6 +181,14 @@ func (o *RealtimeOption) Validate() error {
 	}
 	if o.ImageDetail != "" && o.ImageDetail != DetailAuto && o.ImageDetail != DetailLow && o.ImageDetail != DetailHigh {
 		return fmt.Errorf("unknown OpenAI realtime image detail %q", o.ImageDetail)
+	}
+	if len(o.MCPTools) > maxTools {
+		return errors.New("OpenAI realtime MCP tool declarations exceed limit")
+	}
+	for i := range o.MCPTools {
+		if err := validateMCPTool(&o.MCPTools[i]); err != nil {
+			return fmt.Errorf("OpenAI realtime MCP tool #%d: %w", i, err)
+		}
 	}
 	if t := o.Truncation; t != nil {
 		switch t.Strategy {
@@ -379,6 +392,12 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 	if o.ParallelToolCalls != nil {
 		setup.ParallelToolCalls = new(*o.ParallelToolCalls)
 	}
+	if len(o.MCPTools) != 0 {
+		if len(setup.Tools)+len(o.MCPTools) > maxTools {
+			return nil, errors.New("realtime tool declarations exceed limit")
+		}
+		setup.Tools = append(setup.Tools, o.MCPTools...)
+	}
 	if o.NoiseReduction != nil {
 		nr := *o.NoiseReduction
 		setup.Audio.Input.NoiseReduction = &nr
@@ -424,6 +443,33 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 
 func defaultServerVAD() *TurnDetection {
 	return &TurnDetection{Type: TurnServerVAD, CreateResponse: new(true), InterruptResponse: new(true)}
+}
+
+func validateMCPTool(t *Tool) error {
+	if t.Type != ToolMCP {
+		return fmt.Errorf("type must be %q, got %q", ToolMCP, t.Type)
+	}
+	if t.ServerLabel == "" {
+		return errors.New("ServerLabel is required")
+	}
+	if t.ServerURL == "" && t.ConnectorID == "" {
+		return errors.New("ServerURL or ConnectorID is required")
+	}
+	if t.ServerURL != "" && t.ConnectorID != "" {
+		return errors.New("cannot set both ServerURL and ConnectorID")
+	}
+	if t.AllowedTools != nil && len(t.AllowedTools.Names) != 0 && t.AllowedTools.Filter != nil {
+		return errors.New("AllowedTools cannot set both Names and Filter")
+	}
+	if t.RequireApproval != nil {
+		if t.RequireApproval.Setting != "" && t.RequireApproval.Filter != nil {
+			return errors.New("RequireApproval cannot set both Setting and Filter")
+		}
+		if t.RequireApproval.Setting != "" && t.RequireApproval.Setting != ApprovalAlways && t.RequireApproval.Setting != ApprovalNever {
+			return fmt.Errorf("unknown RequireApproval setting %q", t.RequireApproval.Setting)
+		}
+	}
+	return nil
 }
 
 func normalizeLanguages(tags []string) ([]string, error) {

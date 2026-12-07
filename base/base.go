@@ -623,6 +623,7 @@ func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkRespo
 
 // GenStreamRaw is the generic raw implementation for streaming Gen API endpoints.
 // It sets Stream to true, enables stream options if available, and handles the SSE response.
+// Breaking iteration closes the response body and stops prefetching.
 func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkResponse]) GenStreamRaw(ctx context.Context, in PGenRequest) (events iter.Seq[GenStreamChunkResponse], finish func() error) {
 	// Normally this shouldn't be needed here but gemini calls this function directly.
 	c.lateInit()
@@ -636,11 +637,10 @@ func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkRespo
 	if url == "" {
 		url = c.GenSyncURL
 	}
-	resp, err := c.JSONRequest(ctx, "POST", url, in) //nolint:bodyclose // Body is closed in the goroutine below.
+	ctx, cancel := context.WithCancelCause(ctx)
+	resp, err := c.JSONRequest(ctx, "POST", url, in) //nolint:bodyclose // StreamJSON and DecodeError own response bodies.
 	if err != nil {
-		if resp != nil {
-			_ = resp.Body.Close()
-		}
+		cancel(nil)
 		return yieldNothing[GenStreamChunkResponse], func() error {
 			return &internal.BadError{Err: fmt.Errorf("failed to get server response: %w", err)}
 		}
@@ -648,6 +648,7 @@ func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkRespo
 	if resp.StatusCode != http.StatusOK {
 		// Generally happens when the request is something the server doesn't support, e.g. logprobs.
 		err := c.DecodeError(url, resp)
+		cancel(nil)
 		return yieldNothing[GenStreamChunkResponse], func() error {
 			return err
 		}
@@ -656,40 +657,8 @@ func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkRespo
 	c.lastResp = resp.Header
 	c.mu.Unlock()
 
-	// Process the stream in a separate goroutine to make sure that when the client iterate, there is already a
-	// packet waiting for it. This reduces the overall latency.
-	out := make(chan GenStreamChunkResponse, 16)
-	ch := make(chan error)
-	go func() {
-		defer func() { _ = resp.Body.Close() }()
-		er := reflect.New(c.errorResponse).Interface().(PErrorResponse) //nolint:forcetypeassert // The reflected type comes from the corresponding generic parameter.
-		decoder := sse.NewJSONDecoder[GenStreamChunkResponse](sse.NewReader(resp.Body), er, c.Lenient)
-		for {
-			pkt, err := decoder.Next()
-			if err != nil {
-				close(out)
-				if errors.Is(err, io.EOF) {
-					err = nil
-				}
-				ch <- err
-				return
-			}
-			out <- pkt
-		}
-	}()
-
-	return func(yield func(GenStreamChunkResponse) bool) {
-			for pkt := range out {
-				if !yield(pkt) {
-					break
-				}
-			}
-			// We need to flush out the packets.
-			for range out {
-			}
-		}, func() error {
-			return <-ch
-		}
+	er := reflect.New(c.errorResponse).Interface().(PErrorResponse) //nolint:forcetypeassert // The reflected type comes from the corresponding generic parameter.
+	return sse.StreamJSON[GenStreamChunkResponse](ctx, cancel, resp.Body, er, c.Lenient)
 }
 
 func (c *Provider[PErrorResponse, PGenRequest, PGenResponse, GenStreamChunkResponse]) lateInit() {

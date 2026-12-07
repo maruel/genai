@@ -1,5 +1,8 @@
 # Pending genai release notes
 
+- Breaking out of a streamed reply closes the response body in the shared
+  provider path and llama.cpp native completions. The finish function returns
+  promptly. Final usage or errors in unread events may be unavailable.
 - Breaking: `llamacppsrv.DownloadVersion`, `llamacppsrv.DownloadTTSVersion`,
   `llamacppsrv.DownloadRelease` and `ollamasrv.DownloadRelease` take an
   `*http.Client` after the context. Pass `http.DefaultClient` to keep the

@@ -852,51 +852,25 @@ func (c *Client) CompletionStream(ctx context.Context, msgs genai.Messages, opts
 }
 
 // CompletionStreamRaw provides raw access to the streaming completion API.
+// Breaking iteration closes the response body.
 func (c *Client) CompletionStreamRaw(ctx context.Context, in *CompletionRequest) (chunks iter.Seq[CompletionStreamChunkResponse], finish func() error) {
 	in.Stream = true
-	resp, err := c.impl.JSONRequest(ctx, "POST", c.completionsURL, in)
+	ctx, cancel := context.WithCancelCause(ctx)
+	resp, err := c.impl.JSONRequest(ctx, "POST", c.completionsURL, in) //nolint:bodyclose // StreamJSON and DecodeError own response bodies.
 	if err != nil {
+		cancel(nil)
 		return yieldNothing[CompletionStreamChunkResponse], func() error {
 			return &internal.BadError{Err: fmt.Errorf("failed to get llama server response: %w", err)}
 		}
 	}
 	if resp.StatusCode != http.StatusOK {
-		defer func() { _ = resp.Body.Close() }()
+		err := c.impl.DecodeError(c.completionsURL, resp)
+		cancel(nil)
 		return yieldNothing[CompletionStreamChunkResponse], func() error {
-			return &internal.BadError{Err: c.impl.DecodeError(c.completionsURL, resp)}
+			return &internal.BadError{Err: err}
 		}
 	}
-	// Process the stream in a separate goroutine to make sure that when the client iterate, there is already a
-	// packet waiting for it. This reduces the overall latency.
-	out := make(chan CompletionStreamChunkResponse, 16)
-	ch := make(chan error)
-	go func() {
-		defer func() { _ = resp.Body.Close() }()
-		er := ErrorResponse{}
-		decoder := sse.NewJSONDecoder[CompletionStreamChunkResponse](sse.NewReader(resp.Body), &er, c.impl.Lenient)
-		for {
-			pkt, err := decoder.Next()
-			if err != nil {
-				close(out)
-				if errors.Is(err, io.EOF) {
-					err = nil
-				}
-				ch <- err
-				return
-			}
-			out <- pkt
-		}
-	}()
-
-	return func(yield func(CompletionStreamChunkResponse) bool) {
-			for pkt := range out {
-				if !yield(pkt) {
-					break
-				}
-			}
-		}, func() error {
-			return <-ch
-		}
+	return sse.StreamJSON[CompletionStreamChunkResponse](ctx, cancel, resp.Body, &ErrorResponse{}, c.impl.Lenient)
 }
 
 // GetHealth returns the health status string from the server.

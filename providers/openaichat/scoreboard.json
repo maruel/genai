@@ -79,11 +79,13 @@
         "image": {
           "inline": true,
           "supportedFormats": [
-            "image/jpeg"
+            "image/png"
           ]
         }
       },
-      "GenSync": {}
+      "GenSync": {
+        "reportTokenUsage": "true"
+      }
     },
     {
       "models": [
@@ -208,11 +210,13 @@
         "image": {
           "inline": true,
           "supportedFormats": [
-            "image/jpeg"
+            "image/png"
           ]
         }
       },
-      "GenSync": {}
+      "GenSync": {
+        "reportTokenUsage": "true"
+      }
     },
     {
       "models": [

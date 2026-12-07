@@ -115,19 +115,31 @@ func (c *Client) GenDoc(ctx context.Context, msg *genai.Message, opts ...genai.G
 	}
 	u := c.BaseURL + "/images/generations"
 
-	// It is very different because it requires a multi-part upload.
-	// https://platform.openai.com/docs/api-reference/images/createEdit
-	// url = "https://api.openai.com/v1/images/edits"
+	// TODO: Implement image edits (POST /v1/images/edits, multipart upload of up to 16 images + optional
+	// mask/markup/input_fidelity when msg.Requests contains input image Docs; currently rejected by
+	// ImageRequest.Init) and SSE image streaming (stream: true, image_generation.partial_image/.completed,
+	// replacing base.SimulateStream in openaichat/client.go and openairesponses/client.go).
+	// Reference: openai-go v4.3.0 image.go.
 
 	resp := ImageResponse{}
 	if err := c.Impl.DoRequest(ctx, "POST", u, &req, &resp); err != nil {
 		return res, err
 	}
+	res.Usage.InputTokens = resp.Usage.InputTokens
+	res.Usage.OutputTokens = resp.Usage.OutputTokens
+	res.Usage.TotalTokens = resp.Usage.TotalTokens
+	ext := "jpg"
+	switch resp.OutputFormat {
+	case "png", "webp", "gif", "svg":
+		ext = resp.OutputFormat
+	case "jpeg":
+		ext = "jpg"
+	}
 	res.Replies = make([]genai.Reply, len(resp.Data))
 	for i := range resp.Data {
-		n := "content.jpg"
+		n := "content." + ext
 		if len(resp.Data) > 1 {
-			n = fmt.Sprintf("content%d.jpg", i+1)
+			n = fmt.Sprintf("content%d.%s", i+1, ext)
 		}
 		if u := resp.Data[i].URL; u != "" {
 			res.Replies[i].Doc = genai.Doc{Filename: n, URL: u}
@@ -144,6 +156,17 @@ func (c *Client) GenDoc(ctx context.Context, msg *genai.Message, opts ...genai.G
 }
 
 // FileAdd uploads a file. The TTL is one month.
+//
+// TODO: Generalize Files API and add shared Batch/Audio/platform helpers:
+//   - FileAdd hardcodes purpose="batch" and omits expires_after; FilesListRaw omits cursor pagination
+//     (after/limit/order/purpose); GET /v1/files/{id} metadata and chunked POST /v1/uploads (>512MB)
+//     are not implemented (openai-go v4.3.0 file.go, upload.go).
+//   - Move /v1/batches HTTP calls (POST/GET/cancel + GET /v1/batches listing) from openaichat/client.go
+//     into openaibase so openaichat and openairesponses share them (openai-go v4.3.0 batch.go).
+//   - Evaluate file-based Audio Transcription (POST /v1/audio/transcriptions, gpt-transcribe, diarization,
+//     SSE streaming; note /audio/speech and /audio/translations are deprecated in v4.3.0) and
+//     non-genai.Provider endpoints (Moderations /v1/moderations, Vector Stores /v1/vector_stores,
+//     Audio Voices/Consents, GET/DELETE /v1/models/{model}).
 func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker) (string, error) {
 	// https://platform.openai.com/docs/api-reference/files/create
 	buf := bytes.Buffer{}
@@ -315,6 +338,10 @@ func (c *Client) SelectBestImageModel(ctx context.Context, preference string) (s
 // SelectBestVideoModel selects the most appropriate video model based on the preference (cheap, good, or SOTA).
 //
 // Video models are identified by the "sora-" prefix.
+//
+// TODO: Remove dead Sora video routing. The Sora API shut down Sept 24, 2026 and was removed in
+// openai-go v4.0.0 (docs/MIGRATION_4.0.0.md); openaichat/client.go and openairesponses/client.go
+// currently route IsVideo() to GenDoc (/v1/images/generations).
 func (c *Client) SelectBestVideoModel(ctx context.Context, preference string) (string, error) {
 	mdls, err := c.ListModels(ctx)
 	if err != nil {

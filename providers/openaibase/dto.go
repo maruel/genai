@@ -16,6 +16,7 @@
 // images, batches, embeddings, errors).
 //
 // Source: https://platform.openai.com/docs/api-reference/
+// DTOs sourced from github.com/openai/openai-go v4.3.0 (f6b76b000a04b828595c3a694345c5604b0134b6).
 //
 // # Embeddings
 //
@@ -46,7 +47,7 @@ type ServiceTier string
 // Validate checks for invalid fields.
 func (s ServiceTier) Validate() error {
 	switch s {
-	case "", ServiceTierAuto, ServiceTierDefault, ServiceTierFlex:
+	case "", ServiceTierAuto, ServiceTierDefault, ServiceTierFlex, ServiceTierScale, ServiceTierPriority, ServiceTierFast, ServiceTierUltrafast:
 		return nil
 	default:
 		return fmt.Errorf("invalid service tier %q", s)
@@ -69,6 +70,14 @@ const (
 	//
 	// https://platform.openai.com/docs/guides/flex-processing
 	ServiceTierFlex ServiceTier = "flex"
+	// ServiceTierScale uses scale tier capacity.
+	ServiceTierScale ServiceTier = "scale"
+	// ServiceTierPriority uses priority processing.
+	ServiceTierPriority ServiceTier = "priority"
+	// ServiceTierFast uses fast processing.
+	ServiceTierFast ServiceTier = "fast"
+	// ServiceTierUltrafast uses ultrafast processing (Responses API).
+	ServiceTierUltrafast ServiceTier = "ultrafast"
 )
 
 // ReasoningEffort is the effort the model should put into reasoning. Default is Medium.
@@ -164,20 +173,92 @@ const (
 	BackgroundOpaque      Background = "opaque"
 )
 
+// Verbosity constrains the verbosity of the model's response.
+type Verbosity string
+
+// Validate checks that the verbosity value is known.
+func (v Verbosity) Validate() error {
+	switch v {
+	case "", VerbosityLow, VerbosityMedium, VerbosityHigh:
+		return nil
+	default:
+		return fmt.Errorf("invalid verbosity %q", v)
+	}
+}
+
+// Verbosity values.
+const (
+	VerbosityLow    Verbosity = "low"
+	VerbosityMedium Verbosity = "medium"
+	VerbosityHigh   Verbosity = "high"
+)
+
+// PromptCacheMode controls whether OpenAI creates implicit prompt cache breakpoints.
+type PromptCacheMode string
+
+// Prompt cache mode values.
+const (
+	PromptCacheModeImplicit PromptCacheMode = "implicit"
+	PromptCacheModeExplicit PromptCacheMode = "explicit"
+)
+
+// PromptCacheTTL sets the minimum lifetime for prompt cache breakpoints.
+type PromptCacheTTL string
+
+// Prompt cache TTL values.
+const (
+	PromptCacheTTL30m PromptCacheTTL = "30m"
+	PromptCacheTTL12h PromptCacheTTL = "12h"
+)
+
+// PromptCacheBreakpoint marks an explicit prompt cache breakpoint on a content part.
+type PromptCacheBreakpoint struct {
+	Mode PromptCacheMode `json:"mode,omitzero"`
+	TTL  PromptCacheTTL  `json:"ttl,omitzero"`
+}
+
+// ImageComplexity controls how much effort an image model spends on prompt complexity.
+type ImageComplexity string
+
+// Image complexity values.
+const (
+	ImageComplexityLow    ImageComplexity = "low"
+	ImageComplexityMedium ImageComplexity = "medium"
+	ImageComplexityHigh   ImageComplexity = "high"
+)
+
+// ImageRequestSVGReasoning configures reasoning for SVG image generation.
+type ImageRequestSVGReasoning struct {
+	Effort ReasoningEffort `json:"effort,omitzero"`
+}
+
+// ImageRequestSVG configures the SVG author model for image generation.
+type ImageRequestSVG struct {
+	Model     string                    `json:"model"`
+	Reasoning *ImageRequestSVGReasoning `json:"reasoning,omitzero"`
+}
+
 // ImageRequest is documented at https://platform.openai.com/docs/api-reference/images
 type ImageRequest struct {
-	Prompt            string     `json:"prompt"`
-	Model             string     `json:"model,omitzero"`              // Default to dall-e-2, unless a gpt-image-1 specific parameter is used.
-	Background        Background `json:"background,omitzero"`         // Default "auto"
-	Moderation        string     `json:"moderation,omitzero"`         // gpt-image-1: "low" or "auto"
-	N                 int64      `json:"n,omitzero"`                  // Number of images to return
-	OutputCompression float64    `json:"output_compression,omitzero"` // Defaults to 100. Only supported on gpt-image-1 with webp or jpeg
-	OutputFormat      string     `json:"output_format,omitzero"`      // "png", "jpeg" or "webp". Defaults to png. Only supported on gpt-image-1.
-	Quality           string     `json:"quality,omitzero"`            // "auto", gpt-image-1: "high", "medium", "low". dall-e-3: "hd", "standard". dall-e-2: "standard".
-	ResponseFormat    string     `json:"response_format,omitzero"`    // "url" or "b64_json"; url is valid for 60 minutes; gpt-image-1 only returns b64_json
-	Size              string     `json:"size,omitzero"`               // "auto", gpt-image-1: "1024x1024", "1536x1024", "1024x1536". dall-e-3: "1024x1024", "1792x1024", "1024x1792". dall-e-2: "256x256", "512x512", "1024x1024".
-	Style             string     `json:"style,omitzero"`              // dall-e-3: "vivid", "natural"
-	User              string     `json:"user,omitzero"`               // End-user to help monitor and detect abuse
+	Prompt            string           `json:"prompt"`
+	Model             string           `json:"model,omitzero"`              // Default to dall-e-2, unless a gpt-image specific parameter is used.
+	Background        Background       `json:"background,omitzero"`         // Default "auto"
+	Complexity        ImageComplexity  `json:"complexity,omitzero"`         // "low", "medium", "high"
+	FrameCount        int64            `json:"frame_count,omitzero"`        // GIF frame count
+	FrameDurationMs   int64            `json:"frame_duration_ms,omitzero"`  // GIF frame duration in milliseconds
+	Moderation        string           `json:"moderation,omitzero"`         // "low" or "auto"
+	N                 int64            `json:"n,omitzero"`                  // Number of images to return
+	OutputCompression float64          `json:"output_compression,omitzero"` // Defaults to 100. Supported with webp or jpeg
+	OutputFormat      string           `json:"output_format,omitzero"`      // "png", "jpeg", "webp", "gif", or "svg". Defaults to png.
+	PartialImages     int64            `json:"partial_images,omitzero"`     // 0-3 partial images during streaming
+	Quality           string           `json:"quality,omitzero"`            // "auto", "low", "medium", "high", "xhigh", "max"; dall-e-3: "hd", "standard"; dall-e-2: "standard"
+	ResponseFormat    string           `json:"response_format,omitzero"`    // "url" or "b64_json"; url is valid for 60 minutes; gpt-image models only return b64_json
+	SafetyIdentifier  string           `json:"safety_identifier,omitzero"`  // Stable identifier for abuse detection; replaces User
+	Size              string           `json:"size,omitzero"`               // "auto", "1024x1024", "1536x1024", "1024x1536", etc.
+	Stream            bool             `json:"stream,omitzero"`             // Stream partial image events over SSE
+	Style             string           `json:"style,omitzero"`              // dall-e-3: "vivid", "natural"
+	Svg               *ImageRequestSVG `json:"svg,omitzero"`                // SVG author configuration
+	User              string           `json:"user,omitzero"`               // Deprecated: use SafetyIdentifier
 }
 
 // Init initializes the request from the given parameters.
@@ -231,6 +312,15 @@ func (i *ImageRequest) Init(msg *genai.Message, model string, opts ...genai.GenO
 	return nil
 }
 
+// ImageSVGUsage reports token usage for SVG image generation.
+type ImageSVGUsage struct {
+	InputTokens     int64  `json:"input_tokens"`
+	Model           string `json:"model"`
+	OutputTokens    int64  `json:"output_tokens"`
+	ReasoningTokens int64  `json:"reasoning_tokens"`
+	TotalTokens     int64  `json:"total_tokens"`
+}
+
 // ImageResponse is the provider-specific image generation response.
 type ImageResponse struct {
 	Created base.TimeS        `json:"created"`
@@ -248,10 +338,12 @@ type ImageResponse struct {
 			ImageTokens int64 `json:"image_tokens"`
 		} `json:"output_tokens_details"`
 	} `json:"usage"`
-	Background   string `json:"background"`    // "opaque"
-	Size         string `json:"size"`          // e.g. "1024x1024"
-	Quality      string `json:"quality"`       // e.g. "medium"
-	OutputFormat string `json:"output_format"` // e.g. "png"
+	Background       string         `json:"background"`                 // "opaque"
+	Size             string         `json:"size"`                       // e.g. "1024x1024"
+	Quality          string         `json:"quality"`                    // e.g. "medium"
+	OutputFormat     string         `json:"output_format"`              // e.g. "png"
+	SafetyIdentifier string         `json:"safety_identifier,omitzero"` // Echoed safety identifier
+	SvgUsage         *ImageSVGUsage `json:"svg_usage,omitzero"`         // Present when generating SVG output
 }
 
 // ImageChoiceData is the data for one image generation choice.
@@ -338,7 +430,7 @@ type File struct {
 	Filename      string     `json:"filename"`
 	ID            string     `json:"id"`
 	Object        string     `json:"object"`         // "file"
-	Purpose       string     `json:"purpose"`        // One of: assistants, assistants_output, batch, batch_output, fine-tune, fine-tune-results and vision
+	Purpose       string     `json:"purpose"`        // One of: assistants, assistants_output, batch, batch_output, fine-tune, fine-tune-results, vision, user_data, evals
 	Status        string     `json:"status"`         // Deprecated
 	StatusDetails string     `json:"status_details"` // Deprecated
 }
@@ -367,16 +459,26 @@ type FileDeleteResponse struct {
 
 // FileListResponse is documented at https://platform.openai.com/docs/api-reference/files/list
 type FileListResponse struct {
-	Data   []File `json:"data"`
-	Object string `json:"object"` // "list"
+	Data    []File `json:"data"`
+	Object  string `json:"object"` // "list"
+	FirstID string `json:"first_id,omitzero"`
+	LastID  string `json:"last_id,omitzero"`
+	HasMore bool   `json:"has_more,omitzero"`
+}
+
+// BatchExpiresAfter configures expiration for batch output files.
+type BatchExpiresAfter struct {
+	Anchor  string `json:"anchor"`  // "created_at"
+	Seconds int64  `json:"seconds"` // [3600, 2592000]
 }
 
 // BatchRequest is documented at https://platform.openai.com/docs/api-reference/batch/create
 type BatchRequest struct {
-	CompletionWindow string            `json:"completion_window"` // Must be "24h"
-	Endpoint         string            `json:"endpoint"`          // One of /v1/responses, /v1/chat/completions, /v1/embeddings, /v1/completions
-	InputFileID      string            `json:"input_file_id"`     // File must be JSONL
-	Metadata         map[string]string `json:"metadata,omitzero"` // Maximum 16 keys of 64 chars, values max 512 chars
+	CompletionWindow   string             `json:"completion_window"`             // Must be "24h"
+	Endpoint           string             `json:"endpoint"`                      // One of /v1/responses, /v1/chat/completions, /v1/embeddings, /v1/completions, /v1/moderations, /v1/images/generations, /v1/images/edits
+	InputFileID        string             `json:"input_file_id"`                 // File must be JSONL
+	Metadata           map[string]string  `json:"metadata,omitzero"`             // Maximum 16 keys of 64 chars, values max 512 chars
+	OutputExpiresAfter *BatchExpiresAfter `json:"output_expires_after,omitzero"` // Optional expiration policy for output files
 }
 
 // Batch is documented at https://platform.openai.com/docs/api-reference/batch/object
@@ -389,7 +491,8 @@ type Batch struct {
 	Endpoint         string     `json:"endpoint"`      // Same as BatchRequest.Endpoint
 	ErrorFileID      string     `json:"error_file_id"` // File ID containing the outputs of requests with errors.
 	Errors           struct {
-		Data []struct {
+		Object string `json:"object,omitzero"` // "list"
+		Data   []struct {
 			Code    string `json:"code"`
 			Line    int64  `json:"line"`
 			Message string `json:"message"`
@@ -473,14 +576,29 @@ func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }
 
+// ErrorMisalignmentSteer carries an optional continuation instruction on a
+// misalignment policy error.
+type ErrorMisalignmentSteer struct {
+	Message string `json:"message,omitzero"`
+}
+
+// ErrorMisalignment carries structured details on a misalignment policy error.
+type ErrorMisalignment struct {
+	DetailedExplanation string                  `json:"detailed_explanation,omitzero"`
+	ErrorType           string                  `json:"error_type,omitzero"`
+	ReviewTarget        string                  `json:"review_target,omitzero"`
+	Steer               *ErrorMisalignmentSteer `json:"steer,omitzero"`
+}
+
 // ErrorResponseError is the nested error in an error response.
 type ErrorResponseError struct {
-	Code    string            `json:"code"`
-	Message string            `json:"message"`
-	Status  string            `json:"status"`
-	Type    string            `json:"type"`
-	Param   string            `json:"param"`
-	Headers map[string]string `json:"headers,omitzero"`
+	Code         string             `json:"code"`
+	Message      string             `json:"message"`
+	Status       string             `json:"status"`
+	Type         string             `json:"type"`
+	Param        string             `json:"param"`
+	Headers      map[string]string  `json:"headers,omitzero"`
+	Misalignment *ErrorMisalignment `json:"misalignment,omitzero"`
 }
 
 // EmbeddingInput is the input union accepted by the OpenAI embedding endpoint.

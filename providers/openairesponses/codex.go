@@ -84,7 +84,7 @@ func prepareCodexRequest(r *Response) error {
 	add(r.PromptCacheRetention != "", "prompt_cache_retention")
 	add(r.SafetyIdentifier != "", "safety_identifier")
 	add(r.User != "", "user")
-	add(r.Moderation != "", "moderation")
+	add(r.Moderation != nil, "moderation")
 	if len(unsupported) != 0 {
 		return &base.ErrNotSupported{Options: unsupported}
 	}

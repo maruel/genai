@@ -22,6 +22,16 @@ import (
 )
 
 // RealtimeOption configures OpenAI Realtime beyond the portable session contract.
+//
+// TODO: Expose remaining already-modeled Realtime DTO controls and codecs (openai-go v4.3.0 realtime/):
+//   - AudioInput.NoiseReduction (near_field/far_field + Strength), TurnSemanticVAD (Eagerness) and
+//     ServerVAD tuning thresholds (Threshold, PrefixPaddingMS, SilenceDurationMS, IdleTimeoutMS;
+//     note TurnDetection.CreateResponse/InterruptResponse are plain bools and acceptSetup in
+//     realtime.go currently requires TurnServerVAD with both true).
+//   - AudioOutput.Speed (0.25-1.5), custom Voice.ID ({"id":"voice_..."}), Tracing, ParallelToolCalls,
+//     and image Content.Detail (low/high).
+//   - Input transcription extras (Prompt, Languages, Keywords, Delay, IncludeLogprobs) and G.711
+//     codecs (AudioPCMU/AudioPCMA, currently rejected in ConnectRealtimeSession and acceptSetup).
 type RealtimeOption struct {
 	// Endpoint replaces the WebSocket URL with a trusted proxy. The client's
 	// authentication transport is used for this endpoint too. No query is allowed;

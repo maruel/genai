@@ -49,6 +49,14 @@ import (
 // Create via [Client.WebSocket]().
 //
 // https://developers.openai.com/api/docs/guides/websocket-mode
+//
+// TODO: Plan advanced Responses WebSocket features (openai-go v4.3.0 responses/responses_websocket.go):
+//   - Multiplexed lanes keyed by stream_id (shared reader routing frames per lane).
+//   - Mid-flight steering (response.steer client event, response.steer.{accepted,pending,failed}
+//     server events, and incomplete_details.reason == "steered" successor lifecycle).
+//   - Connection recovery/reconnect with bounded retries.
+//   - Verify whether OpenAI-Beta: responses=v1 header in client.go is still required (openai-go
+//     v4.3.0 responses_websocket_binding.go omits it; check WS recording compatibility first).
 type WebSocketConn struct {
 	base.NotImplemented
 
@@ -290,7 +298,7 @@ func (w *WebSocketConn) recvEvents(ctx context.Context) (iter.Seq[ResponseStream
 				return
 			}
 			var chunk ResponseStreamChunkResponse
-			if err := json.Unmarshal(data, &chunk, json.RejectUnknownMembers(true)); err != nil {
+			if err := json.Unmarshal(data, &chunk, json.RejectUnknownMembers(!w.client.impl.Lenient)); err != nil {
 				errCh <- fmt.Errorf("failed to decode event: %w; raw: %s", err, data)
 				return
 			}

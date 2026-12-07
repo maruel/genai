@@ -78,6 +78,20 @@ const maxMessageBytes = 16 << 20
 //   - SendRaw bypasses portable validation and state tracking.
 //
 // See [ConnectRealtimeSession] for setup options and the protocol source.
+//
+// TODO: Plan and implement missing OpenAI Realtime v4.3.0 capabilities (openai-go/realtime/):
+//   - Realtime Translations API (/realtime/translations, session kind "translation", drain lifecycle,
+//     and POST /realtime/translations/client_secrets).
+//   - Client Secrets REST API (POST /realtime/client_secrets) and WebRTC/SIP Calls REST API
+//     (POST /realtime/calls and /accept, /hangup, /refer, /reject).
+//   - MCP tools runtime & approval workflow: wire types exist in dto_realtime.go, but acceptTools
+//     rejects ToolMCP and translateLocked drops mcp_list_tools.* / response.mcp_call* events.
+//   - Conversation item management & out-of-band responses: expose EventItemDelete, EventItemRetrieve,
+//     EventAudioClear, EventOutputAudioBufferClear, item_reference, and per-response overrides
+//     (conversation: "none") through Session.
+//   - Surface decoded-but-ignored server events in translateLocked: diarization segments
+//     (conversation.item.input_audio_transcription.segment), transcription usage/languages/logprobs,
+//     input_audio_buffer.dtmf_event_received/timeout_triggered, and output_audio_buffer.* events.
 type Session struct {
 	ws   *realtime.Conn
 	info genai.RealtimeSessionInfo

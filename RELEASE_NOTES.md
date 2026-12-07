@@ -25,3 +25,14 @@
 - The llama.cpp client decodes v1.1.1 model and server metadata and exposes
   named tool selection, speech controls, transcription prompts, and native
   System One media attachments on compatible models.
+- OpenAI (`openaibase`, `openaichat`, `openairesponses`) DTOs are updated
+  against `openai-go` v4.3.0: `ServiceTier` adds `scale`, `priority`, `fast`,
+  and `ultrafast`; `GenDoc` now uses the response `output_format` extension and
+  reports image token usage; `openaichat.GenOptionText` adds `PromptCacheKey`,
+  `PromptCacheRetention`, `SafetyIdentifier`, and `Verbosity`;
+  `openairesponses.GenOptionText` adds `PromptCacheKey`, `PromptCacheRetention`,
+  `SafetyIdentifier`, `Metadata`, `MaxToolCalls`, `Verbosity`, `Store`, and
+  `Include`; `openairesponses.Client` exposes `FileAdd`, `FileGet`, `FileDel`,
+  and `FilesListRaw`; and `openaichat.Logprobs.Refusal` and
+  `openairesponses.Response.Moderation` / MCP & code-interpreter stream event
+  constants are fixed.

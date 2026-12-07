@@ -9,6 +9,8 @@
 // the official SDKs can produce, including events the runtime ignores. Client
 // command payloads model the fields the runtime sends; unused command fields are
 // omitted. The runtime implements a subset of the protocol; see realtime.go.
+//
+// DTOs sourced from github.com/openai/openai-go v4.3.0 (f6b76b000a04b828595c3a694345c5604b0134b6).
 
 package openaibase
 
@@ -910,6 +912,30 @@ type Transcription struct {
 	Delay     TranscriptDelay `json:"delay,omitzero"`
 }
 
+// MCPConnectorID identifies a hosted OpenAI MCP connector.
+type MCPConnectorID string
+
+// Hosted MCP connector identifiers.
+const (
+	MCPConnectorDropbox         MCPConnectorID = "connector_dropbox"
+	MCPConnectorGmail           MCPConnectorID = "connector_gmail"
+	MCPConnectorGoogleCalendar  MCPConnectorID = "connector_googlecalendar"
+	MCPConnectorGoogleDrive     MCPConnectorID = "connector_googledrive"
+	MCPConnectorMicrosoftTeams  MCPConnectorID = "connector_microsoftteams"
+	MCPConnectorOutlookCalendar MCPConnectorID = "connector_outlookcalendar"
+	MCPConnectorOutlookEmail    MCPConnectorID = "connector_outlookemail"
+	MCPConnectorSharePoint      MCPConnectorID = "connector_sharepoint"
+)
+
+// AllowedCaller identifies how a tool may be invoked.
+type AllowedCaller string
+
+// Allowed caller values.
+const (
+	AllowedCallerDirect       AllowedCaller = "direct"
+	AllowedCallerProgrammatic AllowedCaller = "programmatic"
+)
+
 // Tool is a function or MCP tool declaration.
 type Tool struct {
 	Type        ToolKind       `json:"type"`
@@ -922,11 +948,11 @@ type Tool struct {
 	ServerDescription string              `json:"server_description,omitzero"`
 	Authorization     string              `json:"authorization,omitzero"`
 	TunnelID          string              `json:"tunnel_id,omitzero"`
-	ConnectorID       string              `json:"connector_id,omitzero"`
+	ConnectorID       MCPConnectorID      `json:"connector_id,omitzero"`
 	Headers           map[string]string   `json:"headers,omitzero"`
 	AllowedTools      *McpAllowedTools    `json:"allowed_tools,omitzero"`
 	RequireApproval   *McpRequireApproval `json:"require_approval,omitzero"`
-	AllowedCallers    []string            `json:"allowed_callers,omitzero"`
+	AllowedCallers    []AllowedCaller     `json:"allowed_callers,omitzero"`
 	DeferLoading      *bool               `json:"defer_loading,omitzero"`
 }
 

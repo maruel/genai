@@ -75,6 +75,9 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 			tr.Language = lang
 		case genai.RealtimeTurnDetection:
 			if v == genai.RealtimeTurnServer {
+				// TODO: Support server-VAD multi-utterance transcription sessions (remove manual-commit
+				// single-utterance lock here and in transcriptionSession.Receive, and surface diarization
+				// segments/usage/logprobs from openai-go v4.3.0 realtime/).
 				unsupported = append(unsupported, "server turns")
 			}
 		case *RealtimeOption:

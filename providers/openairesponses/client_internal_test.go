@@ -72,6 +72,48 @@ func TestResponse(t *testing.T) {
 			})
 		}
 	})
+	t.Run("Init", func(t *testing.T) {
+		msgs := genai.Messages{genai.NewTextMessage("hello")}
+		t.Run("valid", func(t *testing.T) {
+			store := false
+			var r Response
+			opt := &GenOptionText{
+				ServiceTier:          ServiceTierFast,
+				Truncation:           TruncationAuto,
+				PromptCacheKey:       "cache-key",
+				PromptCacheRetention: "24h",
+				SafetyIdentifier:     "user-1",
+				Metadata:             map[string]string{"env": "test"},
+				MaxToolCalls:         3,
+				Verbosity:            VerbosityLow,
+				Store:                &store,
+				Include:              []string{IncludeReasoningEncryptedContent},
+			}
+			if err := r.Init(msgs, "gpt-5", opt); err != nil {
+				t.Fatal(err)
+			}
+			if r.ServiceTier != ServiceTierFast || r.Truncation != string(TruncationAuto) || r.PromptCacheKey != "cache-key" || r.PromptCacheRetention != "24h" || r.SafetyIdentifier != "user-1" || r.MaxToolCalls != 3 || r.Text.Verbosity != VerbosityLow || r.Store || len(r.Include) != 1 || r.Include[0] != IncludeReasoningEncryptedContent {
+				t.Fatalf("unexpected request fields: %+v", r)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			for _, tc := range []struct {
+				name string
+				opt  *GenOptionText
+			}{
+				{"truncation", &GenOptionText{Truncation: "invalid"}},
+				{"verbosity", &GenOptionText{Verbosity: "invalid"}},
+				{"max_tool_calls", &GenOptionText{MaxToolCalls: -1}},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					var r Response
+					if err := r.Init(msgs, "gpt-5", tc.opt); err == nil {
+						t.Fatal("expected validation error")
+					}
+				})
+			}
+		})
+	})
 }
 
 func TestResponseChronology(t *testing.T) {

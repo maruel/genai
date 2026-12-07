@@ -8,6 +8,7 @@
 // platform API. Documentation links are inline.
 //
 // Source: https://platform.openai.com/docs/api-reference/
+// DTOs sourced from github.com/openai/openai-go v4.3.0 (f6b76b000a04b828595c3a694345c5604b0134b6).
 
 package openaichat
 
@@ -42,6 +43,14 @@ const (
 	ServiceTierDefault = openaibase.ServiceTierDefault
 	// ServiceTierFlex uses the flex service tier.
 	ServiceTierFlex = openaibase.ServiceTierFlex
+	// ServiceTierScale uses scale tier capacity.
+	ServiceTierScale = openaibase.ServiceTierScale
+	// ServiceTierPriority uses priority processing.
+	ServiceTierPriority = openaibase.ServiceTierPriority
+	// ServiceTierFast uses fast processing.
+	ServiceTierFast = openaibase.ServiceTierFast
+	// ServiceTierUltrafast uses ultrafast processing.
+	ServiceTierUltrafast = openaibase.ServiceTierUltrafast
 )
 
 // ReasoningEffort is the effort the model should put into reasoning.
@@ -76,7 +85,53 @@ const (
 	BackgroundOpaque = openaibase.BackgroundOpaque
 )
 
+// Verbosity constrains the verbosity of the model's response.
+type Verbosity = openaibase.Verbosity
+
+const (
+	// VerbosityLow requests concise responses.
+	VerbosityLow = openaibase.VerbosityLow
+	// VerbosityMedium requests balanced responses.
+	VerbosityMedium = openaibase.VerbosityMedium
+	// VerbosityHigh requests detailed responses.
+	VerbosityHigh = openaibase.VerbosityHigh
+)
+
+// PromptCacheMode controls whether OpenAI creates implicit prompt cache breakpoints.
+type PromptCacheMode = openaibase.PromptCacheMode
+
+const (
+	// PromptCacheModeImplicit lets OpenAI create one implicit breakpoint alongside explicit ones.
+	PromptCacheModeImplicit = openaibase.PromptCacheModeImplicit
+	// PromptCacheModeExplicit uses only explicit breakpoints.
+	PromptCacheModeExplicit = openaibase.PromptCacheModeExplicit
+)
+
+// PromptCacheTTL sets the minimum lifetime for prompt cache breakpoints.
+type PromptCacheTTL = openaibase.PromptCacheTTL
+
+const (
+	// PromptCacheTTL30m requests 30-minute minimum cache retention.
+	PromptCacheTTL30m = openaibase.PromptCacheTTL30m
+	// PromptCacheTTL12h requests 12-hour minimum cache retention.
+	PromptCacheTTL12h = openaibase.PromptCacheTTL12h
+)
+
+// ImageComplexity controls how much effort an image model spends on prompt complexity.
+type ImageComplexity = openaibase.ImageComplexity
+
+const (
+	// ImageComplexityLow requests low complexity effort.
+	ImageComplexityLow = openaibase.ImageComplexityLow
+	// ImageComplexityMedium requests medium complexity effort.
+	ImageComplexityMedium = openaibase.ImageComplexityMedium
+	// ImageComplexityHigh requests high complexity effort.
+	ImageComplexityHigh = openaibase.ImageComplexityHigh
+)
+
 type (
+	// PromptCacheBreakpoint is an alias to the shared OpenAI prompt cache breakpoint type.
+	PromptCacheBreakpoint = openaibase.PromptCacheBreakpoint
 	// ImageRequest is an alias to the shared OpenAI image request type.
 	ImageRequest = openaibase.ImageRequest
 	// ImageResponse is an alias to the shared OpenAI image response type.
@@ -112,7 +167,24 @@ type (
 // Chat completion request types.
 // ============================================================
 
+// PromptCacheOptions configures prompt caching behavior.
+type PromptCacheOptions struct {
+	Mode PromptCacheMode `json:"mode,omitzero"`
+	TTL  PromptCacheTTL  `json:"ttl,omitzero"`
+}
+
 // ChatRequest is documented at https://platform.openai.com/docs/api-reference/chat/create
+//
+// TODO: Plan and implement remaining Chat Completions v4.3.0 features (openai-go chatcompletion.go):
+//   - Moderation on ChatRequest, ChatResponse, and ChatStreamChunkResponse (discriminated unions
+//     for input/output moderation_results vs error) and genai.Result surfacing.
+//   - Custom tools (type: "custom" with text/lark/regex grammar formats) on Tool and ToolCall,
+//     plus streaming delta support.
+//   - Object forms of ToolChoice (named function, named custom, allowed_tools) and custom Voice IDs
+//     ({"id": "voice_..."}) in Audio.Voice (breaking changes from string fields on exported DTOs).
+//   - Option wiring for Store: false override (without altering Init's store=true default),
+//     Prediction (including string content union), FrequencyPenalty/PresencePenalty/LogitBias,
+//     WebSearchOptions.UserLocation, and cross-provider PromptCacheBreakpoint ergonomics.
 type ChatRequest struct {
 	Model            string             `json:"model"`
 	MaxTokens        int64              `json:"max_tokens,omitzero"` // Deprecated
@@ -140,12 +212,15 @@ type ChatRequest struct {
 	} `json:"prediction,omitzero"`
 	Audio struct {
 		// https://platform.openai.com/docs/guides/text-to-speech#voice-options
-		Voice string `json:"voice,omitzero"` // "alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"
+		Voice string `json:"voice,omitzero"` // "alloy", "ash", "ballad", "cedar", "coral", "echo", "fable", "marin", "nova", "onyx", "sage", "shimmer", "verse"
 		// https://platform.openai.com/docs/guides/text-to-speech#supported-output-formats
 		Format string `json:"format,omitzero"` // "mp3", "wav", "flac", "opus", "pcm16", "aac"
 	} `json:"audio,omitzero"`
-	PresencePenalty float64 `json:"presence_penalty,omitzero"` // [-2.0, 2.0]
-	ResponseFormat  struct {
+	PresencePenalty      float64             `json:"presence_penalty,omitzero"` // [-2.0, 2.0]
+	PromptCacheKey       string              `json:"prompt_cache_key,omitzero"`
+	PromptCacheRetention string              `json:"prompt_cache_retention,omitzero"` // "in_memory", "24h" (deprecated: use PromptCacheOptions.TTL)
+	PromptCacheOptions   *PromptCacheOptions `json:"prompt_cache_options,omitzero"`
+	ResponseFormat       struct {
 		Type       string `json:"type,omitzero"` // "text", "json_object", "json_schema"
 		JSONSchema struct {
 			Description string           `json:"description,omitzero"`
@@ -154,10 +229,12 @@ type ChatRequest struct {
 			Strict      bool             `json:"strict,omitzero"`
 		} `json:"json_schema,omitzero"`
 	} `json:"response_format,omitzero"`
-	ServiceTier   ServiceTier `json:"service_tier,omitzero"`
-	Stop          []string    `json:"stop,omitzero"` // keywords to stop completion
-	StreamOptions struct {
-		IncludeUsage bool `json:"include_usage,omitzero"`
+	SafetyIdentifier string      `json:"safety_identifier,omitzero"`
+	ServiceTier      ServiceTier `json:"service_tier,omitzero"`
+	Stop             []string    `json:"stop,omitzero"` // keywords to stop completion
+	StreamOptions    struct {
+		IncludeObfuscation *bool `json:"include_obfuscation,omitzero"`
+		IncludeUsage       bool  `json:"include_usage,omitzero"`
 	} `json:"stream_options,omitzero"`
 	TopP  float64 `json:"top_p,omitzero"` // [0, 1]
 	Tools []Tool  `json:"tools,omitzero"`
@@ -172,6 +249,7 @@ type ChatRequest struct {
 	ToolChoice        string            `json:"tool_choice,omitzero"` // "none", "auto", "required"
 	ParallelToolCalls bool              `json:"parallel_tool_calls,omitzero"`
 	User              string            `json:"user,omitzero"`
+	Verbosity         Verbosity         `json:"verbosity,omitzero"`
 	WebSearchOptions  *WebSearchOptions `json:"web_search_options,omitzero"`
 }
 
@@ -192,6 +270,10 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 		switch v := opt.(type) {
 		case *GenOptionText:
 			c.ServiceTier = v.ServiceTier
+			c.PromptCacheKey = v.PromptCacheKey
+			c.PromptCacheRetention = v.PromptCacheRetention
+			c.SafetyIdentifier = v.SafetyIdentifier
+			c.Verbosity = v.Verbosity
 		case genai.EffortLevel:
 			e, err := openaibase.ThinkingEffort(v, model)
 			if err != nil {
@@ -406,9 +488,10 @@ type WebSearchOptions struct {
 	UserLocation      struct {
 		Type        string `json:"type,omitzero"` // "approximate"
 		Approximate struct {
-			Country string `json:"country,omitzero"` // "GB"
-			City    string `json:"city,omitzero"`    // "London"
-			Region  string `json:"region,omitzero"`  // "London"
+			Country  string `json:"country,omitzero"`  // "GB"
+			City     string `json:"city,omitzero"`     // "London"
+			Region   string `json:"region,omitzero"`   // "London"
+			Timezone string `json:"timezone,omitzero"` // IANA timezone, e.g. "America/Chicago"
 		} `json:"approximate,omitzero"`
 	} `json:"user_location,omitzero"`
 }
@@ -581,23 +664,26 @@ func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 type Content struct {
 	Type ContentType `json:"type,omitzero"`
 
-	// Type == "text"
+	// Type == [ContentText]
 	Text string `json:"text,omitzero"`
 
-	// Type == "image_url"
+	// Type == [ContentRefusal]
+	Refusal string `json:"refusal,omitzero"`
+
+	// Type == [ContentImageURL]
 	ImageURL struct {
 		URL    string `json:"url,omitzero"`
-		Detail string `json:"detail,omitzero"` // "auto", "low", "high"
+		Detail string `json:"detail,omitzero"` // "auto", "low", "high", "original"
 	} `json:"image_url,omitzero"`
 
-	// Type == "input_audio"
+	// Type == [ContentInputAudio]
 	InputAudio struct {
 		Data []byte `json:"data,omitzero"`
 		// https://platform.openai.com/docs/guides/speech-to-text
 		Format string `json:"format,omitzero"` // "mp3", "mp4", "mpeg", "mpga", "m4a", "wav", "webm"
 	} `json:"input_audio,omitzero"`
 
-	// Type == "audio" (output from audio generation)
+	// Type == [ContentAudio] (output from audio generation)
 	// https://platform.openai.com/docs/guides/audio
 	Audio struct {
 		ID         string `json:"id,omitzero"`
@@ -606,13 +692,15 @@ type Content struct {
 		Transcript string `json:"transcript,omitzero"` // Transcript of the generated audio
 	} `json:"audio,omitzero"`
 
-	// Type == "file"
+	// Type == [ContentFile]
 	File struct {
 		// Either FileID or both Filename and FileData.
 		FileID   string `json:"file_id,omitzero"` // Use https://platform.openai.com/docs/api-reference/files
 		Filename string `json:"filename,omitzero"`
 		FileData string `json:"file_data,omitzero"`
 	} `json:"file,omitzero"`
+
+	PromptCacheBreakpoint *PromptCacheBreakpoint `json:"prompt_cache_breakpoint,omitzero"`
 }
 
 // FromRequest converts from a genai request.
@@ -860,13 +948,14 @@ type ChatResponse struct {
 		Message      Message      `json:"message"`
 		Logprobs     Logprobs     `json:"logprobs"`
 	} `json:"choices"`
-	Created           base.TimeS `json:"created"`
-	ID                string     `json:"id"`
-	Model             string     `json:"model"`
-	Object            string     `json:"object"`
-	Usage             Usage      `json:"usage"`
-	ServiceTier       string     `json:"service_tier"`
-	SystemFingerprint string     `json:"system_fingerprint"`
+	Created           base.TimeS        `json:"created"`
+	ID                string            `json:"id"`
+	Metadata          map[string]string `json:"metadata,omitzero"`
+	Model             string            `json:"model"`
+	Object            string            `json:"object"`
+	Usage             Usage             `json:"usage"`
+	ServiceTier       string            `json:"service_tier"`
+	SystemFingerprint string            `json:"system_fingerprint"`
 
 	audioFormat string // Set by GenSyncRaw after Init; used by ToResult for Doc filenames.
 }
@@ -903,7 +992,7 @@ func (f FinishReason) ToFinishReason() genai.FinishReason {
 		return genai.FinishedStop
 	case FinishLength:
 		return genai.FinishedLength
-	case FinishToolCalls:
+	case FinishToolCalls, FinishFunctionCall:
 		return genai.FinishedToolCalls
 	case FinishContentFilter:
 		return genai.FinishedContentFilter
@@ -921,6 +1010,7 @@ const (
 	FinishLength        FinishReason = "length"
 	FinishToolCalls     FinishReason = "tool_calls"
 	FinishContentFilter FinishReason = "content_filter"
+	FinishFunctionCall  FinishReason = "function_call" // Deprecated
 )
 
 // Usage is the provider-specific token usage.
@@ -956,19 +1046,22 @@ func (u *Usage) To(out *genai.Usage) {
 	out.TotalTokens = u.TotalTokens
 }
 
+// TokenLogprob is log probability information for one output or refusal token.
+type TokenLogprob struct {
+	Token       string  `json:"token"`
+	Bytes       []byte  `json:"bytes"`
+	Logprob     float64 `json:"logprob"`
+	TopLogprobs []struct {
+		Token   string  `json:"token"`
+		Bytes   []byte  `json:"bytes"`
+		Logprob float64 `json:"logprob"`
+	} `json:"top_logprobs"`
+}
+
 // Logprobs is the provider-specific log probabilities.
 type Logprobs struct {
-	Content []struct {
-		Token       string  `json:"token"`
-		Bytes       []byte  `json:"bytes"`
-		Logprob     float64 `json:"logprob"`
-		TopLogprobs []struct {
-			Token   string  `json:"token"`
-			Bytes   []byte  `json:"bytes"`
-			Logprob float64 `json:"logprob"`
-		} `json:"top_logprobs"`
-	} `json:"content"`
-	Refusal string `json:"refusal"`
+	Content []TokenLogprob `json:"content"`
+	Refusal []TokenLogprob `json:"refusal"`
 }
 
 // To converts to the genai equivalent.

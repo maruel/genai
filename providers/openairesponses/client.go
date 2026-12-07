@@ -19,6 +19,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"iter"
 	"maps"
 	"net/http"
@@ -58,11 +59,41 @@ type GenOptionText struct {
 	Truncation Truncation
 	// PreviousResponseID enables server-side conversation state, avoiding re-transmitting full history.
 	PreviousResponseID string
+	// PromptCacheKey routes similar requests to improve cache hit rates.
+	PromptCacheKey string
+	// PromptCacheRetention sets prompt cache retention policy ("in_memory" or "24h").
+	PromptCacheRetention string
+	// SafetyIdentifier is a stable end-user identifier for abuse detection.
+	SafetyIdentifier string
+	// Metadata attaches up to 16 key-value pairs to the stored response.
+	Metadata map[string]string
+	// MaxToolCalls caps the total number of built-in tool calls processed in a response.
+	MaxToolCalls int64
+	// Verbosity constrains the verbosity of the model's response ("low", "medium", or "high").
+	Verbosity Verbosity
+	// Store overrides server-side response storage when non-nil (default true).
+	Store *bool
+	// Include requests additional output fields (e.g. [IncludeReasoningEncryptedContent]).
+	Include []string
 }
 
 // Validate checks for invalid fields.
 func (o *GenOptionText) Validate() error {
-	return o.ServiceTier.Validate()
+	if err := o.ServiceTier.Validate(); err != nil {
+		return err
+	}
+	switch o.Truncation {
+	case "", TruncationAuto, TruncationDisabled:
+	default:
+		return fmt.Errorf("invalid truncation %q", o.Truncation)
+	}
+	if err := o.Verbosity.Validate(); err != nil {
+		return err
+	}
+	if o.MaxToolCalls < 0 {
+		return fmt.Errorf("max tool calls must be nonnegative, got %d", o.MaxToolCalls)
+	}
+	return nil
 }
 
 // RealtimeSession is the concrete OpenAI realtime session returned by
@@ -282,7 +313,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, err
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer].
 func (c *Client) Close() error {
 	return nil
 }
@@ -421,6 +452,8 @@ func (c *Client) PokeResult(ctx context.Context, job genai.Job) (genai.Result, e
 		return res, errors.New(resp.IncompleteDetails.Reason)
 	case "failed":
 		return genai.Result{}, &resp.Error
+	case "cancelled":
+		return genai.Result{}, errors.New("response cancelled")
 	case "completed":
 		return resp.ToResult()
 	default:
@@ -429,6 +462,17 @@ func (c *Client) PokeResult(ctx context.Context, job genai.Job) (genai.Result, e
 }
 
 // PokeResultRaw provides raw access to poll a background response.
+//
+// TODO: Plan and implement missing OpenAI Responses REST endpoints (openai-go v4.3.0 responses/,
+// conversations/):
+//   - POST /v1/responses/compact (server-side context compaction)
+//   - POST /v1/responses/input_tokens (exact server-side token counting)
+//   - GET /v1/responses/{id}/input_items (paginated input item listing)
+//   - DELETE /v1/responses/{id}, POST /v1/responses/{id}/cancel, and
+//     GET /v1/responses/{id}?stream=true&starting_after=... (resume/stream background response)
+//   - /v1/conversations and /v1/conversations/{id}/items CRUD
+//   - Shared /v1/batches methods (BatchRequestInput/BatchRequestOutput already defined in dto.go)
+//     and ProviderCache (CacheList/CacheDelete) evaluation.
 func (c *Client) PokeResultRaw(ctx context.Context, job genai.Job) (*Response, error) {
 	if c.auth == AuthCodex {
 		return nil, &base.ErrNotSupported{}
@@ -439,6 +483,38 @@ func (c *Client) PokeResultRaw(ctx context.Context, job genai.Job) (*Response, e
 		return nil, err
 	}
 	return resp, nil
+}
+
+// FileAdd uploads a file. The TTL is one month.
+func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker) (string, error) {
+	if c.auth == AuthCodex {
+		return "", &base.ErrNotSupported{}
+	}
+	return c.shared.FileAdd(ctx, filename, r)
+}
+
+// FileGet retrieves a file's contents.
+func (c *Client) FileGet(ctx context.Context, id string) (io.ReadCloser, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	return c.shared.FileGet(ctx, id)
+}
+
+// FileDel deletes a file.
+func (c *Client) FileDel(ctx context.Context, id string) error {
+	if c.auth == AuthCodex {
+		return &base.ErrNotSupported{}
+	}
+	return c.shared.FileDel(ctx, id)
+}
+
+// FilesListRaw lists uploaded files.
+func (c *Client) FilesListRaw(ctx context.Context) ([]File, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	return c.shared.FilesListRaw(ctx)
 }
 
 // ModelID implements [genai.Provider].
@@ -677,6 +753,9 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (iter.Seq[genai
 
 	return func(yield func(genai.Reply) bool) {
 			refused := false
+			// TODO: Key in-flight streaming tool calls by output_index/item_id instead of a single
+			// pendingToolCall scalar so interleaved parallel/multi-output tool calls do not overwrite
+			// each other.
 			pendingToolCall := genai.ToolCall{}
 			for pkt := range chunks {
 				f := genai.Reply{}

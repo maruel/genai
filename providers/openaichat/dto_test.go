@@ -49,5 +49,30 @@ func TestChatRequest(t *testing.T) {
 				})
 			})
 		})
+		t.Run("options", func(t *testing.T) {
+			msgs := genai.Messages{genai.NewTextMessage("hello")}
+			t.Run("valid", func(t *testing.T) {
+				var r ChatRequest
+				opt := &GenOptionText{
+					ServiceTier:          ServiceTierPriority,
+					PromptCacheKey:       "cache-key",
+					PromptCacheRetention: "24h",
+					SafetyIdentifier:     "user-1",
+					Verbosity:            VerbosityLow,
+				}
+				if err := r.Init(msgs, "gpt-5", opt); err != nil {
+					t.Fatal(err)
+				}
+				if r.ServiceTier != ServiceTierPriority || r.PromptCacheKey != "cache-key" || r.PromptCacheRetention != "24h" || r.SafetyIdentifier != "user-1" || r.Verbosity != VerbosityLow {
+					t.Fatalf("unexpected request fields: %+v", r)
+				}
+			})
+			t.Run("error", func(t *testing.T) {
+				var r ChatRequest
+				if err := r.Init(msgs, "gpt-5", &GenOptionText{Verbosity: "invalid"}); err == nil {
+					t.Fatal("expected invalid verbosity error")
+				}
+			})
+		})
 	})
 }

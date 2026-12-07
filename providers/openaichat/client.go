@@ -55,11 +55,22 @@ func Scoreboard() scoreboard.Score {
 type GenOptionText struct {
 	// ServiceTier specify the priority.
 	ServiceTier ServiceTier
+	// PromptCacheKey routes similar requests to improve cache hit rates.
+	PromptCacheKey string
+	// PromptCacheRetention sets prompt cache retention policy ("in_memory" or "24h").
+	PromptCacheRetention string
+	// SafetyIdentifier is a stable end-user identifier for abuse detection.
+	SafetyIdentifier string
+	// Verbosity constrains the verbosity of the model's response ("low", "medium", or "high").
+	Verbosity Verbosity
 }
 
 // Validate checks for invalid fields.
 func (o *GenOptionText) Validate() error {
-	return o.ServiceTier.Validate()
+	if err := o.ServiceTier.Validate(); err != nil {
+		return err
+	}
+	return o.Verbosity.Validate()
 }
 
 // GenOptionAudio specifies audio generation options for audio models like gpt-audio.
@@ -68,7 +79,7 @@ func (o *GenOptionText) Validate() error {
 type GenOptionAudio struct {
 	// Voice is the voice to use for speech synthesis.
 	//
-	// Supported voices: "alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer".
+	// Supported voices: "alloy", "ash", "ballad", "cedar", "coral", "echo", "fable", "marin", "nova", "onyx", "sage", "shimmer", "verse".
 	// When empty, defaults to "alloy".
 	Voice string
 	// Format is the output audio format.
@@ -272,7 +283,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, err
 }
 
-// Close implements [io.Closer]. It currently does nothing.
+// Close implements [io.Closer].
 func (c *Client) Close() error {
 	return nil
 }
@@ -319,6 +330,12 @@ func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...gena
 }
 
 // GenAsyncRaw runs an asynchronous generation request.
+//
+// TODO: Move shared /v1/batches HTTP calls (GenAsyncRaw/PokeResultRaw/CancelRaw + GET /v1/batches
+// listing) into openaibase so openaichat and openairesponses share them, and evaluate Stored Chat
+// Completions CRUD & Messages endpoints (GET/POST/DELETE /v1/chat/completions/{id},
+// GET /v1/chat/completions, GET /v1/chat/completions/{id}/messages; openai-go v4.3.0
+// chatcompletion.go, chatcompletionmessage.go).
 func (c *Client) GenAsyncRaw(ctx context.Context, b BatchRequest) (Batch, error) {
 	resp := Batch{}
 	err := c.impl.DoRequest(ctx, "POST", c.shared.BaseURL+"/batches", &b, &resp)

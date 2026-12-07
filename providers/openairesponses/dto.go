@@ -10,6 +10,8 @@
 //   - https://platform.openai.com/docs/api-reference/images
 //   - https://platform.openai.com/docs/api-reference/files
 //   - https://platform.openai.com/docs/api-reference/batch
+//
+// DTOs sourced from github.com/openai/openai-go v4.3.0 (f6b76b000a04b828595c3a694345c5604b0134b6).
 
 package openairesponses
 
@@ -43,6 +45,14 @@ const (
 	ServiceTierDefault = openaibase.ServiceTierDefault
 	// ServiceTierFlex uses the flex service tier.
 	ServiceTierFlex = openaibase.ServiceTierFlex
+	// ServiceTierScale uses scale tier capacity.
+	ServiceTierScale = openaibase.ServiceTierScale
+	// ServiceTierPriority uses priority processing.
+	ServiceTierPriority = openaibase.ServiceTierPriority
+	// ServiceTierFast uses fast processing.
+	ServiceTierFast = openaibase.ServiceTierFast
+	// ServiceTierUltrafast uses ultrafast processing.
+	ServiceTierUltrafast = openaibase.ServiceTierUltrafast
 )
 
 // ReasoningEffort is the effort the model should put into reasoning.
@@ -77,7 +87,53 @@ const (
 	BackgroundOpaque = openaibase.BackgroundOpaque
 )
 
+// Verbosity constrains the verbosity of the model's response.
+type Verbosity = openaibase.Verbosity
+
+const (
+	// VerbosityLow requests concise responses.
+	VerbosityLow = openaibase.VerbosityLow
+	// VerbosityMedium requests balanced responses.
+	VerbosityMedium = openaibase.VerbosityMedium
+	// VerbosityHigh requests detailed responses.
+	VerbosityHigh = openaibase.VerbosityHigh
+)
+
+// PromptCacheMode controls whether OpenAI creates implicit prompt cache breakpoints.
+type PromptCacheMode = openaibase.PromptCacheMode
+
+const (
+	// PromptCacheModeImplicit lets OpenAI create one implicit breakpoint alongside explicit ones.
+	PromptCacheModeImplicit = openaibase.PromptCacheModeImplicit
+	// PromptCacheModeExplicit uses only explicit breakpoints.
+	PromptCacheModeExplicit = openaibase.PromptCacheModeExplicit
+)
+
+// PromptCacheTTL sets the minimum lifetime for prompt cache breakpoints.
+type PromptCacheTTL = openaibase.PromptCacheTTL
+
+const (
+	// PromptCacheTTL30m requests 30-minute minimum cache retention.
+	PromptCacheTTL30m = openaibase.PromptCacheTTL30m
+	// PromptCacheTTL12h requests 12-hour minimum cache retention.
+	PromptCacheTTL12h = openaibase.PromptCacheTTL12h
+)
+
+// ImageComplexity controls how much effort an image model spends on prompt complexity.
+type ImageComplexity = openaibase.ImageComplexity
+
+const (
+	// ImageComplexityLow requests low complexity effort.
+	ImageComplexityLow = openaibase.ImageComplexityLow
+	// ImageComplexityMedium requests medium complexity effort.
+	ImageComplexityMedium = openaibase.ImageComplexityMedium
+	// ImageComplexityHigh requests high complexity effort.
+	ImageComplexityHigh = openaibase.ImageComplexityHigh
+)
+
 type (
+	// PromptCacheBreakpoint is an alias to the shared OpenAI prompt cache breakpoint type.
+	PromptCacheBreakpoint = openaibase.PromptCacheBreakpoint
 	// ImageRequest is an alias to the shared OpenAI image request type.
 	ImageRequest = openaibase.ImageRequest
 	// ImageResponse is an alias to the shared OpenAI image response type.
@@ -123,25 +179,127 @@ const (
 	TruncationAuto Truncation = "auto"
 )
 
+// Known values for [Response] Include.
+const (
+	IncludeCodeInterpreterCallOutputs = "code_interpreter_call.outputs"
+	IncludeComputerCallOutputImageURL = "computer_call_output.output.image_url"
+	IncludeFileSearchCallResults      = "file_search_call.results"
+	IncludeMessageInputImageURL       = "message.input_image.image_url"
+	IncludeMessageOutputTextLogprobs  = "message.output_text.logprobs"
+	IncludeReasoningEncryptedContent  = "reasoning.encrypted_content"
+	IncludeWebSearchCallActionSources = "web_search_call.action.sources"
+	IncludeWebSearchCallResults       = "web_search_call.results"
+)
+
+// BackgroundCompletionWindow selects the target completion window for background execution.
+type BackgroundCompletionWindow string
+
+// Background completion window values.
+const (
+	BackgroundCompletionWindowSoonest BackgroundCompletionWindow = "soonest"
+	BackgroundCompletionWindow2h      BackgroundCompletionWindow = "2h"
+	BackgroundCompletionWindow8h      BackgroundCompletionWindow = "8h"
+)
+
+// BackgroundOptions configures background execution behavior.
+type BackgroundOptions struct {
+	CompletionWindow BackgroundCompletionWindow `json:"completion_window,omitzero"`
+	ContinuationID   string                     `json:"continuation_id,omitzero"`
+}
+
+// ContextManagementType identifies a server-side context management entry type.
+type ContextManagementType string
+
+// Context management entry types.
+const (
+	ContextManagementCompaction ContextManagementType = "compaction"
+)
+
+// ContextManagement configures server-side context management such as compaction.
+type ContextManagement struct {
+	Type             ContextManagementType `json:"type"`
+	CompactThreshold int64                 `json:"compact_threshold,omitzero"` // Token threshold
+}
+
+// PromptCacheOptions configures prompt caching behavior.
+type PromptCacheOptions struct {
+	ComparisonResponseID string          `json:"comparison_response_id,omitzero"`
+	Mode                 PromptCacheMode `json:"mode,omitzero"`
+	Prewarm              *bool           `json:"prewarm,omitzero"` // Prepare prompt cache without generating output
+	TTL                  PromptCacheTTL  `json:"ttl,omitzero"`
+}
+
+// StreamOptions configures response streaming behavior.
+type StreamOptions struct {
+	IncludeObfuscation *bool `json:"include_obfuscation,omitzero"`
+}
+
+// InputAudioFormat identifies the encoding of inline audio input.
+type InputAudioFormat string
+
+// Input audio formats.
+const (
+	InputAudioFormatMP3 InputAudioFormat = "mp3"
+	InputAudioFormatWAV InputAudioFormat = "wav"
+)
+
+// InputAudio represents inline audio input content.
+type InputAudio struct {
+	Data   string           `json:"data,omitzero"` // Base64-encoded audio data
+	Format InputAudioFormat `json:"format,omitzero"`
+}
+
+// FileSearchRanker identifies the ranker used for file_search tools.
+type FileSearchRanker string
+
+// File search ranker values.
+const (
+	FileSearchRankerAuto            FileSearchRanker = "auto"
+	FileSearchRankerDefault20241115 FileSearchRanker = "default-2024-11-15"
+)
+
+// FileSearchRankingOptions configures ranking for file_search tools.
+type FileSearchRankingOptions struct {
+	HybridSearch *struct {
+		EmbeddingWeight float64 `json:"embedding_weight,omitzero"`
+		TextWeight      float64 `json:"text_weight,omitzero"`
+	} `json:"hybrid_search,omitzero"`
+	Ranker         FileSearchRanker `json:"ranker,omitzero"`
+	ScoreThreshold float64          `json:"score_threshold,omitzero"`
+}
+
 // Response represents a request to the OpenAI Responses API.
 //
 // https://platform.openai.com/docs/api-reference/responses/object
+//
+// TODO: Plan union-typed fields on Response and Message (openai-go v4.3.0 responses/response.go):
+//   - ToolChoice: 9-variant union (mode string, allowed_tools, hosted tool, named function/mcp/
+//     custom/shell/apply_patch/programmatic_tool_calling); currently string.
+//   - Instructions: string on request, string or []ResponseInputItemUnion on response.
+//   - Conversation: string or {"id": "..."} on request, {"id": "..."} on response.
+//   - Moderation: typed request ({model, policy}) vs response ({input, output}) union structs;
+//     currently any.
+//   - Message.Output on function_call_output: string or []ResponseFunctionCallOutputItemUnion
+//     (text/image/file tool outputs).
 type Response struct {
 	codex bool
 
-	Model                string            `json:"model"`
-	Background           bool              `json:"background,omitzero"`
-	Instructions         string            `json:"instructions,omitzero"`
-	MaxOutputTokens      int64             `json:"max_output_tokens,omitzero"`
-	MaxToolCalls         int64             `json:"max_tool_calls,omitzero"`
-	Metadata             map[string]string `json:"metadata,omitzero"`
-	ParallelToolCalls    bool              `json:"parallel_tool_calls,omitzero"`
-	PreviousResponseID   string            `json:"previous_response_id,omitzero"`
-	PromptCacheKey       string            `json:"prompt_cache_key,omitzero"`
-	PromptCacheRetention string            `json:"prompt_cache_retention,omitzero"`
-	Reasoning            ReasoningConfig   `json:"reasoning,omitzero"`
-	SafetyIdentifier     string            `json:"safety_identifier,omitzero"`
-	ServiceTier          ServiceTier       `json:"service_tier,omitzero"`
+	Model                string              `json:"model"`
+	Background           bool                `json:"background,omitzero"`
+	BackgroundOptions    *BackgroundOptions  `json:"background_options,omitzero"`
+	ContextManagement    []ContextManagement `json:"context_management,omitzero"`
+	Instructions         string              `json:"instructions,omitzero"`
+	MaxOutputTokens      int64               `json:"max_output_tokens,omitzero"`
+	MaxToolCalls         int64               `json:"max_tool_calls,omitzero"`
+	Metadata             map[string]string   `json:"metadata,omitzero"`
+	ParallelToolCalls    bool                `json:"parallel_tool_calls,omitzero"`
+	PreviousResponseID   string              `json:"previous_response_id,omitzero"`
+	PromptCacheKey       string              `json:"prompt_cache_key,omitzero"`
+	PromptCacheOptions   *PromptCacheOptions `json:"prompt_cache_options,omitzero"`
+	PromptCacheRetention string              `json:"prompt_cache_retention,omitzero"`
+	Reasoning            ReasoningConfig     `json:"reasoning,omitzero"`
+	SafetyIdentifier     string              `json:"safety_identifier,omitzero"`
+	ServiceTier          ServiceTier         `json:"service_tier,omitzero"`
 	// Store enables server-side response storage (free, retained up to 30 days).
 	// Required for previous_response_id to work. Enabled by default.
 	Store            bool    `json:"store"`
@@ -160,7 +318,7 @@ type Response struct {
 			Schema      genai.JSONSchema `json:"schema,omitzero"`
 			Strict      bool             `json:"strict,omitzero"`
 		} `json:"format"`
-		Verbosity string `json:"verbosity,omitzero"` // "low", "medium", "high"
+		Verbosity Verbosity `json:"verbosity,omitzero"`
 	} `json:"text,omitzero"`
 	TopLogprobs int64     `json:"top_logprobs,omitzero"` // [0, 20]
 	TopP        float64   `json:"top_p,omitzero"`
@@ -169,25 +327,28 @@ type Response struct {
 	Truncation  string    `json:"truncation,omitzero"` // "disabled", "auto"
 	Tools       []Tool    `json:"tools,omitzero"`
 	User        string    `json:"user,omitzero"`    // Deprecated, use SafetyIdentifier and PromptCacheKey
-	Include     []string  `json:"include,omitzero"` // "web_search_call.action.sources"
+	Include     []string  `json:"include,omitzero"` // e.g. [IncludeWebSearchCallActionSources]
 
 	// Request only
-	Input  []Message `json:"input,omitzero"`
-	Stream bool      `json:"stream,omitzero"`
+	Input         []Message      `json:"input,omitzero"`
+	Stream        bool           `json:"stream,omitzero"`
+	StreamOptions *StreamOptions `json:"stream_options,omitzero"`
 
 	// Response only
-	ID                string            `json:"id,omitzero"`
-	Object            string            `json:"object,omitzero"` // "response"
-	CreatedAt         base.TimeS        `json:"created_at,omitzero"`
-	CompletedAt       base.TimeS        `json:"completed_at,omitzero"`
-	Status            string            `json:"status,omitzero"` // "completed"
-	IncompleteDetails IncompleteDetails `json:"incomplete_details,omitzero"`
-	Error             APIError          `json:"error,omitzero"`
-	Output            []Message         `json:"output,omitzero"`
-	Usage             Usage             `json:"usage,omitzero"`
-	Billing           map[string]string `json:"billing,omitzero"` // e.g. {"payer": "openai"}
-	Moderation        string            `json:"moderation,omitzero"`
-	AccessPrograms    *AccessPrograms   `json:"access_programs,omitzero"`
+	ID                     string            `json:"id,omitzero"`
+	Object                 string            `json:"object,omitzero"` // "response"
+	CreatedAt              base.TimeS        `json:"created_at,omitzero"`
+	CompletedAt            base.TimeS        `json:"completed_at,omitzero"`
+	Status                 string            `json:"status,omitzero"` // "completed", "failed", "in_progress", "cancelled", "queued", "incomplete"
+	IncompleteDetails      IncompleteDetails `json:"incomplete_details,omitzero"`
+	Error                  APIError          `json:"error,omitzero"`
+	Output                 []Message         `json:"output,omitzero"`
+	Usage                  Usage             `json:"usage,omitzero"`
+	Billing                map[string]string `json:"billing,omitzero"` // e.g. {"payer": "openai"}
+	Moderation             any               `json:"moderation,omitzero"`
+	AccessPrograms         *AccessPrograms   `json:"access_programs,omitzero"`
+	InputTransformations   []any             `json:"input_transformations,omitzero"`
+	PromptCacheDiagnostics any               `json:"prompt_cache_diagnostics,omitzero"`
 }
 
 // Init implements [base.InitializableRequest].
@@ -209,6 +370,22 @@ func (r *Response) Init(msgs genai.Messages, model string, opts ...genai.GenOpti
 			r.ServiceTier = v.ServiceTier
 			r.Truncation = string(v.Truncation)
 			r.PreviousResponseID = v.PreviousResponseID
+			r.PromptCacheKey = v.PromptCacheKey
+			r.PromptCacheRetention = v.PromptCacheRetention
+			r.SafetyIdentifier = v.SafetyIdentifier
+			r.Metadata = v.Metadata
+			r.MaxToolCalls = v.MaxToolCalls
+			if v.Verbosity != "" {
+				r.Text.Verbosity = v.Verbosity
+			}
+			if v.Store != nil {
+				r.Store = *v.Store
+			}
+			for _, inc := range v.Include {
+				if !slices.Contains(r.Include, inc) {
+					r.Include = append(r.Include, inc)
+				}
+			}
 		case genai.EffortLevel:
 			e, err := openaibase.ThinkingEffort(v, model)
 			if err != nil {
@@ -229,7 +406,9 @@ func (r *Response) Init(msgs genai.Messages, model string, opts ...genai.GenOpti
 					Type: "web_search",
 					// SearchContextSize: "medium",
 				})
-				r.Include = []string{"web_search_call.action.sources"}
+				if !slices.Contains(r.Include, IncludeWebSearchCallActionSources) {
+					r.Include = append(r.Include, IncludeWebSearchCallActionSources)
+				}
 			}
 			if v.Fetch {
 				errs = append(errs, errors.New("unsupported GenOptionWeb.Fetch"))
@@ -441,7 +620,7 @@ const (
 
 // ReasoningConfig represents reasoning configuration for o-series models.
 type ReasoningConfig struct {
-	Context string          `json:"context,omitzero"` // "current_turn"
+	Context string          `json:"context,omitzero"` // "auto", "current_turn", "all_turns"
 	Effort  ReasoningEffort `json:"effort,omitzero"`
 	Mode    string          `json:"mode,omitzero"`    // "standard", "pro"
 	Summary string          `json:"summary,omitzero"` // "auto", "concise", "detailed"
@@ -450,6 +629,11 @@ type ReasoningConfig struct {
 // ToolUsage represents token usage for built-in tools.
 type ToolUsage struct {
 	ImageGen struct {
+		CachedTokens        int64 `json:"cached_tokens,omitzero"`
+		CachedTokensDetails struct {
+			CachedImageTokens int64 `json:"cached_image_tokens,omitzero"`
+			CachedTextTokens  int64 `json:"cached_text_tokens,omitzero"`
+		} `json:"cached_tokens_details,omitzero"`
 		InputTokens        int64 `json:"input_tokens"`
 		InputTokensDetails struct {
 			ImageTokens int64 `json:"image_tokens"`
@@ -468,9 +652,18 @@ type ToolUsage struct {
 }
 
 // Tool represents a tool that can be called by the model.
+//
+// TODO: Plan full modeling and [Message.To]/[ProcessStream] handling for additional Responses tool types
+// (openai-go v4.3.0 responses/response.go): shell, apply_patch, custom (text/grammar), computer and
+// computer_use_preview, mcp, code_interpreter, image_generation, local_shell, namespace/tool_search,
+// programmatic_tool_calling, web_search_preview, plus compaction/compaction_trigger/configuration_update
+// items. Note: file_search filters collides with web_search filters on this flat struct, and several
+// output item variants share field names (output, arguments, action, error, tools, caller) with
+// incompatible types, so full support needs custom unmarshaling or typed union fields.
 type Tool struct {
 	// "function", "file_search", "computer_use_preview", "mcp", "code_interpreter", "image_generation",
-	// "local_shell", "web_search"
+	// "local_shell", "web_search", "web_search_2025_08_26", "shell", "apply_patch", "custom", "computer",
+	// "namespace", "tool_search", "programmatic_tool_calling"
 	Type string `json:"type,omitzero"`
 
 	// Type == "function"
@@ -480,12 +673,18 @@ type Tool struct {
 	Parameters        genai.JSONSchema `json:"parameters,omitzero"`
 	Strict            bool             `json:"strict,omitzero"`
 	ReturnTokenBudget string           `json:"return_token_budget,omitzero"` // "default"
+	Async             bool             `json:"async,omitzero"`
+	DeferLoading      bool             `json:"defer_loading,omitzero"`
+	AllowedCallers    []string         `json:"allowed_callers,omitzero"` // "direct", "programmatic"
 
 	// Type == "file_search"
-	FileSearchVectorStoreIDs []string `json:"vector_store_ids,omitzero"`
+	FileSearchVectorStoreIDs []string                  `json:"vector_store_ids,omitzero"`
+	MaxNumResults            int64                     `json:"max_num_results,omitzero"`
+	RankingOptions           *FileSearchRankingOptions `json:"ranking_options,omitzero"`
 
 	// Type == "web_search"
-	Filters struct {
+	ExternalWebAccess *bool `json:"external_web_access,omitzero"`
+	Filters           struct {
 		AllowedDomains []string `json:"allowed_domains,omitzero"`
 	} `json:"filters,omitzero"`
 	SearchContentTypes []string `json:"search_content_types,omitzero"`
@@ -607,7 +806,7 @@ type Message struct {
 	Status string `json:"status,omitzero"` // "in_progress", "completed", "incomplete", "searching", "failed"
 
 	// Type == [MessageMessage].
-	Phase string `json:"phase,omitzero"` // "final_answer"
+	Phase string `json:"phase,omitzero"` // "commentary", "final_answer"
 
 	// Type == [MessageMessage] (with Role == "assistant"), [MessageFileSearchCall], [MessageItemReference],
 	// [MessageFunctionCall], [MessageFunctionCallOutput], [MessageReasoning].
@@ -625,10 +824,13 @@ type Message struct {
 
 	// Type == [MessageFunctionCall].
 	Arguments string `json:"arguments,omitzero"` // JSON
+	Async     bool   `json:"async,omitzero"`
 	Name      string `json:"name,omitzero"`
 
 	// Type == [MessageFunctionCall], [MessageFunctionCallOutput].
-	CallID string `json:"call_id,omitzero"`
+	CallID    string `json:"call_id,omitzero"`
+	Namespace string `json:"namespace,omitzero"`
+	Caller    any    `json:"caller,omitzero"`
 
 	// Type == [MessageFunctionCallOutput].
 	Output string `json:"output,omitzero"` // JSON
@@ -642,6 +844,9 @@ type Message struct {
 }
 
 // From must be called with at most one ToolCallResults.
+//
+// TODO: Implement stateless multi-turn reasoning replay (sending encrypted_content reasoning items)
+// and preserve Message.Phase ("commentary" vs "final_answer") across turns (openai-go v4.3.0).
 func (m *Message) From(in *genai.Message) (bool, error) {
 	if len(in.ToolCallResults) > 1 {
 		return false, &internal.BadError{Err: errors.New("internal error")}
@@ -774,29 +979,39 @@ const (
 	ContentInputText  ContentType = "input_text"
 	ContentInputImage ContentType = "input_image"
 	ContentInputFile  ContentType = "input_file"
+	ContentInputAudio ContentType = "input_audio"
 
 	// ContentOutputText is an output text content type.
-	ContentOutputText ContentType = "output_text"
-	ContentRefusal    ContentType = "refusal"
+	ContentOutputText    ContentType = "output_text"
+	ContentRefusal       ContentType = "refusal"
+	ContentReasoningText ContentType = "reasoning_text"
+	ContentSummaryText   ContentType = "summary_text"
 )
 
 // Content represents different types of input content.
 type Content struct {
 	Type ContentType `json:"type,omitzero"`
 
-	// Type == [ContentInputText], [ContentOutputText].
+	// Type == [ContentInputText], [ContentOutputText], [ContentReasoningText], [ContentSummaryText].
 	Text string `json:"text,omitzero"`
 
 	// Type == [ContentInputImage], [ContentInputFile].
 	FileID string `json:"file_id,omitzero"`
 
-	// Type == [ContentInputImage].
+	// Type == [ContentInputImage] ("high", "low", "auto", "original") or [ContentInputFile] ("auto", "low", "high").
 	ImageURL string `json:"image_url,omitzero"` // URL or base64
-	Detail   string `json:"detail,omitzero"`    // "high", "low", "auto" (default)
+	Detail   string `json:"detail,omitzero"`
 
 	// Type == [ContentInputFile].
-	FileData string `json:"file_data,omitzero"` // TODO: confirm if base64
+	FileData string `json:"file_data,omitzero"` // Base64 data URL
+	FileURL  string `json:"file_url,omitzero"`
 	Filename string `json:"filename,omitzero"`
+
+	// Type == [ContentInputAudio].
+	InputAudio *InputAudio `json:"input_audio,omitzero"`
+
+	// Type == [ContentInputText], [ContentInputImage], [ContentInputFile].
+	PromptCacheBreakpoint *PromptCacheBreakpoint `json:"prompt_cache_breakpoint,omitzero"`
 
 	// Type == [ContentOutputText].
 	Annotations []Annotation `json:"annotations,omitzero"`
@@ -968,9 +1183,12 @@ func (c *Content) FromReply(in *genai.Reply) error {
 
 // APIError represents an API error in the response.
 type APIError struct {
-	Code    string            `json:"code"` // "server_error"
-	Message string            `json:"message"`
-	Headers map[string]string `json:"headers,omitzero"` // e.g. retry-after on rate limit errors.
+	Code         string                        `json:"code"` // "server_error", "rate_limit_exceeded", "invalid_prompt", etc.
+	Message      string                        `json:"message"`
+	Param        string                        `json:"param,omitzero"`
+	Type         string                        `json:"type,omitzero"`
+	Headers      map[string]string             `json:"headers,omitzero"` // e.g. retry-after on rate limit errors.
+	Misalignment *openaibase.ErrorMisalignment `json:"misalignment,omitzero"`
 }
 
 func (e *APIError) Error() string {
@@ -979,7 +1197,7 @@ func (e *APIError) Error() string {
 
 // IncompleteDetails represents details about why a response is incomplete.
 type IncompleteDetails struct {
-	Reason string `json:"reason"`
+	Reason string `json:"reason"` // "max_output_tokens", "max_messages", "content_filter", "steered"
 }
 
 // Annotation represents annotations in output text.
@@ -989,6 +1207,12 @@ type Annotation struct {
 
 	// Type == "file_citation", "container_file_citation", "file_path"
 	FileID string `json:"file_id,omitzero"`
+
+	// Type == "file_citation", "container_file_citation"
+	Filename string `json:"filename,omitzero"`
+
+	// Type == "container_file_citation"
+	ContainerID string `json:"container_id,omitzero"`
 
 	// Type == "file_citation", "file_path"
 	Index int64 `json:"index,omitzero"`
@@ -1035,8 +1259,12 @@ type ReasoningSummary struct {
 type Usage struct {
 	InputTokens        int64 `json:"input_tokens"`
 	InputTokensDetails struct {
-		CachedTokens     int64 `json:"cached_tokens"`
-		CacheWriteTokens int64 `json:"cache_write_tokens"`
+		CachedTokens            int64 `json:"cached_tokens"`
+		CacheWriteTokens        int64 `json:"cache_write_tokens"`
+		CacheWriteTokensDetails struct {
+			TTL12hTokens int64 `json:"ttl_12h_tokens,omitzero"`
+			TTL30mTokens int64 `json:"ttl_30m_tokens,omitzero"`
+		} `json:"cache_write_tokens_details,omitzero"`
 	} `json:"input_tokens_details"`
 	OutputTokens        int64 `json:"output_tokens"`
 	OutputTokensDetails struct {
@@ -1069,10 +1297,22 @@ type ResponseType string
 
 // Response event type values.
 const (
+	ResponseAudioDelta                      ResponseType = "response.audio.delta"
+	ResponseAudioDone                       ResponseType = "response.audio.done"
+	ResponseAudioTranscriptDelta            ResponseType = "response.audio.transcript.delta"
+	ResponseAudioTranscriptDone             ResponseType = "response.audio.transcript.done"
+	ResponseCodeInterpreterCallCompleted    ResponseType = "response.code_interpreter_call.completed"
+	ResponseCodeInterpreterCallDelta        ResponseType = "response.code_interpreter_call_code.delta"
+	ResponseCodeInterpreterCallDone         ResponseType = "response.code_interpreter_call_code.done"
+	ResponseCodeInterpreterCallInProgress   ResponseType = "response.code_interpreter_call.in_progress"
+	ResponseCodeInterpreterCallInterpreting ResponseType = "response.code_interpreter_call.interpreting"
+	ResponseCompactionCompacting            ResponseType = "response.compaction.compacting"
 	ResponseCompleted                       ResponseType = "response.completed"
 	ResponseContentPartAdded                ResponseType = "response.content_part.added"
 	ResponseContentPartDone                 ResponseType = "response.content_part.done"
 	ResponseCreated                         ResponseType = "response.created"
+	ResponseCustomToolCallInputDelta        ResponseType = "response.custom_tool_call_input.delta"
+	ResponseCustomToolCallInputDone         ResponseType = "response.custom_tool_call_input.done"
 	ResponseError                           ResponseType = "error"
 	ResponseFailed                          ResponseType = "response.failed"
 	ResponseFileSearchCallCompleted         ResponseType = "response.file_search_call.completed"
@@ -1086,26 +1326,20 @@ const (
 	ResponseImageGenerationCallPartialImage ResponseType = "response.image_generation_call.partial_image"
 	ResponseInProgress                      ResponseType = "response.in_progress"
 	ResponseIncomplete                      ResponseType = "response.incomplete"
-	ResponseMCPCallArgumentsDelta           ResponseType = "response.mcp_call.arguments.delta"
-	ResponseMCPCallArgumentsDone            ResponseType = "response.mcp_call.arguments.done"
+	ResponseKeepalive                       ResponseType = "keepalive"
+	ResponseMCPCallArgumentsDelta           ResponseType = "response.mcp_call_arguments.delta"
+	ResponseMCPCallArgumentsDone            ResponseType = "response.mcp_call_arguments.done"
 	ResponseMCPCallCompleted                ResponseType = "response.mcp_call.completed"
 	ResponseMCPCallFailed                   ResponseType = "response.mcp_call.failed"
 	ResponseMCPCallInProgress               ResponseType = "response.mcp_call.in_progress"
 	ResponseMCPListToolsCompleted           ResponseType = "response.mcp_list_tools.completed"
 	ResponseMCPListToolsFailed              ResponseType = "response.mcp_list_tools.failed"
 	ResponseMCPListToolsInProgress          ResponseType = "response.mcp_list_tools.in_progress"
-	ResponseCodeInterpreterCallInterpreting ResponseType = "response.code_interpreter_call.interpreting"
-	ResponseCodeInterpreterCallCompleted    ResponseType = "response.code_interpreter_call.completed"
-	ResponseCustomToolCallInputDelta        ResponseType = "response.custom_tool_call_input.delta"
-	ResponseCustomToolCallInputDone         ResponseType = "response.custom_tool_call_input.done"
-	ResponseCodeInterpreterCallDelta        ResponseType = "response.code_interpreter_call.delta"
-	ResponseCodeInterpreterCallDone         ResponseType = "response.code_interpreter_call.done"
 	ResponseOutputItemAdded                 ResponseType = "response.output_item.added"
 	ResponseOutputItemDone                  ResponseType = "response.output_item.done"
+	ResponseOutputTextAnnotationAdded       ResponseType = "response.output_text.annotation.added"
 	ResponseOutputTextDelta                 ResponseType = "response.output_text.delta"
 	ResponseOutputTextDone                  ResponseType = "response.output_text.done"
-	ResponseOutputTextAnnotationAdded       ResponseType = "response.output_text.annotation.added"
-	ResponseKeepalive                       ResponseType = "keepalive"
 	ResponseQueued                          ResponseType = "response.queued"
 	ResponseReasoningSummaryPartAdded       ResponseType = "response.reasoning_summary_part.added"
 	ResponseReasoningSummaryPartDone        ResponseType = "response.reasoning_summary_part.done"
@@ -1115,6 +1349,14 @@ const (
 	ResponseReasoningTextDone               ResponseType = "response.reasoning_text.done"
 	ResponseRefusalDelta                    ResponseType = "response.refusal.delta"
 	ResponseRefusalDone                     ResponseType = "response.refusal.done"
+	ResponseShellCallCommandAdded           ResponseType = "response.shell_call_command.added"
+	ResponseShellCallCommandDelta           ResponseType = "response.shell_call_command.delta"
+	ResponseShellCallCommandDone            ResponseType = "response.shell_call_command.done"
+	ResponseShellCallOutputContentDelta     ResponseType = "response.shell_call_output_content.delta"
+	ResponseShellCallOutputContentDone      ResponseType = "response.shell_call_output_content.done"
+	ResponseSteerAccepted                   ResponseType = "response.steer.accepted"
+	ResponseSteerFailed                     ResponseType = "response.steer.failed"
+	ResponseSteerPending                    ResponseType = "response.steer.pending"
 	ResponseWebSearchCallCompleted          ResponseType = "response.web_search_call.completed"
 	ResponseWebSearchCallInProgress         ResponseType = "response.web_search_call.in_progress"
 	ResponseWebSearchCallSearching          ResponseType = "response.web_search_call.searching"
@@ -1191,28 +1433,18 @@ type ResponseStreamChunkResponse struct {
 
 	Obfuscation string `json:"obfuscation,omitzero"`
 
-	/* TODO
-	ResponseFileSearchCallCompleted
-	ResponseFileSearchCallInProgress
-	ResponseFileSearchCallSearching
-	ResponseFunctionCallArgumentsDelta
-	ResponseFunctionCallArgumentsDone
-	ResponseImageGenerationCallCompleted
-	ResponseImageGenerationCallGenerating
-	ResponseImageGenerationCallInProgress
-	ResponseImageGenerationCallPartialImage
-	ResponseMCPCallArgumentsDelta
-	ResponseMCPCallArgumentsDone
-	ResponseMCPCallCompleted
-	ResponseMCPCallFailed
-	ResponseMCPCallInProgress
-	ResponseMCPListToolsCompleted
-	ResponseMCPListToolsFailed
-	ResponseMCPListToolsInProgress
-	ResponseWebSearchCallCompleted
-	ResponseWebSearchCallInProgress
-	ResponseWebSearchCallSearching
-	*/
+	// WebSocket and additional tool streaming event fields.
+	StreamID          string `json:"stream_id,omitzero"`
+	Code              string `json:"code,omitzero"`
+	Command           string `json:"command,omitzero"`
+	CommandIndex      int64  `json:"command_index,omitzero"`
+	PartialImageB64   string `json:"partial_image_b64,omitzero"`
+	PartialImageIndex int64  `json:"partial_image_index,omitzero"`
+	Background        string `json:"background,omitzero"`
+	OutputFormat      string `json:"output_format,omitzero"`
+	Quality           string `json:"quality,omitzero"`
+	Size              string `json:"size,omitzero"`
+	Input             string `json:"input,omitzero"`
 }
 
 //
@@ -1229,6 +1461,8 @@ type ResponseStreamChunkResponse struct {
 // https://developers.openai.com/api/docs/guides/websocket-mode
 type WSRequest struct {
 	Type     string `json:"type"` // Always "response.create"
+	StreamID string `json:"stream_id,omitzero"`
+	Generate *bool  `json:"generate,omitzero"`
 	Response        //nolint:embeddedstructfieldcheck // Preserve serialized or displayed field order.
 }
 
@@ -1238,12 +1472,16 @@ func (r *WSRequest) MarshalJSON() ([]byte, error) {
 	type alias Response
 	return json.Marshal(struct {
 		Type       string `json:"type"`
+		StreamID   string `json:"stream_id,omitzero"`
+		Generate   *bool  `json:"generate,omitzero"`
 		alias             //nolint:embeddedstructfieldcheck // Preserve serialized or displayed field order.
 		Stream     bool   `json:"-"`
 		Background bool   `json:"-"`
 	}{
-		Type:  r.Type,
-		alias: alias(r.Response),
+		Type:     r.Type,
+		StreamID: r.StreamID,
+		Generate: r.Generate,
+		alias:    alias(r.Response),
 	}, internal.JSONMarshalOptions)
 }
 

@@ -9,6 +9,15 @@
 package anthropic
 
 // See official client at https://github.com/anthropics/anthropic-sdk-go
+//
+// TODO: If needed, design separate clients for Managed Agents (including the
+// hosted and self-hosted lifecycles), user profiles and provider data controls,
+// and organization APIs. Define credentials, workspace scope, and pagination
+// or stream reconnection from the SDK API index cited in dto.go.
+// TODO: Evaluate Bedrock (including its beta agent services), Vertex, and
+// Microsoft Foundry separately. Each has its own credentials, routes, and headers.
+// TODO: Compare the SDK's parsing, stream accumulation, tool runners, telemetry,
+// config, and retries against the shared genai APIs before adding helpers here.
 
 import (
 	"bytes"
@@ -64,9 +73,7 @@ func (p ProviderOptionMultipartBoundary) Validate() error {
 
 // GenOptionText defines Anthropic specific options.
 type GenOptionText struct {
-	// MessagesToCache specify the number of messages to cache in the request.
-	//
-	// By default, the system prompt and tools will be cached.
+	// MessagesToCache specifies the number of messages before the explicit cache marker.
 	//
 	// https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching
 	MessagesToCache int
@@ -75,10 +82,23 @@ type GenOptionText struct {
 	//
 	// https://platform.claude.com/docs/en/api/messages/create
 	InferenceGeo string
+	// CacheControl opts into automatic prompt caching. Set its Type to
+	// [CacheControlEphemeral] and optionally set its TTL to [CacheTTL1Hour].
+	CacheControl CacheControl
 }
 
 // Validate checks for invalid fields.
 func (o *GenOptionText) Validate() error {
+	if o.CacheControl != (CacheControl{}) {
+		if o.CacheControl.Type != CacheControlEphemeral {
+			return fmt.Errorf("invalid cache control type %q", o.CacheControl.Type)
+		}
+		switch o.CacheControl.TTL {
+		case "", CacheTTL5Minutes, CacheTTL1Hour:
+		default:
+			return fmt.Errorf("invalid cache control TTL %q", o.CacheControl.TTL)
+		}
+	}
 	return nil
 }
 
@@ -97,6 +117,9 @@ type Client struct {
 // If ProviderOptionAPIKey is not provided, it tries to load it from the ANTHROPIC_API_KEY environment variable.
 // If none is found, it will still return a client coupled with an [base.ErrAPIKeyRequired] error.
 // Get an API key at https://console.anthropic.com/settings/keys
+//
+// TODO: Define how bearer/workload tokens and config-file auth interact with the
+// API-key defaults. Decide where workspace and user-profile headers are scoped.
 //
 // To use multiple models, create multiple clients.
 // Use one of the model from https://docs.anthropic.com/en/docs/about-claude/models/all-models
@@ -207,6 +230,9 @@ func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...gena
 }
 
 // GenAsyncRaw provides access to the raw API structure.
+//
+// TODO: Add explicit beta batch routing and verify its request fields against the
+// batch schema rather than assuming all Messages fields are accepted.
 func (c *Client) GenAsyncRaw(ctx context.Context, b BatchRequest) (BatchResponse, error) {
 	resp := BatchResponse{}
 	u := "https://api.anthropic.com/v1/messages/batches"
@@ -240,6 +266,10 @@ func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, er
 }
 
 // PokeResultRaw provides access to the raw API structure.
+//
+// TODO: Add a streaming JSONL iterator that preserves every custom ID, defines
+// partial-result and cancellation behavior, and keeps the single-result
+// [genai.Job] path usable.
 func (c *Client) PokeResultRaw(ctx context.Context, id genai.Job) (BatchQueryResponse, error) {
 	resp := BatchQueryResponse{}
 	// Warning: The documentation at https://docs.anthropic.com/en/api/retrieving-message-batch-results states
@@ -283,7 +313,9 @@ func (c *Client) GetBatch(ctx context.Context, id string) (*BatchResponse, error
 	return resp, err
 }
 
-// ListBatches returns all message batches.
+// ListBatches returns the first page of message batches.
+//
+// TODO: Expose the SDK's before_id/after_id cursors to fetch further pages.
 //
 // https://docs.anthropic.com/en/api/listing-message-batches
 func (c *Client) ListBatches(ctx context.Context) ([]BatchResponse, error) {
@@ -315,6 +347,9 @@ func (c *Client) DeleteBatch(ctx context.Context, id string) error {
 }
 
 // FileUpload uploads a file to the Anthropic files API.
+//
+// TODO: Expose upload expiry and beta session scope. Bound multipart upload
+// memory while keeping request replay usable.
 //
 // https://docs.anthropic.com/en/api/files
 func (c *Client) FileUpload(ctx context.Context, filename string, r io.Reader) (*FileMetadata, error) {
@@ -373,7 +408,10 @@ func (c *Client) FileGetMetadata(ctx context.Context, id string) (*FileMetadata,
 	return &f, err
 }
 
-// FileList returns all files.
+// FileList returns the first page of files.
+//
+// TODO: Expose the SDK's page token and ID/scope filters and iterate next_page.
+// Keep [Client.FileListRaw] usable with legacy beta responses that contain ID cursors.
 //
 // https://docs.anthropic.com/en/api/files
 func (c *Client) FileList(ctx context.Context) ([]FileMetadata, error) {
@@ -443,7 +481,7 @@ func (c *Client) HTTPClient() *http.Client {
 // GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
 	c.ensureModelData(ctx)
-	return c.impl.GenSync(ctxWithBeta(ctx, opts), msgs, opts...)
+	return c.impl.GenSync(ctxWithWebFetchBeta(ctx, opts), msgs, opts...)
 }
 
 // GenSyncRaw provides access to the raw API.
@@ -454,7 +492,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 // GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	c.ensureModelData(ctx)
-	return c.impl.GenStream(ctxWithBeta(ctx, opts), msgs, opts...)
+	return c.impl.GenStream(ctxWithWebFetchBeta(ctx, opts), msgs, opts...)
 }
 
 // GenStreamRaw provides access to the raw API.
@@ -463,6 +501,9 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[Ch
 }
 
 // ListModels implements [genai.Provider].
+//
+// TODO: Follow after_id when the API returns has_more and preserve preloaded
+// models. Expose both SDK cursor directions and lifecycle filters.
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.impl.PreloadedModels != nil {
 		for _, m := range c.impl.PreloadedModels {
@@ -484,6 +525,8 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 }
 
 // GetModel returns the details for a single model.
+//
+// TODO: Add explicit beta routing for model retrieval and [Client.ListModels].
 //
 // https://docs.anthropic.com/en/api/models-get
 func (c *Client) GetModel(ctx context.Context, id string) (*Model, error) {
@@ -512,11 +555,15 @@ func (c *Client) CountTokens(ctx context.Context, msgs genai.Messages, opts ...g
 		ToolChoice:   chat.ToolChoice,
 		Tools:        chat.Tools,
 		OutputConfig: chat.OutputConfig,
+		CacheControl: chat.CacheControl,
 	}
-	return c.CountTokensRaw(ctx, &req)
+	return c.CountTokensRaw(ctxWithWebFetchBeta(ctx, opts), &req)
 }
 
 // CountTokensRaw provides raw API access to the count_tokens endpoint.
+//
+// TODO: Compare the stable and beta token-count schemas separately from create.
+// Cover beta context fields and count/create agreement with recordings.
 //
 // https://docs.anthropic.com/en/api/messages-count-tokens
 func (c *Client) CountTokensRaw(ctx context.Context, in *CountTokensRequest) (*CountTokensResponse, error) {
@@ -582,6 +629,8 @@ func (c *Client) selectBestTextModel(ctx context.Context, preference string) (st
 }
 
 // fileDo executes an HTTP request with the files API beta header.
+//
+// TODO: Support the stable Files route alongside the legacy beta route.
 func (c *Client) fileDo(ctx context.Context, method, u string, body io.Reader, contentType string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, u, body)
 	if err != nil {
@@ -628,11 +677,21 @@ func (c *Client) ensureModelData(ctx context.Context) {
 	}
 }
 
-// ctxWithBeta adds the web-fetch beta header to the context if WebFetch is enabled.
-func ctxWithBeta(ctx context.Context, opts []genai.GenOption) context.Context {
+// WithBeta returns a context that opts Anthropic requests into the named betas.
+// Calls can be nested, and endpoint-specific beta headers are preserved.
+func WithBeta(ctx context.Context, betas ...string) context.Context {
+	if len(betas) == 0 {
+		return ctx
+	}
+	prev, _ := ctx.Value(ctxBetaKey{}).([]string)
+	return context.WithValue(ctx, ctxBetaKey{}, slices.Concat(prev, betas))
+}
+
+// ctxWithWebFetchBeta enables the web-fetch beta when the built-in fetch tool is requested.
+func ctxWithWebFetchBeta(ctx context.Context, opts []genai.GenOption) context.Context {
 	for _, o := range opts {
 		if v, ok := o.(*genai.GenOptionWeb); ok && v.Fetch {
-			return context.WithValue(ctx, ctxBetaKey{}, "web-fetch-2025-09-10")
+			return WithBeta(ctx, "web-fetch-2025-09-10")
 		}
 	}
 	return ctx
@@ -651,7 +710,10 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Rep
 			for pkt := range chunks {
 				f := genai.Reply{}
 				// See testdata/TestClient_Chat_thinking/ChatStream.yaml as a great example.
-				// TODO: pkt.Index matters here, as the LLM may fill multiple content blocks simultaneously.
+				// TODO: Track pending inputs by pkt.Index so simultaneous blocks can
+				// finish independently. Seed each one with the block's initial input.
+				// Record interleaved blocks and typed SSE errors through raw and
+				// portable stream calls.
 				switch pkt.Type {
 				case ChunkMessageStart:
 					switch pkt.Message.Role {
@@ -673,7 +735,6 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Rep
 						pendingToolCall.ID = pkt.ContentBlock.ID
 						pendingToolCall.Name = pkt.ContentBlock.Name
 						pendingToolCall.Arguments = ""
-						// TODO: Is there anything to do with Input? pendingCall.Arguments = pkt.ContentBlock.Input
 					case ContentRedactedThinking:
 						f.Opaque = map[string]any{"redacted_thinking": pkt.ContentBlock.Data}
 					case ContentServerToolUse:
@@ -819,7 +880,8 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Rep
 					// Doesn't contain anything.
 					continue
 				case ChunkError:
-					// TODO: See it in the field to decode properly.
+					// TODO: Preserve the API error envelope here. The lenient SSE
+					// decoder can see only the type and skip decoding ErrorResponse.
 					finalErr = fmt.Errorf("got error: %+v", pkt)
 					return
 				default:
@@ -843,9 +905,17 @@ type betaHeader struct {
 }
 
 func (b *betaHeader) RoundTrip(req *http.Request) (*http.Response, error) {
-	if v, _ := req.Context().Value(ctxBetaKey{}).(string); v != "" {
+	if betas, _ := req.Context().Value(ctxBetaKey{}).([]string); len(betas) != 0 {
 		req = req.Clone(req.Context())
-		req.Header.Set("Anthropic-Beta", v)
+		vals := req.Header.Values("Anthropic-Beta")
+		for _, value := range betas {
+			if value != "" && !slices.Contains(vals, value) {
+				vals = append(vals, value)
+			}
+		}
+		if len(vals) != 0 {
+			req.Header.Set("Anthropic-Beta", strings.Join(vals, ","))
+		}
 	}
 	return b.transport.RoundTrip(req)
 }

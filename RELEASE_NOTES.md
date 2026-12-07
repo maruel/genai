@@ -1,5 +1,11 @@
 # Pending genai release notes
 
+- Anthropic exposes automatic prompt caching and TTL through
+  `GenOptionText.CacheControl`. Raw requests also expose cache diagnostics, inference
+  speed and tool settings. Use `anthropic.WithBeta` to opt a request into additional
+  API betas. Token counting now sends the web-fetch beta header when fetch is
+  enabled. Context-window exhaustion maps to `genai.FinishedLength`.
+  Raw responses expose file expiration and scope and additional batch metadata.
 - Gemini's `ModelSOTA`, `ModelGood` and `ModelCheap` text tiers select
   `gemini-4-neon`, `gemini-4-carbon` and `gemini-4-hydrogen` instead of
   `gemini-pro-latest`, `gemini-flash-latest` and `gemini-flash-lite-latest`.

@@ -4,6 +4,10 @@
 
 // Wire types for the Anthropic Messages API.
 //
+// SDK reference: https://github.com/anthropics/anthropic-sdk-go/tree/v2.18.0
+// Commit: 06b58418d568dbb9b59bdd7a8b9fef740c584d61
+// API index: https://github.com/anthropics/anthropic-sdk-go/blob/06b58418d568dbb9b59bdd7a8b9fef740c584d61/api.md
+//
 // Type names match the upstream API documentation:
 //
 //	https://docs.anthropic.com/en/api/messages
@@ -32,6 +36,15 @@ import (
 )
 
 // ChatRequest is documented at https://docs.anthropic.com/en/api/messages
+//
+// TODO: Add beta clear-thinking and clear-tool-use edits, standalone summarize
+// compaction, signed compaction blocks and deltas, applied edits, input
+// transformations, and iteration usage. Preserve signed history across sync,
+// streaming, and batches. Verify resume, cancellation, and token counting.
+// TODO: Design server-managed thread create/send and continuation separately
+// from caller-supplied history. Survey passive fallback and billing/usage DTOs.
+// TODO: Let raw callers send explicit zero for applicable sampling controls while
+// preserving fields that existing callers set by value.
 type ChatRequest struct {
 	Model      string      `json:"model,omitzero"`
 	MaxTokens  int64       `json:"max_tokens"`
@@ -53,6 +66,12 @@ type ChatRequest struct {
 	TopK          int64           `json:"top_k,omitzero"` // [1, ]
 	TopP          float64         `json:"top_p,omitzero"` // [0, 1]
 	OutputConfig  OutputConfig    `json:"output_config,omitzero"`
+	// CacheControl enables automatic caching at the last cacheable block.
+	CacheControl CacheControl `json:"cache_control,omitzero"`
+	// Diagnostics opts into cache-miss reporting.
+	Diagnostics *DiagnosticsRequest `json:"diagnostics,omitzero"`
+	// Speed configures inference speed. Some models require the fast-mode beta.
+	Speed UsageSpeed `json:"speed,omitzero"`
 }
 
 // Init initializes the provider specific completion request with the generic completion request.
@@ -76,8 +95,6 @@ func (c *ChatRequest) initOptionsText(v *genai.GenOptionText) ([]string, error) 
 	c.Temperature = v.Temperature
 	if v.SystemPrompt != "" {
 		c.System = []SystemMessage{{Type: "text", Text: v.SystemPrompt}}
-		// TODO: Add automatic caching.
-		// c.System[0].CacheControl.Type = "ephemeral"
 	}
 	c.TopP = v.TopP
 	c.TopK = v.TopK
@@ -101,6 +118,9 @@ func (c *ChatRequest) initOptionsText(v *genai.GenOptionText) ([]string, error) 
 }
 
 func (c *ChatRequest) initOptionsTools(v *genai.GenOptionTools) error {
+	// TODO: Qualify raw strictness, examples, caller restrictions, deferred
+	// loading and eager streaming with recorded turns and schema errors
+	// before defining portable options for behavior shared across providers.
 	if len(v.Tools) != 0 {
 		switch v.Force {
 		case genai.ToolCallAny:
@@ -128,6 +148,8 @@ func (c *ChatRequest) initOptionsTools(v *genai.GenOptionTools) error {
 }
 
 func (c *ChatRequest) initOptionsWeb(v *genai.GenOptionWeb) {
+	// TODO: Qualify newer web search and fetch versions, URL-source constraints,
+	// citations, response inclusion and fetch caching before changing defaults.
 	if v.Search {
 		// https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/web-search-tool
 		c.Tools = append(c.Tools, Tool{
@@ -246,6 +268,7 @@ func (c *ChatRequest) initImpl(msgs genai.Messages, model string, cache bool, op
 				unsupported = append(unsupported, "GenOptionText.MessagesToCache")
 			}
 			c.InferenceGeo = v.InferenceGeo
+			c.CacheControl = v.CacheControl
 		case genai.EffortLevel:
 			thinking = v
 		case genai.ReasoningOutput:
@@ -302,7 +325,42 @@ func (c *ChatRequest) initImpl(msgs genai.Messages, model string, cache bool, op
 	return errors.Join(errs...)
 }
 
+// CacheControl enables automatic prompt caching. Set Type to [CacheControlEphemeral].
+//
+// TODO: Support TTL on explicit block markers without breaking callers that
+// assign the existing anonymous structs. Qualify mixed automatic and explicit
+// markers at the provider limits.
+type CacheControl struct {
+	Type CacheControlType `json:"type"`
+	TTL  CacheTTL         `json:"ttl,omitzero"`
+}
+
+// CacheControlType selects a prompt-cache policy.
+type CacheControlType string
+
+// CacheControlEphemeral enables temporary prompt caching.
+const CacheControlEphemeral CacheControlType = "ephemeral"
+
+// CacheTTL is the lifetime of a prompt-cache entry.
+type CacheTTL string
+
+const (
+	// CacheTTL5Minutes is the default cache lifetime.
+	CacheTTL5Minutes CacheTTL = "5m"
+	// CacheTTL1Hour requests a one-hour cache lifetime.
+	CacheTTL1Hour CacheTTL = "1h"
+)
+
+// DiagnosticsRequest opts into cache-miss reporting. A non-nil request with no
+// previous message ID sends JSON null to opt in on the first turn.
+type DiagnosticsRequest struct {
+	PreviousMessageID *string `json:"previous_message_id"`
+}
+
 // OutputConfig is documented at https://docs.anthropic.com/en/api/messages#body-output-config
+//
+// TODO: Model the beta task budget and legacy beta output format on the
+// create/count endpoints that accept them.
 type OutputConfig struct {
 	Effort Effort       `json:"effort,omitzero"`
 	Format OutputFormat `json:"format,omitzero"`
@@ -319,6 +377,9 @@ type OutputFormat struct {
 // https://docs.anthropic.com/en/docs/agents-and-tools/mcp-connector
 // states that HTTP header "anthropic-beta": "mcp-client-2025-04-04"
 // required.
+//
+// TODO: Add MCP v2 server definitions, per-tool policies, toolset and listing
+// DTOs. Preserve the v1 shape and replay tool inputs and results from SSE.
 type MCPServer struct {
 	Name               string            `json:"name"` //
 	Type               string            `json:"type"` // "url"
@@ -462,6 +523,11 @@ func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 }
 
 // Content is a recursive data type of content.
+//
+// TODO: Model search-result inputs, file/container uploads, tool references,
+// toolset calls and versioned result unions. Replay them through
+// [Content.FromReply] and [ProcessStream], retaining call and toolset metadata,
+// encrypted web search content, and successful and errored web tool results.
 type Content struct {
 	// Type is what this content is, which defines which fields are valid. Some types are only valid at the root
 	// level and some types are only valid in embedded content.
@@ -733,8 +799,7 @@ func (c *Content) FromReply(in *genai.Reply) (bool, error) {
 
 // FromToolCallResult converts from a genai tool call result.
 func (c *Content) FromToolCallResult(in *genai.ToolCallResult) {
-	// TODO: Support text citation.
-	// TODO: Support image.
+	// TODO: Support media and cited text in the native tool-result input union.
 	c.Type = ContentToolResult
 	c.ToolUseID = in.ID
 	c.IsError = false
@@ -1039,6 +1104,8 @@ const (
 )
 
 // Source is a provider-specific content source.
+//
+// TODO: Complete plain-text and content-block document source mappings.
 type Source struct {
 	Type SourceType `json:"type,omitzero"`
 
@@ -1169,6 +1236,9 @@ const (
 //
 // https://docs.anthropic.com/en/api/messages#body-messages-content-citations
 // https://docs.anthropic.com/en/api/messages#body-system-citations
+//
+// TODO: Add search-result citations with their input blocks. Preserve required
+// empty/null fields and zero-valued offsets when replaying native citations.
 type Citation struct {
 	Type CitationType `json:"type,omitzero"`
 
@@ -1310,11 +1380,28 @@ type ToolChoice struct {
 }
 
 // Tool is documented at https://docs.anthropic.com/en/api/messages#body-tools
+//
+// TODO: Model the versioned code execution, Bash, editor, browser, and computer
+// configs alongside the existing flat fields, including display actions and
+// browser state. Cover result variants with nested stdout/stderr, artifacts,
+// tool errors, and signed content that can be replayed on later turns.
+// TODO: Add BM25 and regex tool search, memory and advisor tools, and beta tool
+// addition/removal blocks. Verify replay of discovered tools across turns.
 type Tool struct {
 	Type string `json:"type,omitzero"` // "custom", "computer_20241022", "computer_20250124", "bash_20241022", "bash_20250124", "text_editor_20241022", "text_editor_20250124", "text_editor_20250429", "text_editor_20250728", "web_search_20250305", "web_fetch_20250910"
 	// Type == "custom"
 	Description string           `json:"description,omitzero"`
 	InputSchema genai.JSONSchema `json:"input_schema,omitzero"`
+	// EagerInputStreaming streams tool arguments before their validation is complete.
+	EagerInputStreaming *bool `json:"eager_input_streaming,omitzero"`
+	// DeferLoading loads the tool only when returned by tool search.
+	DeferLoading bool `json:"defer_loading,omitzero"`
+	// Strict requires tool inputs to match the tool schema.
+	Strict bool `json:"strict,omitzero"`
+	// AllowedCallers limits which callers may invoke the tool.
+	AllowedCallers []ToolCaller `json:"allowed_callers,omitzero"`
+	// InputExamples gives example argument objects for the tool.
+	InputExamples []map[string]any `json:"input_examples,omitzero"`
 
 	// Type == "custom": tool name
 	// Type == "computer_20241022", "computer_20250124": "computer"
@@ -1351,8 +1438,27 @@ type Tool struct {
 	MaxUses          int64 `json:"max_uses,omitzero"`           // Max number of fetches per request. Default is 5.
 }
 
+// ToolCaller identifies who can call a tool.
+type ToolCaller string
+
+const (
+	// ToolCallerCodeExecution20250825 permits code_execution_20250825 to call the tool.
+	ToolCallerCodeExecution20250825 ToolCaller = "code_execution_20250825"
+	// ToolCallerCodeExecution20260120 permits code_execution_20260120 to call the tool.
+	ToolCallerCodeExecution20260120 ToolCaller = "code_execution_20260120"
+	// ToolCallerCodeExecution20260521 permits code_execution_20260521 to call the tool.
+	ToolCallerCodeExecution20260521 ToolCaller = "code_execution_20260521"
+	// ToolCallerDirect permits the model to call the tool directly.
+	ToolCallerDirect ToolCaller = "direct"
+)
+
 // Container describes the container a response was generated in, for example
 // when using server-side code execution.
+//
+// TODO: Add object-form requests with skill versions alongside the existing
+// container ID string. Decode resolved skills while keeping Container comparable.
+// Decide where Skills and Versions CRUD belongs, including multipart uploads
+// and scoped credentials.
 type Container struct {
 	ExpiresAt time.Time `json:"expires_at"`
 	ID        string    `json:"id"`
@@ -1405,7 +1511,7 @@ func (s StopReason) ToFinishReason() genai.FinishReason {
 		return genai.FinishedToolCalls
 	case StopSequence:
 		return genai.FinishedStopSequence
-	case StopMaxTokens:
+	case StopMaxTokens, StopModelContextWindowExceeded:
 		return genai.FinishedLength
 	case StopRefusal:
 		return genai.FinishedContentFilter
@@ -1427,6 +1533,8 @@ const (
 	StopMaxTokens StopReason = "max_tokens"
 	StopPauseTurn StopReason = "pause_turn" //  We paused a long-running turn. You may provide the response back as-is in a subsequent request to let the model continue.
 	StopRefusal   StopReason = "refusal"
+	// StopModelContextWindowExceeded indicates the model filled its context window.
+	StopModelContextWindowExceeded StopReason = "model_context_window_exceeded"
 )
 
 // RefusalStopDetails is documented at https://docs.anthropic.com/en/docs/build-with-claude/handling-stop-reasons
@@ -1643,10 +1751,8 @@ type BatchRequestItem struct {
 
 // Init initializes the request from the given parameters.
 func (b *BatchRequestItem) Init(msgs genai.Messages, model string, opts ...genai.GenOption) error {
-	// TODO: We need to make this unique, the field is required. The problem is that this breaks HTTP recording.
-	// var bytes [12]byte
-	// _, _ = rand.Read(bytes[:])
-	// b.CustomID = base64.RawURLEncoding.EncodeToString(bytes[:])
+	// TODO: Require caller-provided or unique custom IDs when initializing
+	// multiple items. Keep single-item HTTP recordings deterministic.
 	b.CustomID = "TODO"
 	return b.Params.initImpl(msgs, model, false, opts...)
 }
@@ -1690,6 +1796,8 @@ type BatchQueryResponse struct {
 			StopSequence string             `json:"stop_sequence"`
 			StopDetails  RefusalStopDetails `json:"stop_details"`
 			Usage        Usage              `json:"usage"`
+			Container    Container          `json:"container,omitzero"`
+			Diagnostics  *Diagnostics       `json:"diagnostics,omitzero"`
 		} `json:"message"`
 
 		// Type == "errored"
@@ -1740,16 +1848,31 @@ type FileMetadata struct {
 	SizeBytes    int64     `json:"size_bytes"`
 	Type         string    `json:"type"` // "file"
 	Downloadable bool      `json:"downloadable"`
+	ExpiresAt    time.Time `json:"expires_at,omitzero"`
+	Scope        FileScope `json:"scope,omitzero"`
 }
+
+// FileScope identifies the session that owns a scoped file.
+type FileScope struct {
+	ID   string        `json:"id"`
+	Type FileScopeType `json:"type"`
+}
+
+// FileScopeType identifies the kind of resource that owns a file.
+type FileScopeType string
+
+// FileScopeSession identifies a file owned by a session.
+const FileScopeSession FileScopeType = "session"
 
 // FileListResponse is the response for listing files.
 //
 // https://docs.anthropic.com/en/api/files
 type FileListResponse struct {
-	Data    []FileMetadata `json:"data"`
-	FirstID string         `json:"first_id"`
-	HasMore bool           `json:"has_more"`
-	LastID  string         `json:"last_id"`
+	Data     []FileMetadata `json:"data"`
+	FirstID  string         `json:"first_id"`
+	HasMore  bool           `json:"has_more"`
+	LastID   string         `json:"last_id"`
+	NextPage string         `json:"next_page,omitzero"`
 }
 
 // FileDeleteResponse is the response for deleting a file.
@@ -1821,6 +1944,9 @@ type ModelCapabilities struct {
 }
 
 // Model is the provider-specific model metadata.
+//
+// TODO: Add beta compaction support and allowed fallback IDs while preserving
+// comparability.
 type Model struct {
 	Capabilities   ModelCapabilities `json:"capabilities"`
 	CreatedAt      time.Time         `json:"created_at"`
@@ -1878,6 +2004,8 @@ type CountTokensRequest struct {
 	ToolChoice   ToolChoice      `json:"tool_choice,omitzero"`
 	Tools        []Tool          `json:"tools,omitzero"`
 	OutputConfig OutputConfig    `json:"output_config,omitzero"`
+	CacheControl CacheControl    `json:"cache_control,omitzero"`
+	Speed        UsageSpeed      `json:"speed,omitzero"`
 }
 
 // CountTokensResponse is the response from the count_tokens API.
@@ -1890,6 +2018,8 @@ type CountTokensResponse struct {
 //
 
 // ErrorResponse is documented at https://docs.anthropic.com/en/api/messages#response-error
+//
+// TODO: Model named SDK error-detail variants while preserving open details.
 //
 //nolint:errname // Preserve the exported API and provider wire type name.
 type ErrorResponse struct {

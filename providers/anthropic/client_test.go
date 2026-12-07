@@ -617,6 +617,113 @@ func TestClient(t *testing.T) {
 	})
 }
 
+func TestWithBeta(t *testing.T) {
+	const model = "claude-haiku-4-5-20251001"
+	c, err := anthropic.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel(model),
+		genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+			return anthropicRoundTripFunc(func(r *http.Request) (*http.Response, error) {
+				var body string
+				switch r.URL.Path {
+				case "/v1/messages":
+					var p struct {
+						Diagnostics struct {
+							PreviousMessageID jsontext.Value `json:"previous_message_id"`
+						} `json:"diagnostics"`
+					}
+					b, err := io.ReadAll(r.Body)
+					if err != nil {
+						return nil, err
+					}
+					if err := json.Unmarshal(b, &p); err != nil {
+						return nil, err
+					}
+					if got := string(p.Diagnostics.PreviousMessageID); got != "null" {
+						t.Errorf("first-turn previous_message_id = %q", got)
+					}
+					body = `{"id":"msg_test","type":"message","role":"assistant"}`
+				case "/v1/messages/count_tokens":
+					if got := r.Header.Get("Anthropic-Beta"); got != "example-beta,web-fetch-2025-09-10" {
+						t.Errorf("count tokens beta header = %q", got)
+					}
+					var p struct {
+						CacheControl struct {
+							Type string `json:"type"`
+							TTL  string `json:"ttl"`
+						} `json:"cache_control"`
+					}
+					b, err := io.ReadAll(r.Body)
+					if err != nil {
+						return nil, err
+					}
+					if err := json.Unmarshal(b, &p); err != nil {
+						return nil, err
+					}
+					if p.CacheControl.Type != "ephemeral" || p.CacheControl.TTL != "1h" {
+						t.Errorf("cache control = %+v", p.CacheControl)
+					}
+					body = `{"input_tokens":10}`
+				case "/v1/files":
+					if got := r.Header.Get("Anthropic-Beta"); got != "files-api-2025-04-14,example-beta,web-fetch-2025-09-10" {
+						t.Errorf("files beta header = %q", got)
+					}
+					body = `{"data":[{"id":"file_1","expires_at":"2026-12-08T00:00:00Z","scope":{"type":"session","id":"session_1"}}],"next_page":"page_2"}`
+				default:
+					return nil, fmt.Errorf("unexpected request path %q", r.URL.Path)
+				}
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": {"application/json"}},
+					Body:       io.NopCloser(strings.NewReader(body)),
+				}, nil
+			})
+		}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	internaltest.CleanupCloser(t, c)
+	ctx := anthropic.WithBeta(t.Context(), "example-beta")
+	ctx = anthropic.WithBeta(ctx, "web-fetch-2025-09-10")
+	msgs := genai.Messages{genai.NewTextMessage("Hello")}
+	in := anthropic.ChatRequest{Diagnostics: &anthropic.DiagnosticsRequest{}}
+	if err := in.Init(msgs, model); err != nil {
+		t.Fatal(err)
+	}
+	var out anthropic.ChatResponse
+	if err := c.GenSyncRaw(ctx, &in, &out); err != nil {
+		t.Fatal(err)
+	}
+	opts := &anthropic.GenOptionText{
+		CacheControl: anthropic.CacheControl{Type: anthropic.CacheControlEphemeral, TTL: anthropic.CacheTTL1Hour},
+	}
+	n, err := c.CountTokens(ctx, msgs, opts, &genai.GenOptionWeb{Fetch: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n.InputTokens != 10 {
+		t.Fatalf("input tokens = %d", n.InputTokens)
+	}
+	files, err := c.FileListRaw(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if files.NextPage != "page_2" || len(files.Data) != 1 {
+		t.Fatalf("unexpected files page: %+v", files)
+	}
+	f := files.Data[0]
+	if f.ExpiresAt.IsZero() || f.Scope.ID != "session_1" || f.Scope.Type != anthropic.FileScopeSession {
+		t.Fatalf("unexpected file metadata: %+v", f)
+	}
+}
+
+type anthropicRoundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f anthropicRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Body != nil {
+		defer func() { _ = r.Body.Close() }()
+	}
+	return f(r)
+}
+
 func TestThinking(t *testing.T) {
 	msgs := genai.Messages{genai.NewTextMessage("test")}
 	t.Run("valid", func(t *testing.T) {

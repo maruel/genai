@@ -10,10 +10,10 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
-	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -184,26 +184,29 @@ func TestExtractArchive(t *testing.T) {
 	})
 }
 
-//nolint:paralleltest // Tests that replace a package-level variable run sequentially.
 func TestGetLatestRelease(t *testing.T) {
+	t.Parallel()
+
 	t.Run("NotFound", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 		}))
 		t.Cleanup(srv.Close)
-		old := apiBaseURL
-		apiBaseURL = srv.URL
-		t.Cleanup(func() { apiBaseURL = old })
 
-		if _, err := GetLatestRelease(context.Background(), "no", "repo"); err == nil {
+		if _, err := GetLatestRelease(t.Context(), apiClient(t, srv), "no", "repo"); err == nil {
 			t.Fatal("expected error for 404")
 		}
 	})
 }
 
-//nolint:paralleltest // Tests that replace a package-level variable run sequentially.
 func TestGetRelease(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Valid", func(t *testing.T) {
+		t.Parallel()
+
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path != "/repos/owner/repo/releases/tags/v1.0" {
 				http.NotFound(w, r)
@@ -213,11 +216,8 @@ func TestGetRelease(t *testing.T) {
 			_, _ = w.Write([]byte(`{"tag_name":"v1.0","assets":[{"name":"bin.tar.gz","browser_download_url":"https://example.com/bin.tar.gz"}]}`))
 		}))
 		t.Cleanup(srv.Close)
-		old := apiBaseURL
-		apiBaseURL = srv.URL
-		t.Cleanup(func() { apiBaseURL = old })
 
-		rel, err := GetRelease(context.Background(), "owner", "repo", "v1.0")
+		rel, err := GetRelease(t.Context(), apiClient(t, srv), "owner", "repo", "v1.0")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -255,7 +255,7 @@ func TestDownloadFile(t *testing.T) {
 		t.Setenv("GITHUB_TOKEN", "invalid-token")
 
 		dst := filepath.Join(t.TempDir(), "downloaded.bin")
-		if err := DownloadFile(t.Context(), srv.URL+"/file.bin", dst); err != nil {
+		if err := DownloadFile(t.Context(), srv.Client(), srv.URL+"/file.bin", dst); err != nil {
 			t.Fatal(err)
 		}
 		if calls != 2 {
@@ -272,7 +272,7 @@ func TestDownloadFile(t *testing.T) {
 		t.Cleanup(srv.Close)
 
 		dst := filepath.Join(t.TempDir(), "downloaded.bin")
-		if err := DownloadFile(context.Background(), srv.URL+"/missing", dst); err == nil {
+		if err := DownloadFile(t.Context(), srv.Client(), srv.URL+"/missing", dst); err == nil {
 			t.Fatal("expected error for 404 response")
 		}
 	})
@@ -293,7 +293,7 @@ func TestDownloadAndExtract(t *testing.T) {
 		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
-		if err := DownloadAndExtract(context.Background(), srv.URL+"/archive.tar.zst", dstDir, []string{"hello.txt"}, false); err != nil {
+		if err := DownloadAndExtract(t.Context(), srv.Client(), srv.URL+"/archive.tar.zst", dstDir, []string{"hello.txt"}, false); err != nil {
 			t.Fatal(err)
 		}
 		assertFileContent(t, filepath.Join(dstDir, "hello.txt"), "zst-streamed")
@@ -310,7 +310,7 @@ func TestDownloadAndExtract(t *testing.T) {
 		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
-		if err := DownloadAndExtract(context.Background(), srv.URL+"/archive.zip", dstDir, []string{"hello.txt"}, false); err != nil {
+		if err := DownloadAndExtract(t.Context(), srv.Client(), srv.URL+"/archive.zip", dstDir, []string{"hello.txt"}, false); err != nil {
 			t.Fatal(err)
 		}
 		assertFileContent(t, filepath.Join(dstDir, "hello.txt"), "zip-streamed")
@@ -323,7 +323,7 @@ func TestDownloadAndExtract(t *testing.T) {
 		}))
 		t.Cleanup(srv.Close)
 
-		if err := DownloadAndExtract(context.Background(), srv.URL+"/archive.tar.gz", t.TempDir(), nil, false); err == nil {
+		if err := DownloadAndExtract(t.Context(), srv.Client(), srv.URL+"/archive.tar.gz", t.TempDir(), nil, false); err == nil {
 			t.Fatal("expected error for non-200 response")
 		}
 	})
@@ -345,7 +345,7 @@ func TestDownloadAndExtract(t *testing.T) {
 		if err := os.Mkdir(dstDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
-		if err := DownloadAndExtract(context.Background(), srv.URL+"/archive.tar.gz", dstDir, []string{"bin/ollama", "lib/ollama/..."}, true); err != nil {
+		if err := DownloadAndExtract(t.Context(), srv.Client(), srv.URL+"/archive.tar.gz", dstDir, []string{"bin/ollama", "lib/ollama/..."}, true); err != nil {
 			t.Fatal(err)
 		}
 		assertFileContent(t, filepath.Join(dstDir, "bin", "ollama"), "binary")
@@ -354,6 +354,29 @@ func TestDownloadAndExtract(t *testing.T) {
 }
 
 //
+
+// apiClient returns a client that sends GitHub API requests to srv.
+func apiClient(t *testing.T, srv *httptest.Server) *http.Client {
+	u, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := srv.Client()
+	c.Transport = hostRewrite{host: u.Host, base: c.Transport}
+	return c
+}
+
+type hostRewrite struct {
+	host string
+	base http.RoundTripper
+}
+
+func (h hostRewrite) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.URL.Scheme = "http"
+	r.URL.Host = h.host
+	return h.base.RoundTrip(r)
+}
 
 // createArchive creates an archive file at path. The format is determined by
 // the file extension (.zip, .tar.gz, .tgz, .tar.zst).

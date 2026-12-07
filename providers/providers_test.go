@@ -19,10 +19,9 @@ import (
 	"github.com/maruel/genai/providers/anthropic"
 )
 
-//nolint:paralleltest // Tests that replace a package-level variable run sequentially.
 func TestAvailable(t *testing.T) {
-	orig := All
-	t.Cleanup(func() { All = orig })
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name       string
 		ping       bool
@@ -36,6 +35,8 @@ func TestAvailable(t *testing.T) {
 		{name: "close_error", closeErr: errors.New("close failed"), want: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			var p *probeClient
 			if !tc.nilClient {
 				c, err := anthropic.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("test"))
@@ -47,7 +48,7 @@ func TestAvailable(t *testing.T) {
 			var log bytes.Buffer
 			ctx := internal.WithLogger(t.Context(), slog.New(slog.NewTextHandler(&log, nil)))
 			pinged := false
-			All = map[string]Config{
+			all := map[string]Config{
 				"probe": {Factory: func(context.Context, ...genai.ProviderOption) (genai.Provider, error) {
 					if tc.nilClient {
 						return nil, tc.factoryErr
@@ -61,7 +62,7 @@ func TestAvailable(t *testing.T) {
 					return p, tc.factoryErr
 				}},
 			}
-			avail := Available(ctx)
+			avail := available(ctx, all)
 			if _, ok := avail["probe"]; ok != tc.want {
 				t.Errorf("available = %v, want %v", ok, tc.want)
 			}

@@ -11,6 +11,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -72,7 +73,7 @@ func mainImpl() error {
 	}
 
 	log.Printf("Ensuring llama-server (%s)...", *version)
-	exe, err := llamacppsrv.DownloadVersion(ctx, *cacheDir, *version)
+	exe, err := llamacppsrv.DownloadVersion(ctx, http.DefaultClient, *cacheDir, *version)
 	if err != nil {
 		return err
 	}

@@ -13,6 +13,7 @@ import (
 	"log"
 	"math"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -283,8 +284,9 @@ func (c *Config) args(exe string, port int) []string {
 	return append(args, c.Args...)
 }
 
-// DownloadVersion downloads a stable release (vX.Y.Z) or nightly build (bNNNN)
-// into cache and returns the path to llama-server in a build-specific directory.
+// DownloadVersion downloads with hc a stable release (vX.Y.Z) or nightly build
+// (bNNNN) into cache and returns the path to llama-server in a build-specific
+// directory.
 //
 // Stable releases are resolved through their nightly-tag.txt asset. A relative
 // symlink from the stable tag to its build directory persists that resolution
@@ -293,8 +295,8 @@ func (c *Config) args(exe string, port int) []string {
 // newline serves as the alias.
 // A cached resolution and matching executable need no GitHub requests.
 // Missing or invalid executables are downloaded again for the resolved build.
-func DownloadVersion(ctx context.Context, cache, version string) (string, error) {
-	return downloadVersion(ctx, cache, version, toolServer)
+func DownloadVersion(ctx context.Context, hc *http.Client, cache, version string) (string, error) {
+	return downloadVersion(ctx, hc, cache, version, toolServer)
 }
 
 // DownloadTTSVersion downloads a stable release (vX.Y.Z) or nightly build
@@ -302,16 +304,16 @@ func DownloadVersion(ctx context.Context, cache, version string) (string, error)
 // directory. The release must contain llama-tts.
 //
 // Stable releases use the same cached resolution as DownloadVersion.
-func DownloadTTSVersion(ctx context.Context, cache, version string) (string, error) {
-	return downloadVersion(ctx, cache, version, toolTTS)
+func DownloadTTSVersion(ctx context.Context, hc *http.Client, cache, version string) (string, error) {
+	return downloadVersion(ctx, hc, cache, version, toolTTS)
 }
 
-// DownloadRelease downloads a specific release from GitHub into the specified
-// directory and returns the file path to llama.cpp executable.
+// DownloadRelease downloads a specific release from GitHub with hc into the
+// specified directory and returns the file path to llama.cpp executable.
 //
 // Returns the file path to the executable.
-func DownloadRelease(ctx context.Context, cache string, version int) (string, error) {
-	return downloadRelease(ctx, cache, version, toolServer)
+func DownloadRelease(ctx context.Context, hc *http.Client, cache string, version int) (string, error) {
+	return downloadRelease(ctx, hc, cache, version, toolServer)
 }
 
 type tool string
@@ -321,24 +323,24 @@ const (
 	toolTTS    tool = "llama-tts"
 )
 
-func downloadVersion(ctx context.Context, cache, version string, tool tool) (string, error) {
+func downloadVersion(ctx context.Context, hc *http.Client, cache, version string, tool tool) (string, error) {
 	if regexp.MustCompile(`^b[1-9]\d*$`).MatchString(version) {
 		n, err := strconv.Atoi(version[1:])
 		if err != nil {
 			return "", fmt.Errorf("invalid build tag %q: %w", version, err)
 		}
-		return downloadRelease(ctx, filepath.Join(cache, version), n, tool)
+		return downloadRelease(ctx, hc, filepath.Join(cache, version), n, tool)
 	}
 	if !regexp.MustCompile(`^v\d+\.\d+\.\d+$`).MatchString(version) {
 		return "", fmt.Errorf("invalid llama.cpp release tag %q", version)
 	}
 	link := filepath.Join(cache, version)
 	if tag, err := readReleaseAlias(link); err == nil {
-		return downloadVersion(ctx, cache, tag, tool)
+		return downloadVersion(ctx, hc, cache, tag, tool)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("reading cached release %s: %w", version, err)
 	}
-	rel, err := ghrelease.GetRelease(ctx, "ggml-org", "llama.cpp", version)
+	rel, err := ghrelease.GetRelease(ctx, hc, "ggml-org", "llama.cpp", version)
 	if err != nil {
 		return "", err
 	}
@@ -358,7 +360,7 @@ func downloadVersion(ctx context.Context, cache, version string, tool tool) (str
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	p := filepath.Join(dir, "nightly-tag.txt")
-	if err := ghrelease.DownloadFile(ctx, asset.URL, p); err != nil {
+	if err := ghrelease.DownloadFile(ctx, hc, asset.URL, p); err != nil {
 		return "", fmt.Errorf("resolving %s: %w", version, err)
 	}
 	b, err := os.ReadFile(p) //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
@@ -369,7 +371,7 @@ func downloadVersion(ctx context.Context, cache, version string, tool tool) (str
 	if !regexp.MustCompile(`^b[1-9]\d*$`).MatchString(tag) {
 		return "", fmt.Errorf("invalid nightly tag %q in release %s", tag, version)
 	}
-	exe, err := downloadVersion(ctx, cache, tag, tool)
+	exe, err := downloadVersion(ctx, hc, cache, tag, tool)
 	if err != nil {
 		return "", err
 	}
@@ -391,7 +393,7 @@ func downloadVersion(ctx context.Context, cache, version string, tool tool) (str
 	return exe, nil
 }
 
-func downloadRelease(ctx context.Context, cache string, version int, tool tool) (string, error) {
+func downloadRelease(ctx context.Context, hc *http.Client, cache string, version int, tool tool) (string, error) {
 	if version <= 0 {
 		return "", fmt.Errorf("invalid llama.cpp build number %d", version)
 	}
@@ -415,7 +417,7 @@ func downloadRelease(ctx context.Context, cache string, version int, tool tool) 
 	}
 
 	build := "b" + strconv.Itoa(version)
-	rel, err := ghrelease.GetRelease(ctx, "ggml-org", "llama.cpp", build)
+	rel, err := ghrelease.GetRelease(ctx, hc, "ggml-org", "llama.cpp", build)
 	if err != nil {
 		return "", fmt.Errorf("failed to get llama.cpp release %s: %w", build, err)
 	}
@@ -440,7 +442,7 @@ func downloadRelease(ctx context.Context, cache string, version int, tool tool) 
 	}
 	defer func() { _ = os.RemoveAll(dir) }() //nolint:gosec // Path under the caller-owned cache or a private temporary directory.
 	for _, asset := range assets {
-		if err := ghrelease.DownloadAndExtract(ctx, asset.URL, dir, []string{"*"}, false); err != nil {
+		if err := ghrelease.DownloadAndExtract(ctx, hc, asset.URL, dir, []string{"*"}, false); err != nil {
 			return "", fmt.Errorf("failed to download %s from github: %w", asset.Name, err)
 		}
 	}

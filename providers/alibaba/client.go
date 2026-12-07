@@ -116,7 +116,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			return nil, fmt.Errorf("unsupported option type %T", opt)
 		}
 	}
-	const apiKeyURL = "https://modelstudio.console.alibabacloud.com/" //nolint:gosec // URL of the API key settings page, not a credential.
+	const apiKeyURL = "https://modelstudio.console.alibabacloud.com/"
 	var err error
 	if apiKey == "" {
 		// When backend is set, try its matching region key first.

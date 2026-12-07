@@ -40,105 +40,63 @@ func TestSystemOne(t *testing.T) {
 				t.Run("model="+model, func(t *testing.T) {
 					t.Parallel()
 
-					want := model
-					id := strings.Join([]string{"billing", name, want}, ".")
-					calls := 0
-					wantState := `"ticket"`
-					answer := `{"type":"noul","noul":0.9}`
-					srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-						calls++
-						var body struct {
-							Model     string                    `json:"model"`
-							State     jsontext.Value            `json:"state"`
-							Questions map[string]jsontext.Value `json:"questions"`
+					t.Run("valid", func(t *testing.T) {
+						t.Parallel()
+
+						f := newSystemOneFixture(t, name, model)
+						if !f.c.Capabilities().SystemOne {
+							t.Fatal("missing decision capability")
 						}
-						if err := json.UnmarshalRead(r.Body, &body); err != nil {
-							t.Error(err)
+						for _, req := range []*genai.SystemOneRequest{{}, {State: genai.Text("ticket")}, {State: genai.Text("ticket"), Questions: genai.Questions{f.id: nil}}} {
+							if out, err := f.c.SystemOne(t.Context(), req); out != nil || err == nil {
+								t.Fatalf("invalid request returned %v, %v", out, err)
+							}
 						}
-						if body.Model != want || string(body.State) != wantState || len(body.Questions) != 1 || body.Questions[id] == nil {
-							t.Errorf("unexpected body: %+v", body)
+						if f.calls != 0 {
+							t.Fatal("invalid request reached transport")
 						}
-						path := "/v1/systemone"
-						response := fmt.Sprintf(`{"model":"versioned","answers":{%q:%s},"usage":{"input_tokens":42,"output_tokens":0}}`, id, answer)
-						if name == "cloudflare" {
-							path = "/client/v4/accounts/account/ai/run/@cf/cloudflare/" + want
-							response = `{"success":true,"errors":[],"messages":[],"result":` + response + `}`
+						out, err := f.c.SystemOne(t.Context(), &f.req)
+						if err != nil {
+							t.Fatal(err)
 						}
-						if r.Method != http.MethodPost || r.URL.Path != path {
-							t.Errorf("unexpected route: %s %s", r.Method, r.URL.Path)
-						}
-						w.Header().Set("Content-Type", "application/json")
-						if _, err := w.Write([]byte(response)); err != nil {
-							t.Error(err)
-						}
-					}))
-					t.Cleanup(srv.Close)
-					var c genai.Provider
-					var err error
-					switch name {
-					case "cloudflare":
-						c, err = cloudflare.New(t.Context(), genai.ProviderOptionAPIKey("fake"), cloudflare.AccountID("account"), genai.ProviderOptionModel("@cf/cloudflare/"+model), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
-							return decisionTransport{srv: srv}
-						}))
-					case "llamacpp":
-						c, err = llamacpp.New(t.Context(), genai.ProviderOptionModel(model), genai.ProviderOptionRemote(srv.URL))
-					case "typesafe":
-						c, err = typesafe.New(t.Context(), genai.ProviderOptionAPIKey("fake"), genai.ProviderOptionModel(model), genai.ProviderOptionRemote(srv.URL))
-					}
-					if err != nil {
-						t.Fatal(err)
-					}
-					t.Cleanup(func() {
-						if err := c.Close(); err != nil {
-							t.Error(err)
+						if f.calls != 1 || out.Answers[f.id].Noul != 0.9 || out.Usage.InputTokens != 42 {
+							t.Fatalf("unexpected response: %+v; calls=%d", out, f.calls)
 						}
 					})
-					if !c.Capabilities().SystemOne {
-						t.Fatal("missing decision capability")
-					}
-					for _, req := range []*genai.SystemOneRequest{{}, {State: genai.Text("ticket")}, {State: genai.Text("ticket"), Questions: genai.Questions{id: nil}}} {
-						if out, err := c.SystemOne(t.Context(), req); out != nil || err == nil {
-							t.Fatalf("invalid request returned %v, %v", out, err)
-						}
-					}
-					if calls != 0 {
-						t.Fatal("invalid request reached transport")
-					}
-					req := genai.SystemOneRequest{State: genai.Text("ticket"), Questions: genai.Questions{id: {Type: genai.QuestionNoul, Instructions: genai.Text("Is this billing?")}}}
-					out, err := c.SystemOne(t.Context(), &req)
-					if err != nil {
-						t.Fatal(err)
-					}
-					if calls != 1 || out.Answers[id].Noul != 0.9 || out.Usage.InputTokens != 42 {
-						t.Fatalf("unexpected response: %+v; calls=%d", out, calls)
-					}
-					t.Run("JSON state", func(t *testing.T) { //nolint:paralleltest // Shares the fake server state with its siblings.
+					t.Run("JSON state", func(t *testing.T) {
+						t.Parallel()
+
+						f := newSystemOneFixture(t, name, model)
 						for _, raw := range []string{`{"z":1,"a":2}`, `[1,{"x":2}]`, `"state"`} {
-							wantState = raw
-							in := genai.SystemOneRequest{Questions: req.Questions, Docs: []genai.Doc{{Filename: "state.json", Src: strings.NewReader(raw)}}}
-							before := calls
-							out, err := c.SystemOne(t.Context(), &in)
-							if err != nil || calls != before+1 || out.Answers[id].Noul != 0.9 {
-								t.Fatalf("JSON state response: %+v, %v; calls=%d", out, err, calls)
+							f.state = raw
+							in := genai.SystemOneRequest{Questions: f.req.Questions, Docs: []genai.Doc{{Filename: "state.json", Src: strings.NewReader(raw)}}}
+							before := f.calls
+							out, err := f.c.SystemOne(t.Context(), &in)
+							if err != nil || f.calls != before+1 || out.Answers[f.id].Noul != 0.9 {
+								t.Fatalf("JSON state response: %+v, %v; calls=%d", out, err, f.calls)
 							}
 							if in.State != nil || len(in.Docs) != 1 {
 								t.Fatal("JSON state input was modified")
 							}
 						}
 					})
-					t.Run("invalid JSON state", func(t *testing.T) { //nolint:paralleltest // Shares the fake server state with its siblings.
+					t.Run("invalid JSON state", func(t *testing.T) {
+						t.Parallel()
+
+						f := newSystemOneFixture(t, name, model)
 						for _, raw := range []string{`{`, `null`, `42`} {
-							in := genai.SystemOneRequest{Questions: req.Questions, Docs: []genai.Doc{{Filename: "state.json", Src: strings.NewReader(raw)}}}
-							before := calls
-							if _, err := c.SystemOne(t.Context(), &in); err == nil || calls != before {
+							in := genai.SystemOneRequest{Questions: f.req.Questions, Docs: []genai.Doc{{Filename: "state.json", Src: strings.NewReader(raw)}}}
+							if _, err := f.c.SystemOne(t.Context(), &in); err == nil || f.calls != 0 {
 								t.Fatalf("invalid JSON state reached transport: %v", err)
 							}
 						}
 					})
-					t.Run("null answer", func(t *testing.T) { //nolint:paralleltest // Shares the fake server state with its siblings.
-						wantState = `"ticket"`
-						answer = `null`
-						if _, err := c.SystemOne(t.Context(), &req); err == nil {
+					t.Run("null answer", func(t *testing.T) {
+						t.Parallel()
+
+						f := newSystemOneFixture(t, name, model)
+						f.answer = `null`
+						if _, err := f.c.SystemOne(t.Context(), &f.req); err == nil {
 							t.Fatal("accepted a null answer")
 						}
 					})
@@ -146,6 +104,78 @@ func TestSystemOne(t *testing.T) {
 			}
 		})
 	}
+}
+
+// systemOneFixture is a provider client backed by a fake decision server.
+// The test sets state and answer before a request; the server counts calls.
+type systemOneFixture struct {
+	c      genai.Provider
+	id     string
+	req    genai.SystemOneRequest
+	calls  int
+	state  string
+	answer string
+}
+
+// newSystemOneFixture returns a client of the named provider that sends
+// decision requests for model to a fake server.
+func newSystemOneFixture(t *testing.T, name, model string) *systemOneFixture {
+	f := &systemOneFixture{
+		id:     strings.Join([]string{"billing", name, model}, "."),
+		state:  `"ticket"`,
+		answer: `{"type":"noul","noul":0.9}`,
+	}
+	f.req = genai.SystemOneRequest{State: genai.Text("ticket"), Questions: genai.Questions{f.id: {Type: genai.QuestionNoul, Instructions: genai.Text("Is this billing?")}}}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f.calls++
+		var body struct {
+			Model     string                    `json:"model"`
+			State     jsontext.Value            `json:"state"`
+			Questions map[string]jsontext.Value `json:"questions"`
+		}
+		if err := json.UnmarshalRead(r.Body, &body); err != nil {
+			t.Error(err)
+		}
+		if body.Model != model || string(body.State) != f.state || len(body.Questions) != 1 || body.Questions[f.id] == nil {
+			t.Errorf("unexpected body: %+v", body)
+		}
+		path := "/v1/systemone"
+		response := fmt.Sprintf(`{"model":"versioned","answers":{%q:%s},"usage":{"input_tokens":42,"output_tokens":0}}`, f.id, f.answer)
+		if name == "cloudflare" {
+			path = "/client/v4/accounts/account/ai/run/@cf/cloudflare/" + model
+			response = `{"success":true,"errors":[],"messages":[],"result":` + response + `}`
+		}
+		if r.Method != http.MethodPost || r.URL.Path != path {
+			t.Errorf("unexpected route: %s %s", r.Method, r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if _, err := w.Write([]byte(response)); err != nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	var err error
+	switch name {
+	case "cloudflare":
+		f.c, err = cloudflare.New(t.Context(), genai.ProviderOptionAPIKey("fake"), cloudflare.AccountID("account"), genai.ProviderOptionModel("@cf/cloudflare/"+model), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+			return decisionTransport{srv: srv}
+		}))
+	case "llamacpp":
+		f.c, err = llamacpp.New(t.Context(), genai.ProviderOptionModel(model), genai.ProviderOptionRemote(srv.URL))
+	case "typesafe":
+		f.c, err = typesafe.New(t.Context(), genai.ProviderOptionAPIKey("fake"), genai.ProviderOptionModel(model), genai.ProviderOptionRemote(srv.URL))
+	default:
+		t.Fatalf("unknown provider %q", name)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := f.c.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return f
 }
 
 type decisionDocCase struct {

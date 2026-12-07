@@ -1050,69 +1050,62 @@ func TestClient(t *testing.T) {
 		if len(props.Voices) == 0 {
 			t.Fatal("no predefined voices")
 		}
+		// The steps share one cassette and run in recorded order; the reference
+		// audio step clones the voice from the WAV output.
 		var reference []byte
 		for _, format := range []llamacpp.SpeechFormat{llamacpp.SpeechWAV, llamacpp.SpeechPCM} {
-			t.Run(string(format), func(t *testing.T) { //nolint:paralleltest // Shares the client, cassette and reference audio with its siblings.
-				var out bytes.Buffer
-				req := &llamacpp.SpeechRequest{Input: "Hello.", Lang: "en", Voice: props.Voices[0], ResponseFormat: format, Stream: format == llamacpp.SpeechPCM, NPredict: 32, Seed: new(int64(1))}
-				var headers http.Header
-				var err error
-				if format == llamacpp.SpeechPCM {
-					resp, e := c.SpeechStreamRaw(t.Context(), req)
-					if e != nil {
-						t.Fatal(e)
-					}
-					// Native metadata is available before the first audio read.
-					headers = resp.Header
-					if headers.Get("Content-Type") != "audio/pcm;rate=24000;encoding=signed-int;bits=16" {
-						t.Fatalf("native PCM metadata %q", headers.Get("Content-Type"))
-					}
-					_, err = io.Copy(&out, resp.Body)
-					err = errors.Join(err, resp.Body.Close())
-				} else {
-					headers, err = c.SpeechRaw(t.Context(), req, &out)
+			var out bytes.Buffer
+			req := &llamacpp.SpeechRequest{Input: "Hello.", Lang: "en", Voice: props.Voices[0], ResponseFormat: format, Stream: format == llamacpp.SpeechPCM, NPredict: 32, Seed: new(int64(1))}
+			var headers http.Header
+			var err error
+			if format == llamacpp.SpeechPCM {
+				resp, e := c.SpeechStreamRaw(t.Context(), req)
+				if e != nil {
+					t.Fatal(e)
 				}
-				if err != nil {
-					t.Fatal(err)
+				// Native metadata is available before the first audio read.
+				headers = resp.Header
+				if headers.Get("Content-Type") != "audio/pcm;rate=24000;encoding=signed-int;bits=16" {
+					t.Fatalf("native PCM metadata %q", headers.Get("Content-Type"))
 				}
-				if out.Len() == 0 {
-					t.Fatal("empty audio")
-				}
-				if format == llamacpp.SpeechWAV && (out.Len() < 44 || !bytes.HasPrefix(out.Bytes(), []byte("RIFF")) || string(out.Bytes()[8:12]) != "WAVE") {
-					t.Fatal("invalid WAV")
-				}
-				if format == llamacpp.SpeechWAV {
-					reference = bytes.Clone(out.Bytes())
-				}
-				if format == llamacpp.SpeechPCM && !strings.Contains(headers.Get("Content-Type"), "rate=24000") {
-					t.Fatalf("PCM content type: %q", headers.Get("Content-Type"))
-				}
-				if format == llamacpp.SpeechPCM && out.Len()%2 != 0 {
-					t.Fatal("unaligned PCM")
-				}
-			})
+				_, err = io.Copy(&out, resp.Body)
+				err = errors.Join(err, resp.Body.Close())
+			} else {
+				headers, err = c.SpeechRaw(t.Context(), req, &out)
+			}
+			if err != nil {
+				t.Fatalf("%s: %v", format, err)
+			}
+			if out.Len() == 0 {
+				t.Fatalf("%s: empty audio", format)
+			}
+			if format == llamacpp.SpeechWAV && (out.Len() < 44 || !bytes.HasPrefix(out.Bytes(), []byte("RIFF")) || string(out.Bytes()[8:12]) != "WAVE") {
+				t.Fatal("invalid WAV")
+			}
+			if format == llamacpp.SpeechWAV {
+				reference = bytes.Clone(out.Bytes())
+			}
+			if format == llamacpp.SpeechPCM && !strings.Contains(headers.Get("Content-Type"), "rate=24000") {
+				t.Fatalf("PCM content type: %q", headers.Get("Content-Type"))
+			}
+			if format == llamacpp.SpeechPCM && out.Len()%2 != 0 {
+				t.Fatal("unaligned PCM")
+			}
 		}
-		t.Run("reference audio", func(t *testing.T) { //nolint:paralleltest // Shares the client, cassette and reference audio with its siblings.
-			var out bytes.Buffer
-			if _, err := c.SpeechRaw(t.Context(), &llamacpp.SpeechRequest{Input: "Hello.", SpeakerRef: reference, NPredict: 32, Seed: new(int64(1))}, &out); err != nil {
-				t.Fatal(err)
-			}
-			if out.Len() <= 44 {
-				t.Fatal("missing audio")
-			}
-		})
-		t.Run("writer failure", func(t *testing.T) { //nolint:paralleltest // Shares the client, cassette and reference audio with its siblings.
-			_, err := c.SpeechRaw(t.Context(), &llamacpp.SpeechRequest{Input: "Hello.", NPredict: 1}, speechErrorWriter{})
-			if !errors.Is(err, io.ErrClosedPipe) {
-				t.Fatalf("writer error: %v", err)
-			}
-		})
-		t.Run("unknown voice", func(t *testing.T) { //nolint:paralleltest // Shares the client, cassette and reference audio with its siblings.
-			var out bytes.Buffer
-			if _, err := c.SpeechRaw(t.Context(), &llamacpp.SpeechRequest{Input: "Hello.", Voice: "invalid-voice"}, &out); err == nil || out.Len() != 0 {
-				t.Fatalf("audio %d bytes, error %v", out.Len(), err)
-			}
-		})
+		var out bytes.Buffer
+		if _, err := c.SpeechRaw(t.Context(), &llamacpp.SpeechRequest{Input: "Hello.", SpeakerRef: reference, NPredict: 32, Seed: new(int64(1))}, &out); err != nil {
+			t.Fatal(err)
+		}
+		if out.Len() <= 44 {
+			t.Fatal("reference audio: missing audio")
+		}
+		if _, err := c.SpeechRaw(t.Context(), &llamacpp.SpeechRequest{Input: "Hello.", NPredict: 1}, speechErrorWriter{}); !errors.Is(err, io.ErrClosedPipe) {
+			t.Fatalf("writer error: %v", err)
+		}
+		out.Reset()
+		if _, err := c.SpeechRaw(t.Context(), &llamacpp.SpeechRequest{Input: "Hello.", Voice: "invalid-voice"}, &out); err == nil || out.Len() != 0 {
+			t.Fatalf("unknown voice: audio %d bytes, error %v", out.Len(), err)
+		}
 	})
 
 	t.Run("TokenizeRaw", func(t *testing.T) {
@@ -1459,7 +1452,7 @@ func (l *lazyServer) ensureExe(ctx context.Context) (string, error) {
 	if err := os.MkdirAll(cache, 0o750); err != nil {
 		return "", err
 	}
-	return llamacppsrv.DownloadVersion(ctx, cache, llamacppsrv.Version)
+	return llamacppsrv.DownloadVersion(ctx, http.DefaultClient, cache, llamacppsrv.Version)
 }
 
 // lazyStartModel starts a server for the given model key, reusing an existing one if already running.

@@ -175,7 +175,7 @@ const (
 	// MethodServerRequestResolved reports that a server request was resolved.
 	MethodServerRequestResolved Method = "serverRequest/resolved"
 	// MethodChatgptAuthTokensRefresh requests refreshed ChatGPT auth tokens.
-	MethodChatgptAuthTokensRefresh Method = "account/chatgptAuthTokens/refresh" //nolint:gosec // Protocol identifier, not a credential.
+	MethodChatgptAuthTokensRefresh Method = "account/chatgptAuthTokens/refresh"
 	// MethodAttestationGenerate requests an attestation result.
 	MethodAttestationGenerate Method = "attestation/generate"
 	// MethodCurrentTimeRead requests the current time from the client.
@@ -2354,7 +2354,7 @@ type AuthMode string
 const (
 	AuthModeAPIKey              AuthMode = "apikey"
 	AuthModeChatGPT             AuthMode = "chatgpt"
-	AuthModeChatGPTAuthTokens   AuthMode = "chatgptAuthTokens" //nolint:gosec // Protocol identifier, not a credential.
+	AuthModeChatGPTAuthTokens   AuthMode = "chatgptAuthTokens"
 	AuthModeAgentIdentity       AuthMode = "agentIdentity"
 	AuthModePersonalAccessToken AuthMode = "personalAccessToken"
 	AuthModeBedrockAPIKey       AuthMode = "bedrockApiKey"

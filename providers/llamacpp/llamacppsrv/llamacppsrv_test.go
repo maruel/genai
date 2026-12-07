@@ -264,9 +264,12 @@ func TestReleaseAssets(t *testing.T) {
 	})
 }
 
-//nolint:paralleltest,tparallel // Tests that replace the process-wide http.DefaultTransport or call t.Setenv run sequentially.
 func TestDownloadVersion(t *testing.T) {
+	t.Parallel()
+
 	t.Run("cachedBuildRepair", func(t *testing.T) {
+		t.Parallel()
+
 		cache := t.TempDir()
 		if err := os.Mkdir(filepath.Join(cache, "b1234"), 0o750); err != nil {
 			t.Fatal(err)
@@ -274,17 +277,15 @@ func TestDownloadVersion(t *testing.T) {
 		if err := writeReleaseAlias(filepath.Join(cache, "v0.5.0"), "b1234"); err != nil {
 			t.Fatal(err)
 		}
-		old := http.DefaultTransport
 		n := 0
-		http.DefaultTransport = releaseRoundTrip{fn: func(r *http.Request) (*http.Response, error) {
+		hc := &http.Client{Transport: releaseRoundTrip{fn: func(r *http.Request) (*http.Response, error) {
 			n++
 			if r.URL.Path != "/repos/ggml-org/llama.cpp/releases/tags/b1234" {
 				t.Fatalf("unexpected request: %s", r.URL)
 			}
 			return nil, errUnexpectedHTTPRequest
-		}}
-		t.Cleanup(func() { http.DefaultTransport = old })
-		if _, err := DownloadVersion(t.Context(), cache, "v0.5.0"); !errors.Is(err, errUnexpectedHTTPRequest) {
+		}}}
+		if _, err := DownloadVersion(t.Context(), hc, cache, "v0.5.0"); !errors.Is(err, errUnexpectedHTTPRequest) {
 			t.Fatalf("repair error = %v", err)
 		}
 		if n != 1 {
@@ -292,8 +293,12 @@ func TestDownloadVersion(t *testing.T) {
 		}
 	})
 	t.Run("cachedResolutionError", func(t *testing.T) {
+		t.Parallel()
+
 		for _, target := range []string{"../b1234", "v0.5.0", "b0"} {
 			t.Run(target, func(t *testing.T) {
+				t.Parallel()
+
 				cache := t.TempDir()
 				if err := os.Symlink(target, filepath.Join(cache, "v0.5.0")); err != nil {
 					if symlinkUnsupported(err) {
@@ -301,19 +306,18 @@ func TestDownloadVersion(t *testing.T) {
 					}
 					t.Fatal(err)
 				}
-				old := http.DefaultTransport
-				http.DefaultTransport = forbidRoundTrip{t: t}
-				t.Cleanup(func() { http.DefaultTransport = old })
-				if _, err := DownloadVersion(t.Context(), cache, "v0.5.0"); err == nil {
+				hc := &http.Client{Transport: forbidRoundTrip{t: t}}
+				if _, err := DownloadVersion(t.Context(), hc, cache, "v0.5.0"); err == nil {
 					t.Fatal("accepted invalid cached resolution")
 				}
 			})
 		}
 	})
 	t.Run("installationError", func(t *testing.T) {
+		t.Parallel()
+
 		cache := t.TempDir()
-		old := http.DefaultTransport
-		http.DefaultTransport = releaseRoundTrip{fn: func(r *http.Request) (*http.Response, error) {
+		hc := &http.Client{Transport: releaseRoundTrip{fn: func(r *http.Request) (*http.Response, error) {
 			body := `{"tag_name":"v0.5.0","assets":[{"name":"nightly-tag.txt","browser_download_url":"https://example.com/nightly-tag.txt"}]}`
 			if r.URL.Host == "example.com" {
 				body = "b11146\n"
@@ -321,9 +325,8 @@ func TestDownloadVersion(t *testing.T) {
 				return nil, errUnexpectedHTTPRequest
 			}
 			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
-		}}
-		t.Cleanup(func() { http.DefaultTransport = old })
-		if _, err := DownloadVersion(t.Context(), cache, "v0.5.0"); err == nil {
+		}}}
+		if _, err := DownloadVersion(t.Context(), hc, cache, "v0.5.0"); err == nil {
 			t.Fatal("accepted failed installation")
 		}
 		if _, err := os.Lstat(filepath.Join(cache, "v0.5.0")); !errors.Is(err, os.ErrNotExist) {
@@ -331,6 +334,8 @@ func TestDownloadVersion(t *testing.T) {
 		}
 	})
 	t.Run("resolutionError", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name, release, marker string
 		}{
@@ -338,16 +343,16 @@ func TestDownloadVersion(t *testing.T) {
 			{"invalidMarker", `{"tag_name":"v0.5.0","assets":[{"name":"nightly-tag.txt","browser_download_url":"https://example.com/nightly-tag.txt"}]}`, "v0.5.0"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
-				old := http.DefaultTransport
-				http.DefaultTransport = releaseRoundTrip{fn: func(r *http.Request) (*http.Response, error) {
+				t.Parallel()
+
+				hc := &http.Client{Transport: releaseRoundTrip{fn: func(r *http.Request) (*http.Response, error) {
 					body := tc.release
 					if r.URL.Host == "example.com" {
 						body = tc.marker
 					}
 					return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
-				}}
-				t.Cleanup(func() { http.DefaultTransport = old })
-				if _, err := DownloadVersion(t.Context(), t.TempDir(), "v0.5.0"); err == nil {
+				}}}
+				if _, err := DownloadVersion(t.Context(), hc, t.TempDir(), "v0.5.0"); err == nil {
 					t.Fatal("accepted invalid stable release")
 				}
 			})
@@ -356,8 +361,9 @@ func TestDownloadVersion(t *testing.T) {
 	t.Run("error", func(t *testing.T) {
 		t.Parallel()
 
+		hc := &http.Client{Transport: forbidRoundTrip{t: t}}
 		for _, version := range []string{"", "0.5.0", "v0.5", "b0", "b-1", "../v0.5.0"} {
-			if _, err := DownloadVersion(t.Context(), t.TempDir(), version); err == nil {
+			if _, err := DownloadVersion(t.Context(), hc, t.TempDir(), version); err == nil {
 				t.Fatalf("accepted invalid release tag %q", version)
 			}
 		}
@@ -438,16 +444,14 @@ func testDownloadReleaseExtraction(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			old := http.DefaultTransport
-			http.DefaultTransport = releaseRoundTrip{fn: func(r *http.Request) (*http.Response, error) {
+			hc := &http.Client{Transport: releaseRoundTrip{fn: func(r *http.Request) (*http.Response, error) {
 				body := buf.Bytes()
 				if r.URL.Host == "api.github.com" {
 					body = b
 				}
 				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(bytes.NewReader(body)), Header: make(http.Header)}, nil
-			}}
-			t.Cleanup(func() { http.DefaultTransport = old })
-			got, err := DownloadRelease(t.Context(), cache, 1234)
+			}}}
+			got, err := DownloadRelease(t.Context(), hc, cache, 1234)
 			if !valid {
 				if err == nil || got != "" {
 					t.Fatalf("missing server: got %q, %v", got, err)
@@ -474,13 +478,13 @@ func testDownloadReleaseExtraction(t *testing.T) {
 	}
 }
 
-//nolint:paralleltest // Tests that replace the process-wide http.DefaultTransport or call t.Setenv run sequentially.
+//nolint:paralleltest // installTestRelease calls t.Setenv, which forbids t.Parallel in this test chain.
 func TestDownloadTTSVersion(t *testing.T) {
 	t.Run("valid", func(t *testing.T) {
 		cache := t.TempDir()
 		archive := testReleaseArchive(t, toolServer, toolTTS)
-		installTestRelease(t, archive)
-		got, err := DownloadTTSVersion(t.Context(), cache, "b1234")
+		hc := installTestRelease(t, archive)
+		got, err := DownloadTTSVersion(t.Context(), hc, cache, "b1234")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -496,15 +500,17 @@ func TestDownloadTTSVersion(t *testing.T) {
 	t.Run("error", func(t *testing.T) {
 		t.Run("missing", func(t *testing.T) {
 			cache := t.TempDir()
-			installTestRelease(t, testReleaseArchive(t, toolServer))
-			if _, err := DownloadTTSVersion(t.Context(), cache, "b1234"); err == nil || !strings.Contains(err.Error(), "did not contain llama-tts") {
+			hc := installTestRelease(t, testReleaseArchive(t, toolServer))
+			if _, err := DownloadTTSVersion(t.Context(), hc, cache, "b1234"); err == nil || !strings.Contains(err.Error(), "did not contain llama-tts") {
 				t.Fatalf("err=%v", err)
 			}
 		})
 	})
 }
 
-func installTestRelease(t *testing.T, archive []byte) {
+// installTestRelease returns a client that serves a b1234 release whose
+// archives all contain archive.
+func installTestRelease(t *testing.T, archive []byte) *http.Client {
 	t.Setenv("PATH", "") // Select the CPU archive on CUDA hosts.
 	rel := &ghrelease.Release{TagName: "b1234"}
 	for _, suffix := range []string{"macos-arm64.tar.gz", "macos-x64.tar.gz", "ubuntu-arm64.tar.gz", "ubuntu-x64.tar.gz", "win-cpu-arm64.zip", "win-cpu-x64.zip"} {
@@ -514,15 +520,13 @@ func installTestRelease(t *testing.T, archive []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	old := http.DefaultTransport
-	http.DefaultTransport = releaseRoundTrip{fn: func(r *http.Request) (*http.Response, error) {
+	return &http.Client{Transport: releaseRoundTrip{fn: func(r *http.Request) (*http.Response, error) {
 		b := archive
 		if r.URL.Host == "api.github.com" {
 			b = body
 		}
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(bytes.NewReader(b)), Header: make(http.Header)}, nil
-	}}
-	t.Cleanup(func() { http.DefaultTransport = old })
+	}}}
 }
 
 func testReleaseArchive(t *testing.T, names ...tool) []byte {

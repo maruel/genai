@@ -121,7 +121,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			return nil, fmt.Errorf("unsupported option type %T", opt)
 		}
 	}
-	const apiKeyURL = "https://dash.cloudflare.com/profile/api-tokens" //nolint:gosec // URL of the API key settings page, not a credential.
+	const apiKeyURL = "https://dash.cloudflare.com/profile/api-tokens"
 	var err error
 	if accountID == "" {
 		if accountID = os.Getenv("CLOUDFLARE_ACCOUNT_ID"); accountID == "" {

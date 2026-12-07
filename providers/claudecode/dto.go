@@ -1754,7 +1754,7 @@ const (
 	AssistantErrorServer               AssistantMessageError = "server_error"
 	AssistantErrorUnknown              AssistantMessageError = "unknown"
 	AssistantErrorMaxOutputTokens      AssistantMessageError = "max_output_tokens"
-	AssistantErrorCloudCredential      AssistantMessageError = "cloud_credential_error" //nolint:gosec // Protocol identifier, not a credential.
+	AssistantErrorCloudCredential      AssistantMessageError = "cloud_credential_error"
 )
 
 // ContextUsage is the structured form of Claude Code's /context report.
@@ -2289,7 +2289,7 @@ const (
 	StartupFailureManagedSettingsInvalid            StartupFailureReason = "managed_settings_invalid"
 	StartupFailureOrgConfigRefused                  StartupFailureReason = "org_config_refused"
 	StartupFailureOrgConfigRequiredUnavailable      StartupFailureReason = "org_config_required_unavailable"
-	StartupFailureOrgPinAPIKeyConflict              StartupFailureReason = "org_pin_api_key_conflict" //nolint:gosec // Protocol identifier, not a credential.
+	StartupFailureOrgPinAPIKeyConflict              StartupFailureReason = "org_pin_api_key_conflict"
 	StartupFailureOrgPinMismatch                    StartupFailureReason = "org_pin_mismatch"
 	StartupFailureOrgVerifyFailed                   StartupFailureReason = "org_verify_failed"
 	StartupFailureProviderNotAllowed                StartupFailureReason = "provider_not_allowed"

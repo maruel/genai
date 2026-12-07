@@ -1,5 +1,9 @@
 # Pending genai release notes
 
+- Breaking: `llamacppsrv.DownloadVersion`, `llamacppsrv.DownloadTTSVersion`,
+  `llamacppsrv.DownloadRelease` and `ollamasrv.DownloadRelease` take an
+  `*http.Client` after the context. Pass `http.DefaultClient` to keep the
+  previous behavior.
 - Breaking: genai no longer uses encoding/json v1 semantics.
   `Message.Decode`, `ToolCall.Validate`, `ToolCall.Call` and stored-message
   decoding match field names exactly instead of case-insensitively, reject

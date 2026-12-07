@@ -112,7 +112,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			return nil, fmt.Errorf("unsupported option type %T", opt)
 		}
 	}
-	const apiKeyURL = "https://openrouter.ai/settings/keys" //nolint:gosec // URL of the API key settings page, not a credential.
+	const apiKeyURL = "https://openrouter.ai/settings/keys"
 	var err error
 	if apiKey == "" {
 		if apiKey = os.Getenv("OPENROUTER_API_KEY"); apiKey == "" {

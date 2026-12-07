@@ -200,7 +200,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		c.shared = openaibase.Client{Impl: &c.impl.ProviderBase, BaseURL: apiURL, PreloadedModels: preloadedModels}
 		return c, credentialErr
 	}
-	const apiKeyURL = "https://platform.openai.com/settings/organization/api-keys" //nolint:gosec // URL of the API key settings page, not a credential.
+	const apiKeyURL = "https://platform.openai.com/settings/organization/api-keys"
 	var err error
 	if apiKey == "" {
 		apiKey = os.Getenv("OPENAI_API_KEY")

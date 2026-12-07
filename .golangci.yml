@@ -102,6 +102,15 @@ linters:
         - diagnostic
         - style
         - performance
+      disabled-checks:
+        # Named results let := bind to them silently; closures that call a
+        # same-named result then recurse.
+        - unnamedResult
+    gosec:
+      excludes:
+        # Fields and URLs about API keys hold environment variable names and
+        # settings pages, not credentials.
+        - G101
     revive:
       rules:
         - name: exported

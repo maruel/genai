@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
@@ -187,20 +188,20 @@ func (s *Server) Err() error {
 	}
 }
 
-// DownloadRelease downloads a specific release from GitHub into the specified
-// directory and returns the file path to ollama executable.
+// DownloadRelease downloads a specific release from GitHub with hc into the
+// specified directory and returns the file path to ollama executable.
 //
 // When unspecified, the latest release is downloaded.
 //
 // The archive directory structure is preserved under cache: the binary ends
 // up at cache/bin/ollama, libraries at cache/lib/ollama/.
-func DownloadRelease(ctx context.Context, cache, version string) (string, error) {
+func DownloadRelease(ctx context.Context, hc *http.Client, cache, version string) (string, error) {
 	execSuffix := ""
 	if runtime.GOOS == "windows" {
 		execSuffix = ".exe"
 	}
 	if version == "" {
-		r, err := ghrelease.GetLatestRelease(ctx, "ollama", "ollama")
+		r, err := ghrelease.GetLatestRelease(ctx, hc, "ollama", "ollama")
 		if err != nil {
 			return "", fmt.Errorf("failed figuring out latest ollama release version: %w", err)
 		}
@@ -270,7 +271,7 @@ func DownloadRelease(ctx context.Context, cache, version string) (string, error)
 		return "", fmt.Errorf("unsupported OS %q", runtime.GOOS)
 	}
 	dlURL := "https://github.com/ollama/ollama/releases/download/" + url.PathEscape(version) + "/" + archiveName
-	if err := ghrelease.DownloadAndExtract(ctx, dlURL, cache, nil, true); err != nil {
+	if err := ghrelease.DownloadAndExtract(ctx, hc, dlURL, cache, nil, true); err != nil {
 		return "", fmt.Errorf("failed to download and extract %s from github: %w", archiveName, err)
 	}
 	return ollamaexe, nil

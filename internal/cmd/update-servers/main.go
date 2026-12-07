@@ -21,6 +21,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -206,7 +207,7 @@ func check(ctx context.Context, root string, u *update) (cur, latest string, err
 	if err != nil {
 		return "", "", err
 	}
-	rel, err := ghrelease.GetLatestRelease(ctx, u.ghOwner, u.ghRepo)
+	rel, err := ghrelease.GetLatestRelease(ctx, http.DefaultClient, u.ghOwner, u.ghRepo)
 	if err != nil {
 		return "", "", fmt.Errorf("fetching latest %s/%s release: %w", u.ghOwner, u.ghRepo, err)
 	}

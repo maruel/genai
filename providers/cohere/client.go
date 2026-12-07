@@ -92,7 +92,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			return nil, fmt.Errorf("unsupported option type %T", opt)
 		}
 	}
-	const apiKeyURL = "https://dashboard.cohere.com/api-keys" //nolint:gosec // URL of the API key settings page, not a credential.
+	const apiKeyURL = "https://dashboard.cohere.com/api-keys"
 	var err error
 	if apiKey == "" {
 		if apiKey = os.Getenv("COHERE_API_KEY"); apiKey == "" {

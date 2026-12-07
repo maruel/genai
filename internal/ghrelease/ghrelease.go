@@ -23,13 +23,13 @@ import (
 	"github.com/klauspost/compress/zstd"
 )
 
-// DownloadFile downloads a file from url and writes it to dst.
+// DownloadFile downloads a file from url with hc and writes it to dst.
 //
 // Uses GITHUB_TOKEN from the environment for Bearer auth if set. If GitHub
 // rejects the token, retries without authentication so public assets remain
 // available.
-func DownloadFile(ctx context.Context, url, dst string) error {
-	resp, err := doGet(ctx, url)
+func DownloadFile(ctx context.Context, hc *http.Client, url, dst string) error {
+	resp, err := doGet(ctx, hc, url)
 	if err != nil {
 		return err
 	}
@@ -48,12 +48,12 @@ func DownloadFile(ctx context.Context, url, dst string) error {
 
 // doGet performs an HTTP GET with optional GITHUB_TOKEN auth and validates
 // the response status.
-func doGet(ctx context.Context, url string) (*http.Response, error) {
+func doGet(ctx context.Context, hc *http.Client, url string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := doGitHub(req)
+	resp, err := doGitHub(hc, req)
 	if err != nil {
 		return nil, err
 	}
@@ -67,24 +67,24 @@ func doGet(ctx context.Context, url string) (*http.Response, error) {
 // doGitHub sends req with GITHUB_TOKEN authentication when configured. A
 // rejected token is retried without authentication, so a stale local token
 // does not block downloads of public GitHub releases.
-func doGitHub(req *http.Request) (*http.Response, error) {
+func doGitHub(hc *http.Client, req *http.Request) (*http.Response, error) {
 	token := os.Getenv("GITHUB_TOKEN")
 	if token == "" {
-		return http.DefaultClient.Do(req)
+		return hc.Do(req)
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := hc.Do(req)
 	if err != nil || resp.StatusCode != http.StatusUnauthorized {
 		return resp, err
 	}
 	_ = resp.Body.Close()
 	retry := req.Clone(req.Context())
 	retry.Header.Del("Authorization")
-	return http.DefaultClient.Do(retry)
+	return hc.Do(retry)
 }
 
-// apiBaseURL is the GitHub API base URL. Overridden in tests.
-var apiBaseURL = "https://api.github.com"
+// apiBaseURL is the GitHub API base URL.
+const apiBaseURL = "https://api.github.com"
 
 // Asset is a file attached to a GitHub release.
 type Asset struct {
@@ -98,35 +98,35 @@ type Release struct {
 	Assets  []Asset `json:"assets"`
 }
 
-// GetRelease returns a specific GitHub release by tag for the given owner/repo,
-// including the tag name and the list of downloadable assets.
+// GetRelease fetches with hc a specific GitHub release by tag for the given
+// owner/repo, including the tag name and the list of downloadable assets.
 //
 // Uses GITHUB_TOKEN from the environment for Bearer auth if set. If GitHub
 // rejects the token, retries without authentication so public releases remain
 // available.
-func GetRelease(ctx context.Context, owner, repo, tag string) (*Release, error) {
+func GetRelease(ctx context.Context, hc *http.Client, owner, repo, tag string) (*Release, error) {
 	u := apiBaseURL + "/repos/" + owner + "/" + repo + "/releases/tags/" + tag
-	return getRelease(ctx, u, owner, repo, tag)
+	return getRelease(ctx, hc, u, owner, repo, tag)
 }
 
-// GetLatestRelease returns the latest GitHub release for the given owner/repo,
-// including the tag name and the list of downloadable assets.
+// GetLatestRelease fetches with hc the latest GitHub release for the given
+// owner/repo, including the tag name and the list of downloadable assets.
 //
 // Uses GITHUB_TOKEN from the environment for Bearer auth if set. If GitHub
 // rejects the token, retries without authentication so public releases remain
 // available.
-func GetLatestRelease(ctx context.Context, owner, repo string) (*Release, error) {
+func GetLatestRelease(ctx context.Context, hc *http.Client, owner, repo string) (*Release, error) {
 	u := apiBaseURL + "/repos/" + owner + "/" + repo + "/releases/latest"
-	return getRelease(ctx, u, owner, repo, "latest")
+	return getRelease(ctx, hc, u, owner, repo, "latest")
 }
 
-func getRelease(ctx context.Context, u, owner, repo, label string) (*Release, error) {
+func getRelease(ctx context.Context, hc *http.Client, u, owner, repo, label string) (*Release, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	resp, err := doGitHub(req)
+	resp, err := doGitHub(hc, req)
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +198,7 @@ func ExtractArchive(archivePath, dstDir string, wantedFiles []string, preserveDi
 	}
 }
 
-// DownloadAndExtract downloads a release archive from url and extracts
+// DownloadAndExtract downloads a release archive from url with hc and extracts
 // matching files into dstDir.
 //
 // For tar-based formats (.tar.gz, .tgz, .tar.zst) the archive is streamed
@@ -207,8 +207,8 @@ func ExtractArchive(archivePath, dstDir string, wantedFiles []string, preserveDi
 //
 // The archive format is determined from the url suffix. See ExtractArchive
 // for details on wantedFiles and preserveDir.
-func DownloadAndExtract(ctx context.Context, url, dstDir string, wantedFiles []string, preserveDir bool) error {
-	resp, err := doGet(ctx, url)
+func DownloadAndExtract(ctx context.Context, hc *http.Client, url, dstDir string, wantedFiles []string, preserveDir bool) error {
+	resp, err := doGet(ctx, hc, url)
 	if err != nil {
 		return err
 	}

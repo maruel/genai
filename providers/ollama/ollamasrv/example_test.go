@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -73,7 +74,7 @@ func startServer(ctx context.Context) (*ollamasrv.Server, error) {
 		return nil, err
 	}
 	// It's a bit inefficient to download from github every single time.
-	exe, err := ollamasrv.DownloadRelease(ctx, cache, ollamasrv.Version)
+	exe, err := ollamasrv.DownloadRelease(ctx, http.DefaultClient, cache, ollamasrv.Version)
 	if err != nil {
 		return nil, err
 	}

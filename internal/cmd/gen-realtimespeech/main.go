@@ -14,6 +14,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -52,7 +53,7 @@ func mainImpl() error {
 	if err := os.MkdirAll(outDir, 0o750); err != nil {
 		return err
 	}
-	llamaTTS, err := llamacppsrv.DownloadTTSVersion(ctx, cache, llamacppsrv.Version)
+	llamaTTS, err := llamacppsrv.DownloadTTSVersion(ctx, http.DefaultClient, cache, llamacppsrv.Version)
 	if err != nil {
 		return err
 	}

@@ -365,7 +365,7 @@ func TestWebSocketConn(t *testing.T) {
 func makeTestClient(t *testing.T, model string) (*Client, error) {
 	apiKey := os.Getenv("OPENAI_API_KEY")
 	if apiKey == "" {
-		apiKey = "<insert_api_key_here>" //nolint:gosec // Placeholder, not a credential.
+		apiKey = "<insert_api_key_here>"
 	}
 	opts := []genai.ProviderOption{
 		genai.ProviderOptionAPIKey(apiKey),

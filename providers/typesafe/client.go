@@ -104,7 +104,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			return nil, fmt.Errorf("unsupported option type %T", opt)
 		}
 	}
-	const apiKeyURL = "https://console.typesafe.ai/settings/keys" //nolint:gosec // URL of the API key settings page, not a credential.
+	const apiKeyURL = "https://console.typesafe.ai/settings/keys"
 	var err error
 	if apiKey == "" {
 		if apiKey = os.Getenv("TYPESAFE_API_KEY"); apiKey == "" {

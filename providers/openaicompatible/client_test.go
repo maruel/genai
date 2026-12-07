@@ -40,7 +40,7 @@ func TestClient(t *testing.T) {
 		p := providers[provider]
 		apiKey := internaltest.GetEnv(p.envAPIKey)
 		if apiKey == "" {
-			apiKey = "<insert_api_key_here>" //nolint:gosec // Placeholder, not a credential.
+			apiKey = "<insert_api_key_here>"
 		}
 		wrapper := func(h http.RoundTripper) http.RoundTripper {
 			return &roundtrippers.Header{
@@ -233,7 +233,7 @@ type provider struct {
 
 // Keep in sync with ExampleProviderGen_all in ../example_test.go.
 var providers = map[string]provider{
-	"anthropic": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
+	"anthropic": {
 		envAPIKey: "ANTHROPIC_API_KEY",
 		chatURL:   "https://api.anthropic.com/v1/messages",
 		header: func(apiKey string) http.Header {
@@ -241,7 +241,7 @@ var providers = map[string]provider{
 		},
 		model: "claude-3-haiku-20240307",
 	},
-	"cerebras": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
+	"cerebras": {
 		envAPIKey: "CEREBRAS_API_KEY",
 		chatURL:   "https://api.cerebras.ai/v1/chat/completions",
 		header: func(apiKey string) http.Header {
@@ -258,7 +258,7 @@ var providers = map[string]provider{
 	// 	},
 	// 	model: "@cf/meta/llama-3.2-3b-instruct",
 	// },
-	"cohere": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
+	"cohere": {
 		envAPIKey: "COHERE_API_KEY",
 		chatURL:   "https://api.cohere.com/v2/chat",
 		header: func(apiKey string) http.Header {
@@ -266,7 +266,7 @@ var providers = map[string]provider{
 		},
 		model: "command-r7b-12-2024",
 	},
-	"deepseek": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
+	"deepseek": {
 		envAPIKey: "DEEPSEEK_API_KEY",
 		chatURL:   "https://api.deepseek.com/chat/completions",
 		header: func(apiKey string) http.Header {
@@ -274,7 +274,7 @@ var providers = map[string]provider{
 		},
 		model: "deepseek-chat",
 	},
-	"groq": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
+	"groq": {
 		envAPIKey: "GROQ_API_KEY",
 		chatURL:   "https://api.groq.com/openai/v1/chat/completions",
 		header: func(apiKey string) http.Header {
@@ -290,7 +290,7 @@ var providers = map[string]provider{
 	// 	},
 	// 	model: "meta-llama/Llama-3.3-70B-Instruct",
 	// },
-	"mistral": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
+	"mistral": {
 		envAPIKey: "MISTRAL_API_KEY",
 		chatURL:   "https://api.mistral.ai/v1/chat/completions",
 		header: func(apiKey string) http.Header {
@@ -298,7 +298,7 @@ var providers = map[string]provider{
 		},
 		model: "ministral-3b-latest",
 	},
-	"openai": { //nolint:gosec // The API key field holds an environment variable name, not a credential.
+	"openai": {
 		envAPIKey: "OPENAI_API_KEY",
 		chatURL:   "https://api.openai.com/v1/chat/completions",
 		header: func(apiKey string) http.Header {

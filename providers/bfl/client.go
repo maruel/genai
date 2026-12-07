@@ -88,7 +88,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			return nil, fmt.Errorf("unsupported option type %T", opt)
 		}
 	}
-	const apiKeyURL = "https://dashboard.bfl.ai/keys" //nolint:gosec // URL of the API key settings page, not a credential.
+	const apiKeyURL = "https://dashboard.bfl.ai/keys"
 	var err error
 	if apiKey == "" {
 		if apiKey = os.Getenv("BFL_API_KEY"); apiKey == "" {

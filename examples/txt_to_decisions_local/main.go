@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"log"
 	"maps"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -39,7 +40,7 @@ func mainImpl() (err error) {
 	if err := os.MkdirAll(cache, 0o755); err != nil {
 		return err
 	}
-	exe, err := llamacppsrv.DownloadVersion(ctx, cache, llamacppsrv.Version)
+	exe, err := llamacppsrv.DownloadVersion(ctx, http.DefaultClient, cache, llamacppsrv.Version)
 	if err != nil {
 		return err
 	}

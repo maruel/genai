@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -72,7 +73,7 @@ func startServer(ctx context.Context, author, repo, modelfile string) (*llamacpp
 	if err := os.MkdirAll(cache, 0o750); err != nil {
 		return nil, err
 	}
-	exe, err := llamacppsrv.DownloadVersion(ctx, cache, llamacppsrv.Version)
+	exe, err := llamacppsrv.DownloadVersion(ctx, http.DefaultClient, cache, llamacppsrv.Version)
 	if err != nil {
 		return nil, err
 	}

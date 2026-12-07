@@ -17,6 +17,145 @@
   and array states, instructions and criteria are sent as JSON text.
   `Client.SystemOneRaw` exposes the native `/v1beta/decisions` request.
 - Gemini decodes `continuationToken` on response candidates.
+- Gemini `GenSync` and `GenStream` continue a reply that stopped at the
+  server's per-request decode limit (`CONTINUATION`) until the model finishes,
+  as go-genai does. Replies and logprobs are concatenated and usage is summed;
+  each request re-bills the input tokens. `GenStream` also resumes a dropped
+  stream from its latest checkpoint token; a stream that closes without a
+  finish reason after a checkpoint counts as dropped, with
+  `io.ErrUnexpectedEOF`. A call sends at most 5 requests, reconnects included:
+  a reply still stopped at the limit after the fifth returns the merged result
+  with `genai.Pending`, and a stream that drops on the fifth fails as a failed
+  continuation. A failed continuation returns the partial result with
+  `*gemini.ContinuationInterruptedError`, which carries the token. Set
+  `gemini.GenOption.DisableContinuation` to send one request and get
+  `genai.Pending`.
+- Gemini `GenSync` and `GenStream` fail a blocked prompt with an error naming
+  `promptFeedback.blockReason` and its message, e.g.
+  `prompt blocked: SAFETY: ...`. `GenStream` previously returned no error and
+  an empty finish reason; `GenSync` reported an unexpected candidate count. A
+  blocked continuation request still ends the run, now with
+  `*gemini.ContinuationInterruptedError`. `ProcessStream` also fails on a
+  blocked chunk.
+- Gemini `PokeResult` returns an error for a failed operation
+  (`Operation.Error`) instead of `genai.FinishedStop` without replies.
+- `gemini.Duration` keeps fractional seconds, e.g. `"1.5s"` instead of `"2s"`,
+  in `CachedContent.TTL` and `VideoMetadata` offsets. Whole seconds encode as
+  before.
+- Gemini adds the request and response DTOs `CreateFileRequest`,
+  `CreateFileRequestFile`, `UploadFileResponse`,
+  `CreateFileSearchStoreRequest`, `UploadToFileSearchStoreRequest`,
+  `ImportFileRequest` and `ListCachedContentsResponse`, sourced from go-genai
+  v1.80.0. Request bodies are unchanged.
+- Gemini `InteractionStreamRaw` ends without error when the interaction stops
+  at the server's per-request decode limit (`requires_continuation`); the final
+  `interaction.completed` event carries the continuation token. A
+  `requires_continuation` status update no longer fails the stream.
+  `InteractionRequest` accepts no input when it sets both
+  `PreviousInteractionID` and `ContinuationToken`, so a stored interaction can
+  be resumed; with `Store` false, resend the original input with the token.
+  Both Raw methods still send one request.
+- Gemini adds `Client.Interaction` and `Client.InteractionStream`, which
+  continue an Interactions request past `requires_continuation` as go-genai
+  does. A stored interaction resumes from the previous response's ID without
+  input; with `Store` false, the input is resent. `Interaction` merges the
+  responses: steps are concatenated, usage is summed and the new
+  `InteractionResponse.ContinuationIDs` lists every interaction ID.
+  `InteractionStream` yields every request's events and resumes a dropped
+  stream from its latest checkpoint token. A call sends at most 5 requests,
+  reconnects included: a reply still stopped at the limit after the fifth ends
+  with status `requires_continuation` and its token, and a stream that drops
+  on the fifth fails as a failed continuation. Each request re-bills the input
+  tokens. A failed continuation returns `*gemini.InteractionInterruptedError`,
+  which carries the token, the interaction ID to resume from and the
+  continuation IDs; the partial interaction stays in `Interaction`'s output.
+  Set `gemini.GenOption.DisableContinuation` to send one request.
+- Gemini's generateContent and Interactions DTOs follow go-genai v1.80.0.
+  `FinishReason.ToFinishReason` maps every upstream value without panicking:
+  `CONTINUATION` returns `genai.Pending`; `RECITATION`, `LANGUAGE` and the
+  other filter reasons return `genai.FinishedContentFilter`; `OTHER`,
+  `MALFORMED_FUNCTION_CALL` and the other aborted generations return their
+  lowercased native value.
+- Gemini breaking DTO changes. Typed string fields accept untyped constants
+  unchanged; convert string variables with the type, e.g. `ServiceTier(v)`:
+  - `SafetySetting.Category` and `Threshold` are `HarmCategory` and
+    `HarmBlockThreshold`, also in `LiveSetup`. Replace a numeric threshold with
+    its constant, e.g. `2` with `HarmBlockThresholdBlockMediumAndAbove`.
+  - `ResponseCandidate.SafetyRatings` holds `SafetyRating`, whose `Category`
+    and `Probability` are `HarmCategory` and `HarmProbability`.
+  - `ResponseCandidate.GroundingAttributions` holds `GroundingAttribution`:
+    rename `Countent` to `Content`; `SourceID` is an `AttributionSourceID`
+    struct instead of a string.
+  - `ChatResponse.PromptFeedback` is a `PromptFeedback` instead of
+    `base.Unknown`. `UsageMetadata.ServiceTier` is a `ServiceTier`.
+  - `ChatStreamChunkResponse` has the shape of `ChatResponse`; its candidates
+    are `ResponseCandidate`.
+  - `Tool.GoogleSearchRetrieval.DynamicRetrievalConfig.Mode` is a
+    `DynamicRetrievalConfigMode`; `DynamicThreshold` is a `*float64` because 0
+    is valid.
+  - Anonymous structs are named: `GenerationConfig`, `SpeechConfig`,
+    `FunctionCallingConfig`, `GoogleSearchRetrieval`, `DynamicRetrievalConfig`,
+    `CitationMetadata` and `CitationSource`. Code that spelled the anonymous
+    type in a composite literal must use the name.
+  - Live and generateContent share one type per go-genai type. Rename
+    `LiveSpeechConfig` to `SpeechConfig`, `LiveVoiceConfig` to `VoiceConfig`,
+    `LivePrebuiltVoiceConfig` to `PrebuiltVoiceConfig`,
+    `LiveReplicatedVoiceConfig` to `ReplicatedVoiceConfig`,
+    `LiveMultiSpeakerVoiceConfig` to `MultiSpeakerVoiceConfig`,
+    `LiveSpeakerVoiceConfig` to `SpeakerVoiceConfig`,
+    `LiveVoiceConsentSignature` to `VoiceConsentSignature`, `LiveServiceTier`
+    to `ServiceTier` and `LiveTrafficType` to `TrafficType`, including their
+    constants (e.g. `LiveServiceTierStandard` to `ServiceTierStandard`).
+- Gemini's predict, long-running operation, error and Live DTOs follow
+  go-genai v1.80.0. `Operation` decodes the `error.details` array that the
+  server sends, and `Video` reads `encodedVideo` and `encoding`, the Gemini API
+  names of the video bytes and MIME type. `MediaResolution` constants send the
+  `MEDIA_RESOLUTION_*` names the API accepts. Breaking changes:
+  - Anonymous structs are named: `Image` (`ImageInstance.Image`),
+    `GeneratedImage` and `SafetyAttributes` (`ImageResponse.Predictions`),
+    `OperationResponse`, `GenerateVideoResponse`, `GeneratedVideo` and `Video`
+    (`Operation.Response`), and `ErrorDetail`, `FieldViolation`,
+    `ErrorViolation` and `HelpLink` (`ErrorResponseError.Details`). Code that
+    spelled the anonymous type in a composite literal must use the name.
+  - `ErrorDetail.Metadata` and `ErrorViolation.QuotaDimensions` are
+    `map[string]string`: replace `Metadata.Service` with
+    `Metadata["service"]`, and `QuotaDimensions.Model` with
+    `QuotaDimensions["model"]`.
+  - `Status.Details` is a `[]ErrorDetail` instead of a map.
+  - Live and generateContent share one type per go-genai type. Replace
+    `LiveError` with `ErrorResponseError`, whose `Code` is an `int64`;
+    `LiveTranscriptionConfig` with `AudioTranscriptionConfig`, whose
+    `Diarization` and `WordTimestamp` are `*bool`; `LiveTranscriptionMode` with
+    `AudioTranscriptionMode`, including its constants (e.g.
+    `LiveTranscriptionModeSmart` to `AudioTranscriptionModeSmart`); and
+    `LiveModalityTokenCount` with `ModalityTokenCount`.
+  - `ModalityTokenCount.Modality` is a `MediaModality`, which adds `DOCUMENT`
+    and `VIDEO`: compare it with `MediaModalityText` instead of `ModalityText`.
+  - `ModalityUnspecified` is `MODALITY_UNSPECIFIED` and
+    `MediaResolutionUnspecified` is `MEDIA_RESOLUTION_UNSPECIFIED` instead of
+    the empty string; leave the field empty to omit it.
+  - `VideoMetadata.FPS` is a `float64`, so it accepts fractional rates.
+  - `RAIMediaFilteredCount` and `RAIMediaFilteredReasons` moved from each
+    generated sample to `GenerateVideoResponse`, where the server sends them:
+    read `Operation.Response.GenerateVideoResponse.RAIMediaFilteredCount`
+    instead of `GeneratedSamples[i].RAIMediaFilteredCount`.
+- Gemini Live setups add `LiveGenerationConfig.Seed` and
+  `EnableAffectiveDialog`, `LiveProactivityConfig.ProactiveVideo`, and
+  `AudioTranscriptionConfig.SourceText`. Function response parts add
+  `MediaProcessing`, `MediaResolution`, `VideoMetadata`, `DocumentMetadata`,
+  `SpreadsheetMetadata` and `AudioMetadata`; blobs and file data add
+  `DisplayName`. `VideoMetadata` adds `ContentLayers`, a list of
+  `VideoContentLayer`, for function response and generateContent parts.
+  `ThinkingLevelXHigh`, `ModalityVideo`,
+  `LiveFunctionBehaviorUnspecified` and
+  `LiveTurnCompleteImageProhibitedInput` are added. `ImageResponse` decodes
+  `raiFilteredReason` and the enhanced `prompt`; `ErrorDetail` decodes every
+  google.rpc error detail type.
+- `gemini.ChatRequest` adds `ServiceTier`, `ContinuationToken`, `Labels` and
+  `Store`; `GenerationConfig` adds `ResponseJSONSchema`, `ImageConfig` and
+  `AudioTranscriptionConfig`; `ToolConfig` adds `RetrievalConfig` and
+  `IncludeServerSideToolInvocations`. Responses decode `ModelStatus` and
+  `UsageMetadata.TrafficType`. `InteractionRequest` adds `ContinuationToken`.
 - Gemini supports `gemini-4-live` through `ConnectRealtime`. Its default is
   the fast mode of `gemini-3.8-live`; `EffortOff` and `EffortMinimal` keep it.
   `EffortLow`, `EffortMedium` and `EffortHigh` enable thinking and declare

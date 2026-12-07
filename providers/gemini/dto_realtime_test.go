@@ -97,7 +97,7 @@ func TestLiveServerMessage(t *testing.T) {
 	if len(msg.ToolCall.FunctionCalls) != 1 || msg.ToolCallCancellation.IDs[0] != "call-2" {
 		t.Errorf("tool calls: %+v %+v", msg.ToolCall, msg.ToolCallCancellation)
 	}
-	if msg.UsageMetadata.ServiceTier != LiveServiceTierStandard || msg.UsageMetadata.TrafficType != LiveTrafficTypeOnDemandFlex || msg.UsageMetadata.PromptTokensDetails[0].Modality != ModalityAudio {
+	if msg.UsageMetadata.ServiceTier != ServiceTierStandard || msg.UsageMetadata.TrafficType != TrafficTypeOnDemandFlex || msg.UsageMetadata.PromptTokensDetails[0].Modality != MediaModalityAudio {
 		t.Errorf("usage: %+v", *msg.UsageMetadata)
 	}
 	if msg.GoAway.TimeLeft != "5.5s" || msg.SessionResumptionUpdate.LastConsumedClientMessageIndex != 12 || !msg.SessionResumptionUpdate.Resumable {
@@ -120,34 +120,34 @@ func TestLiveServerMessageUnknownField(t *testing.T) {
 	}
 }
 
-func TestLiveSpeechConfig(t *testing.T) {
+func TestSpeechConfig(t *testing.T) {
 	t.Parallel()
 	// VoiceConfig is a union: the unset members are not emitted.
 	data := []struct {
 		name string
-		in   LiveSpeechConfig
+		in   SpeechConfig
 		want string
 	}{
 		{
 			name: "prebuilt",
-			in:   LiveSpeechConfig{VoiceConfig: LiveVoiceConfig{PrebuiltVoiceConfig: LivePrebuiltVoiceConfig{VoiceName: "Aoede"}}},
+			in:   SpeechConfig{VoiceConfig: VoiceConfig{PrebuiltVoiceConfig: PrebuiltVoiceConfig{VoiceName: "Aoede"}}},
 			want: `{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":"Aoede"}}}`,
 		},
 		{
 			name: "replicated",
-			in:   LiveSpeechConfig{VoiceConfig: LiveVoiceConfig{ReplicatedVoiceConfig: &LiveReplicatedVoiceConfig{MIMEType: "audio/wav", VoiceSampleAudio: []byte{1}, VoiceConsentSignature: &LiveVoiceConsentSignature{Signature: "c2ln"}}}},
+			in:   SpeechConfig{VoiceConfig: VoiceConfig{ReplicatedVoiceConfig: &ReplicatedVoiceConfig{MIMEType: "audio/wav", VoiceSampleAudio: []byte{1}, VoiceConsentSignature: &VoiceConsentSignature{Signature: "c2ln"}}}},
 			want: `{"voiceConfig":{"replicatedVoiceConfig":{"mimeType":"audio/wav","voiceSampleAudio":"AQ==","voiceConsentSignature":{"signature":"c2ln"}}}}`,
 		},
 		{
 			name: "voice",
-			in:   LiveSpeechConfig{VoiceConfig: LiveVoiceConfig{Voice: "Aoede"}},
+			in:   SpeechConfig{VoiceConfig: VoiceConfig{Voice: "Aoede"}},
 			want: `{"voiceConfig":{"voice":"Aoede"}}`,
 		},
 		{
 			name: "multi speaker",
-			in: LiveSpeechConfig{MultiSpeakerVoiceConfig: &LiveMultiSpeakerVoiceConfig{SpeakerVoiceConfigs: []LiveSpeakerVoiceConfig{
-				{Speaker: "Alice", VoiceConfig: LiveVoiceConfig{Voice: "Aoede"}},
-				{Speaker: "Bob", VoiceConfig: LiveVoiceConfig{PrebuiltVoiceConfig: LivePrebuiltVoiceConfig{VoiceName: "Puck"}}},
+			in: SpeechConfig{MultiSpeakerVoiceConfig: &MultiSpeakerVoiceConfig{SpeakerVoiceConfigs: []SpeakerVoiceConfig{
+				{Speaker: "Alice", VoiceConfig: VoiceConfig{Voice: "Aoede"}},
+				{Speaker: "Bob", VoiceConfig: VoiceConfig{PrebuiltVoiceConfig: PrebuiltVoiceConfig{VoiceName: "Puck"}}},
 			}}},
 			want: `{"multiSpeakerVoiceConfig":{"speakerVoiceConfigs":[{"speaker":"Alice","voiceConfig":{"voice":"Aoede"}},{"speaker":"Bob","voiceConfig":{"prebuiltVoiceConfig":{"voiceName":"Puck"}}}]}}`,
 		},
@@ -171,7 +171,7 @@ func TestLiveSetup(t *testing.T) {
 	// SafetySettings and TranslationConfig are forwarded in the setup message.
 	setup := LiveSetup{
 		Model:          "models/gemini-3.8-live",
-		SafetySettings: []SafetySetting{{Category: "HARM_CATEGORY_HARASSMENT", Threshold: 2}},
+		SafetySettings: []SafetySetting{{Category: HarmCategoryHarassment, Threshold: HarmBlockThresholdBlockMediumAndAbove}},
 		GenerationConfig: LiveGenerationConfig{
 			TranslationConfig: &LiveTranslationConfig{TargetLanguageCode: "fr", EchoTargetLanguage: new(bool)},
 		},
@@ -180,7 +180,7 @@ func TestLiveSetup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"model":"models/gemini-3.8-live","generationConfig":{"translationConfig":{"targetLanguageCode":"fr","echoTargetLanguage":false}},"safetySettings":[{"category":"HARM_CATEGORY_HARASSMENT","threshold":2}],"realtimeInputConfig":{"activityHandling":"","turnCoverage":""}}`
+	want := `{"model":"models/gemini-3.8-live","generationConfig":{"translationConfig":{"targetLanguageCode":"fr","echoTargetLanguage":false}},"safetySettings":[{"category":"HARM_CATEGORY_HARASSMENT","threshold":"BLOCK_MEDIUM_AND_ABOVE"}],"realtimeInputConfig":{"activityHandling":"","turnCoverage":""}}`
 	if string(b) != want {
 		t.Errorf("got %s, want %s", b, want)
 	}

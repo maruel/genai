@@ -385,7 +385,7 @@ func (s *RealtimeSession) translate(msg *LiveServerMessage) error {
 	if msg.Error != nil {
 		// Gemini reports protocol failures terminally. Do not echo a provider
 		// message that could contain caller content or authentication material.
-		return &genai.RealtimeError{Code: strconv.Itoa(msg.Error.Code), Message: "gemini live provider error"}
+		return &genai.RealtimeError{Code: strconv.FormatInt(msg.Error.Code, 10), Message: "gemini live provider error"}
 	}
 	first := len(s.pending)
 	if !s.transcription && (msg.ServerContent != nil && len(msg.ServerContent.ModelTurn.Parts) != 0 || msg.ToolCall != nil) && s.responseID == "" {

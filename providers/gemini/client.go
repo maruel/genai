@@ -61,6 +61,7 @@ import (
 
 	"github.com/maruel/genai/internal/realtime"
 
+	"github.com/maruel/httpjson"
 	"github.com/maruel/roundtrippers"
 
 	"github.com/maruel/genai"
@@ -105,6 +106,29 @@ type GenOption struct {
 	//
 	// https://ai.google.dev/gemini-api/docs/file-search
 	FileSearch *FileSearch
+
+	// DisableContinuation makes [Client.GenSync], [Client.GenStream],
+	// [Client.Interaction] and [Client.InteractionStream] send exactly one
+	// request.
+	//
+	// When false (the default), a call resends the request while the server
+	// stops at its per-request decode limit, and the streaming calls reconnect
+	// after a dropped stream. Each request re-bills the full input tokens and
+	// adds latency. A call sends at most 5 requests, reconnects included. A
+	// reply still stopped at the limit after the fifth ends the call as when
+	// true; a stream that drops on the fifth fails as a failed continuation
+	// does.
+	//
+	// When true, a reply stopped at the limit ends the call and a dropped
+	// stream returns its error. GenSync and GenStream return a truncated reply
+	// with finish reason [genai.Pending] and do not return the token; to resume,
+	// use [Client.GenSyncRaw] or [Client.GenStreamRaw], which expose
+	// [ResponseCandidate].ContinuationToken, and resend the request with
+	// [ChatRequest].ContinuationToken. Interaction and InteractionStream end
+	// with status [InteractionRequiresContinuation] and
+	// [InteractionResponse].ContinuationToken; resume with
+	// [InteractionRequest].ContinuationToken.
+	DisableContinuation bool
 }
 
 // Validate checks for invalid fields.
@@ -208,7 +232,6 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		impl: base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, ChatStreamChunkResponse]{
 			ProcessStream:   ProcessStream,
 			PreloadedModels: preloadedModels,
-			LieToolCalls:    true,
 			ProviderBase: base.ProviderBase[*ErrorResponse]{
 				APIKeyURL: apiKeyURL,
 				Lenient:   internal.BeLenient,
@@ -356,7 +379,7 @@ func (c *Client) HTTPClient() *http.Client {
 // and does not force the language.
 //
 // Protocol source:
-// https://github.com/googleapis/go-genai/blob/9cf04deac32f2418781170b3cd41c09abf060564/live.go
+// https://github.com/googleapis/go-genai/blob/27375d075c00f610108cf372a47ad59d26f155c5/live.go
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	setup := &LiveSetup{
 		GenerationConfig:    LiveGenerationConfig{ResponseModalities: []Modality{ModalityAudio}},
@@ -414,14 +437,14 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			inputLanguage = o.InputLanguage
 			if o.Voice != "" {
 				conversation = append(conversation, "voice")
-				setup.GenerationConfig.SpeechConfig = &LiveSpeechConfig{VoiceConfig: LiveVoiceConfig{PrebuiltVoiceConfig: LivePrebuiltVoiceConfig{VoiceName: o.Voice}}}
+				setup.GenerationConfig.SpeechConfig = &SpeechConfig{VoiceConfig: VoiceConfig{PrebuiltVoiceConfig: PrebuiltVoiceConfig{VoiceName: o.Voice}}}
 			}
 			if o.InputTranscription {
-				setup.InputAudioTranscription = &LiveTranscriptionConfig{}
+				setup.InputAudioTranscription = &AudioTranscriptionConfig{}
 			}
 			if o.OutputTranscription {
 				conversation = append(conversation, "output transcription")
-				setup.OutputAudioTranscription = &LiveTranscriptionConfig{}
+				setup.OutputAudioTranscription = &AudioTranscriptionConfig{}
 			}
 		case genai.Modalities:
 			conversation = append(conversation, "output modalities")
@@ -463,7 +486,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		// Transcription models answer only with the input transcript; activity
 		// bounds each utterance and a new one never interrupts the previous.
 		setup.GenerationConfig.ResponseModalities = []Modality{ModalityText}
-		setup.InputAudioTranscription = &LiveTranscriptionConfig{}
+		setup.InputAudioTranscription = &AudioTranscriptionConfig{}
 		setup.RealtimeInputConfig = LiveRealtimeInputConfig{AutomaticActivityDetection: &LiveAutomaticActivityDetection{Disabled: true}, ActivityHandling: LiveActivityNoInterruption, TurnCoverage: LiveTurnOnlyActivity}
 	}
 	if inputLanguage != "" {
@@ -547,7 +570,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		return nil, errors.Join(fmt.Errorf("decode Gemini Live setup response: %w", err), ws.Close())
 	}
 	if msg.Error != nil {
-		return nil, errors.Join(&genai.RealtimeError{Code: strconv.Itoa(msg.Error.Code), Message: "gemini live setup rejected"}, ws.Close())
+		return nil, errors.Join(&genai.RealtimeError{Code: strconv.FormatInt(msg.Error.Code, 10), Message: "gemini live setup rejected"}, ws.Close())
 	}
 	if msg.SetupComplete == nil {
 		return nil, errors.Join(errors.New("gemini live expected setupComplete"), ws.Close())
@@ -560,6 +583,21 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 }
 
 // GenSync implements [genai.Provider].
+//
+// When the server stops at its per-request decode limit (finish reason
+// [FinishContinuation]), GenSync resends the same request with the returned
+// [ResponseCandidate].ContinuationToken until the model finishes, as the
+// official SDK does. It stops on any other finish reason, including
+// [FinishMaxTokens], on a blocked prompt, on a response that repeats the token
+// it was sent with, and when ctx is done. Each request is billed and re-bills
+// the input tokens. The result concatenates the replies and logprobs in order
+// and sums the token usage; the finish reason comes from the last response.
+// Continuation is capped; see [GenOption].DisableContinuation.
+//
+// A blocked prompt ([PromptFeedback].BlockReason) returns an error naming the
+// block reason and message. A continuation request that fails, including on a
+// blocked prompt, returns the merged result so far with a
+// [*ContinuationInterruptedError].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (res genai.Result, err error) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return genai.Result{}, err
@@ -583,6 +621,26 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	if err != nil {
 		return res, err
 	}
+	for n := 1; n < maxContinuationRequests && continuationEnabled(opts); n++ {
+		tok := out.continuationToken(in.ContinuationToken)
+		if tok == nil {
+			break
+		}
+		in.ContinuationToken = tok
+		out = &ChatResponse{}
+		if err := c.GenSyncRaw(ctx, in, out); err != nil {
+			return res, &ContinuationInterruptedError{ContinuationToken: tok, Err: err}
+		}
+		hop, err := out.ToResult()
+		if err != nil {
+			return res, &ContinuationInterruptedError{ContinuationToken: tok, Err: err}
+		}
+		res.Replies = append(res.Replies, hop.Replies...)
+		res.Logprobs = append(res.Logprobs, hop.Logprobs...)
+		hop.Usage.Add(&res.Usage)
+		res.Usage = hop.Usage
+		lieToolCalls(&res)
+	}
 	if err := res.Validate(); err != nil {
 		// Catch provider implementation bugs.
 		return res, err
@@ -597,7 +655,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 
 // GenSyncRaw provides access to the raw API.
 //
-// It calls the Gemini API method generateContent.
+// It calls the Gemini API method generateContent. It sends exactly one request.
 func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatResponse) error {
 	if len(in.GenerationConfig.ResponseModalities) == 0 {
 		in.GenerationConfig.ResponseModalities = make([]Modality, len(c.impl.OutputModalities))
@@ -620,6 +678,23 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 }
 
 // GenStream implements [genai.Provider].
+//
+// When the server stops at its per-request decode limit (finish reason
+// [FinishContinuation]), GenStream resends the same request with the returned
+// [ResponseCandidate].ContinuationToken and yields the next request's fragments,
+// as the official SDK does. The intermediate finish reason is hidden. When the
+// stream drops after a checkpoint token, GenStream resumes from the latest one;
+// a stream that drops without content or a new token is resent from the same
+// token. A stream that closes without a finish reason after a checkpoint
+// counts as dropped with [io.ErrUnexpectedEOF]. An API error before the first
+// chunk of a request is returned as is. It stops on the same conditions as
+// [Client.GenSync]. Each request is billed and re-bills the input tokens; the
+// result sums the token usage of every request.
+// Continuation is capped; see [GenOption].DisableContinuation.
+//
+// A blocked prompt fails as in [Client.GenSync]. A failure after a token was
+// received returns a [*ContinuationInterruptedError]; the fragments already
+// yielded stand and the result holds the usage so far.
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
@@ -637,48 +712,63 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 			finalErr = &internal.BadError{Err: err}
 			return
 		}
-		// Generate parsed chunks from the raw JSON SSE stream.
-		chunks, finish1 := c.GenStreamRaw(ctx, in)
-		// Converts raw chunks into fragments.
-		fragments, finish2 := c.impl.ProcessStream(chunks)
-		for f := range fragments {
-			if f.IsZero() {
-				continue
+		s := streamContinuation{enabled: continuationEnabled(opts)}
+		for {
+			in.ContinuationToken = s.startHop()
+			// Generate parsed chunks from the raw JSON SSE stream.
+			chunks, finishRaw := c.GenStreamRaw(ctx, in)
+			// Converts raw chunks into fragments.
+			fragments, finishHop := c.impl.ProcessStream(s.observe(chunks))
+			stopped := false
+			for f := range fragments {
+				if f.IsZero() {
+					continue
+				}
+				if err := f.Validate(); err != nil {
+					// Catch provider implementation bugs.
+					finalErr = &internal.BadError{Err: err}
+					break
+				}
+				if err := res.Accumulate(&f); err != nil {
+					finalErr = &internal.BadError{Err: err}
+					break
+				}
+				if !yield(f) {
+					stopped = true
+					break
+				}
 			}
-			if err := f.Validate(); err != nil {
-				// Catch provider implementation bugs.
-				finalErr = &internal.BadError{Err: err}
+			hopErr := finishRaw()
+			u, logprobs, err := finishHop()
+			res.Usage.Add(&u)
+			// A hop that ends with a finish reason other than CONTINUATION ends
+			// the run, so the last hop's finish reason is the result's.
+			res.Usage.FinishReason = u.FinishReason
+			res.Logprobs = append(res.Logprobs, logprobs...)
+			// A conversion failure would repeat on a new request.
+			if finalErr == nil {
+				finalErr = err
+			}
+			if stopped && finalErr == nil {
+				finalErr = hopErr
+			}
+			if finalErr != nil || stopped {
 				break
 			}
-			if err := res.Accumulate(&f); err != nil {
-				finalErr = &internal.BadError{Err: err}
-				break
-			}
-			if !yield(f) {
+			resume, err := s.endHop(ctx, hopErr)
+			if !resume {
+				finalErr = err
 				break
 			}
 		}
-		if err := finish1(); finalErr == nil {
-			finalErr = err
-		}
-		var err error
-		res.Usage, res.Logprobs, err = finish2()
-		if finalErr == nil {
-			finalErr = err
+		if finalErr != nil {
+			finalErr = s.interrupted(finalErr)
 		}
 		lastResp := c.impl.LastResponseHeaders()
 		if c.impl.ProcessHeaders != nil && lastResp != nil {
 			res.Usage.Limits = c.impl.ProcessHeaders(lastResp)
 		}
-		if c.impl.LieToolCalls && res.Usage.FinishReason == genai.FinishedStop {
-			for i := range res.Replies {
-				if !res.Replies[i].ToolCall.IsZero() {
-					// Lie for the benefit of everyone.
-					res.Usage.FinishReason = genai.FinishedToolCalls
-					break
-				}
-			}
-		}
+		lieToolCalls(&res)
 	}
 	fnFinish := func() (genai.Result, error) {
 		if finalErr != nil {
@@ -695,7 +785,8 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 
 // GenStreamRaw provides access to the raw API.
 //
-// It calls the Gemini API method streamGenerateContent?alt=sse.
+// It calls the Gemini API method streamGenerateContent?alt=sse. It sends exactly
+// one request.
 func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (iter.Seq[ChatStreamChunkResponse], func() error) {
 	if len(in.GenerationConfig.ResponseModalities) == 0 {
 		in.GenerationConfig.ResponseModalities = make([]Modality, len(c.impl.OutputModalities))
@@ -782,10 +873,7 @@ func (c *Client) CacheList(ctx context.Context) ([]genai.CacheEntry, error) {
 func (c *Client) CacheListRaw(ctx context.Context) ([]CachedContent, error) {
 	// https://ai.google.dev/api/caching#method:-cachedcontents.list
 	// pageSize, pageToken
-	var data struct {
-		CachedContents []CachedContent `json:"cachedContents"`
-		NextPageToken  string          `json:"nextPageToken"`
-	}
+	var data ListCachedContentsResponse
 	baseURL := "https://generativelanguage.googleapis.com/v1beta/cachedContents?pageSize=100"
 	var out []CachedContent
 	for ctx.Err() == nil {
@@ -872,6 +960,9 @@ func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, er
 	if !op.Done {
 		res.Usage.FinishReason = genai.Pending
 		return res, nil
+	}
+	if e := &op.Error; e.Code != 0 || e.Message != "" {
+		return res, fmt.Errorf("job %q failed (%d): %s", id, e.Code, e.Message)
 	}
 	res.Usage.FinishReason = genai.FinishedStop
 	for _, p := range op.Response.GenerateVideoResponse.GeneratedSamples {
@@ -1051,12 +1142,7 @@ func (c *Client) CountTokens(ctx context.Context, msgs genai.Messages, opts ...g
 // https://ai.google.dev/api/files#method:-media.upload
 func (c *Client) FileUpload(ctx context.Context, displayName, mimeType string, r io.Reader) (*FileMetadata, error) {
 	// Phase 1: Start the resumable upload.
-	meta := struct {
-		File struct {
-			DisplayName string `json:"displayName"`
-		} `json:"file"`
-	}{}
-	meta.File.DisplayName = displayName
+	meta := CreateFileRequest{File: CreateFileRequestFile{DisplayName: displayName}}
 	body, err := json.Marshal(&meta, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
@@ -1102,9 +1188,7 @@ func (c *Client) FileUpload(ctx context.Context, displayName, mimeType string, r
 		}
 		return nil, err
 	}
-	var result struct {
-		File FileMetadata `json:"file"`
-	}
+	var result UploadFileResponse
 	if err := c.impl.DecodeResponse(resp, uploadURL, &result); err != nil {
 		return nil, err
 	}
@@ -1162,9 +1246,7 @@ func (c *Client) FileDelete(ctx context.Context, name string) error {
 //
 // https://ai.google.dev/gemini-api/docs/file-search
 func (c *Client) FileSearchStoreCreate(ctx context.Context, displayName string) (*FileSearchStore, error) {
-	req := struct {
-		DisplayName string `json:"displayName"`
-	}{DisplayName: displayName}
+	req := CreateFileSearchStoreRequest{DisplayName: displayName}
 	var resp FileSearchStore
 	u := "https://generativelanguage.googleapis.com/v1beta/fileSearchStores"
 	if err := c.impl.DoRequest(ctx, "POST", u, &req, &resp); err != nil {
@@ -1229,9 +1311,7 @@ func (c *Client) FileSearchStoreDelete(ctx context.Context, name string, force b
 // https://ai.google.dev/gemini-api/docs/file-search
 func (c *Client) FileSearchStoreUploadDocument(ctx context.Context, store, displayName, mimeType string, r io.Reader) (*Operation, error) {
 	// Phase 1: Start the resumable upload.
-	meta := struct {
-		DisplayName string `json:"displayName,omitzero"`
-	}{DisplayName: displayName}
+	meta := UploadToFileSearchStoreRequest{DisplayName: displayName}
 	body, err := json.Marshal(&meta, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
@@ -1293,9 +1373,7 @@ func (c *Client) FileSearchStoreUploadDocument(ctx context.Context, store, displ
 //
 // https://ai.google.dev/gemini-api/docs/file-search
 func (c *Client) FileSearchStoreImportFile(ctx context.Context, store, fileName string) (*Operation, error) {
-	req := struct {
-		FileName string `json:"fileName"`
-	}{FileName: fileName}
+	req := ImportFileRequest{FileName: fileName}
 	var resp Operation
 	u := "https://generativelanguage.googleapis.com/v1beta/" + store + ":importFile"
 	if err := c.impl.DoRequest(ctx, "POST", u, &req, &resp); err != nil {
@@ -1463,12 +1541,20 @@ func compareVersions(a, b string) int {
 }
 
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
+//
+// A chunk whose [ChatResponse].PromptFeedback has a block reason ends the
+// stream with an error naming the reason and message.
 func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Reply], func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
 	u := genai.Usage{}
 
 	return func(yield func(genai.Reply) bool) {
 			for pkt := range chunks {
+				if err := pkt.PromptFeedback.blocked(); err != nil {
+					pkt.UsageMetadata.To(&u)
+					finalErr = err
+					return
+				}
 				if len(pkt.Candidates) != 1 {
 					continue
 				}
@@ -1675,6 +1761,8 @@ func (c *Client) EmbedRaw(ctx context.Context, in *BatchEmbeddingRequest, out *B
 // Requests are limited to 20 MB JSON; Source inputs are consumed synchronously
 // into a private temporary file. Its lifetime extends until all transport-owned
 // request bodies close, including uploads continuing after an early response.
+// It sends exactly one request; resume an interaction with status
+// [InteractionRequiresContinuation] through [InteractionRequest].ContinuationToken.
 func (c *Client) InteractionRaw(ctx context.Context, in *InteractionRequest, out *InteractionResponse) (err error) {
 	if out == nil {
 		return errors.New("interaction response is required")
@@ -1717,24 +1805,184 @@ func (c *Client) InteractionRaw(ctx context.Context, in *InteractionRequest, out
 // iterating. Finish must not race iteration. Error and terminal events are yielded
 // before their errors are returned by finish. SSE events are limited to 1 MiB.
 // The request's Stream field is overridden without mutating it. Source ownership
-// and request size limits match InteractionRaw.
+// and request size limits match InteractionRaw. It sends exactly one request.
+//
+// The stream ends without error on an interaction.completed event whose status
+// is [InteractionCompleted] (or empty) or [InteractionRequiresContinuation];
+// the event's [InteractionEvent].Interaction is the final interaction. Resume
+// with [InteractionRequest].ContinuationToken. Status updates with
+// [InteractionQueued], [InteractionInProgress], [InteractionCompleted] or
+// [InteractionRequiresContinuation] do not end the stream; any other status,
+// an error event or a final interaction with errors ends it with an error.
 func (c *Client) InteractionStreamRaw(ctx context.Context, in *InteractionRequest) (iter.Seq[InteractionEvent], func() error) {
-	resp, err := c.interactionRequest(ctx, in, true)
+	stream, _, err := c.openInteractionStream(ctx, in)
 	if err != nil {
 		return yieldNothing[InteractionEvent], func() error { return err }
 	}
-	if resp.StatusCode != http.StatusOK {
-		err = c.impl.DecodeError(speechEndpoint, resp)
-		return yieldNothing[InteractionEvent], func() error { return err }
-	}
-	if typ, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type")); err != nil || typ != "text/event-stream" {
-		err = errors.Join(errors.New("speech response must be an event stream"), resp.Body.Close())
-		return yieldNothing[InteractionEvent], func() error { return err }
-	}
-	scan := bufio.NewScanner(resp.Body)
-	scan.Buffer(make([]byte, 4096), 1024*1024)
-	stream := &interactionStream{body: resp.Body, scan: scan}
 	return stream.iterate, stream.finish
+}
+
+// Interaction creates an Interactions speech request like [Client.InteractionRaw]
+// and continues it while the server stops at its per-request decode limit,
+// based on go-genai v1.80.0 interactions/continuation.go Interactions.Create.
+//
+// While a response has status [InteractionRequiresContinuation], Interaction
+// sends in again with the response's [InteractionResponse].ContinuationToken.
+// With [InteractionRequest].Store unset or true, the request also sets
+// [InteractionRequest].PreviousInteractionID to the response's
+// [InteractionResponse].ID and omits [InteractionRequest].Input; with
+// [InteractionRequest].Store false, it resends [InteractionRequest].Input,
+// reading each [InteractionContent].Source again. It stops on any other status
+// or when a response returns the token it was sent with. Each request creates
+// an interaction on the server and re-bills the input tokens. Continuation is
+// capped; see [GenOption].DisableContinuation.
+//
+// out merges the responses: [InteractionResponse].Steps are concatenated in
+// order without the user_input steps that later responses repeat,
+// [InteractionResponse].Usage sums every count with
+// [InteractionUsage].InitialInputTokens from the first response,
+// [InteractionResponse].ContinuationIDs lists every interaction ID in order,
+// [InteractionResponse].PreviousInteractionID and
+// [InteractionResponse].Created come from the first response and the other
+// fields from the last. Pass its [InteractionResponse].ID as
+// [InteractionRequest].PreviousInteractionID to continue the conversation.
+//
+// The only option is [*GenOption] with [GenOption].DisableContinuation, which
+// sends a single request. A failure of the first request is returned as by
+// [Client.InteractionRaw]; a later failure returns
+// [*InteractionInterruptedError] with out holding the merged responses so far.
+func (c *Client) Interaction(ctx context.Context, in *InteractionRequest, out *InteractionResponse, opts ...genai.GenOption) error {
+	enabled, err := interactionContinuationEnabled(opts)
+	if err != nil {
+		return err
+	}
+	if err := c.InteractionRaw(ctx, in, out); err != nil || !enabled {
+		return err
+	}
+	hops := interactionHops{*out}
+	sent := in.ContinuationToken
+	for len(hops) < maxContinuationRequests {
+		last := &hops[len(hops)-1]
+		tok := last.nextContinuationToken(sent)
+		if tok == "" {
+			break
+		}
+		var hop InteractionResponse
+		if err := c.InteractionRaw(ctx, in.resume(tok, last.ID), &hop); err != nil {
+			*out = hops.merge()
+			e := &InteractionInterruptedError{ContinuationToken: tok, ContinuationIDs: out.ContinuationIDs, Err: err}
+			if in.stored() {
+				e.InteractionID = last.ID
+			}
+			return e
+		}
+		hops = append(hops, hop)
+		sent = tok
+	}
+	*out = hops.merge()
+	return nil
+}
+
+// InteractionStream creates a streaming Interactions speech request like
+// [Client.InteractionStreamRaw] and continues it while the server stops at its
+// per-request decode limit or the stream drops, based on go-genai v1.80.0
+// interactions/continuation.go Interactions.Create. It sends the first request
+// before returning; finish has the contract of the one
+// [Client.InteractionStreamRaw] returns. Later requests are sent during
+// iteration and read in again, including each [InteractionContent].Source, so
+// in and its Source inputs must stay valid and unmodified until finish
+// returns.
+//
+// After an interaction.completed event with status
+// [InteractionRequiresContinuation], InteractionStream sends in again with its
+// token, built as by [Client.Interaction], and yields the next request's
+// events. Every request's events are yielded unchanged, including each
+// interaction.created event and the intermediate interaction.completed events.
+// It stops when a request ends with another status or returns the token it
+// was sent with. Each request re-bills the input tokens.
+//
+// When a stream drops after a checkpoint token, from an
+// interaction.status_update event, and before more output, InteractionStream
+// resumes from that token, again after each drop without a new one. A request
+// that fails before the server answers, or that the server rejects with an API
+// error, is not retried.
+//
+// Continuation is capped; see [GenOption].DisableContinuation.
+//
+// The only option is [*GenOption] with [GenOption].DisableContinuation, which
+// sends a single request. A failure after a token newer than
+// [InteractionRequest].ContinuationToken returns
+// [*InteractionInterruptedError]; the events already yielded stand.
+func (c *Client) InteractionStream(ctx context.Context, in *InteractionRequest, opts ...genai.GenOption) (iter.Seq[InteractionEvent], func() error) {
+	enabled, err := interactionContinuationEnabled(opts)
+	if err != nil {
+		return yieldNothing[InteractionEvent], func() error { return err }
+	}
+	if !enabled || in == nil {
+		return c.InteractionStreamRaw(ctx, in)
+	}
+	req := *in
+	s := interactionStreamState{nextToken: req.ContinuationToken, initialToken: req.ContinuationToken, store: req.stored()}
+	var events iter.Seq[InteractionEvent]
+	var finishHop func() error
+	// open sends the request of the hop [interactionStreamState.startHop]
+	// started.
+	open := func(r *InteractionRequest) {
+		stream, responded, err := c.openInteractionStream(ctx, r)
+		s.hop.responded = responded
+		s.hop.opened = err == nil
+		if err != nil {
+			events = yieldNothing[InteractionEvent]
+			finishHop = func() error { return err }
+			return
+		}
+		events = stream.iterate
+		finishHop = stream.finish
+	}
+	s.startHop()
+	open(&req)
+	var finalErr error
+	done := false
+	fnEvents := func(yield func(InteractionEvent) bool) {
+		if done {
+			return
+		}
+		defer func() { done = true }()
+		for {
+			if finishHop == nil {
+				tok, owner := s.startHop()
+				open(req.resume(tok, owner))
+			}
+			stopped := false
+			for e := range events {
+				s.observe(&e)
+				if stopped = !yield(e); stopped {
+					break
+				}
+			}
+			hopErr := finishHop()
+			finishHop = nil
+			if stopped {
+				finalErr = hopErr
+				return
+			}
+			more, err := s.endHop(hopErr, ctx.Err() != nil)
+			if !more {
+				finalErr = err
+				return
+			}
+		}
+	}
+	fnFinish := func() error {
+		if finishHop != nil {
+			// Never iterated.
+			finalErr = finishHop()
+			finishHop = nil
+			done = true
+		}
+		return finalErr
+	}
+	return fnEvents, fnFinish
 }
 
 // ConnectLiveRaw opens the native Gemini Live protocol with the supplied setup.
@@ -2145,4 +2393,283 @@ func (c *Client) interactionRequest(ctx context.Context, in *InteractionRequest,
 		resp = nil
 	}
 	return resp, err
+}
+
+// openInteractionStream sends one streaming Interactions request. It also
+// reports whether the server answered, even when it returns an error.
+func (c *Client) openInteractionStream(ctx context.Context, in *InteractionRequest) (*interactionStream, bool, error) {
+	resp, err := c.interactionRequest(ctx, in, true)
+	if err != nil {
+		return nil, false, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, true, c.impl.DecodeError(speechEndpoint, resp)
+	}
+	if typ, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type")); err != nil || typ != "text/event-stream" {
+		return nil, true, errors.Join(errors.New("speech response must be an event stream"), resp.Body.Close())
+	}
+	scan := bufio.NewScanner(resp.Body)
+	scan.Buffer(make([]byte, 4096), 1024*1024)
+	return &interactionStream{body: resp.Body, scan: scan}, true, nil
+}
+
+// ContinuationInterruptedError reports a [Client.GenSync] continuation request
+// that failed after an earlier request of the same call succeeded, or a
+// [Client.GenStream] call that failed after it received a continuation token.
+//
+// GenSync returns it with the result merged from the successful requests;
+// GenStream with the usage so far, after the fragments it yielded. Resume by
+// sending the original [ChatRequest] with [ChatRequest].ContinuationToken set
+// to [ContinuationInterruptedError].ContinuationToken through
+// [Client.GenSyncRaw] or [Client.GenStreamRaw].
+type ContinuationInterruptedError struct {
+	// ContinuationToken is the token to resume from: for GenSync, the token the
+	// failed request was sent with; for GenStream, the latest checkpoint token
+	// received.
+	ContinuationToken []byte
+	// Err is the cause: an API, transport, decoding or context error.
+	Err error
+}
+
+// Error implements [error].
+func (e *ContinuationInterruptedError) Error() string {
+	return "gemini continuation interrupted: " + e.Err.Error()
+}
+
+// Unwrap returns [ContinuationInterruptedError].Err.
+func (e *ContinuationInterruptedError) Unwrap() error {
+	return e.Err
+}
+
+// InteractionInterruptedError reports a [Client.Interaction] or
+// [Client.InteractionStream] call that failed after the server returned a
+// continuation token, mirroring go-genai v1.80.0
+// interactions/models/apierrors ContinuationInterruptedError.
+//
+// [Client.Interaction] returns it with the responses so far merged into its
+// output; [Client.InteractionStream] after the events it yielded. Resume by
+// sending the original [InteractionRequest] with
+// [InteractionRequest].ContinuationToken set to
+// [InteractionInterruptedError].ContinuationToken: with
+// [InteractionRequest].Store unset or true, also set
+// [InteractionRequest].PreviousInteractionID to
+// [InteractionInterruptedError].InteractionID and omit
+// [InteractionRequest].Input; with [InteractionRequest].Store false, resend
+// [InteractionRequest].Input.
+type InteractionInterruptedError struct {
+	// ContinuationToken is the latest token to resume from. For
+	// [Client.InteractionStream] it may be a checkpoint that precedes yielded
+	// output, which resuming generates again.
+	ContinuationToken string
+	// InteractionID is the ID of the interaction that issued
+	// [InteractionInterruptedError].ContinuationToken, empty when unknown or
+	// when [InteractionRequest].Store is false.
+	InteractionID string
+	// ContinuationIDs are the IDs of the interactions the call created, in
+	// order.
+	ContinuationIDs []string
+	// Err is the cause: an API, transport, decoding, stream or context error.
+	Err error
+}
+
+// Error implements [error].
+func (e *InteractionInterruptedError) Error() string {
+	return "gemini interaction continuation interrupted: " + e.Err.Error()
+}
+
+// Unwrap returns [InteractionInterruptedError].Err.
+func (e *InteractionInterruptedError) Unwrap() error {
+	return e.Err
+}
+
+// maxContinuationRequests is the maximum number of requests one
+// [Client.GenSync], [Client.GenStream], [Client.Interaction] or
+// [Client.InteractionStream] call sends, reconnects included;
+// [GenOption].DisableContinuation documents the outcome. It replaces go-genai
+// v1.80.0's budget of 3 reconnects in a row without progress
+// (maxStreamReconnectsWithoutProgress, interactions
+// MaxStreamReconnectsWithoutProgress): exhausting that budget takes at least 5
+// requests, so it could not stop a call before the cap. go-genai has no request
+// cap.
+const maxContinuationRequests = 5
+
+// continuationEnabled reports whether opts let a call send continuation
+// requests.
+func continuationEnabled(opts []genai.GenOption) bool {
+	for _, opt := range opts {
+		if v, ok := opt.(*GenOption); ok && v.DisableContinuation {
+			return false
+		}
+	}
+	return true
+}
+
+// interactionContinuationEnabled validates the options of [Client.Interaction]
+// and [Client.InteractionStream] and reports whether they continue.
+func interactionContinuationEnabled(opts []genai.GenOption) (bool, error) {
+	for _, opt := range opts {
+		if o, ok := opt.(*GenOption); !ok || o == nil || *o != (GenOption{DisableContinuation: o.DisableContinuation}) {
+			return false, fmt.Errorf("unsupported interaction option %T; only gemini.GenOption.DisableContinuation applies", opt)
+		}
+	}
+	if err := base.CheckDuplicateGenOptions(opts); err != nil {
+		return false, err
+	}
+	return continuationEnabled(opts), nil
+}
+
+// streamContinuation owns the requests ("hops") of one [Client.GenStream]
+// call, based on go-genai v1.80.0 streamContinuation with
+// [maxContinuationRequests] in place of its reconnect budget.
+//
+// A hop resumes the run with the latest checkpoint token when it ends with
+// [FinishContinuation] and a new token, or without a finish reason after a new
+// token (a dropped stream). A hop that ends without a finish reason, content or
+// a new token is resent from its start token. An API error before the hop's
+// first chunk is not retried. At most [maxContinuationRequests] hops are sent.
+type streamContinuation struct {
+	enabled bool
+	// requests is the number of hops started.
+	requests int
+	// resumeToken is the token the next hop resumes from.
+	resumeToken []byte
+	// lastErr is the latest hop error since the run last made progress.
+	lastErr error
+	hop     streamHop
+}
+
+// startHop resets the hop state and returns the token to send it with.
+func (s *streamContinuation) startHop() []byte {
+	s.requests++
+	s.hop = streamHop{startToken: s.resumeToken}
+	return s.resumeToken
+}
+
+// observe records the hop state of each chunk.
+func (s *streamContinuation) observe(chunks iter.Seq[ChatStreamChunkResponse]) iter.Seq[ChatStreamChunkResponse] {
+	return func(yield func(ChatStreamChunkResponse) bool) {
+		h := &s.hop
+		for pkt := range chunks {
+			h.gotChunk = true
+			if p := &pkt.PromptFeedback; p.BlockReason != "" || p.BlockReasonMessage != "" || len(p.SafetyRatings) != 0 {
+				h.promptFeedback = true
+			}
+			if len(pkt.Candidates) != 0 {
+				cand := &pkt.Candidates[0]
+				if len(cand.Content.Parts) != 0 {
+					h.content = true
+				}
+				f := cand.FinishReason
+				if f != "" && f != FinishUnspecified {
+					h.finishReason = f
+				}
+				if len(cand.ContinuationToken) != 0 {
+					h.token = cand.ContinuationToken
+				}
+			}
+			if !yield(pkt) {
+				return
+			}
+		}
+	}
+}
+
+// endHop ends the current hop, which failed with hopErr if not nil. It reports
+// whether to send another hop; if not, it returns the error to surface.
+func (s *streamContinuation) endHop(ctx context.Context, hopErr error) (bool, error) {
+	h := &s.hop
+	if hopErr != nil && ctx.Err() != nil {
+		return false, hopErr
+	}
+	if hopErr != nil && !h.gotChunk && isAPIError(hopErr) {
+		// The server rejected the request; HTTP retries own it.
+		return false, hopErr
+	}
+	if hopErr != nil {
+		s.lastErr = hopErr
+	} else if h.content || h.newToken() {
+		s.lastErr = nil
+	}
+	s.nextResumeToken()
+	if s.enabled && len(s.resumeToken) != 0 && s.requests < maxContinuationRequests {
+		return true, nil
+	}
+	if hopErr != nil {
+		return false, hopErr
+	}
+	if h.finishReason == "" && !h.promptFeedback {
+		// Gave up on a stream that never finished.
+		if s.lastErr == nil && (len(h.token) != 0 || len(h.startToken) != 0) {
+			// It closed between events after a checkpoint: the reply is
+			// truncated and resumable.
+			return false, io.ErrUnexpectedEOF
+		}
+		return false, s.lastErr
+	}
+	return false, nil
+}
+
+// nextResumeToken sets the token to resume from after the current hop, nil
+// to stop.
+func (s *streamContinuation) nextResumeToken() {
+	h := &s.hop
+	switch {
+	case h.promptFeedback:
+		s.resumeToken = nil
+	case h.finishReason != "":
+		s.resumeToken = nil
+		if h.finishReason == FinishContinuation && h.newToken() {
+			s.resumeToken = h.token
+		}
+	case h.newToken():
+		s.resumeToken = h.token
+	case h.content:
+		s.resumeToken = nil
+	default:
+		s.resumeToken = h.startToken
+	}
+}
+
+// interrupted wraps err with the token to resume from, if the run has one.
+func (s *streamContinuation) interrupted(err error) error {
+	h := &s.hop
+	if !h.finishReason.resumable() {
+		return err
+	}
+	tok := h.token
+	if len(tok) == 0 {
+		tok = h.startToken
+	}
+	if len(tok) == 0 {
+		return err
+	}
+	return &ContinuationInterruptedError{ContinuationToken: tok, Err: err}
+}
+
+// streamHop is the state of the current hop of a [streamContinuation].
+type streamHop struct {
+	// startToken is the token the hop was sent with; nil for the first hop.
+	startToken []byte
+	// token is the latest checkpoint token the hop received.
+	token          []byte
+	finishReason   FinishReason
+	gotChunk       bool
+	content        bool
+	promptFeedback bool
+}
+
+// newToken reports whether the hop received a checkpoint token other than the
+// one it was sent with.
+func (h *streamHop) newToken() bool {
+	return len(h.token) != 0 && !bytes.Equal(h.token, h.startToken)
+}
+
+// isAPIError reports whether err is an error response from the API rather
+// than a transport or decoding failure.
+func isAPIError(err error) bool {
+	if e, ok := errors.AsType[base.ErrAPI](err); ok && e.IsAPIError() {
+		return true
+	}
+	_, ok := errors.AsType[*httpjson.Error](err)
+	return ok
 }

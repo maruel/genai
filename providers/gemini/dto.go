@@ -6,11 +6,20 @@
 //
 // API reference: https://ai.google.dev/api/?lang=rest
 //
-// Source: https://github.com/googleapis/go-genai
+// Source: https://github.com/googleapis/go-genai tag v1.80.0, commit
+// 27375d075c00f610108cf372a47ad59d26f155c5. The generateContent request,
+// response, safety and enum types follow types.go and the Gemini Developer API
+// converters in models.go (generateContentParametersToMldev,
+// generateContentConfigToMldev, candidateFromMldev); fields those converters
+// reject are not modeled. v1.80.0 only generates images through Vertex AI, so
+// [ImageInstance], [Image] and [ImageResponse] follow its Vertex converters;
+// [ImageParameters] predates them. go-genai leaves error details
+// untyped; [ErrorDetail] follows google/rpc/error_details.proto.
 
 package gemini
 
 import (
+	"bytes"
 	"encoding/base64"
 	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
@@ -350,31 +359,85 @@ type Value struct {
 	ListValue   []Value     `json:"list_value,omitzero"`
 }
 
-// SafetySetting is documented at https://ai.google.dev/api/generate-content?hl=en#v1beta.SafetySetting
+// SafetySetting is documented at https://ai.google.dev/api/generate-content#v1beta.SafetySetting
+//
+// The Gemini Developer API rejects the method field, so it is not modeled.
 type SafetySetting struct {
-	Category  string `json:"category"`  // https://ai.google.dev/api/generate-content?hl=en#v1beta.HarmCategory
-	Threshold int64  `json:"threshold"` // https://ai.google.dev/api/generate-content?hl=en#HarmBlockThreshold
+	Category  HarmCategory       `json:"category"`
+	Threshold HarmBlockThreshold `json:"threshold"`
 }
+
+// HarmCategory is documented at https://ai.google.dev/api/generate-content#v1beta.HarmCategory
+type HarmCategory string
+
+// HarmCategory values. The image categories and [HarmCategoryJailbreak] are
+// documented as unsupported by the Gemini Developer API.
+const (
+	HarmCategoryCivicIntegrity        HarmCategory = "HARM_CATEGORY_CIVIC_INTEGRITY"
+	HarmCategoryDangerousContent      HarmCategory = "HARM_CATEGORY_DANGEROUS_CONTENT"
+	HarmCategoryHarassment            HarmCategory = "HARM_CATEGORY_HARASSMENT"
+	HarmCategoryHateSpeech            HarmCategory = "HARM_CATEGORY_HATE_SPEECH"
+	HarmCategoryImageDangerousContent HarmCategory = "HARM_CATEGORY_IMAGE_DANGEROUS_CONTENT"
+	HarmCategoryImageHarassment       HarmCategory = "HARM_CATEGORY_IMAGE_HARASSMENT"
+	HarmCategoryImageHate             HarmCategory = "HARM_CATEGORY_IMAGE_HATE"
+	HarmCategoryImageSexuallyExplicit HarmCategory = "HARM_CATEGORY_IMAGE_SEXUALLY_EXPLICIT"
+	HarmCategoryJailbreak             HarmCategory = "HARM_CATEGORY_JAILBREAK"
+	HarmCategorySexuallyExplicit      HarmCategory = "HARM_CATEGORY_SEXUALLY_EXPLICIT"
+	HarmCategoryUnspecified           HarmCategory = "HARM_CATEGORY_UNSPECIFIED"
+)
+
+// HarmBlockThreshold is documented at https://ai.google.dev/api/generate-content#HarmBlockThreshold
+//
+// Content whose harm probability reaches the threshold is blocked.
+type HarmBlockThreshold string
+
+// HarmBlockThreshold values.
+const (
+	HarmBlockThresholdBlockLowAndAbove    HarmBlockThreshold = "BLOCK_LOW_AND_ABOVE"
+	HarmBlockThresholdBlockMediumAndAbove HarmBlockThreshold = "BLOCK_MEDIUM_AND_ABOVE"
+	HarmBlockThresholdBlockNone           HarmBlockThreshold = "BLOCK_NONE"
+	HarmBlockThresholdBlockOnlyHigh       HarmBlockThreshold = "BLOCK_ONLY_HIGH"
+	HarmBlockThresholdOff                 HarmBlockThreshold = "OFF"
+	HarmBlockThresholdUnspecified         HarmBlockThreshold = "HARM_BLOCK_THRESHOLD_UNSPECIFIED"
+)
 
 // Tool is documented at https://ai.google.dev/api/caching?hl=en#Tool
 type Tool struct {
-	FunctionDeclarations []FunctionDeclaration `json:"functionDeclarations,omitzero"`
-	// https://ai.google.dev/api/caching?hl=en#GoogleSearchRetrieval
-	GoogleSearchRetrieval struct {
-		// https://ai.google.dev/api/caching?hl=en#DynamicRetrievalConfig
-		DynamicRetrievalConfig struct {
-			// https://ai.google.dev/api/caching?hl=en#Mode
-			Mode             string  `json:"mode,omitzero"` // MODE_UNSPECIFIED, MODE_DYNAMIC
-			DynamicThreshold float64 `json:"dynamicThreshold,omitzero"`
-		} `json:"dynamicRetrievalConfig,omitzero"`
-	} `json:"googleSearchRetrieval,omitzero"`
-	CodeExecution *struct{} `json:"codeExecution,omitzero"`
-	URLContext    *struct{} `json:"urlContext,omitzero"`
+	FunctionDeclarations  []FunctionDeclaration `json:"functionDeclarations,omitzero"`
+	GoogleSearchRetrieval GoogleSearchRetrieval `json:"googleSearchRetrieval,omitzero"`
+	CodeExecution         *struct{}             `json:"codeExecution,omitzero"`
+	URLContext            *struct{}             `json:"urlContext,omitzero"`
 	// GoogleSearch presence signifies that it should be enabled,
 	GoogleSearch *GoogleSearch `json:"googleSearch,omitzero"`
 	// FileSearch enables file search tool.
 	FileSearch *FileSearch `json:"fileSearch,omitzero"`
 }
+
+// GoogleSearchRetrieval is documented at https://ai.google.dev/api/caching?hl=en#GoogleSearchRetrieval
+//
+// It is the legacy search grounding tool; newer models use [GoogleSearch].
+type GoogleSearchRetrieval struct {
+	DynamicRetrievalConfig DynamicRetrievalConfig `json:"dynamicRetrievalConfig,omitzero"`
+}
+
+// DynamicRetrievalConfig is documented at https://ai.google.dev/api/caching?hl=en#DynamicRetrievalConfig
+type DynamicRetrievalConfig struct {
+	Mode DynamicRetrievalConfigMode `json:"mode,omitzero"`
+	// DynamicThreshold is a pointer because 0 always triggers retrieval while
+	// omission uses the server default.
+	DynamicThreshold *float64 `json:"dynamicThreshold,omitzero"`
+}
+
+// DynamicRetrievalConfigMode is documented at https://ai.google.dev/api/caching?hl=en#Mode
+type DynamicRetrievalConfigMode string
+
+// DynamicRetrievalConfigMode values.
+const (
+	// DynamicRetrievalConfigModeDynamic retrieves only when the system decides it is necessary.
+	DynamicRetrievalConfigModeDynamic DynamicRetrievalConfigMode = "MODE_DYNAMIC"
+	// DynamicRetrievalConfigModeUnspecified always triggers retrieval.
+	DynamicRetrievalConfigModeUnspecified DynamicRetrievalConfigMode = "MODE_UNSPECIFIED"
+)
 
 // GoogleSearch is "documented" at https://ai.google.dev/gemini-api/docs/google-search
 type GoogleSearch struct{}
@@ -413,22 +476,50 @@ const (
 
 // ToolConfig is documented at https://ai.google.dev/api/caching?hl=en#ToolConfig
 type ToolConfig struct {
-	// https://ai.google.dev/api/caching?hl=en#FunctionCallingConfig
-	FunctionCallingConfig struct {
-		Mode                 ToolMode `json:"mode,omitzero"`
-		AllowedFunctionNames []string `json:"allowedFunctionNames,omitzero"`
-	} `json:"functionCallingConfig,omitzero"`
+	FunctionCallingConfig FunctionCallingConfig `json:"functionCallingConfig,omitzero"`
+	RetrievalConfig       RetrievalConfig       `json:"retrievalConfig,omitzero"`
+	// IncludeServerSideToolInvocations returns the server-side tool calls and
+	// their responses within the candidate content.
+	IncludeServerSideToolInvocations bool `json:"includeServerSideToolInvocations,omitzero"`
+}
+
+// FunctionCallingConfig is documented at https://ai.google.dev/api/caching?hl=en#FunctionCallingConfig
+//
+// The Gemini Developer API rejects streamFunctionCallArguments, so it is not
+// modeled.
+type FunctionCallingConfig struct {
+	Mode ToolMode `json:"mode,omitzero"`
+	// AllowedFunctionNames limits the predicted calls when Mode is [ToolModeAny]
+	// or [ToolModeValidated].
+	AllowedFunctionNames []string `json:"allowedFunctionNames,omitzero"`
+}
+
+// RetrievalConfig is documented at https://ai.google.dev/api/caching?hl=en#RetrievalConfig
+type RetrievalConfig struct {
+	LatLng       *LatLng `json:"latLng,omitzero"`
+	LanguageCode string  `json:"languageCode,omitzero"`
+}
+
+// LatLng is documented at https://ai.google.dev/api/caching?hl=en#LatLng
+//
+// Both coordinates are always sent: 0 is a valid latitude and longitude.
+type LatLng struct {
+	Latitude  float64 `json:"latitude"`  // [-90, 90]
+	Longitude float64 `json:"longitude"` // [-180, 180]
 }
 
 // Modality is documented at https://ai.google.dev/api/generate-content#Modality
+//
+// It is a requested response modality; token counts use [MediaModality].
 type Modality string
 
 // Modality values.
 const (
-	ModalityUnspecified Modality = "" // "MODALITY_UNSPECIFIED"
 	ModalityAudio       Modality = "AUDIO"
 	ModalityImage       Modality = "IMAGE"
 	ModalityText        Modality = "TEXT"
+	ModalityUnspecified Modality = "MODALITY_UNSPECIFIED"
+	ModalityVideo       Modality = "VIDEO"
 )
 
 // MediaResolution is documented at https://ai.google.dev/api/generate-content#MediaResolution
@@ -436,55 +527,38 @@ type MediaResolution string
 
 // Media resolution values.
 const (
-	MediaResolutionUnspecified MediaResolution = ""       // "MEDIA_RESOLUTION_UNSPECIFIED"
-	MediaResolutionLow         MediaResolution = "LOW"    // 64 tokens
-	MediaResolutionMedium      MediaResolution = "MEDIUM" // 256 tokens
-	MediaResolutionHigh        MediaResolution = "HIGH"   // zoomed reframing with 256 tokens
+	MediaResolutionHigh        MediaResolution = "MEDIA_RESOLUTION_HIGH"   // zoomed reframing with 256 tokens
+	MediaResolutionLow         MediaResolution = "MEDIA_RESOLUTION_LOW"    // 64 tokens
+	MediaResolutionMedium      MediaResolution = "MEDIA_RESOLUTION_MEDIUM" // 256 tokens
+	MediaResolutionUnspecified MediaResolution = "MEDIA_RESOLUTION_UNSPECIFIED"
 )
 
 // Request and response types.
 
 // ChatRequest is documented at https://ai.google.dev/api/generate-content?hl=en#text_gen_text_only_prompt-SHELL
+//
+// Its fields follow generateContentParametersToMldev and
+// generateContentConfigToMldev in go-genai models.go: the converter moves
+// safetySettings, tools, toolConfig, systemInstruction, labels, cachedContent,
+// serviceTier, continuationToken and store to the top level.
 type ChatRequest struct {
-	Contents          []Content       `json:"contents"`
-	Tools             []Tool          `json:"tools,omitzero"`
-	ToolConfig        ToolConfig      `json:"toolConfig,omitzero"`
-	SafetySettings    []SafetySetting `json:"safetySettings,omitzero"`
-	SystemInstruction Content         `json:"systemInstruction,omitzero"`
-	// https://ai.google.dev/api/generate-content?hl=en#v1beta.GenerationConfig
-	GenerationConfig struct {
-		StopSequences              []string   `json:"stopSequences,omitzero"`
-		ResponseMimeType           string     `json:"responseMimeType,omitzero"` // "text/plain", "application/json", "text/x.enum"
-		ResponseSchema             Schema     `json:"responseSchema,omitzero"`   // Requires ResponseMimeType == "application/json"
-		ResponseModalities         []Modality `json:"responseModalities,omitzero"`
-		CandidateCount             int64      `json:"candidateCount,omitzero"` // >= 1
-		MaxOutputTokens            int64      `json:"maxOutputTokens,omitzero"`
-		Temperature                float64    `json:"temperature,omitzero"` // [0, 2]
-		TopP                       float64    `json:"topP,omitzero"`
-		TopK                       int64      `json:"topK,omitzero"`
-		Seed                       int64      `json:"seed,omitzero"`
-		PresencePenalty            float64    `json:"presencePenalty,omitzero"`
-		FrequencyPenalty           float64    `json:"frequencyPenalty,omitzero"`
-		ResponseLogprobs           bool       `json:"responseLogprobs,omitzero"`
-		Logprobs                   int64      `json:"logprobs,omitzero"`
-		EnableEnhancedCivicAnswers bool       `json:"enableEnhancedCivicAnswers,omitzero"`
-		// https://ai.google.dev/api/generate-content?hl=en#SpeechConfig
-		SpeechConfig struct {
-			// https://ai.google.dev/api/generate-content?hl=en#VoiceConfig
-			VoiceConfig struct {
-				// https://ai.google.dev/api/generate-content?hl=en#PrebuiltVoiceConfig
-				PrebuiltVoiceConfig struct {
-					VoiceName string `json:"voiceName,omitzero"`
-				} `json:"prebuiltVoiceConfig,omitzero"`
-			} `json:"voiceConfig,omitzero"`
-		} `json:"speechConfig,omitzero"`
-		// See https://ai.google.dev/gemini-api/docs/thinking#rest
-		// This is frustrating: it must be present for thinking models to make it possible to disable thinking. It
-		// must NOT be present for non-thinking models.
-		ThinkingConfig  *ThinkingConfig `json:"thinkingConfig,omitzero"`
-		MediaResolution MediaResolution `json:"mediaResolution,omitzero"`
-	} `json:"generationConfig,omitzero"`
-	CachedContent string `json:"cachedContent,omitzero"` // Name of the cached content with "cachedContents/" prefix.
+	Contents          []Content        `json:"contents"`
+	Tools             []Tool           `json:"tools,omitzero"`
+	ToolConfig        ToolConfig       `json:"toolConfig,omitzero"`
+	SafetySettings    []SafetySetting  `json:"safetySettings,omitzero"`
+	SystemInstruction Content          `json:"systemInstruction,omitzero"`
+	GenerationConfig  GenerationConfig `json:"generationConfig,omitzero"`
+	CachedContent     string           `json:"cachedContent,omitzero"` // Name of the cached content with "cachedContents/" prefix.
+	// Labels are user-defined metadata attached to the request.
+	Labels      map[string]string `json:"labels,omitzero"`
+	ServiceTier ServiceTier       `json:"serviceTier,omitzero"`
+	// ContinuationToken resumes generation from a candidate that finished with
+	// [FinishContinuation]. Pass [ResponseCandidate].ContinuationToken back
+	// unchanged with the original request.
+	ContinuationToken []byte `json:"continuationToken,omitzero"`
+	// Store sets request logging. It is a pointer because omission uses the
+	// project-level setting.
+	Store *bool `json:"store,omitzero"`
 }
 
 // SetStream sets the streaming mode.
@@ -636,6 +710,181 @@ func (c *ChatRequest) initOptionsTools(v *genai.GenOptionTools) []error {
 	}
 	return errs
 }
+
+// GenerationConfig is documented at https://ai.google.dev/api/generate-content?hl=en#v1beta.GenerationConfig
+//
+// The Gemini Developer API rejects audioTimestamp, generationOutputConfig,
+// modelArmorConfig, modelSelectionConfig and routingConfig, so they are not
+// modeled.
+type GenerationConfig struct {
+	StopSequences              []string     `json:"stopSequences,omitzero"`
+	ResponseMimeType           string       `json:"responseMimeType,omitzero"` // "text/plain", "application/json", "text/x.enum"
+	ResponseSchema             Schema       `json:"responseSchema,omitzero"`   // Requires ResponseMimeType == "application/json"
+	ResponseModalities         []Modality   `json:"responseModalities,omitzero"`
+	CandidateCount             int64        `json:"candidateCount,omitzero"` // >= 1
+	MaxOutputTokens            int64        `json:"maxOutputTokens,omitzero"`
+	Temperature                float64      `json:"temperature,omitzero"` // [0, 2]
+	TopP                       float64      `json:"topP,omitzero"`
+	TopK                       int64        `json:"topK,omitzero"`
+	Seed                       int64        `json:"seed,omitzero"`
+	PresencePenalty            float64      `json:"presencePenalty,omitzero"`
+	FrequencyPenalty           float64      `json:"frequencyPenalty,omitzero"`
+	ResponseLogprobs           bool         `json:"responseLogprobs,omitzero"`
+	Logprobs                   int64        `json:"logprobs,omitzero"`
+	EnableEnhancedCivicAnswers bool         `json:"enableEnhancedCivicAnswers,omitzero"`
+	SpeechConfig               SpeechConfig `json:"speechConfig,omitzero"`
+	// See https://ai.google.dev/gemini-api/docs/thinking#rest
+	// This is frustrating: it must be present for thinking models to make it possible to disable thinking. It
+	// must NOT be present for non-thinking models.
+	ThinkingConfig  *ThinkingConfig `json:"thinkingConfig,omitzero"`
+	MediaResolution MediaResolution `json:"mediaResolution,omitzero"`
+	// ResponseJSONSchema is a JSON Schema document, an alternative to
+	// [GenerationConfig].ResponseSchema. It requires
+	// [GenerationConfig].ResponseMimeType and excludes
+	// [GenerationConfig].ResponseSchema.
+	ResponseJSONSchema       jsontext.Value           `json:"responseJsonSchema,omitzero"`
+	ImageConfig              ImageConfig              `json:"imageConfig,omitzero"`
+	AudioTranscriptionConfig AudioTranscriptionConfig `json:"audioTranscriptionConfig,omitzero"`
+}
+
+// SpeechConfig is documented at https://ai.google.dev/api/generate-content?hl=en#SpeechConfig
+//
+// generateContent requests and Live sessions share it.
+type SpeechConfig struct {
+	VoiceConfig VoiceConfig `json:"voiceConfig,omitzero"`
+	// LanguageCode is the ISO 639-1 code of the synthesized speech.
+	LanguageCode string `json:"languageCode,omitzero"`
+	// MultiSpeakerVoiceConfig is mutually exclusive with [SpeechConfig].VoiceConfig.
+	MultiSpeakerVoiceConfig *MultiSpeakerVoiceConfig `json:"multiSpeakerVoiceConfig,omitzero"`
+	TextNormalization       TextNormalization        `json:"textNormalization,omitzero"`
+}
+
+// MultiSpeakerVoiceConfig is documented at https://ai.google.dev/api/generate-content#MultiSpeakerVoiceConfig
+type MultiSpeakerVoiceConfig struct {
+	// SpeakerVoiceConfigs holds one entry per speaker: two to ten for
+	// generateContent, exactly two for a Live session.
+	SpeakerVoiceConfigs []SpeakerVoiceConfig `json:"speakerVoiceConfigs,omitempty"`
+}
+
+// SpeakerVoiceConfig configures one speaker of a [MultiSpeakerVoiceConfig].
+//
+// Documented at https://ai.google.dev/api/generate-content#SpeakerVoiceConfig
+type SpeakerVoiceConfig struct {
+	// Speaker is the name the prompt uses to identify the speaker.
+	Speaker     string      `json:"speaker,omitempty"`
+	VoiceConfig VoiceConfig `json:"voiceConfig,omitzero"`
+}
+
+// VoiceConfig is documented at https://ai.google.dev/api/generate-content#VoiceConfig
+//
+// [VoiceConfig].Voice, [VoiceConfig].PrebuiltVoiceConfig and
+// [VoiceConfig].ReplicatedVoiceConfig are a union: set at most one of them.
+type VoiceConfig struct {
+	// Voice is the speaker identifier for synthesis.
+	Voice                 string                 `json:"voice,omitempty"`
+	PrebuiltVoiceConfig   PrebuiltVoiceConfig    `json:"prebuiltVoiceConfig,omitzero"`
+	ReplicatedVoiceConfig *ReplicatedVoiceConfig `json:"replicatedVoiceConfig,omitzero"`
+}
+
+// PrebuiltVoiceConfig is documented at https://ai.google.dev/api/generate-content#PrebuiltVoiceConfig
+type PrebuiltVoiceConfig struct {
+	VoiceName string `json:"voiceName"`
+}
+
+// ReplicatedVoiceConfig is a clone of a user's voice.
+//
+// Source: go-genai types.go v1.80.0, absent from the Gemini API reference.
+type ReplicatedVoiceConfig struct {
+	// MIMEType is "audio/wav": 16-bit signed little-endian wav data at 24kHz.
+	MIMEType string `json:"mimeType,omitempty"`
+	// VoiceSampleAudio is the audio sample of the cloned voice.
+	VoiceSampleAudio []byte `json:"voiceSampleAudio,omitempty"`
+	// ConsentAudio is recorded consent, in the same format as
+	// [ReplicatedVoiceConfig].VoiceSampleAudio.
+	ConsentAudio []byte `json:"consentAudio,omitempty"`
+	// VoiceConsentSignature is a server signature for an earlier
+	// [ReplicatedVoiceConfig].ConsentAudio. When set, the server verifies it
+	// instead of [ReplicatedVoiceConfig].ConsentAudio.
+	VoiceConsentSignature *VoiceConsentSignature `json:"voiceConsentSignature,omitzero"`
+}
+
+// VoiceConsentSignature is the signature of a verified consent audio.
+//
+// Source: go-genai types.go v1.80.0, absent from the Gemini API reference.
+type VoiceConsentSignature struct {
+	Signature string `json:"signature,omitempty"`
+}
+
+// TextNormalization controls text normalization before speech synthesis.
+type TextNormalization string
+
+// TextNormalization values.
+const (
+	// TextNormalizationAuto decides from the model and speech mode.
+	TextNormalizationAuto TextNormalization = "AUTO"
+	// TextNormalizationDisabled is for pre-normalized or phonetic input.
+	TextNormalizationDisabled TextNormalization = "DISABLED"
+	// TextNormalizationEnabled normalizes numbers, currencies, dates and units.
+	TextNormalizationEnabled TextNormalization = "ENABLED"
+	// TextNormalizationUnspecified defaults to [TextNormalizationAuto].
+	TextNormalizationUnspecified TextNormalization = "TEXT_NORMALIZATION_UNSPECIFIED"
+)
+
+// ImageConfig is documented at https://ai.google.dev/api/generate-content?hl=en#ImageConfig
+//
+// The Gemini Developer API rejects personGeneration, prominentPeople,
+// outputMimeType, outputCompressionQuality and imageOutputOptions, so they are
+// not modeled.
+type ImageConfig struct {
+	// AspectRatio is one of "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9" or "21:9".
+	AspectRatio string `json:"aspectRatio,omitzero"`
+	// ImageSize is one of "1K", "2K" or "4K". The server defaults to "1K".
+	ImageSize string `json:"imageSize,omitzero"`
+}
+
+// AudioTranscriptionConfig configures speech recognition of the audio input.
+//
+// The deprecated languageAuto, languageHints and adaptationPhrases fields are
+// not modeled.
+type AudioTranscriptionConfig struct {
+	// LanguageCodes are BCP-47 hints. Omission detects the language.
+	LanguageCodes []string `json:"languageCodes,omitzero"`
+	// CustomVocabulary biases recognition toward these phrases.
+	CustomVocabulary []string `json:"customVocabulary,omitzero"`
+	// Diarization and WordTimestamp are pointers because omission uses the
+	// server default. Both are incompatible with [AudioTranscriptionModeSmart].
+	Diarization   *bool                  `json:"diarization,omitzero"`
+	WordTimestamp *bool                  `json:"wordTimestamp,omitzero"`
+	Mode          AudioTranscriptionMode `json:"mode,omitzero"`
+	// SourceText is the text to edit with voice instructions in
+	// [AudioTranscriptionModeSmart]; the candidate then holds its replacement.
+	SourceText string `json:"sourceText,omitzero"`
+}
+
+// AudioTranscriptionMode selects verbatim or cleaned-up transcription.
+type AudioTranscriptionMode string
+
+// AudioTranscriptionMode values.
+const (
+	// AudioTranscriptionModeSmart removes disfluencies and formats the text.
+	AudioTranscriptionModeSmart AudioTranscriptionMode = "SMART"
+	// AudioTranscriptionModeUnspecified defaults to [AudioTranscriptionModeVerbatim].
+	AudioTranscriptionModeUnspecified AudioTranscriptionMode = "MODE_UNSPECIFIED"
+	// AudioTranscriptionModeVerbatim transcribes the audio as spoken.
+	AudioTranscriptionModeVerbatim AudioTranscriptionMode = "VERBATIM"
+)
+
+// ServiceTier is the pricing and performance tier of a request, sourced from
+// go-genai types.go. The values are lowercase on the wire.
+type ServiceTier string
+
+// ServiceTier values.
+const (
+	ServiceTierFlex        ServiceTier = "flex"
+	ServiceTierPriority    ServiceTier = "priority"
+	ServiceTierStandard    ServiceTier = "standard"
+	ServiceTierUnspecified ServiceTier = "unspecified"
+)
 
 // Content is the equivalent of Message for other providers.
 // https://ai.google.dev/api/caching?hl=en#Content
@@ -973,8 +1222,122 @@ type CodeExecutionResult struct {
 type VideoMetadata struct {
 	StartOffset Duration `json:"startOffset,omitzero"`
 	EndOffset   Duration `json:"endOffset,omitzero"`
-	FPS         int64    `json:"fps,omitzero"` // Default: 1.0, range ]0, 24]
+	FPS         float64  `json:"fps,omitzero"` // Default: 1.0, range ]0, 24]
+	// ContentLayers defaults to [VideoContentLayerFrames] and
+	// [VideoContentLayerAudio].
+	ContentLayers []VideoContentLayer `json:"contentLayers,omitzero"`
 }
+
+// VideoContentLayer is a layer extracted from a video.
+//
+// Source: VideoMetadataContentLayer in go-genai types.go v1.80.0.
+type VideoContentLayer string
+
+// VideoContentLayer values.
+const (
+	VideoContentLayerAudio       VideoContentLayer = "AUDIO"
+	VideoContentLayerFrames      VideoContentLayer = "FRAMES"
+	VideoContentLayerTranscript  VideoContentLayer = "TRANSCRIPT"
+	VideoContentLayerUnspecified VideoContentLayer = "CONTENT_LAYER_UNSPECIFIED"
+)
+
+// DocumentMetadata configures the preprocessing of an inline or file document.
+//
+// Source: go-genai types.go v1.80.0, absent from the Gemini API reference.
+type DocumentMetadata struct {
+	// StartPage and EndPage are 1-indexed and inclusive; 0 means unset.
+	StartPage int32 `json:"startPage,omitzero"`
+	EndPage   int32 `json:"endPage,omitzero"`
+	// ContentLayers defaults to [DocumentContentLayerPageImage].
+	ContentLayers []DocumentContentLayer `json:"contentLayers,omitzero"`
+}
+
+// DocumentContentLayer is a layer extracted from a document.
+//
+// Source: DocumentMetadataContentLayer in go-genai types.go v1.80.0.
+type DocumentContentLayer string
+
+// DocumentContentLayer values.
+const (
+	DocumentContentLayerPageImage   DocumentContentLayer = "PAGE_IMAGE"
+	DocumentContentLayerPageText    DocumentContentLayer = "PAGE_TEXT"
+	DocumentContentLayerUnspecified DocumentContentLayer = "CONTENT_LAYER_UNSPECIFIED"
+)
+
+// SpreadsheetMetadata configures the preprocessing of an inline or file
+// spreadsheet.
+//
+// Source: go-genai types.go v1.80.0, absent from the Gemini API reference.
+type SpreadsheetMetadata struct {
+	// VisibleCells is an A1 range, e.g. "A1:D10". It defaults to the occupied
+	// area.
+	VisibleCells string `json:"visibleCells,omitzero"`
+	// SheetIndex is 1-indexed in workbook order; 0 extracts every sheet.
+	SheetIndex int32 `json:"sheetIndex,omitzero"`
+	// ContentLayers defaults to [SpreadsheetContentLayerData] and
+	// [SpreadsheetContentLayerFormulas].
+	ContentLayers []SpreadsheetContentLayer `json:"contentLayers,omitzero"`
+}
+
+// SpreadsheetContentLayer is a layer extracted from a spreadsheet.
+//
+// Source: SpreadsheetMetadataContentLayer in go-genai types.go v1.80.0.
+type SpreadsheetContentLayer string
+
+// SpreadsheetContentLayer values.
+const (
+	SpreadsheetContentLayerData        SpreadsheetContentLayer = "DATA"
+	SpreadsheetContentLayerFormulas    SpreadsheetContentLayer = "FORMULAS"
+	SpreadsheetContentLayerUnspecified SpreadsheetContentLayer = "CONTENT_LAYER_UNSPECIFIED"
+	SpreadsheetContentLayerVisual      SpreadsheetContentLayer = "VISUAL"
+)
+
+// AudioMetadata clips an inline or file audio.
+//
+// StartOffset and EndOffset are proto durations encoded as JSON strings, e.g.
+// "1.5s", relative to the start of the audio.
+//
+// Source: go-genai types.go v1.80.0, absent from the Gemini API reference.
+type AudioMetadata struct {
+	StartOffset string `json:"startOffset,omitzero"`
+	EndOffset   string `json:"endOffset,omitzero"`
+}
+
+// MediaProcessing selects how the model processes video media.
+//
+// Source: go-genai types.go v1.80.0, absent from the Gemini API reference.
+type MediaProcessing string
+
+// MediaProcessing values.
+const (
+	// MediaProcessingAgentic lets the model decide which frames to extract.
+	MediaProcessingAgentic MediaProcessing = "AGENTIC"
+	// MediaProcessingStatic extracts frames at a fixed rate and places them all in context.
+	MediaProcessingStatic MediaProcessing = "STATIC"
+	// MediaProcessingUnspecified uses the model default.
+	MediaProcessingUnspecified MediaProcessing = "MEDIA_PROCESSING_UNSPECIFIED"
+)
+
+// PartMediaResolution is documented at https://ai.google.dev/api/caching#MediaResolution
+type PartMediaResolution struct {
+	Level PartMediaResolutionLevel `json:"level,omitzero"`
+	// NumTokens is the sequence length of the media tokenization; 0 means unset.
+	NumTokens int32 `json:"numTokens,omitzero"`
+}
+
+// PartMediaResolutionLevel is the tokenization quality of one media part.
+//
+// Source: go-genai types.go v1.80.0.
+type PartMediaResolutionLevel string
+
+// PartMediaResolutionLevel values.
+const (
+	PartMediaResolutionLevelHigh        PartMediaResolutionLevel = "MEDIA_RESOLUTION_HIGH"
+	PartMediaResolutionLevelLow         PartMediaResolutionLevel = "MEDIA_RESOLUTION_LOW"
+	PartMediaResolutionLevelMedium      PartMediaResolutionLevel = "MEDIA_RESOLUTION_MEDIUM"
+	PartMediaResolutionLevelUltraHigh   PartMediaResolutionLevel = "MEDIA_RESOLUTION_ULTRA_HIGH"
+	PartMediaResolutionLevelUnspecified PartMediaResolutionLevel = "MEDIA_RESOLUTION_UNSPECIFIED"
+)
 
 // ThinkingConfig is documented at https://ai.google.dev/api/generate-content?hl=en#ThinkingConfig
 // See https://ai.google.dev/gemini-api/docs/thinking#rest
@@ -986,27 +1349,34 @@ type ThinkingConfig struct {
 
 // ChatResponse is documented at https://ai.google.dev/api/generate-content?hl=en#v1beta.GenerateContentResponse
 type ChatResponse struct {
-	Candidates     []ResponseCandidate `json:"candidates"`
-	PromptFeedback base.Unknown        `json:"promptFeedback,omitzero"`
-	UsageMetadata  UsageMetadata       `json:"usageMetadata"`
-	ModelVersion   string              `json:"modelVersion"`
-	ResponseID     string              `json:"responseId"`
+	Candidates []ResponseCandidate `json:"candidates"`
+	// PromptFeedback is only set on the first stream chunk, when the prompt was
+	// blocked and no candidate was generated.
+	PromptFeedback PromptFeedback `json:"promptFeedback,omitzero"`
+	UsageMetadata  UsageMetadata  `json:"usageMetadata"`
+	ModelVersion   string         `json:"modelVersion"`
+	ResponseID     string         `json:"responseId"`
+	ModelStatus    ModelStatus    `json:"modelStatus,omitzero"`
 }
 
 // ToResult converts the response to a [genai.Result].
 func (c *ChatResponse) ToResult() (genai.Result, error) {
 	out := genai.Result{}
 	c.UsageMetadata.To(&out.Usage)
+	if err := c.PromptFeedback.blocked(); err != nil {
+		return out, err
+	}
 	if len(c.Candidates) != 1 {
 		return out, fmt.Errorf("unexpected number of candidates; expected 1, got %d", len(c.Candidates))
 	}
-	// Gemini is the only one returning uppercase so convert down for compatibility.
-	out.Usage.FinishReason = c.Candidates[0].FinishReason.ToFinishReason()
-	err := c.Candidates[0].To(&out.Message)
-	if out.Usage.FinishReason == genai.FinishedStop && slices.ContainsFunc(out.Replies, func(r genai.Reply) bool { return !r.ToolCall.IsZero() }) {
-		// Lie for the benefit of everyone.
-		out.Usage.FinishReason = genai.FinishedToolCalls
+	// go-genai's continuation protocol: a checkpoint carrying a continuation
+	// token may have an empty finish reason.
+	if f := c.Candidates[0].FinishReason; f != "" {
+		// Gemini is the only one returning uppercase so convert down for compatibility.
+		out.Usage.FinishReason = f.ToFinishReason()
 	}
+	err := c.Candidates[0].To(&out.Message)
+	lieToolCalls(&out)
 	// It'd be nice to have citation support, but it's only filled with
 	// https://ai.google.dev/api/semantic-retrieval/question-answering and the likes and as of June 2025, it
 	// only works in English (!)
@@ -1015,44 +1385,53 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 	return out, err
 }
 
+// continuationToken returns the token to resume generation with, or nil to
+// stop. sent is the token the request was sent with: a response that repeats
+// it would loop without progress. A finish reason that is not resumable
+// stops, including [FinishMaxTokens] with a token. c holds exactly one candidate, as [ChatResponse.ToResult]
+// requires; a blocked prompt has none.
+func (c *ChatResponse) continuationToken(sent []byte) []byte {
+	cand := &c.Candidates[0]
+	if !cand.FinishReason.resumable() {
+		return nil
+	}
+	if len(cand.ContinuationToken) == 0 || bytes.Equal(cand.ContinuationToken, sent) {
+		return nil
+	}
+	return cand.ContinuationToken
+}
+
+// lieToolCalls reports [genai.FinishedToolCalls] instead of
+// [genai.FinishedStop] when the reply calls a tool, for the benefit of
+// everyone.
+func lieToolCalls(r *genai.Result) {
+	if r.Usage.FinishReason == genai.FinishedStop && slices.ContainsFunc(r.Replies, func(r genai.Reply) bool { return !r.ToolCall.IsZero() }) {
+		r.Usage.FinishReason = genai.FinishedToolCalls
+	}
+}
+
 // ResponseCandidate is described at https://ai.google.dev/api/generate-content?hl=en#v1beta.Candidate
 //
-// It is essentially a "Message".
+// It is essentially a "Message". Streamed chunks carry the same shape.
 type ResponseCandidate struct {
 	Content       Content      `json:"content"`
 	FinishReason  FinishReason `json:"finishReason"`
 	FinishMessage string       `json:"finishMessage,omitzero"` // Newer models with thinking return this
-	// https://ai.google.dev/api/generate-content?hl=en#v1beta.SafetyRating
-	SafetyRatings []struct {
-		// https://ai.google.dev/api/generate-content?hl=en#v1beta.HarmCategory
-		Category string `json:"category"`
-		// https://ai.google.dev/api/generate-content?hl=en#HarmProbability
-		Probability string `json:"probability"`
-		Blocked     bool   `json:"blocked"`
-	} `json:"safetyRatings"`
-	// https://ai.google.dev/api/generate-content?hl=en#v1beta.CitationMetadata
-	CitationMetadata struct {
-		// https://ai.google.dev/api/generate-content?hl=en#CitationSource
-		CitationSources []struct {
-			StartIndex int64  `json:"startIndex"`
-			EndIndex   int64  `json:"endIndex"`
-			URI        string `json:"uri"`
-			License    string `json:"license"`
-		} `json:"citationSources"`
-	} `json:"citationMetadata"`
-	TokenCount int64 `json:"tokenCount"`
-	// https://ai.google.dev/api/generate-content?hl=en#GroundingAttribution
-	GroundingAttributions []struct {
-		SourceID string  `json:"sourceId"`
-		Countent Content `json:"countent"`
-	} `json:"groundingAttributions"`
-	GroundingMetadata  GroundingMetadata  `json:"groundingMetadata"`
-	UrlContextMetadata UrlContextMetadata `json:"urlContextMetadata"`
-	AvgLogprobs        float64            `json:"avgLogprobs"`
-	LogprobsResult     LogprobsResult     `json:"logprobsResult"`
-	Index              int64              `json:"index"`
-	// ContinuationToken is an opaque token to resume generation. Gemini 4 models
-	// also return it on MAX_TOKENS.
+	// SafetyRatings holds at most one rating per category.
+	SafetyRatings    []SafetyRating   `json:"safetyRatings,omitzero"`
+	CitationMetadata CitationMetadata `json:"citationMetadata,omitzero"`
+	TokenCount       int64            `json:"tokenCount,omitzero"`
+	// GroundingAttributions is documented in the REST reference but absent from
+	// the official Go SDK.
+	GroundingAttributions []GroundingAttribution `json:"groundingAttributions,omitzero"`
+	GroundingMetadata     GroundingMetadata      `json:"groundingMetadata,omitzero"`
+	UrlContextMetadata    UrlContextMetadata     `json:"urlContextMetadata,omitzero"`
+	AvgLogprobs           float64                `json:"avgLogprobs,omitzero"`
+	LogprobsResult        LogprobsResult         `json:"logprobsResult,omitzero"`
+	Index                 int64                  `json:"index,omitzero"`
+	// ContinuationToken is an opaque token to resume generation with
+	// [ChatRequest].ContinuationToken when FinishReason is [FinishContinuation].
+	// Gemini 4 models also return it on [FinishMaxTokens].
 	ContinuationToken []byte `json:"continuationToken,omitzero"`
 }
 
@@ -1084,6 +1463,147 @@ func (r *ResponseCandidate) To(out *genai.Message) error {
 	}
 	return nil
 }
+
+// Safety and citation types.
+
+// SafetyRating is documented at https://ai.google.dev/api/generate-content?hl=en#v1beta.SafetyRating
+//
+// [SafetyRating].OverwrittenThreshold, [SafetyRating].ProbabilityScore,
+// [SafetyRating].Severity and [SafetyRating].SeverityScore are documented as
+// unsupported by the Gemini Developer API.
+type SafetyRating struct {
+	Category             HarmCategory       `json:"category,omitzero"`
+	Probability          HarmProbability    `json:"probability,omitzero"`
+	Blocked              bool               `json:"blocked,omitzero"`
+	OverwrittenThreshold HarmBlockThreshold `json:"overwrittenThreshold,omitzero"`
+	ProbabilityScore     float64            `json:"probabilityScore,omitzero"`
+	Severity             HarmSeverity       `json:"severity,omitzero"`
+	SeverityScore        float64            `json:"severityScore,omitzero"`
+}
+
+// HarmProbability is documented at https://ai.google.dev/api/generate-content?hl=en#HarmProbability
+type HarmProbability string
+
+// HarmProbability values.
+const (
+	HarmProbabilityHigh        HarmProbability = "HIGH"
+	HarmProbabilityLow         HarmProbability = "LOW"
+	HarmProbabilityMedium      HarmProbability = "MEDIUM"
+	HarmProbabilityNegligible  HarmProbability = "NEGLIGIBLE"
+	HarmProbabilityUnspecified HarmProbability = "HARM_PROBABILITY_UNSPECIFIED"
+)
+
+// HarmSeverity is the severity of a [SafetyRating]. It is documented as
+// unsupported by the Gemini Developer API.
+type HarmSeverity string
+
+// HarmSeverity values.
+const (
+	HarmSeverityHigh        HarmSeverity = "HARM_SEVERITY_HIGH"
+	HarmSeverityLow         HarmSeverity = "HARM_SEVERITY_LOW"
+	HarmSeverityMedium      HarmSeverity = "HARM_SEVERITY_MEDIUM"
+	HarmSeverityNegligible  HarmSeverity = "HARM_SEVERITY_NEGLIGIBLE"
+	HarmSeverityUnspecified HarmSeverity = "HARM_SEVERITY_UNSPECIFIED"
+)
+
+// PromptFeedback is documented at https://ai.google.dev/api/generate-content?hl=en#PromptFeedback
+type PromptFeedback struct {
+	BlockReason BlockedReason `json:"blockReason,omitzero"`
+	// BlockReasonMessage is documented as unsupported by the Gemini Developer API.
+	BlockReasonMessage string `json:"blockReasonMessage,omitzero"`
+	// SafetyRatings holds one rating per category.
+	SafetyRatings []SafetyRating `json:"safetyRatings,omitzero"`
+}
+
+// blocked returns an error naming the block reason and message when the
+// prompt was blocked, nil otherwise.
+func (p *PromptFeedback) blocked() error {
+	if p.BlockReason == "" {
+		return nil
+	}
+	if p.BlockReasonMessage != "" {
+		return fmt.Errorf("prompt blocked: %s: %s", p.BlockReason, p.BlockReasonMessage)
+	}
+	return fmt.Errorf("prompt blocked: %s", p.BlockReason)
+}
+
+// BlockedReason is documented at https://ai.google.dev/api/generate-content?hl=en#BlockReason
+type BlockedReason string
+
+// BlockedReason values. [BlockedReasonJailbreak] and [BlockedReasonModelArmor]
+// are documented as unsupported by the Gemini Developer API.
+const (
+	BlockedReasonBlocklist         BlockedReason = "BLOCKLIST"
+	BlockedReasonImageSafety       BlockedReason = "IMAGE_SAFETY"
+	BlockedReasonJailbreak         BlockedReason = "JAILBREAK"
+	BlockedReasonModelArmor        BlockedReason = "MODEL_ARMOR"
+	BlockedReasonOther             BlockedReason = "OTHER"
+	BlockedReasonProhibitedContent BlockedReason = "PROHIBITED_CONTENT"
+	BlockedReasonSafety            BlockedReason = "SAFETY"
+	BlockedReasonUnspecified       BlockedReason = "BLOCKED_REASON_UNSPECIFIED"
+)
+
+// CitationMetadata is documented at https://ai.google.dev/api/generate-content?hl=en#v1beta.CitationMetadata
+type CitationMetadata struct {
+	CitationSources []CitationSource `json:"citationSources,omitzero"`
+}
+
+// CitationSource is documented at https://ai.google.dev/api/generate-content?hl=en#CitationSource
+type CitationSource struct {
+	StartIndex int64  `json:"startIndex,omitzero"`
+	EndIndex   int64  `json:"endIndex,omitzero"`
+	URI        string `json:"uri,omitzero"`
+	License    string `json:"license,omitzero"`
+}
+
+// GroundingAttribution is documented at https://ai.google.dev/api/generate-content?hl=en#GroundingAttribution
+type GroundingAttribution struct {
+	SourceID AttributionSourceID `json:"sourceId,omitzero"`
+	Content  Content             `json:"content,omitzero"`
+}
+
+// AttributionSourceID is documented at https://ai.google.dev/api/generate-content?hl=en#AttributionSourceId
+//
+// Exactly one field is set.
+type AttributionSourceID struct {
+	GroundingPassage       GroundingPassageID     `json:"groundingPassage,omitzero"`
+	SemanticRetrieverChunk SemanticRetrieverChunk `json:"semanticRetrieverChunk,omitzero"`
+}
+
+// GroundingPassageID is documented at https://ai.google.dev/api/generate-content?hl=en#GroundingPassageId
+type GroundingPassageID struct {
+	PassageID string `json:"passageId,omitzero"`
+	PartIndex int64  `json:"partIndex,omitzero"`
+}
+
+// SemanticRetrieverChunk is documented at https://ai.google.dev/api/generate-content?hl=en#SemanticRetrieverChunk
+type SemanticRetrieverChunk struct {
+	Source string `json:"source,omitzero"`
+	Chunk  string `json:"chunk,omitzero"`
+}
+
+// ModelStatus is the stage of the model that served the request.
+type ModelStatus struct {
+	Message    string     `json:"message,omitzero"`
+	ModelStage ModelStage `json:"modelStage,omitzero"`
+	// RetirementTime is when the model is retired.
+	RetirementTime time.Time `json:"retirementTime,omitzero"`
+}
+
+// ModelStage is the lifecycle stage of a model.
+type ModelStage string
+
+// ModelStage values.
+const (
+	ModelStageDeprecated           ModelStage = "DEPRECATED"
+	ModelStageExperimental         ModelStage = "EXPERIMENTAL"
+	ModelStageLegacy               ModelStage = "LEGACY"
+	ModelStagePreview              ModelStage = "PREVIEW"
+	ModelStageRetired              ModelStage = "RETIRED"
+	ModelStageStable               ModelStage = "STABLE"
+	ModelStageUnspecified          ModelStage = "MODEL_STAGE_UNSPECIFIED"
+	ModelStageUnstableExperimental ModelStage = "UNSTABLE_EXPERIMENTAL"
+)
 
 // Grounding types.
 
@@ -1262,22 +1782,33 @@ type TokenCandidate struct {
 }
 
 // FinishReason is documented at https://ai.google.dev/api/generate-content?hl=en#FinishReason
+//
+// It is empty while the candidate is still being generated.
 type FinishReason string
 
 // ToFinishReason converts to a [genai.FinishReason].
+//
+// [genai.FinishReason] accepts custom values: reasons that report an aborted
+// generation without a well-known equivalent (malformed or unexpected tool
+// calls, a missing thought signature, a missing image, ...) return their
+// lowercased native value instead of being disguised as [genai.FinishedStop].
 func (f FinishReason) ToFinishReason() genai.FinishReason {
 	switch f {
 	case FinishStop:
 		return genai.FinishedStop
 	case FinishMaxTokens:
 		return genai.FinishedLength
-	case FinishSafety, FinishBlocklist, FinishProhibitedContent, FinishSPII, FinishImageSafety:
-		// TODO: Confirm. We lose on nuance here but does it matter?
+	case FinishContinuation:
+		// Same convention as Anthropic's pause_turn: resend to continue.
+		return genai.Pending
+	case FinishBlocklist, FinishEscalation, FinishImageProhibitedContent, FinishImageRecitation, FinishImageSafety,
+		FinishLanguage, FinishModelArmor, FinishProhibitedContent, FinishPupLimitedDisabled, FinishRecitation,
+		FinishSafety, FinishSPII:
+		// A policy, recitation or language filter stopped the reply. The native
+		// value is in the raw response.
 		return genai.FinishedContentFilter
-	case FinishRecitation, FinishLanguage, FinishOther, FinishMalformed:
-		if !internal.BeLenient {
-			panic(f)
-		}
+	case FinishImageOther, FinishMalformed, FinishMalformedResponse, FinishMissingThoughtSignature, FinishNoImage,
+		FinishOther, FinishTooManyToolCalls, FinishUnexpectedToolCall, FinishUnspecified:
 		return genai.FinishReason(strings.ToLower(string(f)))
 	default:
 		if !internal.BeLenient {
@@ -1287,32 +1818,73 @@ func (f FinishReason) ToFinishReason() genai.FinishReason {
 	}
 }
 
-// Usage types.
+// resumable reports whether a candidate with finish reason f and a
+// continuation token can be resumed: the server marks a checkpoint with an
+// empty or unspecified reason and the per-request decode limit with
+// [FinishContinuation].
+func (f FinishReason) resumable() bool {
+	return f == "" || f == FinishUnspecified || f == FinishContinuation
+}
 
+// FinishReason values.
 const (
-	// FinishStop is the natural stop point of the model or provided stop sequence.
-	FinishStop FinishReason = "STOP"
-	// FinishMaxTokens means the maximum number of tokens as specified in the request was reached.
-	FinishMaxTokens FinishReason = "MAX_TOKENS"
-	// FinishSafety means the response candidate content was flagged for safety reasons.
-	FinishSafety FinishReason = "SAFETY"
-	// FinishRecitation means the response candidate content was flagged for recitation reasons.
-	FinishRecitation FinishReason = "RECITATION"
-	// FinishLanguage means the response candidate content was flagged for using an unsupported language.
-	FinishLanguage FinishReason = "LANGUAGE"
-	// FinishOther is an unknown reason.
-	FinishOther FinishReason = "OTHER"
 	// FinishBlocklist means token generation stopped because the content contains forbidden terms.
 	FinishBlocklist FinishReason = "BLOCKLIST"
-	// FinishProhibitedContent means token generation stopped for potentially containing prohibited content.
-	FinishProhibitedContent FinishReason = "PROHIBITED_CONTENT"
-	// FinishSPII means token generation stopped because the content potentially contains Sensitive Personally Identifiable Information.
-	FinishSPII FinishReason = "SPII"
-	// FinishMalformed means the function call generated by the model is invalid.
-	FinishMalformed FinishReason = "MALFORMED_FUNCTION_CALL"
+	// FinishContinuation means the reply reached the server's per-request
+	// decode limit before completion. Resend the request with
+	// [ResponseCandidate].ContinuationToken to continue.
+	FinishContinuation FinishReason = "CONTINUATION"
+	// FinishEscalation means an escalation rule filtered the request.
+	FinishEscalation FinishReason = "ESCALATION"
+	// FinishImageOther means image generation stopped for another reason.
+	FinishImageOther FinishReason = "IMAGE_OTHER"
+	// FinishImageProhibitedContent means the generated image may contain prohibited content.
+	FinishImageProhibitedContent FinishReason = "IMAGE_PROHIBITED_CONTENT"
+	// FinishImageRecitation means the generated image may be a recitation from a source.
+	FinishImageRecitation FinishReason = "IMAGE_RECITATION"
 	// FinishImageSafety means token generation stopped because generated images contain safety violations.
 	FinishImageSafety FinishReason = "IMAGE_SAFETY"
+	// FinishLanguage means the response candidate content was flagged for using an unsupported language.
+	FinishLanguage FinishReason = "LANGUAGE"
+	// FinishMalformed means the function call generated by the model is invalid.
+	FinishMalformed FinishReason = "MALFORMED_FUNCTION_CALL"
+	// FinishMalformedResponse means the response was malformed.
+	FinishMalformedResponse FinishReason = "MALFORMED_RESPONSE"
+	// FinishMaxTokens means the maximum number of tokens as specified in the request was reached.
+	FinishMaxTokens FinishReason = "MAX_TOKENS"
+	// FinishMissingThoughtSignature means the request lacks at least one thought signature.
+	FinishMissingThoughtSignature FinishReason = "MISSING_THOUGHT_SIGNATURE"
+	// FinishModelArmor means Model Armor blocked the response. It is documented
+	// as unsupported by the Gemini Developer API.
+	FinishModelArmor FinishReason = "MODEL_ARMOR"
+	// FinishNoImage means the model was expected to generate an image but did not.
+	FinishNoImage FinishReason = "NO_IMAGE"
+	// FinishOther is an unknown reason.
+	FinishOther FinishReason = "OTHER"
+	// FinishProhibitedContent means token generation stopped for potentially containing prohibited content.
+	FinishProhibitedContent FinishReason = "PROHIBITED_CONTENT"
+	// FinishPupLimitedDisabled means the account is limited or disabled for
+	// Prohibited Use Policy violations.
+	FinishPupLimitedDisabled FinishReason = "PUP_LIMITED_DISABLED"
+	// FinishRecitation means the response candidate content was flagged for recitation reasons.
+	FinishRecitation FinishReason = "RECITATION"
+	// FinishSPII means token generation stopped because the content potentially contains Sensitive Personally Identifiable Information.
+	FinishSPII FinishReason = "SPII"
+	// FinishSafety means the response candidate content was flagged for safety reasons.
+	FinishSafety FinishReason = "SAFETY"
+	// FinishStop is the natural stop point of the model or provided stop sequence.
+	FinishStop FinishReason = "STOP"
+	// FinishTooManyToolCalls means the server-side tool loop stopped before the
+	// model returned a final answer.
+	FinishTooManyToolCalls FinishReason = "TOO_MANY_TOOL_CALLS"
+	// FinishUnexpectedToolCall means the model called a function that is not
+	// declared or while function calling is disabled.
+	FinishUnexpectedToolCall FinishReason = "UNEXPECTED_TOOL_CALL"
+	// FinishUnspecified is the unset enum value.
+	FinishUnspecified FinishReason = "FINISH_REASON_UNSPECIFIED"
 )
+
+// Usage types.
 
 // UsageMetadata is documented at https://ai.google.dev/api/generate-content?hl=en#UsageMetadata
 type UsageMetadata struct {
@@ -1326,7 +1898,9 @@ type UsageMetadata struct {
 	CacheTokensDetails         []ModalityTokenCount `json:"cacheTokensDetails"`
 	CandidatesTokensDetails    []ModalityTokenCount `json:"candidatesTokensDetails"`
 	ToolUsePromptTokensDetails []ModalityTokenCount `json:"toolUsePromptTokensDetails"`
-	ServiceTier                string               `json:"serviceTier,omitzero"`
+	ServiceTier                ServiceTier          `json:"serviceTier,omitzero"`
+	// TrafficType is documented as unsupported by the Gemini Developer API.
+	TrafficType TrafficType `json:"trafficType,omitzero"`
 }
 
 // To copies the token counts into out, leaving the other fields intact.
@@ -1340,30 +1914,49 @@ func (u *UsageMetadata) To(out *genai.Usage) {
 	out.TotalTokens = u.TotalTokenCount
 }
 
+// TrafficType is the quota a request was billed against.
+type TrafficType string
+
+// TrafficType values.
+const (
+	TrafficTypeOnDemand              TrafficType = "ON_DEMAND"
+	TrafficTypeOnDemandFlex          TrafficType = "ON_DEMAND_FLEX"
+	TrafficTypeOnDemandOffpeak       TrafficType = "ON_DEMAND_OFFPEAK"
+	TrafficTypeOnDemandPriority      TrafficType = "ON_DEMAND_PRIORITY"
+	TrafficTypeProvisionedThroughput TrafficType = "PROVISIONED_THROUGHPUT"
+	TrafficTypeUnspecified           TrafficType = "TRAFFIC_TYPE_UNSPECIFIED"
+)
+
 // ModalityTokenCount is documented at
 // https://ai.google.dev/api/generate-content?hl=en#v1beta.ModalityTokenCount
+//
+// generateContent responses and Live sessions share it.
 type ModalityTokenCount struct {
-	Modality   Modality `json:"modality"`
-	TokenCount int64    `json:"tokenCount"`
+	Modality   MediaModality `json:"modality"`
+	TokenCount int64         `json:"tokenCount"`
 }
+
+// MediaModality is documented at https://ai.google.dev/api/generate-content#Modality
+//
+// It is the modality of an input or output token count; [Modality] is the
+// requested response modality.
+type MediaModality string
+
+// MediaModality values.
+const (
+	MediaModalityAudio       MediaModality = "AUDIO"
+	MediaModalityDocument    MediaModality = "DOCUMENT"
+	MediaModalityImage       MediaModality = "IMAGE"
+	MediaModalityText        MediaModality = "TEXT"
+	MediaModalityUnspecified MediaModality = "MODALITY_UNSPECIFIED"
+	MediaModalityVideo       MediaModality = "VIDEO"
+)
 
 // Streaming types.
 
-// ChatStreamChunkResponse is the provider-specific streaming chat chunk.
-type ChatStreamChunkResponse struct {
-	Candidates []struct {
-		Content            Content            `json:"content"`
-		FinishReason       FinishReason       `json:"finishReason"`
-		FinishMessage      string             `json:"finishMessage"`
-		Index              int64              `json:"index"`
-		GroundingMetadata  GroundingMetadata  `json:"groundingMetadata"`
-		UrlContextMetadata UrlContextMetadata `json:"urlContextMetadata"`
-		ContinuationToken  []byte             `json:"continuationToken,omitzero"`
-	} `json:"candidates"`
-	UsageMetadata UsageMetadata `json:"usageMetadata"`
-	ModelVersion  string        `json:"modelVersion"`
-	ResponseID    string        `json:"responseId"`
-}
+// ChatStreamChunkResponse is one streamed GenerateContentResponse. It has the
+// wire shape of [ChatResponse].
+type ChatStreamChunkResponse ChatResponse
 
 // Image types.
 
@@ -1449,18 +2042,33 @@ func (i *ImageRequest) Init(msg *genai.Message, model string, mod genai.Modaliti
 	return uce
 }
 
-// ImageInstance is not really documented, better to read the SDK code and guess, since they don't use proper
-// structs there either and it's all hand written.
+// ImageInstance is one predict instance.
+//
+// Source: generateImagesParametersToVertex in go-genai models.go v1.80.0; the
+// Gemini Developer API predict endpoint has no reference page.
 type ImageInstance struct {
 	Prompt string `json:"prompt"`
-	Image  struct {
-		BytesBase64Encoded []byte `json:"bytesBase64Encoded,omitzero"`
-		MimeType           string `json:"mimeType,omitzero"`
-	} `json:"image,omitzero"`
+	Image  Image  `json:"image,omitzero"`
 }
 
-// ImageParameters is not really documented, better to read the SDK code and guess, since they don't use proper
-// structs there either and it's all hand written.
+// Image is the predict wire encoding of go-genai's Image.
+//
+// Source: imageToVertex in go-genai models.go v1.80.0. The Gemini Developer API
+// does not read Cloud Storage, so gcsUri is not modeled.
+type Image struct {
+	BytesBase64Encoded []byte `json:"bytesBase64Encoded,omitzero"`
+	MimeType           string `json:"mimeType,omitzero"`
+}
+
+// ImageParameters is the predict request's parameters for images and videos.
+//
+// TODO: two tags differ from go-genai v1.80.0 generateImagesConfigToVertex
+// (models.go): IncludeRAIReason sends "includeRAIReason" where upstream writes
+// "includeRaiReason", and SampleImageSize sends "SampleImageSize" where
+// upstream writes "sampleImageSize". The first is sent on every image request
+// and appears in the bad_apiKey_image recordings, so fixing it needs those
+// recordings refreshed with RECORD=failure_only after deleting them. Then
+// re-source the remaining fields from the same converter.
 type ImageParameters struct {
 	// Both image and video:
 	SampleCount      int64  `json:"sampleCount,omitzero"` // Number of images to generate. Default to 4.
@@ -1502,56 +2110,106 @@ type ImageOutput struct {
 }
 
 // ImageResponse is the provider-specific image generation response.
+//
+// Source: generateImagesResponseFromVertex in go-genai models.go v1.80.0.
 type ImageResponse struct {
-	Predictions []struct {
-		MimeType         string `json:"mimeType"`
-		SafetyAttributes struct {
-			Categories []string  `json:"categories"`
-			Scores     []float64 `json:"scores"`
-		} `json:"safetyAttributes"`
-		BytesBase64Encoded []byte `json:"bytesBase64Encoded"`
-		ContentType        string `json:"contentType"` // "Positive Prompt"
-	} `json:"predictions"`
+	Predictions []GeneratedImage `json:"predictions"`
+}
+
+// GeneratedImage is the predict wire encoding of go-genai's GeneratedImage: the
+// [Image] fields are inlined next to the safety fields.
+//
+// Source: generatedImageFromVertex and safetyAttributesFromVertex in go-genai
+// models.go v1.80.0.
+type GeneratedImage struct {
+	MimeType           string           `json:"mimeType"`
+	SafetyAttributes   SafetyAttributes `json:"safetyAttributes"`
+	BytesBase64Encoded []byte           `json:"bytesBase64Encoded"`
+	// ContentType is "Positive Prompt" for the prompt safety attributes entry,
+	// which carries no image.
+	ContentType string `json:"contentType"`
+	// RAIFilteredReason is set when the image was filtered out of the response.
+	RAIFilteredReason string `json:"raiFilteredReason,omitzero"`
+	// Prompt is the rewritten prompt when the prompt enhancer is enabled.
+	Prompt string `json:"prompt,omitzero"`
+}
+
+// SafetyAttributes lists the Responsible AI categories of a [GeneratedImage] or
+// of the prompt, and their scores.
+//
+// Source: go-genai types.go v1.80.0.
+type SafetyAttributes struct {
+	Categories []string  `json:"categories"`
+	Scores     []float64 `json:"scores"`
 }
 
 // Operation types.
 
 // Operation is documented at https://ai.google.dev/api/batch-mode#Operation
 //
-// See generateVideosResponseFromMldev in js-genai for more details.
+// Source: GenerateVideosOperation, UploadToFileSearchStoreOperation and
+// ImportFileOperation in go-genai types.go v1.80.0.
 type Operation struct {
 	Name     string                    `json:"name"`
 	Metadata map[string]jsontext.Value `json:"metadata"`
 	Done     bool                      `json:"done"`
 	// One of the following:
-	Error    Status `json:"error"`
-	Response struct {
-		Type string `json:"@type"`
-		// Video generation response.
-		GenerateVideoResponse struct {
-			GeneratedSamples []struct {
-				Video struct {
-					URI        string `json:"uri"`
-					VideoBytes []byte `json:"videoBytes"` // Not set in Gemini API
-					MimeType   string `json:"mimeType"`   // Not set in Gemini API
-				} `json:"video"`
-				RAIMediaFilteredCount   int64    `json:"raiMediaFilteredCount"`
-				RAIMediaFilteredReasons []string `json:"raiMediaFilteredReasons"`
-			} `json:"generatedSamples"`
-		} `json:"generateVideoResponse"`
-		// File search store document upload response.
-		DocumentName string `json:"documentName,omitzero"`
-		Parent       string `json:"parent,omitzero"`
-		MimeType     string `json:"mimeType,omitzero"`
-		SizeBytes    string `json:"sizeBytes,omitzero"`
-	} `json:"response"`
+	Error    Status            `json:"error"`
+	Response OperationResponse `json:"response"`
+}
+
+// OperationResponse is the result of a done [Operation]. Type selects the
+// members that are set.
+type OperationResponse struct {
+	// Type is the protobuf type URL, e.g.
+	// "type.googleapis.com/google.ai.generativelanguage.v1beta.PredictLongRunningResponse".
+	Type string `json:"@type"`
+	// GenerateVideoResponse is the video generation response.
+	GenerateVideoResponse GenerateVideoResponse `json:"generateVideoResponse"`
+	// DocumentName and Parent are the file search store upload and import
+	// response.
+	DocumentName string `json:"documentName,omitzero"`
+	Parent       string `json:"parent,omitzero"`
+	// MimeType and SizeBytes are returned by the upload but not modeled by
+	// go-genai.
+	MimeType  string `json:"mimeType,omitzero"`
+	SizeBytes string `json:"sizeBytes,omitzero"`
+}
+
+// GenerateVideoResponse is the wire encoding of go-genai's
+// GenerateVideosResponse.
+//
+// Source: generateVideosResponseFromMldev in go-genai operations.go v1.80.0.
+type GenerateVideoResponse struct {
+	GeneratedSamples []GeneratedVideo `json:"generatedSamples"`
+	// RAIMediaFilteredCount is the number of videos filtered out by Responsible
+	// AI policies.
+	RAIMediaFilteredCount   int64    `json:"raiMediaFilteredCount"`
+	RAIMediaFilteredReasons []string `json:"raiMediaFilteredReasons"`
+}
+
+// GeneratedVideo is one generated video.
+//
+// Source: go-genai types.go v1.80.0.
+type GeneratedVideo struct {
+	Video Video `json:"video"`
+}
+
+// Video is a generated video. The Gemini API returns a URI that requires the API
+// key to download.
+//
+// Source: videoFromMldev in go-genai operations.go v1.80.0.
+type Video struct {
+	URI        string `json:"uri"`
+	VideoBytes []byte `json:"encodedVideo,omitzero"`
+	MimeType   string `json:"encoding,omitzero"` // e.g. "video/mp4"
 }
 
 // Status is documented at https://ai.google.dev/api/files#v1beta.Status
 type Status struct {
-	Code    int64                     `json:"code"`
-	Message string                    `json:"message"`
-	Details map[string]jsontext.Value `json:"details"`
+	Code    int64         `json:"code"`
+	Message string        `json:"message"`
+	Details []ErrorDetail `json:"details"`
 }
 
 // File types.
@@ -1588,6 +2246,28 @@ type FileMetadata struct {
 	Error          *Status   `json:"error,omitzero"`
 }
 
+// CreateFileRequest is the metadata that starts a resumable file upload.
+//
+// Source: createFileParametersToMldev in go-genai files.go v1.80.0.
+type CreateFileRequest struct {
+	File CreateFileRequestFile `json:"file"`
+}
+
+// CreateFileRequestFile is the subset of File that [Client.FileUpload] sets.
+//
+// Source: File in go-genai types.go v1.80.0.
+type CreateFileRequestFile struct {
+	DisplayName string `json:"displayName"`
+}
+
+// UploadFileResponse is the response to the final request of a resumable file
+// upload.
+//
+// Source: uploadFile in go-genai api_client.go v1.80.0.
+type UploadFileResponse struct {
+	File FileMetadata `json:"file"`
+}
+
 // FileListResponse is the response from listing files.
 //
 // https://ai.google.dev/api/files#method:-files.list
@@ -1619,6 +2299,31 @@ type FileSearchStore struct {
 	ActiveDocumentsCount int64                `json:"activeDocumentsCount,omitzero,string"`
 	SizeBytes            int64                `json:"sizeBytes,omitzero,string"`
 	EmbeddingModel       string               `json:"embeddingModel,omitzero"`
+}
+
+// CreateFileSearchStoreRequest is the body to create a file search store.
+//
+// Source: CreateFileSearchStoreConfig in go-genai types.go and
+// createFileSearchStoreConfigToMldev in filesearchstores.go v1.80.0.
+type CreateFileSearchStoreRequest struct {
+	DisplayName string `json:"displayName"`
+}
+
+// UploadToFileSearchStoreRequest is the metadata that starts a resumable
+// upload to a file search store.
+//
+// Source: UploadToFileSearchStoreConfig in go-genai types.go and
+// uploadToFileSearchStoreConfigToMldev in filesearchstores.go v1.80.0.
+type UploadToFileSearchStoreRequest struct {
+	DisplayName string `json:"displayName,omitzero"`
+}
+
+// ImportFileRequest is the body to import an uploaded file into a file search
+// store.
+//
+// Source: importFileParametersToMldev in go-genai filesearchstores.go v1.80.0.
+type ImportFileRequest struct {
+	FileName string `json:"fileName"`
 }
 
 // FileSearchStoreListResponse is the response from listing file search stores.
@@ -1659,6 +2364,14 @@ type FileSearchStoreDocumentListResponse struct {
 }
 
 // Caching types.
+
+// ListCachedContentsResponse is one page of cached contents.
+//
+// Source: go-genai types.go v1.80.0.
+type ListCachedContentsResponse struct {
+	CachedContents []CachedContent `json:"cachedContents"`
+	NextPageToken  string          `json:"nextPageToken"`
+}
 
 // CachedContent is documented at https://ai.google.dev/api/caching?hl=en#CachedContent
 // https://ai.google.dev/api/caching?hl=en#request-body
@@ -1740,9 +2453,25 @@ func (d *Duration) IsZero() bool {
 }
 
 // MarshalJSON implements [json.Marshaler].
+//
+// It encodes the protobuf JSON form, seconds with up to 9 fractional digits and
+// an "s" suffix, e.g. "3600s" or "1.5s".
 func (d *Duration) MarshalJSON() ([]byte, error) {
 	v := time.Duration(*d)
-	return json.Marshal(fmt.Sprintf("%1.fs", v.Seconds()), internal.JSONMarshalOptions)
+	b := make([]byte, 0, 24)
+	b = append(b, '"')
+	u := uint64(v)
+	if v < 0 {
+		b = append(b, '-')
+		u = -u
+	}
+	b = strconv.AppendUint(b, u/uint64(time.Second), 10)
+	if ns := u % uint64(time.Second); ns != 0 {
+		frac := strconv.AppendUint(nil, ns+uint64(time.Second), 10)
+		b = append(b, '.')
+		b = append(b, bytes.TrimRight(frac[1:], "0")...)
+	}
+	return append(b, 's', '"'), nil
 }
 
 // UnmarshalJSONFrom implements [json.UnmarshalerFrom].
@@ -1855,50 +2584,108 @@ func (e *ErrorResponse) IsAPIError() bool {
 	return true
 }
 
-// ErrorResponseError is the nested error in an error response.
+// ErrorResponseError is the nested error in an error response and the terminal
+// error frame of a Live session.
+//
+// Source: APIError in go-genai api_client.go v1.80.0.
 type ErrorResponseError struct {
-	Code    int64  `json:"code"` // 429
+	Code    int64         `json:"code"` // 429
+	Message string        `json:"message"`
+	Status  string        `json:"status"` // "RESOURCE_EXHAUSTED"
+	Details []ErrorDetail `json:"details"`
+}
+
+// ErrorDetail is one google.rpc error detail. Type selects the members that are
+// set.
+//
+// go-genai leaves details untyped; the members follow
+// https://github.com/googleapis/googleapis/blob/master/google/rpc/error_details.proto
+type ErrorDetail struct {
+	// Type is the protobuf type URL, e.g. "type.googleapis.com/google.rpc.ErrorInfo".
+	Type string `json:"@type"`
+
+	// "type.googleapis.com/google.rpc.ErrorInfo"
+	Reason   string            `json:"reason"` // "API_KEY_INVALID"
+	Domain   string            `json:"domain"` // "googleapis.com"
+	Metadata map[string]string `json:"metadata"`
+
+	// "type.googleapis.com/google.rpc.BadRequest"
+	FieldViolations []FieldViolation `json:"fieldViolations"`
+
+	// "type.googleapis.com/google.rpc.LocalizedMessage"
+	Locale  string `json:"locale"`
 	Message string `json:"message"`
-	Status  string `json:"status"` // "RESOURCE_EXHAUSTED"
-	Details []struct {
-		Type     string `json:"@type"`
-		Reason   string `json:"reason"`
-		Domain   string `json:"domain"`
-		Metadata struct {
-			Service string `json:"service"`
-		} `json:"metadata"`
-		FieldViolations []struct {
-			Field       string `json:"field"`
-			Description string `json:"description"`
-		} `json:"fieldViolations"`
-		Locale  string `json:"locale"`
-		Message string `json:"message"`
 
-		// "type.googleapis.com/google.rpc.QuotaFailure"
-		Violations []struct {
-			// "generativelanguage.googleapis.com/generate_requests_per_model_per_day"
-			// "generativelanguage.googleapis.com/generate_requests_per_model"
-			// "generativelanguage.googleapis.com/generate_content_paid_tier_input_token_count"
-			QuotaMetric string `json:"quotaMetric"`
-			// "GenerateRequestsPerDayPerProjectPerModel"
-			// "GenerateRequestsPerMinutePerProjectPerModel"
-			// "GenerateContentPaidTierInputTokensPerModelPerMinute"
-			QuotaID         string `json:"quotaId"`
-			QuotaDimensions struct {
-				Location string `json:"location"` // "global"
-				Model    string `json:"model"`    // model name
-			} `json:"quotaDimensions"`
-		} `json:"violations"`
+	// "type.googleapis.com/google.rpc.QuotaFailure" and
+	// "type.googleapis.com/google.rpc.PreconditionFailure"
+	Violations []ErrorViolation `json:"violations"`
 
-		// "type.googleapis.com/google.rpc.Help"
-		Links []struct {
-			Description string `json:"description"`
-			URL         string `json:"url"`
-		} `json:"links"`
+	// "type.googleapis.com/google.rpc.Help"
+	Links []HelpLink `json:"links"`
 
-		// Type == "type.googleapis.com/google.rpc.RetryInfo"
-		RetryDelay string `json:"retryDelay"` // "28s"
-	} `json:"details"`
+	// "type.googleapis.com/google.rpc.RetryInfo"
+	RetryDelay string `json:"retryDelay"` // "28s"
+
+	// "type.googleapis.com/google.rpc.DebugInfo"
+	StackEntries []string `json:"stackEntries,omitzero"`
+	Detail       string   `json:"detail,omitzero"`
+
+	// "type.googleapis.com/google.rpc.RequestInfo"
+	RequestID   string `json:"requestId,omitzero"`
+	ServingData string `json:"servingData,omitzero"`
+
+	// "type.googleapis.com/google.rpc.ResourceInfo"
+	ResourceType string `json:"resourceType,omitzero"`
+	ResourceName string `json:"resourceName,omitzero"`
+	Owner        string `json:"owner,omitzero"`
+	Description  string `json:"description,omitzero"`
+}
+
+// FieldViolation is one invalid request field of a google.rpc.BadRequest.
+type FieldViolation struct {
+	Field            string           `json:"field"`
+	Description      string           `json:"description"`
+	Reason           string           `json:"reason,omitzero"`
+	LocalizedMessage LocalizedMessage `json:"localizedMessage,omitzero"`
+}
+
+// LocalizedMessage is a google.rpc.LocalizedMessage.
+type LocalizedMessage struct {
+	Locale  string `json:"locale"`
+	Message string `json:"message"`
+}
+
+// ErrorViolation is one violation of a google.rpc.QuotaFailure or a
+// google.rpc.PreconditionFailure.
+type ErrorViolation struct {
+	// Subject and Description are set by both detail types.
+	Subject     string `json:"subject,omitzero"`
+	Description string `json:"description,omitzero"`
+
+	// QuotaFailure only:
+	APIService string `json:"apiService,omitzero"`
+	// "generativelanguage.googleapis.com/generate_requests_per_model_per_day"
+	// "generativelanguage.googleapis.com/generate_requests_per_model"
+	// "generativelanguage.googleapis.com/generate_content_paid_tier_input_token_count"
+	QuotaMetric string `json:"quotaMetric"`
+	// "GenerateRequestsPerDayPerProjectPerModel"
+	// "GenerateRequestsPerMinutePerProjectPerModel"
+	// "GenerateContentPaidTierInputTokensPerModelPerMinute"
+	QuotaID string `json:"quotaId"`
+	// QuotaDimensions holds e.g. "location": "global" and "model": the model name.
+	QuotaDimensions  map[string]string `json:"quotaDimensions"`
+	QuotaValue       int64             `json:"quotaValue,omitzero,string"`
+	FutureQuotaValue int64             `json:"futureQuotaValue,omitzero,string"`
+
+	// PreconditionFailure only: the service-specific precondition type, e.g.
+	// "TOS".
+	Type string `json:"type,omitzero"`
+}
+
+// HelpLink is one link of a google.rpc.Help.
+type HelpLink struct {
+	Description string `json:"description"`
+	URL         string `json:"url"`
 }
 
 // EmbeddingTaskType describes the use of a Gemini embedding.
@@ -2087,7 +2874,7 @@ type ThinkingLevel string
 // Validate checks for invalid fields.
 func (t ThinkingLevel) Validate() error {
 	switch t {
-	case "", ThinkingLevelHigh, ThinkingLevelLow, ThinkingLevelMedium, ThinkingLevelMinimal:
+	case "", ThinkingLevelHigh, ThinkingLevelLow, ThinkingLevelMedium, ThinkingLevelMinimal, ThinkingLevelXHigh:
 		return nil
 	default:
 		return fmt.Errorf("unsupported thinking level %q", t)
@@ -2105,4 +2892,7 @@ const (
 	//
 	// It does not guarantee that a model will not reason.
 	ThinkingLevelMinimal ThinkingLevel = "minimal"
+	// ThinkingLevelXHigh enables reasoning beyond [ThinkingLevelHigh] on models
+	// that support it.
+	ThinkingLevelXHigh ThinkingLevel = "xhigh"
 )

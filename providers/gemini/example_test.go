@@ -76,7 +76,7 @@ func ExampleNew_hTTP_record() {
 	// Found multiple models
 }
 
-func ExampleClient_InteractionStreamRaw() {
+func ExampleClient_InteractionStream() {
 	ctx := context.Background()
 	c, err := gemini.New(ctx, genai.ProviderOptionModel("gemini-3.5-transcribe"))
 	if err != nil {
@@ -96,7 +96,7 @@ func ExampleClient_InteractionStreamRaw() {
 			Mode:          &gemini.InteractionTranscriptionMode{Type: gemini.InteractionTranscriptionVerbatim, DiarizationMode: "speaker", TimestampGranularities: []string{"word"}},
 		}},
 	}
-	events, finish := c.InteractionStreamRaw(ctx, req)
+	events, finish := c.InteractionStream(ctx, req)
 	for event := range events {
 		if event.EventType == gemini.InteractionEventDelta {
 			fmt.Print(event.Delta.Text)

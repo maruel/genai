@@ -9,6 +9,7 @@ package gemini
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json/v2"
@@ -16,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"sync"
 
 	"github.com/maruel/genai/internal"
@@ -258,7 +260,7 @@ func (s *interactionStream) iterate(yield func(InteractionEvent) bool) {
 			if complete.Status == "" {
 				complete.Status = InteractionCompleted
 			}
-			s.err = complete.checkCompleted()
+			s.err = complete.checkEnded()
 			terminal = true
 		case InteractionEventError:
 			if event.Error == nil {
@@ -268,7 +270,12 @@ func (s *interactionStream) iterate(yield func(InteractionEvent) bool) {
 			}
 			terminal = true
 		case InteractionEventStatus:
-			if event.Status != InteractionQueued && event.Status != InteractionInProgress && event.Status != InteractionCompleted {
+			// A requires_continuation update does not end the stream; the
+			// interaction.completed event does, mirroring go-genai v1.80.0
+			// interactions/continuation.go hopContinuationState.
+			switch event.Status {
+			case InteractionCompleted, InteractionInProgress, InteractionQueued, InteractionRequiresContinuation:
+			default:
 				s.err = fmt.Errorf("speech stream status %q", event.Status)
 				terminal = true
 			}
@@ -308,4 +315,168 @@ func (s *interactionStream) next() (InteractionEvent, error) {
 		return InteractionEvent{}, err
 	}
 	return InteractionEvent{}, io.ErrUnexpectedEOF
+}
+
+// interactionHops are the responses ("hops") of one [Client.Interaction] call,
+// in order.
+type interactionHops []InteractionResponse
+
+// merge returns the hops as one interaction, mirroring go-genai v1.80.0
+// interactions/continuation.go mergeUnaryHops: the last hop with the steps of
+// every hop, the usage summed, and the request fields of the first hop.
+func (h interactionHops) merge() InteractionResponse {
+	m := h[len(h)-1]
+	m.Steps = nil
+	var u *InteractionUsage
+	for i := range h {
+		steps := h[i].Steps
+		// Later hops continue the same turn; a repeated user_input step would
+		// duplicate the input.
+		for i != 0 && len(steps) != 0 && steps[0].Type == InteractionUserInput {
+			steps = steps[1:]
+		}
+		m.Steps = append(m.Steps, steps...)
+		if h[i].Usage != nil {
+			if u == nil {
+				u = &InteractionUsage{}
+			}
+			u.add(h[i].Usage)
+		}
+	}
+	m.ContinuationIDs = h.continuationIDs()
+	if len(h) > 1 {
+		m.PreviousInteractionID = h[0].PreviousInteractionID
+		m.Created = h[0].Created
+	}
+	if u != nil {
+		if f := h[0].Usage; f != nil {
+			u.InitialInputTokens = cmp.Or(f.InitialInputTokens, f.TotalInputTokens)
+		}
+		m.Usage = u
+	}
+	return m
+}
+
+// continuationIDs returns the de-duplicated IDs of every hop, each preceded by
+// the IDs it merged, as in go-genai v1.80.0 interactions/continuation.go
+// mergeContinuationIDs.
+func (h interactionHops) continuationIDs() []string {
+	var ids []string
+	for i := range h {
+		for _, id := range append(slices.Clip(h[i].ContinuationIDs), h[i].ID) {
+			if id != "" && !slices.Contains(ids, id) {
+				ids = append(ids, id)
+			}
+		}
+	}
+	return ids
+}
+
+// interactionStreamState owns the hops of one [Client.InteractionStream] call,
+// based on go-genai v1.80.0 interactions/continuation.go
+// streamContinuationState with [maxContinuationRequests] in place of its
+// reconnect budget. Per-hop state lives in [interactionStreamState].hop,
+// replaced by [interactionStreamState.startHop]; the rest persists across hops.
+type interactionStreamState struct {
+	// nextToken and nextOwner are the token the next hop resumes from and the
+	// interaction that issued it.
+	nextToken string
+	nextOwner string
+	// initialToken is the caller's token: a failure that leaves nothing newer
+	// to resume from is returned as is.
+	initialToken string
+	store        bool
+	// hopIDs are the IDs of every hop's interaction, in order.
+	hopIDs []string
+	// requests is the number of hops started.
+	requests int
+	hop      interactionStreamHop
+}
+
+// startHop starts a new hop and returns the token and owner to request it
+// with.
+func (s *interactionStreamState) startHop() (string, string) {
+	s.requests++
+	s.hop = interactionStreamHop{startToken: s.nextToken, token: s.nextToken, tokenOwner: s.nextOwner}
+	return s.nextToken, s.nextOwner
+}
+
+// observe records one event of the current hop.
+func (s *interactionStreamState) observe(e *InteractionEvent) {
+	h := &s.hop
+	if id := e.hopID(); id != "" {
+		h.interactionID = id
+		if !slices.Contains(s.hopIDs, id) {
+			s.hopIDs = append(s.hopIDs, id)
+		}
+	}
+	prev := h.token
+	h.state, h.token = e.continuationState(h.state, h.token)
+	if h.token != "" && h.token != prev {
+		h.tokenOwner = h.interactionID
+	}
+	h.outputSinceCheckpoint = e.outputSinceCheckpoint(h.outputSinceCheckpoint)
+}
+
+// endHop ends the current hop, which failed with hopErr if not nil, based on
+// go-genai v1.80.0 interactions/continuation.go streamContinuationState.endHop.
+// It reports whether to send another hop; if not, it returns the error to
+// surface. terminal reports that the call's context is done.
+func (s *interactionStreamState) endHop(hopErr error, terminal bool) (bool, error) {
+	h := &s.hop
+	if hopErr != nil && (terminal || !h.opened && (!h.responded || isAPIError(hopErr))) {
+		// The context is done, the request failed before the server answered
+		// (validation, [InteractionContent].Source reads or a transport failure
+		// the HTTP retries own), or the server rejected it.
+		return false, s.fail(hopErr)
+	}
+	// Resuming from the checkpoint would repeat the output yielded since it,
+	// and resuming from the token the hop was sent with would loop. A drop
+	// before a new checkpoint retries the hop's own token until the cap.
+	if h.outputSinceCheckpoint || h.token == "" || !h.state.resumable() || (h.state == InteractionRequiresContinuation && h.token == h.startToken) || s.requests >= maxContinuationRequests {
+		return false, s.fail(hopErr)
+	}
+	s.nextToken = h.token
+	s.nextOwner = h.tokenOwner
+	return true, nil
+}
+
+// fail returns err, nil included, wrapped in an [*InteractionInterruptedError]
+// when the current hop holds a resumable token newer than the caller's, as in
+// go-genai v1.80.0 interactions/continuation.go streamContinuationState.fail.
+func (s *interactionStreamState) fail(err error) error {
+	h := &s.hop
+	if err == nil || h.token == "" || !h.state.resumable() || h.token == s.initialToken {
+		return err
+	}
+	e := &InteractionInterruptedError{ContinuationToken: h.token, ContinuationIDs: slices.Clone(s.hopIDs), Err: err}
+	if s.store {
+		e.InteractionID = h.tokenOwner
+	}
+	return e
+}
+
+// interactionStreamHop is what one hop of an [interactionStreamState] observed.
+type interactionStreamHop struct {
+	// startToken is the token the hop was requested with.
+	startToken string
+	// token is the latest resume token, seeded with
+	// [interactionStreamHop].startToken so a drop before the hop's first
+	// checkpoint retries from its start.
+	token string
+	// tokenOwner is the interaction that issued [interactionStreamHop].token. A
+	// stored interaction resumes only with the interaction that issued the
+	// token, so a retry of the seed keeps the seed's owner.
+	tokenOwner string
+	// interactionID is the hop's own interaction ID, once known.
+	interactionID string
+	// state is the latest interaction state, empty before any.
+	state InteractionState
+	// responded reports that the server answered the hop's request.
+	responded bool
+	// opened reports that the hop's event stream was opened.
+	opened bool
+	// outputSinceCheckpoint reports that output was yielded since
+	// [interactionStreamHop].token.
+	outputSinceCheckpoint bool
 }

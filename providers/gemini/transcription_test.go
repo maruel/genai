@@ -52,7 +52,7 @@ func testClientConnectLiveRaw(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s, err := c.ConnectLiveRaw(t.Context(), &gemini.LiveSetup{Model: "models/gemini-3.5-transcribe-live", InputAudioTranscription: &gemini.LiveTranscriptionConfig{}, GenerationConfig: gemini.LiveGenerationConfig{ResponseModalities: []gemini.Modality{gemini.ModalityText}}})
+		s, err := c.ConnectLiveRaw(t.Context(), &gemini.LiveSetup{Model: "models/gemini-3.5-transcribe-live", InputAudioTranscription: &gemini.AudioTranscriptionConfig{}, GenerationConfig: gemini.LiveGenerationConfig{ResponseModalities: []gemini.Modality{gemini.ModalityText}}})
 		if err != nil {
 			t.Fatal(err)
 		}

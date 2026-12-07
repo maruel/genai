@@ -3,7 +3,7 @@
 // that can be found in the LICENSE file.
 
 // Wire types for Gemini Interactions speech, sourced from github.com/googleapis/go-genai
-// commit 087281541b864840a1ff51a14d16eea23f0d8d83, interactions/models/interactions.
+// tag v1.80.0, commit 27375d075c00f610108cf372a47ad59d26f155c5, interactions/models/interactions.
 // This subset supports text/audio inputs, speech generation and transcription;
 // agent, tool, image, video and conversation-message unions are not implemented.
 
@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 )
 
 // InteractionRequest creates a model interaction with text/audio content blocks.
@@ -29,16 +30,30 @@ type InteractionRequest struct {
 	SystemInstruction     *string                      `json:"system_instruction,omitzero"`
 	PreviousInteractionID string                       `json:"previous_interaction_id,omitzero"`
 	Labels                map[string]string            `json:"labels,omitzero"`
+	// ContinuationToken resumes decoding of an interaction whose status is
+	// [InteractionRequiresContinuation]. Pass [InteractionResponse].ContinuationToken
+	// back unchanged. Per go-genai v1.80.0 interactions/continuation.go
+	// hopRequest, a stored interaction (Store unset or true) resumes with
+	// PreviousInteractionID set to [InteractionResponse].ID and no Input, and
+	// Store false resends the original Input; per its
+	// incompleteContinuationWarning, each resume request re-bills the input
+	// tokens.
+	ContinuationToken string `json:"continuation_token,omitzero"`
 	// MaxResponseBytes is a Go-only batch-response bound. Zero uses 1 MiB; raise
 	// it explicitly for base64 batch audio. Streaming events remain limited to 1 MiB.
 	MaxResponseBytes int64 `json:"-"`
 }
 
-// Validate checks the supported text/audio request shape. Provider-specific model,
-// voice, codec and transcription-mode constraints remain the server's authority.
+// Validate checks the supported text/audio request shape. Input is required
+// unless the request resumes with both PreviousInteractionID and
+// ContinuationToken. Provider-specific model, voice,
+// codec and transcription-mode constraints remain the server's authority.
 func (r *InteractionRequest) Validate() error {
-	if r.Model == "" || len(r.Input) == 0 {
-		return errors.New("interaction model and input are required")
+	if r.Model == "" {
+		return errors.New("interaction model is required")
+	}
+	if len(r.Input) == 0 && (r.PreviousInteractionID == "" || r.ContinuationToken == "") {
+		return errors.New("interaction input is required unless resuming with previous_interaction_id and continuation_token")
 	}
 	if r.MaxResponseBytes < 0 {
 		return errors.New("interaction response limit must be positive")
@@ -71,6 +86,25 @@ func (r *InteractionRequest) Validate() error {
 	return nil
 }
 
+// stored reports whether the server stores the interaction, its default.
+func (r *InteractionRequest) stored() bool {
+	return r.Store == nil || *r.Store
+}
+
+// resume returns r continued from tok, mirroring go-genai v1.80.0
+// interactions/continuation.go hopRequest: a stored interaction resumes from
+// owner, the interaction that issued tok, without [InteractionRequest].Input;
+// otherwise, or when owner is unknown, r is resent with tok.
+func (r *InteractionRequest) resume(tok, owner string) *InteractionRequest {
+	out := *r
+	out.ContinuationToken = tok
+	if owner != "" && r.stored() {
+		out.PreviousInteractionID = owner
+		out.Input = nil
+	}
+	return &out
+}
+
 // InteractionContentType identifies a supported content block or delta.
 type InteractionContentType string
 
@@ -82,10 +116,14 @@ const (
 )
 
 // InteractionContent is a text/audio content block or streamed content delta.
-// Data is base64-encoded audio. Source is a Go-only alternative, mutually exclusive with Data and URI:
-// an encoded audio file, rewound and consumed synchronously by the raw call.
-// Its position changes; the caller retains ownership and must close it. HTTP
-// retries use independent private spooled readers and never read Source again.
+// [InteractionContent].Data is base64-encoded audio. [InteractionContent].Source
+// is a Go-only alternative, mutually exclusive with [InteractionContent].Data
+// and [InteractionContent].URI: an encoded audio file, rewound and consumed
+// synchronously by each request. Its position changes; the caller retains
+// ownership and must close it. HTTP retries use independent private spooled
+// readers and never read it again, but [Client.Interaction] and
+// [Client.InteractionStream] send continuation requests that read it again;
+// with [Client.InteractionStream], it must stay valid until finish returns.
 // Total encoded audio read from Sources is limited to 14 MB; JSON to 20 MB.
 type InteractionContent struct {
 	Type        InteractionContentType  `json:"type"`
@@ -205,9 +243,18 @@ const (
 	InteractionRequiresContinuation InteractionState = "requires_continuation"
 )
 
+// resumable reports whether a stream that ended in state s can resume from a
+// token; empty is a stream that ended before any state, as in go-genai v1.80.0
+// interactions/continuation.go isResumableStreamHopStatus.
+func (s InteractionState) resumable() bool {
+	return s == "" || s == InteractionInProgress || s == InteractionRequiresContinuation
+}
+
 // InteractionResponse is a speech-scoped interaction resource. Lifecycle events
 // contain partial resources and may omit fields present in batch responses.
 // Text is in Steps, not the official SDK's derived output_text convenience field.
+// [InteractionResponse].ContinuationToken is set when [InteractionResponse].Status
+// is [InteractionRequiresContinuation].
 type InteractionResponse struct {
 	ID                    string                       `json:"id,omitzero"`
 	Model                 string                       `json:"model,omitzero"`
@@ -222,9 +269,15 @@ type InteractionResponse struct {
 	GenerationConfig      *InteractionGenerationConfig `json:"generation_config,omitzero"`
 	ResponseFormat        *InteractionResponseFormat   `json:"response_format,omitzero"`
 	Labels                map[string]string            `json:"labels,omitzero"`
+	// ContinuationIDs lists, in order, the IDs of the interactions that
+	// [Client.Interaction] merged into this response; the last one is
+	// [InteractionResponse].ID.
+	ContinuationIDs []string `json:"continuation_ids,omitzero"`
 }
 
-func (s *InteractionResponse) checkCompleted() error {
+// checkEnded reports the errors of a final interaction, or a status other than
+// [InteractionCompleted] or [InteractionRequiresContinuation].
+func (s *InteractionResponse) checkEnded() error {
 	if len(s.Errors) != 0 {
 		errs := make([]error, 0, len(s.Errors))
 		for i := range s.Errors {
@@ -232,10 +285,21 @@ func (s *InteractionResponse) checkCompleted() error {
 		}
 		return errors.Join(errs...)
 	}
-	if s.Status != InteractionCompleted {
+	if s.Status != InteractionCompleted && s.Status != InteractionRequiresContinuation {
 		return fmt.Errorf("speech interaction ended with status %q", s.Status)
 	}
 	return nil
+}
+
+// nextContinuationToken returns the token to continue s from, or "" to stop:
+// s must require continuation with a token other than sent, the token it was
+// requested with, as in go-genai v1.80.0 interactions/continuation.go
+// nextUnaryHopToken.
+func (s *InteractionResponse) nextContinuationToken(sent string) string {
+	if s.Status != InteractionRequiresContinuation || s.ContinuationToken == sent {
+		return ""
+	}
+	return s.ContinuationToken
 }
 
 // InteractionStepType identifies supported speech step payloads.
@@ -278,6 +342,22 @@ type InteractionUsage struct {
 	ToolUseTokensByModality []InteractionModalityTokens `json:"tool_use_tokens_by_modality,omitzero"`
 }
 
+// add sums every count of o into u except
+// [InteractionUsage].InitialInputTokens, mirroring
+// go-genai v1.80.0 interactions/continuation.go mergeUsagesWithFirst.
+func (u *InteractionUsage) add(o *InteractionUsage) {
+	u.TotalTokens += o.TotalTokens
+	u.TotalInputTokens += o.TotalInputTokens
+	u.TotalOutputTokens += o.TotalOutputTokens
+	u.TotalCachedTokens += o.TotalCachedTokens
+	u.TotalThoughtTokens += o.TotalThoughtTokens
+	u.TotalToolUseTokens += o.TotalToolUseTokens
+	u.InputTokensByModality = addModalityTokens(u.InputTokensByModality, o.InputTokensByModality)
+	u.OutputTokensByModality = addModalityTokens(u.OutputTokensByModality, o.OutputTokensByModality)
+	u.CachedTokensByModality = addModalityTokens(u.CachedTokensByModality, o.CachedTokensByModality)
+	u.ToolUseTokensByModality = addModalityTokens(u.ToolUseTokensByModality, o.ToolUseTokensByModality)
+}
+
 // InteractionModality is the Interactions API's lowercase modality vocabulary,
 // distinct from generateContent's uppercase Modality values.
 type InteractionModality string
@@ -294,6 +374,20 @@ type InteractionModalityTokens struct {
 	Tokens   int                 `json:"tokens"`
 }
 
+// addModalityTokens sums src into dst per modality, keeping the first
+// occurrence order, as in go-genai v1.80.0 interactions/continuation.go
+// mergeModalityTokens.
+func addModalityTokens(dst, src []InteractionModalityTokens) []InteractionModalityTokens {
+	for _, m := range src {
+		if i := slices.IndexFunc(dst, func(d InteractionModalityTokens) bool { return d.Modality == m.Modality }); i >= 0 {
+			dst[i].Tokens += m.Tokens
+		} else {
+			dst = append(dst, m)
+		}
+	}
+	return dst
+}
+
 // InteractionEventType discriminates a native Interactions SSE event.
 type InteractionEventType string
 
@@ -308,10 +402,16 @@ const (
 	InteractionEventStop      InteractionEventType = "step.stop"
 )
 
-// InteractionEvent is a speech-scoped SSE event. Fields are selected by EventType:
-// lifecycle uses Interaction; step.start uses Step; step.delta uses Delta; step.stop
-// uses StepUsage; status updates use Status, InteractionID and Usage; errors use Error.
-// Index preserves the step index and EventID the provider's stream resume token.
+// InteractionEvent is a speech-scoped SSE event. Fields are selected by
+// [InteractionEvent.EventType]: lifecycle uses [InteractionEvent].Interaction;
+// step.start uses [InteractionEvent].Step; step.delta uses
+// [InteractionEvent].Delta; step.stop uses [InteractionEvent].StepUsage; status
+// updates use [InteractionEvent].Status, [InteractionEvent].InteractionID,
+// [InteractionEvent].Usage and [InteractionEvent].ContinuationToken; errors use
+// [InteractionEvent].Error. [InteractionEvent].Index preserves the step index and
+// [InteractionEvent].EventID the provider's stream resume token. A status
+// update's continuation token resumes decoding from the latest checkpoint after
+// a disconnected stream.
 type InteractionEvent struct {
 	EventType         InteractionEventType      `json:"event_type"`
 	EventID           string                    `json:"event_id,omitzero"`
@@ -326,6 +426,60 @@ type InteractionEvent struct {
 	StepUsage         *InteractionUsage         `json:"step_usage,omitzero"`
 	Metadata          *InteractionEventMetadata `json:"metadata,omitzero"`
 	ContinuationToken string                    `json:"continuation_token,omitzero"`
+}
+
+// hopID returns the ID of the interaction e belongs to, if it carries one, as
+// in go-genai v1.80.0 interactions/continuation.go eventInteractionID.
+func (e *InteractionEvent) hopID() string {
+	if e.EventType == InteractionEventStatus {
+		return e.InteractionID
+	}
+	return e.Interaction.ID
+}
+
+// continuationState returns the state and resume token after e, given those
+// before it, as in go-genai v1.80.0 interactions/continuation.go
+// hopContinuationState. The interaction.completed snapshot is authoritative: a
+// missing token clears an earlier one.
+func (e *InteractionEvent) continuationState(state InteractionState, tok string) (InteractionState, string) {
+	switch e.EventType {
+	case InteractionEventError:
+		// The stream failed; it cannot resume.
+		return InteractionFailed, ""
+	case InteractionEventCreated, InteractionEventCompleted:
+		if e.Interaction.Status != "" {
+			state = e.Interaction.Status
+		}
+		if e.Interaction.ContinuationToken != "" || e.EventType == InteractionEventCompleted {
+			tok = e.Interaction.ContinuationToken
+		}
+	case InteractionEventStatus:
+		if e.Status != "" {
+			state = e.Status
+		}
+		if e.ContinuationToken != "" {
+			tok = e.ContinuationToken
+		}
+	default:
+	}
+	return state, tok
+}
+
+// outputSinceCheckpoint reports whether output was yielded since the latest
+// resume token once e is, given the value before it, as in go-genai v1.80.0
+// interactions/continuation.go hasContentSinceCheckpoint. Lifecycle events
+// carry no output; a checkpoint token or the final snapshot resets it.
+func (e *InteractionEvent) outputSinceCheckpoint(before bool) bool {
+	switch e.EventType {
+	case InteractionEventStatus:
+		return before && e.ContinuationToken == ""
+	case InteractionEventCompleted:
+		return false
+	case InteractionEventCreated:
+		return before
+	default:
+		return true
+	}
 }
 
 // InteractionEventMetadata accompanies deltas with cumulative token accounting.

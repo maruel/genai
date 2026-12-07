@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -154,6 +155,30 @@ func TestChatRequest(t *testing.T) {
 				}
 			})
 		})
+	})
+}
+
+func TestDuration(t *testing.T) {
+	t.Run("MarshalJSON", func(t *testing.T) {
+		for _, tc := range []struct {
+			in   time.Duration
+			want string
+		}{
+			{-1500 * time.Millisecond, `"-1.5s"`},
+		} {
+			d := Duration(tc.in)
+			b, err := json.Marshal(&d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(b) != tc.want {
+				t.Errorf("%s: got %s, want %s", tc.in, b, tc.want)
+			}
+			var got Duration
+			if err := json.Unmarshal(b, &got); err != nil || got != d {
+				t.Errorf("%s: round trip %v: %v", tc.in, time.Duration(got), err)
+			}
+		}
 	})
 }
 

@@ -14,8 +14,10 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"io"
 	"iter"
+	"maps"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -27,6 +29,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/coder/websocket"
@@ -83,6 +86,24 @@ type speechCloseBody struct {
 func (b *speechCloseBody) Close() error {
 	b.close()
 	return b.ReadCloser.Close()
+}
+
+// errSpeechSeek is the error of a [speechSeekOnce] seek after the first.
+var errSpeechSeek = errors.New("seek failed")
+
+// speechSeekOnce is a Source that fails every Seek after the first.
+type speechSeekOnce struct {
+	io.ReadSeeker
+
+	seeks int
+}
+
+func (s *speechSeekOnce) Seek(offset int64, whence int) (int64, error) {
+	s.seeks++
+	if s.seeks > 1 {
+		return 0, errSpeechSeek
+	}
+	return s.ReadSeeker.Seek(offset, whence)
 }
 
 const liveEndpoint = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
@@ -1019,6 +1040,53 @@ func TestClient(t *testing.T) {
 		return ci
 	}
 
+	// continuationClient replies with one scripted response per
+	// generateContent or streamGenerateContent request and returns the decoded
+	// request bodies. A response starting with {"error" has status 400. A
+	// stream response is an SSE body that breaks with io.ErrUnexpectedEOF
+	// unless it ends with a blank line.
+	continuationClient := func(t *testing.T, responses ...string) (genai.Provider, *[]map[string]any) {
+		var reqs []map[string]any
+		c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-4-hydrogen"), genai.ProviderOptionModalities{genai.ModalityText}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+			return speechTransport(func(r *http.Request) (*http.Response, error) {
+				const prefix = "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:"
+				stream := false
+				switch r.URL.String() {
+				case prefix + "generateContent":
+				case prefix + "streamGenerateContent?alt=sse":
+					stream = true
+				default:
+					t.Fatalf("unexpected URL %s", r.URL)
+				}
+				var body map[string]any
+				if err := json.UnmarshalRead(r.Body, &body); err != nil {
+					t.Fatal(err)
+				}
+				reqs = append(reqs, body)
+				if len(reqs) > len(responses) {
+					t.Fatalf("unexpected request #%d", len(reqs))
+				}
+				resp := responses[len(reqs)-1]
+				switch {
+				case strings.HasPrefix(resp, `{"error"`):
+					return speechResponse(r, http.StatusBadRequest, "application/json", resp), nil
+				case !stream:
+					return speechResponse(r, http.StatusOK, "application/json", resp), nil
+				}
+				out := speechResponse(r, http.StatusOK, "text/event-stream", resp)
+				if !strings.HasSuffix(resp, "\n\n") {
+					out.Body = io.NopCloser(io.MultiReader(strings.NewReader(resp), iotest.ErrReader(io.ErrUnexpectedEOF)))
+				}
+				return out, nil
+			})
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		return c, &reqs
+	}
+
 	t.Run("GenSync", func(t *testing.T) {
 		t.Run("recorded audio understanding", func(t *testing.T) {
 			p, err := getClientInner(t, "gemini-flash-lite-latest", nil, cachedModels, func(h http.RoundTripper) http.RoundTripper {
@@ -1037,6 +1105,270 @@ func TestClient(t *testing.T) {
 			if err != nil || strings.Trim(strings.ToLower(out.String()), " .\n") != "orange" {
 				t.Fatalf("audio understanding %q: %v", out.String(), err)
 			}
+		})
+		hop := func(text, token string) string {
+			return `{"candidates":[{"content":{"role":"model","parts":[{"text":"` + text + `"}]},"finishReason":"CONTINUATION","continuationToken":"` + token + `"}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":5,"thoughtsTokenCount":2,"totalTokenCount":17},"modelVersion":"gemini-4-hydrogen","responseId":"r"}`
+		}
+		msgs := genai.Messages{genai.NewTextMessage("Count.")}
+		t.Run("valid", func(t *testing.T) {
+			t.Run("repeated token", func(t *testing.T) {
+				c, reqs := continuationClient(t, hop("Hello ", "AQI="), hop("world", "AQI="))
+				res, err := c.GenSync(t.Context(), msgs)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(*reqs) != 2 {
+					t.Fatalf("requests: %d", len(*reqs))
+				}
+				first, second := (*reqs)[0], (*reqs)[1]
+				if second["continuationToken"] != "AQI=" {
+					t.Fatalf("continuationToken: %v", second["continuationToken"])
+				}
+				delete(second, "continuationToken")
+				if diff := cmp.Diff(first, second); diff != "" {
+					t.Fatalf("continuation request differs (-first +second):\n%s", diff)
+				}
+				want := genai.Result{
+					Replies:  []genai.Reply{{Text: "Hello "}, {Text: "world"}},
+					Usage:    genai.Usage{InputTokens: 20, ReasoningTokens: 4, OutputTokens: 14, TotalTokens: 34, FinishReason: genai.Pending},
+					Logprobs: [][]genai.Logprob{},
+				}
+				if diff := cmp.Diff(want, res); diff != "" {
+					t.Fatalf("result (-want +got):\n%s", diff)
+				}
+			})
+			t.Run("request cap", func(t *testing.T) {
+				// Sole proof of the GenSync 5-request cap: a fifth reply still
+				// stopped at the decode limit ends the call with genai.Pending.
+				c, reqs := continuationClient(t, hop("a", "AQI="), hop("b", "AQM="), hop("c", "AQQ="), hop("d", "AQU="), hop("e", "AQY="))
+				res, err := c.GenSync(t.Context(), msgs)
+				if err != nil {
+					t.Fatal(err)
+				}
+				toks := make([]any, 0, len(*reqs))
+				for _, r := range *reqs {
+					toks = append(toks, r["continuationToken"])
+				}
+				if diff := cmp.Diff([]any{nil, "AQI=", "AQM=", "AQQ=", "AQU="}, toks); diff != "" {
+					t.Fatalf("request tokens (-want +got):\n%s", diff)
+				}
+				want := genai.Result{
+					Replies:  []genai.Reply{{Text: "a"}, {Text: "b"}, {Text: "c"}, {Text: "d"}, {Text: "e"}},
+					Usage:    genai.Usage{InputTokens: 50, ReasoningTokens: 10, OutputTokens: 35, TotalTokens: 85, FinishReason: genai.Pending},
+					Logprobs: [][]genai.Logprob{},
+				}
+				if diff := cmp.Diff(want, res); diff != "" {
+					t.Fatalf("result (-want +got):\n%s", diff)
+				}
+			})
+			t.Run("opt-out", func(t *testing.T) {
+				// Sole proof that DisableContinuation makes GenSync send one
+				// request and end with genai.Pending.
+				c, reqs := continuationClient(t, hop("a", "AQI="))
+				res, err := c.GenSync(t.Context(), msgs, &gemini.GenOption{DisableContinuation: true})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(*reqs) != 1 || res.Usage.FinishReason != genai.Pending {
+					t.Fatalf("requests %d, finish reason %q", len(*reqs), res.Usage.FinishReason)
+				}
+			})
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Run("blocked", func(t *testing.T) {
+				c, reqs := continuationClient(t, `{"promptFeedback":{"blockReason":"PROHIBITED_CONTENT"},"usageMetadata":{"promptTokenCount":10,"totalTokenCount":10},"modelVersion":"gemini-4-hydrogen","responseId":"r"}`)
+				res, err := c.GenSync(t.Context(), msgs)
+				if err == nil || err.Error() != "prompt blocked: PROHIBITED_CONTENT" || len(*reqs) != 1 || res.Usage.InputTokens != 10 {
+					t.Fatalf("requests %d, usage %+v: %v", len(*reqs), res.Usage, err)
+				}
+			})
+			t.Run("after progress", func(t *testing.T) {
+				c, _ := continuationClient(t, hop("Hello ", "AQI="), `{"error":{"code":400,"message":"bad token","status":"INVALID_ARGUMENT"}}`)
+				res, err := c.GenSync(t.Context(), msgs)
+				ce, ok := errors.AsType[*gemini.ContinuationInterruptedError](err)
+				if !ok || !bytes.Equal(ce.ContinuationToken, []byte{1, 2}) {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				if _, ok := errors.AsType[*gemini.ErrorResponse](err); !ok {
+					t.Fatalf("cause not wrapped: %v", err)
+				}
+				if res.String() != "Hello " || res.Usage.FinishReason != genai.Pending {
+					t.Fatalf("partial result %q %q", res.String(), res.Usage.FinishReason)
+				}
+			})
+			t.Run("later hop result", func(t *testing.T) {
+				c, _ := continuationClient(t, hop("Hello ", "AQI="), `{"candidates":[],"usageMetadata":{"promptTokenCount":10,"totalTokenCount":10},"modelVersion":"gemini-4-hydrogen","responseId":"r"}`)
+				res, err := c.GenSync(t.Context(), msgs)
+				if _, ok := errors.AsType[*gemini.ContinuationInterruptedError](err); !ok || res.String() != "Hello " {
+					t.Fatalf("partial result %q: %v", res.String(), err)
+				}
+			})
+		})
+	})
+
+	t.Run("GenStream", func(t *testing.T) {
+		// chunk is one SSE event with text, an optional finish reason and
+		// continuation token, and the hop's running output token count.
+		chunk := func(text, finish, token string, output int64) string {
+			c := `"content":{"role":"model","parts":[{"text":"` + text + `"}]}`
+			if finish != "" {
+				c += `,"finishReason":"` + finish + `"`
+			}
+			if token != "" {
+				c += `,"continuationToken":"` + token + `"`
+			}
+			return `data: {"candidates":[{` + c + `}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":` + strconv.FormatInt(output, 10) + `,"totalTokenCount":` + strconv.FormatInt(10+output, 10) + `},"modelVersion":"gemini-4-hydrogen","responseId":"r"}` + "\n\n"
+		}
+		msgs := genai.Messages{genai.NewTextMessage("Count.")}
+		// run streams msgs and returns the yielded text fragments.
+		run := func(t *testing.T, c genai.Provider, opts ...genai.GenOption) ([]string, genai.Result, error) {
+			fragments, finish := c.GenStream(t.Context(), msgs, opts...)
+			var got []string
+			for f := range fragments {
+				got = append(got, f.Text)
+			}
+			res, err := finish()
+			return got, res, err
+		}
+		t.Run("valid", func(t *testing.T) {
+			t.Run("resume", func(t *testing.T) {
+				// Sole proof that GenStream resends the original request with
+				// each new token and sums usage across hops: the first stream
+				// breaks after a checkpoint, the second stops at the decode limit.
+				c, reqs := continuationClient(t,
+					chunk("Hello ", "", "", 1)+strings.TrimSuffix(chunk("big ", "", "AQI=", 2), "\n"),
+					chunk("wide ", "", "", 1)+chunk("open ", "CONTINUATION", "AQM=", 4),
+					chunk("world", "STOP", "", 3))
+				got, res, err := run(t, c)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if diff := cmp.Diff([]string{"Hello ", "big ", "wide ", "open ", "world"}, got); diff != "" {
+					t.Fatalf("fragments (-want +got):\n%s", diff)
+				}
+				if len(*reqs) != 3 {
+					t.Fatalf("requests: %d", len(*reqs))
+				}
+				for i, want := range []string{"AQI=", "AQM="} {
+					req := (*reqs)[i+1]
+					if req["continuationToken"] != want {
+						t.Fatalf("request #%d continuationToken: %v", i+1, req["continuationToken"])
+					}
+					delete(req, "continuationToken")
+					if diff := cmp.Diff((*reqs)[0], req); diff != "" {
+						t.Fatalf("request #%d differs (-first +got):\n%s", i+1, diff)
+					}
+				}
+				want := genai.Usage{InputTokens: 30, OutputTokens: 9, TotalTokens: 39, FinishReason: genai.FinishedStop}
+				if diff := cmp.Diff(want, res.Usage); diff != "" {
+					t.Fatalf("usage (-want +got):\n%s", diff)
+				}
+			})
+			t.Run("opt-out", func(t *testing.T) {
+				// Sole proof that DisableContinuation makes GenStream send one
+				// request and end with genai.Pending.
+				c, reqs := continuationClient(t, chunk("a", "CONTINUATION", "AQI=", 1))
+				_, res, err := run(t, c, &gemini.GenOption{DisableContinuation: true})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(*reqs) != 1 || res.Usage.FinishReason != genai.Pending {
+					t.Fatalf("requests %d, finish reason %q", len(*reqs), res.Usage.FinishReason)
+				}
+			})
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Run("blocked", func(t *testing.T) {
+				// A blocked prompt ends the run despite the checkpoint.
+				c, reqs := continuationClient(t, chunk("Hello ", "", "AQI=", 2), `data: {"promptFeedback":{"blockReason":"SAFETY","blockReasonMessage":"unsafe"},"usageMetadata":{"promptTokenCount":10,"totalTokenCount":10},"modelVersion":"gemini-4-hydrogen","responseId":"r"}`+"\n\n")
+				got, res, err := run(t, c)
+				ce, ok := errors.AsType[*gemini.ContinuationInterruptedError](err)
+				if !ok || !bytes.Equal(ce.ContinuationToken, []byte{1, 2}) || ce.Err.Error() != "prompt blocked: SAFETY: unsafe" {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				if len(*reqs) != 2 || !slices.Equal(got, []string{"Hello "}) || res.Usage.InputTokens != 20 {
+					t.Fatalf("requests %d, fragments %q, usage %+v", len(*reqs), got, res.Usage)
+				}
+			})
+			t.Run("request cap without progress", func(t *testing.T) {
+				// Proves the 5-request cap: each drop retries the checkpoint
+				// until the fifth request, whose drop is returned wrapped.
+				c, reqs := continuationClient(t, chunk("Hello ", "", "AQI=", 2), "", "", "", "")
+				got, res, err := run(t, c)
+				ce, ok := errors.AsType[*gemini.ContinuationInterruptedError](err)
+				if !ok || !bytes.Equal(ce.ContinuationToken, []byte{1, 2}) || !errors.Is(err, io.ErrUnexpectedEOF) {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				if len(*reqs) != 5 || !slices.Equal(got, []string{"Hello "}) || res.Usage.OutputTokens != 2 {
+					t.Fatalf("requests %d, fragments %q, usage %+v", len(*reqs), got, res.Usage)
+				}
+			})
+			t.Run("clean close at cap", func(t *testing.T) {
+				// Streams closed between events after a new checkpoint are
+				// resumed until the fifth request; its truncated reply fails.
+				c, reqs := continuationClient(t, chunk("a", "", "AQI=", 1), chunk("b", "", "AQM=", 1), chunk("c", "", "AQQ=", 1), chunk("d", "", "AQU=", 1), chunk("e", "", "AQY=", 1))
+				got, _, err := run(t, c)
+				ce, ok := errors.AsType[*gemini.ContinuationInterruptedError](err)
+				if !ok || !bytes.Equal(ce.ContinuationToken, []byte{1, 6}) || !errors.Is(err, io.ErrUnexpectedEOF) {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				if len(*reqs) != 5 || !slices.Equal(got, []string{"a", "b", "c", "d", "e"}) {
+					t.Fatalf("requests %d, fragments %q", len(*reqs), got)
+				}
+			})
+			t.Run("drop after content", func(t *testing.T) {
+				// Retrying the checkpoint would repeat the content yielded
+				// since it.
+				c, reqs := continuationClient(t, chunk("Hello ", "CONTINUATION", "AQI=", 2), strings.TrimSuffix(chunk("big", "", "", 1), "\n"))
+				got, _, err := run(t, c)
+				ce, ok := errors.AsType[*gemini.ContinuationInterruptedError](err)
+				if !ok || !bytes.Equal(ce.ContinuationToken, []byte{1, 2}) || !errors.Is(err, io.ErrUnexpectedEOF) {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				if len(*reqs) != 2 || !slices.Equal(got, []string{"Hello ", "big"}) {
+					t.Fatalf("requests %d, fragments %q", len(*reqs), got)
+				}
+			})
+			t.Run("drop after MAX_TOKENS", func(t *testing.T) {
+				// gemini-4 attaches a token to MAX_TOKENS; it is never resumed.
+				c, reqs := continuationClient(t, strings.TrimSuffix(chunk("Hello ", "MAX_TOKENS", "AQI=", 2), "\n"))
+				_, _, err := run(t, c)
+				if _, ok := errors.AsType[*gemini.ContinuationInterruptedError](err); ok || !errors.Is(err, io.ErrUnexpectedEOF) || len(*reqs) != 1 {
+					t.Fatalf("requests %d: %v", len(*reqs), err)
+				}
+			})
+			t.Run("drop then empty streams", func(t *testing.T) {
+				// The remembered drop is the result once the cap stops the retries.
+				c, reqs := continuationClient(t, strings.TrimSuffix(chunk("Hello ", "", "AQI=", 2), "\n"), "\n\n", "\n\n", "\n\n", "\n\n")
+				_, _, err := run(t, c)
+				if !errors.Is(err, io.ErrUnexpectedEOF) || len(*reqs) != 5 {
+					t.Fatalf("requests %d: %v", len(*reqs), err)
+				}
+			})
+			t.Run("canceled", func(t *testing.T) {
+				c, reqs := continuationClient(t, strings.TrimSuffix(chunk("Hello ", "", "AQI=", 2), "\n"))
+				ctx, cancel := context.WithCancel(t.Context())
+				t.Cleanup(cancel)
+				fragments, finish := c.GenStream(ctx, msgs)
+				for range fragments {
+					cancel()
+				}
+				if _, err := finish(); !errors.Is(err, io.ErrUnexpectedEOF) || len(*reqs) != 1 {
+					t.Fatalf("requests %d: %v", len(*reqs), err)
+				}
+			})
+			t.Run("API error", func(t *testing.T) {
+				// Sole proof that GenStream does not retry an API error on a
+				// continuation request and returns it wrapped.
+				c, reqs := continuationClient(t, chunk("Hello ", "CONTINUATION", "AQI=", 2), `{"error":{"code":400,"message":"bad token","status":"INVALID_ARGUMENT"}}`)
+				_, _, err := run(t, c)
+				if _, ok := errors.AsType[*gemini.ContinuationInterruptedError](err); !ok || len(*reqs) != 2 {
+					t.Fatalf("requests %d: %v", len(*reqs), err)
+				}
+				if _, ok := errors.AsType[*gemini.ErrorResponse](err); !ok {
+					t.Fatalf("cause not wrapped: %v", err)
+				}
+			})
 		})
 	})
 
@@ -1218,6 +1550,27 @@ func TestClient(t *testing.T) {
 				t.Fatalf("raw response/ownership: %+v, word %+v", out, word)
 			}
 		})
+		t.Run("resume", func(t *testing.T) {
+			// A stored interaction resumes without input.
+			c := speechClient(t, "gemini-3.5-transcribe", func(r *http.Request) (*http.Response, error) {
+				var got map[string]any
+				if err := json.UnmarshalRead(r.Body, &got); err != nil {
+					return nil, err
+				}
+				want := map[string]any{"model": "gemini-3.5-transcribe", "previous_interaction_id": "interactions/1", "continuation_token": "t1"}
+				if diff := cmp.Diff(want, got); diff != "" {
+					t.Fatalf("request (-want +got): %s", diff)
+				}
+				return speechResponse(r, 200, "application/json", `{"id":"interactions/2","status":"requires_continuation","continuation_token":"t2"}`), nil
+			})
+			var out gemini.InteractionResponse
+			if err := c.InteractionRaw(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", PreviousInteractionID: "interactions/1", ContinuationToken: "t1"}, &out); err != nil {
+				t.Fatal(err)
+			}
+			if out.Status != gemini.InteractionRequiresContinuation || out.ContinuationToken != "t2" {
+				t.Fatalf("resumed interaction: %+v", out)
+			}
+		})
 		t.Run("error", func(t *testing.T) {
 			for _, tc := range []struct {
 				name string
@@ -1225,6 +1578,8 @@ func TestClient(t *testing.T) {
 			}{
 				{"nil", nil},
 				{"missing", &gemini.InteractionRequest{}},
+				{"no input", &gemini.InteractionRequest{Model: "speech"}},
+				{"resume without token", &gemini.InteractionRequest{Model: "speech", PreviousInteractionID: "interactions/1"}},
 				{"response limit", &gemini.InteractionRequest{Model: "speech", MaxResponseBytes: -1, Input: []gemini.InteractionContent{{Type: gemini.InteractionText, Text: "hello"}}}},
 				{"text audio", &gemini.InteractionRequest{Model: "speech", Input: []gemini.InteractionContent{{Type: gemini.InteractionText, Source: strings.NewReader("audio")}}}},
 				{"ambiguous audio", &gemini.InteractionRequest{Model: "speech", Input: []gemini.InteractionContent{{Type: gemini.InteractionAudio, MIMEType: "audio/wav", Source: strings.NewReader("audio"), Data: "YXVkaW8="}}}},
@@ -1261,6 +1616,36 @@ func TestClient(t *testing.T) {
 			}
 			if err := finish(); err != nil {
 				t.Fatal(err)
+			}
+		})
+
+		t.Run("requires_continuation", func(t *testing.T) {
+			// Neither the status update nor the final interaction at the decode
+			// limit is an error.
+			c := speechClient(t, "gemini-3.5-transcribe", func(r *http.Request) (*http.Response, error) {
+				return speechResponse(r, 200, "text/event-stream", "data: "+strings.Join([]string{
+					`{"event_type":"interaction.created","interaction":{"id":"interactions/1","status":"in_progress"}}`,
+					`{"event_type":"step.delta","index":0,"delta":{"type":"text","text":"Hello"}}`,
+					`{"event_type":"interaction.status_update","interaction_id":"interactions/1","status":"requires_continuation","continuation_token":"t1"}`,
+					`{"event_type":"interaction.completed","interaction":{"id":"interactions/1","status":"requires_continuation","continuation_token":"t1"}}`,
+				}, "\n\ndata: ")+"\n\n"), nil
+			})
+			events, finish := c.InteractionStreamRaw(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Input: []gemini.InteractionContent{{Type: gemini.InteractionText, Text: "Count."}}})
+			var got []gemini.InteractionEventType
+			var final gemini.InteractionResponse
+			for event := range events {
+				got = append(got, event.EventType)
+				final = event.Interaction
+			}
+			if err := finish(); err != nil {
+				t.Fatal(err)
+			}
+			want := []gemini.InteractionEventType{gemini.InteractionEventCreated, gemini.InteractionEventDelta, gemini.InteractionEventStatus, gemini.InteractionEventCompleted}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Fatalf("events (-want +got):\n%s", diff)
+			}
+			if final.Status != gemini.InteractionRequiresContinuation || final.ContinuationToken != "t1" {
+				t.Fatalf("final interaction: %+v", final)
 			}
 		})
 
@@ -1312,6 +1697,341 @@ func TestClient(t *testing.T) {
 			if !completed || !closed || req.Stream || len(pcm) < 24000 || len(pcm)%2 != 0 {
 				t.Fatalf("raw synthesis: completed %v, closed %v, audio bytes %d", completed, closed, len(pcm))
 			}
+		})
+	})
+
+	// interactionClient replies to each Interactions request with one
+	// scripted response and returns the decoded request bodies. A response
+	// starting with {"error" has status 400. A stream without a final event
+	// ends with io.ErrUnexpectedEOF.
+	interactionClient := func(t *testing.T, responses ...string) (*gemini.Client, *[]map[string]any) {
+		var reqs []map[string]any
+		c := speechClient(t, "gemini-3.5-transcribe", func(r *http.Request) (*http.Response, error) {
+			var body map[string]any
+			if err := json.UnmarshalRead(r.Body, &body); err != nil {
+				t.Fatal(err)
+			}
+			reqs = append(reqs, body)
+			if len(reqs) > len(responses) {
+				t.Fatalf("unexpected request #%d", len(reqs))
+			}
+			resp := responses[len(reqs)-1]
+			switch {
+			case strings.HasPrefix(resp, `{"error"`):
+				return speechResponse(r, http.StatusBadRequest, "application/json", resp), nil
+			case body["stream"] == true:
+				return speechResponse(r, http.StatusOK, "text/event-stream", resp), nil
+			}
+			return speechResponse(r, http.StatusOK, "application/json", resp), nil
+		})
+		return c, &reqs
+	}
+	// sse returns events as an SSE body.
+	sse := func(events ...string) string {
+		var b strings.Builder
+		for _, e := range events {
+			b.WriteString("data: " + e + "\n\n")
+		}
+		return b.String()
+	}
+	const apiError = `{"error":{"code":400,"message":"bad token","status":"INVALID_ARGUMENT"}}`
+	text := func(s string) []gemini.InteractionContent {
+		return []gemini.InteractionContent{{Type: gemini.InteractionText, Text: s}}
+	}
+	wantInput := []any{map[string]any{"type": "text", "text": "Count."}}
+	// checkInterrupted asserts err is an *InteractionInterruptedError at t1,
+	// issued by i/1, that wraps a cause matched by is.
+	checkInterrupted := func(t *testing.T, err error, is func(error) bool) {
+		ie, ok := errors.AsType[*gemini.InteractionInterruptedError](err)
+		if !ok || !is(err) {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		got := *ie
+		got.Err = nil
+		want := gemini.InteractionInterruptedError{ContinuationToken: "t1", InteractionID: "i/1", ContinuationIDs: []string{"i/1"}}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Fatalf("error (-want +got):\n%s", diff)
+		}
+	}
+	isAPIError := func(err error) bool {
+		_, ok := errors.AsType[*gemini.ErrorResponse](err)
+		return ok
+	}
+
+	t.Run("Interaction", func(t *testing.T) {
+		t.Run("valid", func(t *testing.T) {
+			t.Run("stored", func(t *testing.T) {
+				// Continuations of a stored interaction send no input; the
+				// last hop has no usage.
+				c, reqs := interactionClient(t,
+					`{"id":"i/1","status":"requires_continuation","continuation_token":"t1","created":"c1","previous_interaction_id":"i/0","steps":[{"type":"user_input","content":[{"type":"text","text":"Count."}]},{"type":"model_output","content":[{"type":"text","text":"one "}]}],"usage":{"total_tokens":12,"total_input_tokens":10,"total_output_tokens":2,"output_tokens_by_modality":[{"modality":"text","tokens":2}]}}`,
+					`{"id":"i/2","status":"requires_continuation","continuation_token":"t2","created":"c2","previous_interaction_id":"i/1","steps":[{"type":"user_input","content":[{"type":"text","text":"Count."}]},{"type":"model_output","content":[{"type":"text","text":"two "}]}],"usage":{"total_tokens":13,"total_input_tokens":12,"total_output_tokens":1,"output_tokens_by_modality":[{"modality":"text","tokens":1}]}}`,
+					`{"id":"i/3","status":"completed","created":"c3","previous_interaction_id":"i/2","steps":[{"type":"model_output","content":[{"type":"text","text":"three"}]}]}`)
+				var out gemini.InteractionResponse
+				if err := c.Interaction(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", PreviousInteractionID: "i/0", Input: text("Count.")}, &out); err != nil {
+					t.Fatal(err)
+				}
+				wantReqs := []map[string]any{
+					{"model": "gemini-3.5-transcribe", "previous_interaction_id": "i/0", "input": wantInput},
+					{"model": "gemini-3.5-transcribe", "previous_interaction_id": "i/1", "continuation_token": "t1"},
+					{"model": "gemini-3.5-transcribe", "previous_interaction_id": "i/2", "continuation_token": "t2"},
+				}
+				if diff := cmp.Diff(wantReqs, *reqs); diff != "" {
+					t.Fatalf("requests (-want +got):\n%s", diff)
+				}
+				want := gemini.InteractionResponse{
+					ID:                    "i/3",
+					Status:                gemini.InteractionCompleted,
+					Created:               "c1",
+					PreviousInteractionID: "i/0",
+					Steps: []gemini.InteractionStep{
+						{Type: gemini.InteractionUserInput, Content: text("Count.")},
+						{Type: gemini.InteractionModelOutput, Content: text("one ")},
+						{Type: gemini.InteractionModelOutput, Content: text("two ")},
+						{Type: gemini.InteractionModelOutput, Content: text("three")},
+					},
+					Usage:           &gemini.InteractionUsage{TotalTokens: 25, TotalInputTokens: 22, TotalOutputTokens: 3, InitialInputTokens: 10, OutputTokensByModality: []gemini.InteractionModalityTokens{{Modality: gemini.InteractionModalityText, Tokens: 3}}},
+					ContinuationIDs: []string{"i/1", "i/2", "i/3"},
+				}
+				if diff := cmp.Diff(want, out); diff != "" {
+					t.Fatalf("interaction (-want +got):\n%s", diff)
+				}
+			})
+			t.Run("unstored repeated token", func(t *testing.T) {
+				// Sole proof that Interaction with Store false resends the input
+				// and that a hop returning the token it was sent with ends the
+				// call.
+				c, reqs := interactionClient(t,
+					`{"id":"i/1","status":"requires_continuation","continuation_token":"t1"}`,
+					`{"id":"i/2","status":"requires_continuation","continuation_token":"t1"}`)
+				var out gemini.InteractionResponse
+				if err := c.Interaction(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Store: new(false), Input: text("Count.")}, &out); err != nil {
+					t.Fatal(err)
+				}
+				first := map[string]any{"model": "gemini-3.5-transcribe", "store": false, "input": wantInput}
+				wantReqs := []map[string]any{first, maps.Clone(first)}
+				wantReqs[1]["continuation_token"] = "t1"
+				if diff := cmp.Diff(wantReqs, *reqs); diff != "" {
+					t.Fatalf("requests (-want +got):\n%s", diff)
+				}
+				if out.Status != gemini.InteractionRequiresContinuation || out.ContinuationToken != "t1" || !slices.Equal(out.ContinuationIDs, []string{"i/1", "i/2"}) {
+					t.Fatalf("interaction: %+v", out)
+				}
+			})
+			t.Run("request cap", func(t *testing.T) {
+				// Sole proof of the Interaction 5-request cap: a fifth response
+				// still requiring continuation ends the call with its token.
+				responses := make([]string, 0, 5)
+				for i := range 5 {
+					responses = append(responses, fmt.Sprintf(`{"id":"i/%d","status":"requires_continuation","continuation_token":"t%d","steps":[{"type":"model_output","content":[{"type":"text","text":"%d"}]}]}`, i+1, i+1, i+1))
+				}
+				c, reqs := interactionClient(t, responses...)
+				var out gemini.InteractionResponse
+				if err := c.Interaction(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Input: text("Count.")}, &out); err != nil {
+					t.Fatal(err)
+				}
+				if len(*reqs) != 5 || (*reqs)[4]["continuation_token"] != "t4" {
+					t.Fatalf("requests: %v", *reqs)
+				}
+				want := gemini.InteractionResponse{
+					ID:                "i/5",
+					Status:            gemini.InteractionRequiresContinuation,
+					ContinuationToken: "t5",
+					Steps: []gemini.InteractionStep{
+						{Type: gemini.InteractionModelOutput, Content: text("1")},
+						{Type: gemini.InteractionModelOutput, Content: text("2")},
+						{Type: gemini.InteractionModelOutput, Content: text("3")},
+						{Type: gemini.InteractionModelOutput, Content: text("4")},
+						{Type: gemini.InteractionModelOutput, Content: text("5")},
+					},
+					ContinuationIDs: []string{"i/1", "i/2", "i/3", "i/4", "i/5"},
+				}
+				if diff := cmp.Diff(want, out); diff != "" {
+					t.Fatalf("interaction (-want +got):\n%s", diff)
+				}
+			})
+			t.Run("opt-out", func(t *testing.T) {
+				c, reqs := interactionClient(t, `{"id":"i/1","status":"requires_continuation","continuation_token":"t1"}`)
+				var out gemini.InteractionResponse
+				if err := c.Interaction(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Input: text("Count.")}, &out, &gemini.GenOption{DisableContinuation: true}); err != nil {
+					t.Fatal(err)
+				}
+				if len(*reqs) != 1 || out.ContinuationToken != "t1" {
+					t.Fatalf("requests %d, interaction %+v", len(*reqs), out)
+				}
+			})
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Run("after progress", func(t *testing.T) {
+				c, _ := interactionClient(t, `{"id":"i/1","status":"requires_continuation","continuation_token":"t1","steps":[{"type":"model_output","content":[{"type":"text","text":"one "}]}]}`, apiError)
+				var out gemini.InteractionResponse
+				err := c.Interaction(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Input: text("Count.")}, &out)
+				checkInterrupted(t, err, isAPIError)
+				if out.Status != gemini.InteractionRequiresContinuation || len(out.Steps) != 1 || out.Steps[0].Content[0].Text != "one " {
+					t.Fatalf("partial interaction: %+v", out)
+				}
+			})
+			t.Run("option", func(t *testing.T) {
+				c, _ := interactionClient(t)
+				var out gemini.InteractionResponse
+				if err := c.Interaction(t.Context(), &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Input: text("Count.")}, &out, &genai.GenOptionText{}); err == nil {
+					t.Fatal("unsupported option accepted")
+				}
+			})
+		})
+	})
+
+	t.Run("InteractionStream", func(t *testing.T) {
+		// run streams a request and returns the yielded event types and texts.
+		run := func(t *testing.T, c *gemini.Client, in *gemini.InteractionRequest, opts ...genai.GenOption) ([]string, error) {
+			events, finish := c.InteractionStream(t.Context(), in, opts...)
+			var got []string
+			for e := range events {
+				got = append(got, string(e.EventType)+" "+e.Delta.Text)
+			}
+			return got, finish()
+		}
+		req := func() *gemini.InteractionRequest {
+			return &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Input: text("Count.")}
+		}
+		const (
+			created1  = `{"event_type":"interaction.created","interaction":{"id":"i/1","status":"in_progress"}}`
+			paused1   = `{"event_type":"interaction.completed","interaction":{"id":"i/1","status":"requires_continuation","continuation_token":"t1"}}`
+			checkpt1  = `{"event_type":"interaction.status_update","interaction_id":"i/1","status":"in_progress","continuation_token":"t1"}`
+			deltaFmt  = `{"event_type":"step.delta","index":0,"delta":{"type":"text","text":"%s"}}`
+			createdFm = `{"event_type":"interaction.created","interaction":{"id":"%s","status":"in_progress"}}`
+		)
+		delta := func(s string) string { return fmt.Sprintf(deltaFmt, s) }
+		t.Run("valid", func(t *testing.T) {
+			t.Run("resume", func(t *testing.T) {
+				// The first stream drops after a checkpoint, the second stops at
+				// the decode limit.
+				c, reqs := interactionClient(t,
+					sse(created1, delta("one "), checkpt1),
+					sse(fmt.Sprintf(createdFm, "i/2"), delta("two "), `{"event_type":"interaction.completed","interaction":{"id":"i/2","status":"requires_continuation","continuation_token":"t2"}}`),
+					sse(fmt.Sprintf(createdFm, "i/3"), delta("three"), `{"event_type":"interaction.completed","interaction":{"id":"i/3","status":"completed"}}`))
+				got, err := run(t, c, req())
+				if err != nil {
+					t.Fatal(err)
+				}
+				want := []string{
+					"interaction.created ", "step.delta one ", "interaction.status_update ",
+					"interaction.created ", "step.delta two ", "interaction.completed ",
+					"interaction.created ", "step.delta three", "interaction.completed ",
+				}
+				if diff := cmp.Diff(want, got); diff != "" {
+					t.Fatalf("events (-want +got):\n%s", diff)
+				}
+				wantReqs := []map[string]any{
+					{"model": "gemini-3.5-transcribe", "stream": true, "input": wantInput},
+					{"model": "gemini-3.5-transcribe", "stream": true, "previous_interaction_id": "i/1", "continuation_token": "t1"},
+					{"model": "gemini-3.5-transcribe", "stream": true, "previous_interaction_id": "i/2", "continuation_token": "t2"},
+				}
+				if diff := cmp.Diff(wantReqs, *reqs); diff != "" {
+					t.Fatalf("requests (-want +got):\n%s", diff)
+				}
+			})
+			t.Run("unstored repeated token", func(t *testing.T) {
+				// Sole proof that InteractionStream with Store false resends the
+				// input and that a hop returning the token it was sent with ends
+				// the call.
+				c, reqs := interactionClient(t,
+					sse(created1, delta("one "), paused1),
+					sse(fmt.Sprintf(createdFm, "i/2"), `{"event_type":"interaction.completed","interaction":{"id":"i/2","status":"requires_continuation","continuation_token":"t1"}}`))
+				in := req()
+				in.Store = new(false)
+				if _, err := run(t, c, in); err != nil {
+					t.Fatal(err)
+				}
+				first := map[string]any{"model": "gemini-3.5-transcribe", "stream": true, "store": false, "input": wantInput}
+				wantReqs := []map[string]any{first, maps.Clone(first)}
+				wantReqs[1]["continuation_token"] = "t1"
+				if diff := cmp.Diff(wantReqs, *reqs); diff != "" {
+					t.Fatalf("requests (-want +got):\n%s", diff)
+				}
+			})
+			t.Run("opt-out", func(t *testing.T) {
+				c, reqs := interactionClient(t, sse(created1, paused1))
+				if _, err := run(t, c, req(), &gemini.GenOption{DisableContinuation: true}); err != nil || len(*reqs) != 1 {
+					t.Fatalf("requests %d: %v", len(*reqs), err)
+				}
+			})
+			t.Run("break", func(t *testing.T) {
+				c, reqs := interactionClient(t, sse(created1, paused1))
+				events, finish := c.InteractionStream(t.Context(), req())
+				for range events {
+					break
+				}
+				for range events {
+					t.Fatal("finished stream yielded an event")
+				}
+				if err := finish(); err != nil || len(*reqs) != 1 {
+					t.Fatalf("requests %d: %v", len(*reqs), err)
+				}
+			})
+			t.Run("unstarted", func(t *testing.T) {
+				c, reqs := interactionClient(t, sse(created1, paused1))
+				_, finish := c.InteractionStream(t.Context(), req())
+				if err := finish(); err != nil || len(*reqs) != 1 {
+					t.Fatalf("requests %d: %v", len(*reqs), err)
+				}
+			})
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Run("request cap without progress", func(t *testing.T) {
+				// Sole proof of the InteractionStream 5-request cap: each drop
+				// retries the checkpoint until the fifth, returned wrapped.
+				c, reqs := interactionClient(t, sse(created1, delta("one "), checkpt1), "", "", "", "")
+				_, err := run(t, c, req())
+				checkInterrupted(t, err, func(err error) bool { return errors.Is(err, io.ErrUnexpectedEOF) })
+				if len(*reqs) != 5 {
+					t.Fatalf("requests: %d", len(*reqs))
+				}
+				for i, r := range (*reqs)[1:] {
+					if r["previous_interaction_id"] != "i/1" || r["continuation_token"] != "t1" {
+						t.Fatalf("request #%d: %v", i+1, r)
+					}
+				}
+			})
+			t.Run("after progress", func(t *testing.T) {
+				c, reqs := interactionClient(t, sse(created1, paused1), apiError)
+				_, err := run(t, c, req())
+				checkInterrupted(t, err, isAPIError)
+				if len(*reqs) != 2 {
+					t.Fatalf("requests: %d", len(*reqs))
+				}
+			})
+			t.Run("local failure", func(t *testing.T) {
+				// A continuation that fails before the server answers, here
+				// rereading an unstored Source, is not retried.
+				c, reqs := interactionClient(t, sse(created1, paused1))
+				src := &speechSeekOnce{ReadSeeker: strings.NewReader("audio")}
+				_, err := run(t, c, &gemini.InteractionRequest{Model: "gemini-3.5-transcribe", Store: new(false), Input: []gemini.InteractionContent{{Type: gemini.InteractionAudio, MIMEType: "audio/wav", Source: src}}})
+				ie, ok := errors.AsType[*gemini.InteractionInterruptedError](err)
+				if !ok || !errors.Is(err, errSpeechSeek) || ie.ContinuationToken != "t1" || ie.InteractionID != "" {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				if src.seeks != 2 || len(*reqs) != 1 {
+					t.Fatalf("seeks %d, requests %d", src.seeks, len(*reqs))
+				}
+			})
+			t.Run("error event", func(t *testing.T) {
+				// An error event is never resumed, even after a checkpoint.
+				c, reqs := interactionClient(t, sse(created1, checkpt1, `{"event_type":"error","error":{"code":"internal","message":"boom"}}`))
+				_, err := run(t, c, req())
+				if _, ok := errors.AsType[*gemini.InteractionError](err); !ok || len(*reqs) != 1 {
+					t.Fatalf("requests %d: %v", len(*reqs), err)
+				}
+				if _, ok := errors.AsType[*gemini.InteractionInterruptedError](err); ok {
+					t.Fatalf("error event wrapped: %v", err)
+				}
+			})
+			t.Run("duplicate option", func(t *testing.T) {
+				c, _ := interactionClient(t)
+				if _, err := run(t, c, req(), &gemini.GenOption{}, &gemini.GenOption{}); err == nil {
+					t.Fatal("duplicate option accepted")
+				}
+			})
 		})
 	})
 
@@ -1821,6 +2541,29 @@ func TestClient(t *testing.T) {
 	t.Run("TextOutputDocInput", func(t *testing.T) {
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
+		})
+	})
+
+	t.Run("PokeResult", func(t *testing.T) {
+		t.Run("error", func(t *testing.T) {
+			t.Run("failed operation", func(t *testing.T) {
+				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("veo-2.0-generate-001"), genai.ProviderOptionModalities{genai.ModalityVideo}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+					return speechTransport(func(r *http.Request) (*http.Response, error) {
+						if r.URL.String() != "https://generativelanguage.googleapis.com/v1beta/models/veo-2.0-generate-001/operations/op1" {
+							t.Fatalf("unexpected URL %s", r.URL)
+						}
+						return speechResponse(r, http.StatusOK, "application/json", `{"name":"models/veo-2.0-generate-001/operations/op1","done":true,"error":{"code":3,"message":"prompt rejected"}}`), nil
+					})
+				}))
+				if err != nil {
+					t.Fatal(err)
+				}
+				internaltest.CleanupCloser(t, c)
+				res, err := c.PokeResult(t.Context(), "models/veo-2.0-generate-001/operations/op1")
+				if err == nil || err.Error() != `job "models/veo-2.0-generate-001/operations/op1" failed (3): prompt rejected` || len(res.Replies) != 0 {
+					t.Fatalf("result %+v: %v", res, err)
+				}
+			})
 		})
 	})
 

@@ -6,8 +6,8 @@
 //
 // API reference: https://ai.google.dev/api/live
 //
-// Source: https://github.com/googleapis/go-genai, commit
-// 9cf04deac32f2418781170b3cd41c09abf060564, files live.go, types.go and
+// Source: https://github.com/googleapis/go-genai tag v1.80.0, commit
+// 27375d075c00f610108cf372a47ad59d26f155c5, files live.go, types.go and
 // live_converters.go (Gemini Developer API conversion).
 //
 // This file models the BidiGenerateContent protocol as documented for the Gemini
@@ -52,21 +52,23 @@ type LiveContextUpdateTools struct {
 }
 
 // LiveSetup is documented at https://ai.google.dev/api/live#BidiGenerateContentSetup
+//
+// The Gemini Developer API rejects explicitVadSignal, so it is not modeled.
 type LiveSetup struct {
-	Model                    string                   `json:"model"`
-	GenerationConfig         LiveGenerationConfig     `json:"generationConfig"`
-	SystemInstruction        *LiveContent             `json:"systemInstruction,omitzero"`
-	Tools                    LiveTools                `json:"tools,omitempty"`
-	SafetySettings           []SafetySetting          `json:"safetySettings,omitempty"`
-	RealtimeInputConfig      LiveRealtimeInputConfig  `json:"realtimeInputConfig"`
-	SessionResumption        *LiveSessionResumption   `json:"sessionResumption,omitzero"`
-	ContextWindowCompression *LiveCompression         `json:"contextWindowCompression,omitzero"`
-	InputAudioTranscription  *LiveTranscriptionConfig `json:"inputAudioTranscription,omitzero"`
-	OutputAudioTranscription *LiveTranscriptionConfig `json:"outputAudioTranscription,omitzero"`
-	Proactivity              *LiveProactivityConfig   `json:"proactivity,omitzero"`
-	AvatarConfig             *LiveAvatarConfig        `json:"avatarConfig,omitzero"`
-	HistoryConfig            *LiveHistoryConfig       `json:"historyConfig,omitzero"`
-	Labels                   map[string]string        `json:"labels,omitempty"`
+	Model                    string                    `json:"model"`
+	GenerationConfig         LiveGenerationConfig      `json:"generationConfig"`
+	SystemInstruction        *LiveContent              `json:"systemInstruction,omitzero"`
+	Tools                    LiveTools                 `json:"tools,omitempty"`
+	SafetySettings           []SafetySetting           `json:"safetySettings,omitempty"`
+	RealtimeInputConfig      LiveRealtimeInputConfig   `json:"realtimeInputConfig"`
+	SessionResumption        *LiveSessionResumption    `json:"sessionResumption,omitzero"`
+	ContextWindowCompression *LiveCompression          `json:"contextWindowCompression,omitzero"`
+	InputAudioTranscription  *AudioTranscriptionConfig `json:"inputAudioTranscription,omitzero"`
+	OutputAudioTranscription *AudioTranscriptionConfig `json:"outputAudioTranscription,omitzero"`
+	Proactivity              *LiveProactivityConfig    `json:"proactivity,omitzero"`
+	AvatarConfig             *LiveAvatarConfig         `json:"avatarConfig,omitzero"`
+	HistoryConfig            *LiveHistoryConfig        `json:"historyConfig,omitzero"`
+	Labels                   map[string]string         `json:"labels,omitempty"`
 }
 
 // toolBehavior returns the function behavior that the setup's model and
@@ -81,7 +83,7 @@ func (s *LiveSetup) toolBehavior() LiveFunctionBehavior {
 	}
 	if strings.Contains(s.Model, "gemini-4-live") && s.GenerationConfig.ThinkingConfig != nil {
 		switch s.GenerationConfig.ThinkingConfig.ThinkingLevel {
-		case ThinkingLevelLow, ThinkingLevelMedium, ThinkingLevelHigh:
+		case ThinkingLevelLow, ThinkingLevelMedium, ThinkingLevelHigh, ThinkingLevelXHigh:
 			return LiveFunctionNonBlocking
 		case "", ThinkingLevelMinimal:
 		}
@@ -118,10 +120,13 @@ type LiveGenerationConfig struct {
 	PresencePenalty    float64                `json:"presencePenalty,omitzero"`
 	FrequencyPenalty   float64                `json:"frequencyPenalty,omitzero"`
 	ResponseModalities []Modality             `json:"responseModalities,omitempty"`
-	SpeechConfig       *LiveSpeechConfig      `json:"speechConfig,omitzero"`
+	SpeechConfig       *SpeechConfig          `json:"speechConfig,omitzero"`
 	MediaResolution    MediaResolution        `json:"mediaResolution,omitempty"`
 	ThinkingConfig     *ThinkingConfig        `json:"thinkingConfig,omitzero"`
 	TranslationConfig  *LiveTranslationConfig `json:"translationConfig,omitzero"`
+	Seed               int64                  `json:"seed,omitzero"`
+	// EnableAffectiveDialog adapts the responses to the detected emotions.
+	EnableAffectiveDialog bool `json:"enableAffectiveDialog,omitzero"`
 }
 
 // LiveTranslationConfig configures a Live translation session.
@@ -133,62 +138,6 @@ type LiveTranslationConfig struct {
 	TargetLanguageCode string `json:"targetLanguageCode,omitempty"`
 	// EchoTargetLanguage also generates audio when the input already is the target language.
 	EchoTargetLanguage *bool `json:"echoTargetLanguage,omitzero"`
-}
-
-// LiveSpeechConfig is documented at https://ai.google.dev/api/generate-content#SpeechConfig
-type LiveSpeechConfig struct {
-	VoiceConfig  LiveVoiceConfig `json:"voiceConfig,omitzero"`
-	LanguageCode string          `json:"languageCode,omitempty"`
-	// MultiSpeakerVoiceConfig is mutually exclusive with VoiceConfig.
-	MultiSpeakerVoiceConfig *LiveMultiSpeakerVoiceConfig `json:"multiSpeakerVoiceConfig,omitzero"`
-}
-
-// LiveMultiSpeakerVoiceConfig configures a two-speaker session.
-//
-// Documented at https://ai.google.dev/api/generate-content#MultiSpeakerVoiceConfig
-type LiveMultiSpeakerVoiceConfig struct {
-	// SpeakerVoiceConfigs holds exactly two entries, one per speaker.
-	SpeakerVoiceConfigs []LiveSpeakerVoiceConfig `json:"speakerVoiceConfigs,omitempty"`
-}
-
-// LiveSpeakerVoiceConfig configures one speaker of a multi-speaker session.
-//
-// Documented at https://ai.google.dev/api/generate-content#SpeakerVoiceConfig
-type LiveSpeakerVoiceConfig struct {
-	// Speaker is the name the prompt uses to identify the speaker.
-	Speaker     string          `json:"speaker,omitempty"`
-	VoiceConfig LiveVoiceConfig `json:"voiceConfig,omitzero"`
-}
-
-// LiveVoiceConfig is documented at https://ai.google.dev/api/generate-content#VoiceConfig
-//
-// Voice, PrebuiltVoiceConfig and ReplicatedVoiceConfig are a union: set at most
-// one of them.
-type LiveVoiceConfig struct {
-	// Voice is the speaker identifier for synthesis.
-	Voice                 string                     `json:"voice,omitempty"`
-	PrebuiltVoiceConfig   LivePrebuiltVoiceConfig    `json:"prebuiltVoiceConfig,omitzero"`
-	ReplicatedVoiceConfig *LiveReplicatedVoiceConfig `json:"replicatedVoiceConfig,omitzero"`
-}
-
-// LivePrebuiltVoiceConfig is documented at https://ai.google.dev/api/generate-content#PrebuiltVoiceConfig
-type LivePrebuiltVoiceConfig struct {
-	VoiceName string `json:"voiceName"`
-}
-
-// LiveReplicatedVoiceConfig is a clone of a user's voice.
-//
-// Source: go-genai types.go (see the file header), absent from the Gemini API reference.
-type LiveReplicatedVoiceConfig struct {
-	// MIMEType is "audio/wav": 16-bit signed little-endian wav data at 24kHz.
-	MIMEType string `json:"mimeType,omitempty"`
-	// VoiceSampleAudio is the audio sample of the cloned voice.
-	VoiceSampleAudio []byte `json:"voiceSampleAudio,omitempty"`
-	// ConsentAudio is recorded consent, in the same format as VoiceSampleAudio.
-	ConsentAudio []byte `json:"consentAudio,omitempty"`
-	// VoiceConsentSignature is a server signature for an earlier ConsentAudio.
-	// When set, the server verifies it instead of ConsentAudio.
-	VoiceConsentSignature *LiveVoiceConsentSignature `json:"voiceConsentSignature,omitzero"`
 }
 
 // LiveContent is documented at https://ai.google.dev/api/generate-content#v1beta.Content
@@ -214,6 +163,9 @@ type LivePart struct {
 type LiveBlob struct {
 	MIMEType string `json:"mimeType"`
 	Data     []byte `json:"data"`
+	// DisplayName labels the blob. A function response can reference it from
+	// [LiveFunctionResponse].Response, e.g. {"$ref": "<display name>"}.
+	DisplayName string `json:"displayName,omitempty"`
 }
 
 // LiveTool is documented at https://ai.google.dev/api/generate-content#v1beta.Tool
@@ -259,8 +211,9 @@ type LiveFunctionBehavior string
 
 // LiveFunctionBehavior values.
 const (
-	LiveFunctionBlocking    LiveFunctionBehavior = "BLOCKING"
-	LiveFunctionNonBlocking LiveFunctionBehavior = "NON_BLOCKING"
+	LiveFunctionBehaviorUnspecified LiveFunctionBehavior = "UNSPECIFIED"
+	LiveFunctionBlocking            LiveFunctionBehavior = "BLOCKING"
+	LiveFunctionNonBlocking         LiveFunctionBehavior = "NON_BLOCKING"
 )
 
 // LiveRealtimeInputConfig is documented at https://ai.google.dev/api/live#RealtimeInputConfig
@@ -322,6 +275,8 @@ const (
 )
 
 // LiveSessionResumption is documented at https://ai.google.dev/api/live#SessionResumptionConfig
+//
+// The Gemini Developer API rejects transparent, so it is not modeled.
 type LiveSessionResumption struct {
 	Handle string `json:"handle,omitempty"`
 }
@@ -337,28 +292,13 @@ type LiveSlidingWindow struct {
 	TargetTokens int64 `json:"targetTokens,omitzero,string"`
 }
 
-// LiveTranscriptionConfig is documented at https://ai.google.dev/api/live#AudioTranscriptionConfig
-type LiveTranscriptionConfig struct {
-	LanguageCodes    []string              `json:"languageCodes,omitempty"`
-	CustomVocabulary []string              `json:"customVocabulary,omitempty"`
-	WordTimestamp    bool                  `json:"wordTimestamp,omitzero"`
-	Diarization      bool                  `json:"diarization,omitzero"`
-	Mode             LiveTranscriptionMode `json:"mode,omitempty"`
-}
-
-// LiveTranscriptionMode is documented at https://ai.google.dev/api/live#AudioTranscriptionConfig.Mode
-type LiveTranscriptionMode string
-
-// LiveTranscriptionMode values.
-const (
-	LiveTranscriptionModeUnspecified LiveTranscriptionMode = "MODE_UNSPECIFIED"
-	LiveTranscriptionModeVerbatim    LiveTranscriptionMode = "VERBATIM"
-	LiveTranscriptionModeSmart       LiveTranscriptionMode = "SMART"
-)
-
 // LiveProactivityConfig is documented at https://ai.google.dev/api/live#ProactivityConfig
 type LiveProactivityConfig struct {
+	// ProactiveAudio lets the model ignore out of context speech or stay silent.
 	ProactiveAudio bool `json:"proactiveAudio,omitzero"`
+	// ProactiveVideo may trigger a generation on each received image, which can
+	// increase cost significantly. It requires ProactiveAudio.
+	ProactiveVideo bool `json:"proactiveVideo,omitzero"`
 }
 
 // LiveHistoryConfig is documented at https://ai.google.dev/api/live#HistoryConfig
@@ -413,6 +353,15 @@ type LiveFunctionResponse struct {
 type LiveFunctionResponsePart struct {
 	InlineData *LiveBlob                     `json:"inlineData,omitzero"`
 	FileData   *LiveFunctionResponseFileData `json:"fileData,omitzero"`
+	// MediaProcessing only applies to video.
+	MediaProcessing MediaProcessing      `json:"mediaProcessing,omitempty"`
+	MediaResolution *PartMediaResolution `json:"mediaResolution,omitzero"`
+	// The metadata members describe the media of InlineData or FileData; set
+	// the one matching its type.
+	VideoMetadata       *VideoMetadata       `json:"videoMetadata,omitzero"`
+	DocumentMetadata    *DocumentMetadata    `json:"documentMetadata,omitzero"`
+	SpreadsheetMetadata *SpreadsheetMetadata `json:"spreadsheetMetadata,omitzero"`
+	AudioMetadata       *AudioMetadata       `json:"audioMetadata,omitzero"`
 }
 
 // LiveFunctionResponseFileData is URI based function response media.
@@ -421,6 +370,9 @@ type LiveFunctionResponsePart struct {
 type LiveFunctionResponseFileData struct {
 	FileURI  string `json:"fileUri,omitempty"`
 	MIMEType string `json:"mimeType,omitempty"`
+	// DisplayName labels the file. A function response can reference it from
+	// [LiveFunctionResponse].Response, e.g. {"$ref": "<display name>"}.
+	DisplayName string `json:"displayName,omitempty"`
 }
 
 // LiveFunctionResponseScheduling is documented at https://ai.google.dev/api/generate-content#FunctionResponseScheduling
@@ -455,7 +407,7 @@ type LiveServerMessage struct {
 	SessionResumptionUpdate      *LiveResumptionUpdate     `json:"sessionResumptionUpdate,omitzero"`
 	VoiceActivityDetectionSignal *LiveVADSignal            `json:"voiceActivityDetectionSignal,omitzero"`
 	VoiceActivity                *LiveVoiceActivity        `json:"voiceActivity,omitzero"`
-	Error                        *LiveError                `json:"error,omitzero"`
+	Error                        *ErrorResponseError       `json:"error,omitzero"`
 }
 
 // GoAway warns that Gemini Live will close the connection. TimeLeft is zero when
@@ -518,19 +470,14 @@ const (
 	LiveTurnCompleteResponseRejected LiveTurnCompleteReason = "RESPONSE_REJECTED"
 	LiveTurnCompleteNeedMoreInput    LiveTurnCompleteReason = "NEED_MORE_INPUT"
 	LiveTurnCompleteProhibitedInput  LiveTurnCompleteReason = "PROHIBITED_INPUT_CONTENT"
+	// LiveTurnCompleteImageProhibitedInput reports a prohibited input image.
+	LiveTurnCompleteImageProhibitedInput LiveTurnCompleteReason = "IMAGE_PROHIBITED_INPUT_CONTENT"
 )
 
 // LiveSetupComplete is documented at https://ai.google.dev/api/live#BidiGenerateContentSetupComplete
 type LiveSetupComplete struct {
-	SessionID             string                     `json:"sessionId,omitempty"`
-	VoiceConsentSignature *LiveVoiceConsentSignature `json:"voiceConsentSignature,omitzero"`
-}
-
-// LiveVoiceConsentSignature is the signature of a verified consent audio.
-//
-// Source: go-genai types.go (see the file header), absent from the Gemini API reference.
-type LiveVoiceConsentSignature struct {
-	Signature string `json:"signature,omitempty"`
+	SessionID             string                 `json:"sessionId,omitempty"`
+	VoiceConsentSignature *VoiceConsentSignature `json:"voiceConsentSignature,omitzero"`
 }
 
 // LiveServerContent is documented at https://ai.google.dev/api/live#BidiGenerateContentServerContent
@@ -581,6 +528,10 @@ type LiveToolCall struct {
 }
 
 // LiveFunctionCall is documented at https://ai.google.dev/api/generate-content#FunctionCall
+//
+// partialArgs and willContinue stream the arguments when
+// streamFunctionCallArguments is set; a Live setup cannot set it, so they are
+// not modeled.
 type LiveFunctionCall struct {
 	ID               string         `json:"id,omitempty"`
 	Name             string         `json:"name"`
@@ -607,18 +558,18 @@ func (*ToolCallCancellation) RealtimeEventName() string { return "toolCallCancel
 
 // LiveUsage is documented at https://ai.google.dev/api/live#UsageMetadata
 type LiveUsage struct {
-	PromptTokenCount           int64                    `json:"promptTokenCount,omitzero"`
-	CachedContentTokenCount    int64                    `json:"cachedContentTokenCount,omitzero"`
-	ResponseTokenCount         int64                    `json:"responseTokenCount,omitzero"`
-	ThoughtsTokenCount         int64                    `json:"thoughtsTokenCount,omitzero"`
-	TotalTokenCount            int64                    `json:"totalTokenCount,omitzero"`
-	ServiceTier                LiveServiceTier          `json:"serviceTier,omitempty"`
-	PromptTokensDetails        []LiveModalityTokenCount `json:"promptTokensDetails,omitempty"`
-	CacheTokensDetails         []LiveModalityTokenCount `json:"cacheTokensDetails,omitempty"`
-	ResponseTokensDetails      []LiveModalityTokenCount `json:"responseTokensDetails,omitempty"`
-	ToolUsePromptTokenCount    int64                    `json:"toolUsePromptTokenCount,omitzero"`
-	ToolUsePromptTokensDetails []LiveModalityTokenCount `json:"toolUsePromptTokensDetails,omitempty"`
-	TrafficType                LiveTrafficType          `json:"trafficType,omitempty"`
+	PromptTokenCount           int64                `json:"promptTokenCount,omitzero"`
+	CachedContentTokenCount    int64                `json:"cachedContentTokenCount,omitzero"`
+	ResponseTokenCount         int64                `json:"responseTokenCount,omitzero"`
+	ThoughtsTokenCount         int64                `json:"thoughtsTokenCount,omitzero"`
+	TotalTokenCount            int64                `json:"totalTokenCount,omitzero"`
+	ServiceTier                ServiceTier          `json:"serviceTier,omitempty"`
+	PromptTokensDetails        []ModalityTokenCount `json:"promptTokensDetails,omitempty"`
+	CacheTokensDetails         []ModalityTokenCount `json:"cacheTokensDetails,omitempty"`
+	ResponseTokensDetails      []ModalityTokenCount `json:"responseTokensDetails,omitempty"`
+	ToolUsePromptTokenCount    int64                `json:"toolUsePromptTokenCount,omitzero"`
+	ToolUsePromptTokensDetails []ModalityTokenCount `json:"toolUsePromptTokensDetails,omitempty"`
+	TrafficType                TrafficType          `json:"trafficType,omitempty"`
 }
 
 // To copies the usage into out, leaving the fields it does not report intact.
@@ -635,39 +586,6 @@ func (u *LiveUsage) To(out *genai.Usage) {
 	out.OutputTokens = u.ResponseTokenCount + u.ThoughtsTokenCount
 	out.TotalTokens = out.InputTokens + out.OutputTokens
 	out.ServiceTier = string(u.ServiceTier)
-}
-
-// LiveServiceTier is the quality of service that processed the session.
-//
-// Source: go-genai types.go (see the file header).
-type LiveServiceTier string
-
-// LiveServiceTier values.
-const (
-	LiveServiceTierUnspecified LiveServiceTier = "unspecified"
-	LiveServiceTierFlex        LiveServiceTier = "flex"
-	LiveServiceTierStandard    LiveServiceTier = "standard"
-	LiveServiceTierPriority    LiveServiceTier = "priority"
-)
-
-// LiveTrafficType is the quota the session was billed against.
-//
-// Source: go-genai types.go (see the file header).
-type LiveTrafficType string
-
-// LiveTrafficType values.
-const (
-	LiveTrafficTypeUnspecified      LiveTrafficType = "TRAFFIC_TYPE_UNSPECIFIED"
-	LiveTrafficTypeOnDemand         LiveTrafficType = "ON_DEMAND"
-	LiveTrafficTypeOnDemandPriority LiveTrafficType = "ON_DEMAND_PRIORITY"
-	LiveTrafficTypeOnDemandFlex     LiveTrafficType = "ON_DEMAND_FLEX"
-	LiveTrafficTypeOnDemandOffpeak  LiveTrafficType = "ON_DEMAND_OFFPEAK"
-)
-
-// LiveModalityTokenCount is token accounting for one modality.
-type LiveModalityTokenCount struct {
-	Modality   Modality `json:"modality,omitempty"`
-	TokenCount int64    `json:"tokenCount,omitzero"`
 }
 
 // LiveGoAway is documented at https://ai.google.dev/api/live#GoAway
@@ -717,13 +635,3 @@ const (
 	LiveVoiceActivityStart       LiveVoiceActivityType = "ACTIVITY_START"
 	LiveVoiceActivityUnspecified LiveVoiceActivityType = "TYPE_UNSPECIFIED"
 )
-
-// LiveError is the terminal error frame of the Live endpoint.
-//
-// Documented at https://github.com/googleapis/googleapis/blob/master/google/rpc/status.proto
-type LiveError struct {
-	Code    int              `json:"code,omitzero"`
-	Message string           `json:"message,omitempty"`
-	Status  string           `json:"status,omitempty"`
-	Details []jsontext.Value `json:"details,omitempty"`
-}

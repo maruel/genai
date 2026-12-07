@@ -69,13 +69,15 @@ before adding unit tests. Keep a unit test case only when it adds measured produ
 the recording tests and the other retained unit tests. Prefer extending an existing test with the necessary
 case instead of adding another test function.
 
-Apply this rule to individual subtests and table entries, not just top-level test functions. Compare coverage
-with and without each candidate against the combined retained suite, including imported production packages
-with `-coverpkg=github.com/maruel/genai/...`. Remove redundant cases sequentially so mutually redundant tests
-are not all deleted. Assertions about different values or JSON fields alone do not justify cases that add no
-production coverage. Coverage is evidence of execution, not proof of correct assertions; retained cases must
-also verify the behavior on their additional paths. Fixture-integrity checks protect the recording tooling
-and remain separate from this library unit-test cutoff.
+Apply this rule to individual subtests and table entries, not just top-level test functions. Compare coverage with and
+without each candidate against the combined retained suite, including imported production packages with
+`-coverpkg=github.com/maruel/genai/...`. Remove redundant cases sequentially so mutually redundant tests are not all
+deleted. Assertions about different values or JSON fields alone do not justify cases that add no production coverage.
+Exception: keep a case that adds no measured coverage when it is the only test of a required behavior that no recording
+reaches, such as an opt-out, a limit or a no-retry rule; name that behavior in the case's first comment line. Coverage
+is evidence of execution, not proof of correct assertions; retained cases must also verify the behavior on their
+additional paths. Fixture-integrity checks protect the recording tooling and remain separate from this library unit-test
+cutoff.
 
 ### No child processes
 

@@ -220,11 +220,87 @@ type PromptCacheBreakpoint struct {
 // ImageComplexity controls how much effort an image model spends on prompt complexity.
 type ImageComplexity string
 
+// Validate checks for invalid fields.
+func (c ImageComplexity) Validate() error {
+	switch c {
+	case "", ImageComplexityLow, ImageComplexityMedium, ImageComplexityHigh:
+		return nil
+	default:
+		return fmt.Errorf("invalid image complexity %q", c)
+	}
+}
+
 // Image complexity values.
 const (
 	ImageComplexityLow    ImageComplexity = "low"
 	ImageComplexityMedium ImageComplexity = "medium"
 	ImageComplexityHigh   ImageComplexity = "high"
+)
+
+// ImageQuality controls rendering quality for image generation and edits.
+type ImageQuality string
+
+// Validate checks for invalid fields.
+func (q ImageQuality) Validate() error {
+	switch q {
+	case "", ImageQualityAuto, ImageQualityLow, ImageQualityMedium, ImageQualityHigh, ImageQualityXHigh, ImageQualityMax, ImageQualityStandard, ImageQualityHD:
+		return nil
+	default:
+		return fmt.Errorf("invalid image quality %q", q)
+	}
+}
+
+// Image quality values.
+const (
+	ImageQualityAuto     ImageQuality = "auto"
+	ImageQualityLow      ImageQuality = "low"
+	ImageQualityMedium   ImageQuality = "medium"
+	ImageQualityHigh     ImageQuality = "high"
+	ImageQualityXHigh    ImageQuality = "xhigh"
+	ImageQualityMax      ImageQuality = "max"
+	ImageQualityStandard ImageQuality = "standard"
+	ImageQualityHD       ImageQuality = "hd"
+)
+
+// ImageOutputFormat selects the encoded output format for generated or edited images.
+type ImageOutputFormat string
+
+// Validate checks for invalid fields.
+func (f ImageOutputFormat) Validate() error {
+	switch f {
+	case "", ImageOutputFormatPNG, ImageOutputFormatJPEG, ImageOutputFormatWebP, ImageOutputFormatGIF, ImageOutputFormatSVG:
+		return nil
+	default:
+		return fmt.Errorf("invalid image output format %q", f)
+	}
+}
+
+// Image output format values.
+const (
+	ImageOutputFormatPNG  ImageOutputFormat = "png"
+	ImageOutputFormatJPEG ImageOutputFormat = "jpeg"
+	ImageOutputFormatWebP ImageOutputFormat = "webp"
+	ImageOutputFormatGIF  ImageOutputFormat = "gif"
+	ImageOutputFormatSVG  ImageOutputFormat = "svg"
+)
+
+// ImageModeration controls content moderation for GPT image models.
+type ImageModeration string
+
+// Validate checks for invalid fields.
+func (m ImageModeration) Validate() error {
+	switch m {
+	case "", ImageModerationAuto, ImageModerationLow:
+		return nil
+	default:
+		return fmt.Errorf("invalid image moderation %q", m)
+	}
+}
+
+// Image moderation values.
+const (
+	ImageModerationAuto ImageModeration = "auto"
+	ImageModerationLow  ImageModeration = "low"
 )
 
 // ImageRequestSVGReasoning configures reasoning for SVG image generation.
@@ -263,13 +339,39 @@ type ImageRequest struct {
 
 // Init initializes the request from the given parameters.
 func (i *ImageRequest) Init(msg *genai.Message, model string, opts ...genai.GenOption) error {
-	if err := msg.Validate(); err != nil {
+	images, err := i.initWithImages(msg, model, opts...)
+	if err != nil {
 		return err
 	}
-	for i := range msg.Requests {
-		if msg.Requests[i].Text == "" {
-			return errors.New("only text can be passed as input")
+	if len(images) != 0 {
+		return errors.New("only text can be passed as input")
+	}
+	return nil
+}
+
+func (i *ImageRequest) initWithImages(msg *genai.Message, model string, opts ...genai.GenOption) ([]genai.Doc, error) {
+	if err := msg.Validate(); err != nil {
+		return nil, err
+	}
+	var images []genai.Doc
+	for j := range msg.Requests {
+		r := &msg.Requests[j]
+		if r.Text != "" {
+			continue
 		}
+		if r.Doc.IsZero() {
+			return nil, errors.New("only text and image documents can be passed as input")
+		}
+		if r.Doc.Src == nil {
+			return nil, errors.New("image edits require inline Doc.Src, not URL")
+		}
+		if !strings.HasPrefix(r.Doc.MIMEType(), "image/") {
+			return nil, fmt.Errorf("unsupported document MIME type %q for image edit", r.Doc.MIMEType())
+		}
+		images = append(images, r.Doc)
+	}
+	if len(images) > 16 {
+		return nil, fmt.Errorf("at most 16 input images are supported, got %d", len(images))
 	}
 	i.Prompt = msg.String()
 	i.Model = model
@@ -296,20 +398,43 @@ func (i *ImageRequest) Init(msg *genai.Message, model string, opts ...genai.GenO
 	}
 	for _, opt := range opts {
 		if err := opt.Validate(); err != nil {
-			return err
+			return nil, err
 		}
 		switch v := opt.(type) {
 		case *GenOptionImage:
-			i.Background = v.Background
+			if v.Background != "" {
+				i.Background = v.Background
+			}
+			if v.Quality != "" {
+				i.Quality = string(v.Quality)
+			}
+			if v.OutputFormat != "" {
+				i.OutputFormat = string(v.OutputFormat)
+			}
+			if v.OutputCompression != 0 {
+				i.OutputCompression = float64(v.OutputCompression)
+			}
+			if v.Moderation != "" {
+				i.Moderation = string(v.Moderation)
+			}
+			if v.Complexity != "" {
+				i.Complexity = v.Complexity
+			}
+			if v.SafetyIdentifier != "" {
+				i.SafetyIdentifier = v.SafetyIdentifier
+			}
+			if v.PartialImages != 0 {
+				i.PartialImages = v.PartialImages
+			}
 		case *genai.GenOptionImage:
 			if v.Height != 0 && v.Width != 0 {
 				i.Size = fmt.Sprintf("%dx%d", v.Width, v.Height)
 			}
 		default:
-			return &base.ErrNotSupported{Options: []string{internal.TypeName(opt)}}
+			return nil, &base.ErrNotSupported{Options: []string{internal.TypeName(opt)}}
 		}
 	}
-	return nil
+	return images, nil
 }
 
 // ImageSVGUsage reports token usage for SVG image generation.
@@ -321,29 +446,63 @@ type ImageSVGUsage struct {
 	TotalTokens     int64  `json:"total_tokens"`
 }
 
+// ImageInputTokensDetails reports the text and image breakdown of input tokens.
+type ImageInputTokensDetails struct {
+	TextTokens  int64 `json:"text_tokens"`
+	ImageTokens int64 `json:"image_tokens"`
+}
+
+// ImageOutputTokensDetails reports the text and image breakdown of output tokens.
+type ImageOutputTokensDetails struct {
+	TextTokens  int64 `json:"text_tokens"`
+	ImageTokens int64 `json:"image_tokens"`
+}
+
+// ImageUsage reports token usage for image generation and edit calls.
+type ImageUsage struct {
+	InputTokens         int64                    `json:"input_tokens"`
+	OutputTokens        int64                    `json:"output_tokens"`
+	TotalTokens         int64                    `json:"total_tokens"`
+	InputTokensDetails  ImageInputTokensDetails  `json:"input_tokens_details"`
+	OutputTokensDetails ImageOutputTokensDetails `json:"output_tokens_details"`
+}
+
 // ImageResponse is the provider-specific image generation response.
 type ImageResponse struct {
-	Created base.TimeS        `json:"created"`
-	Data    []ImageChoiceData `json:"data"`
-	Usage   struct {
-		InputTokens        int64 `json:"input_tokens"`
-		OutputTokens       int64 `json:"output_tokens"`
-		TotalTokens        int64 `json:"total_tokens"`
-		InputTokensDetails struct {
-			TextTokens  int64 `json:"text_tokens"`
-			ImageTokens int64 `json:"image_tokens"`
-		} `json:"input_tokens_details"`
-		OutputTokensDetails struct {
-			TextTokens  int64 `json:"text_tokens"`
-			ImageTokens int64 `json:"image_tokens"`
-		} `json:"output_tokens_details"`
-	} `json:"usage"`
-	Background       string         `json:"background"`                 // "opaque"
-	Size             string         `json:"size"`                       // e.g. "1024x1024"
-	Quality          string         `json:"quality"`                    // e.g. "medium"
-	OutputFormat     string         `json:"output_format"`              // e.g. "png"
-	SafetyIdentifier string         `json:"safety_identifier,omitzero"` // Echoed safety identifier
-	SvgUsage         *ImageSVGUsage `json:"svg_usage,omitzero"`         // Present when generating SVG output
+	Created          base.TimeS        `json:"created"`
+	Data             []ImageChoiceData `json:"data"`
+	Usage            ImageUsage        `json:"usage"`
+	Background       string            `json:"background"`                 // "opaque"
+	Size             string            `json:"size"`                       // e.g. "1024x1024"
+	Quality          string            `json:"quality"`                    // e.g. "medium"
+	OutputFormat     string            `json:"output_format"`              // e.g. "png"
+	SafetyIdentifier string            `json:"safety_identifier,omitzero"` // Echoed safety identifier
+	SvgUsage         *ImageSVGUsage    `json:"svg_usage,omitzero"`         // Present when generating SVG output
+}
+
+// ImageStreamEventType identifies an SSE event emitted by image generation or edit streaming.
+type ImageStreamEventType string
+
+// Image stream event type values.
+const (
+	ImageStreamEventGenerationPartial   ImageStreamEventType = "image_generation.partial_image"
+	ImageStreamEventGenerationCompleted ImageStreamEventType = "image_generation.completed"
+	ImageStreamEventEditPartial         ImageStreamEventType = "image_edit.partial_image"
+	ImageStreamEventEditCompleted       ImageStreamEventType = "image_edit.completed"
+)
+
+// ImageStreamEvent is an SSE event emitted by /v1/images/generations or /v1/images/edits when stream=true.
+type ImageStreamEvent struct {
+	Type              ImageStreamEventType `json:"type"`
+	B64JSON           []byte               `json:"b64_json"`
+	Background        string               `json:"background"`
+	CreatedAt         base.TimeS           `json:"created_at"`
+	OutputFormat      string               `json:"output_format"`
+	PartialImageIndex int64                `json:"partial_image_index,omitzero"`
+	Quality           string               `json:"quality"`
+	Size              string               `json:"size"`
+	SafetyIdentifier  string               `json:"safety_identifier,omitzero"`
+	Usage             ImageUsage           `json:"usage,omitzero"`
 }
 
 // ImageChoiceData is the data for one image generation choice.
@@ -354,15 +513,50 @@ type ImageChoiceData struct {
 	URL           string `json:"url"`            // Unsupported for gpt-image-1
 }
 
-// GenOptionImage defines OpenAI specific options.
+// GenOptionImage defines OpenAI specific options for image generation and edits.
 type GenOptionImage struct {
-	// Background is only supported on gpt-image-1.
+	// Background sets transparency for the generated image background ("auto", "transparent", or "opaque").
 	Background Background
+	// Quality controls rendering quality ("auto", "low", "medium", "high", "xhigh", "max", "standard", or "hd").
+	Quality ImageQuality
+	// OutputFormat selects the output image format ("png", "jpeg", "webp", "gif", or "svg").
+	OutputFormat ImageOutputFormat
+	// OutputCompression sets the compression level (0-100) for webp or jpeg output. Zero uses the server default.
+	OutputCompression int64
+	// Moderation sets the content-moderation level ("auto" or "low").
+	Moderation ImageModeration
+	// Complexity controls computation spent planning the image ("low", "medium", or "high").
+	Complexity ImageComplexity
+	// SafetyIdentifier is a stable end-user identifier for safety monitoring and abuse detection.
+	SafetyIdentifier string
+	// PartialImages sets the number of partial images (0-3) emitted during streaming.
+	PartialImages int64
 }
 
 // Validate checks for invalid fields.
 func (o *GenOptionImage) Validate() error {
-	return o.Background.Validate()
+	if err := o.Background.Validate(); err != nil {
+		return err
+	}
+	if err := o.Quality.Validate(); err != nil {
+		return err
+	}
+	if err := o.OutputFormat.Validate(); err != nil {
+		return err
+	}
+	if o.OutputCompression < 0 || o.OutputCompression > 100 {
+		return fmt.Errorf("output compression must be between 0 and 100, got %d", o.OutputCompression)
+	}
+	if err := o.Moderation.Validate(); err != nil {
+		return err
+	}
+	if err := o.Complexity.Validate(); err != nil {
+		return err
+	}
+	if o.PartialImages < 0 || o.PartialImages > 3 {
+		return fmt.Errorf("partial images must be between 0 and 3, got %d", o.PartialImages)
+	}
+	return nil
 }
 
 // HasInputWithMimePrefix reports whether the messages include a document whose detected MIME type has the prefix.
@@ -530,6 +724,15 @@ type BatchUsage struct {
 	OutputTokensDetails struct {
 		ReasoningTokens int64 `json:"reasoning_tokens"`
 	} `json:"output_tokens_details"`
+}
+
+// BatchListResponse is documented at https://platform.openai.com/docs/api-reference/batch/list
+type BatchListResponse struct {
+	Data    []Batch `json:"data"`
+	Object  string  `json:"object"` // "list"
+	FirstID string  `json:"first_id,omitzero"`
+	LastID  string  `json:"last_id,omitzero"`
+	HasMore bool    `json:"has_more,omitzero"`
 }
 
 // ErrorResponse is the provider-specific error response.

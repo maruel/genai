@@ -447,12 +447,12 @@ func TestWebSearchActions(t *testing.T) {
 
 		tests := []struct {
 			name string
-			in   openairesponses.WebSearchAction
+			in   openairesponses.MessageAction
 			want []genai.CitationSource
 		}{
 			{
 				name: "find in page",
-				in:   openairesponses.WebSearchAction{Type: openairesponses.WebSearchActionFindInPage, URL: "https://go.dev/dl/", Pattern: "go1.26"},
+				in:   openairesponses.MessageAction{Type: openairesponses.WebSearchActionFindInPage, URL: "https://go.dev/dl/", Pattern: "go1.26"},
 				want: []genai.CitationSource{{Type: genai.CitationWeb, URL: "https://go.dev/dl/"}},
 			},
 		}
@@ -503,7 +503,7 @@ func TestWebSearchActions(t *testing.T) {
 		m := openairesponses.Message{
 			Type:   openairesponses.MessageWebSearchCall,
 			Status: "completed",
-			Action: openairesponses.WebSearchAction{Type: "visit"},
+			Action: openairesponses.MessageAction{Type: "visit"},
 		}
 		if _, err := (&openairesponses.Response{Output: []openairesponses.Message{m}}).ToResult(); err == nil || err.Error() != `implement action type "visit"` {
 			t.Fatalf("ToResult() error = %v, want implement action type", err)

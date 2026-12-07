@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -23,25 +24,43 @@ import (
 
 // RealtimeOption configures OpenAI Realtime beyond the portable session contract.
 //
-// TODO: Expose remaining already-modeled Realtime DTO controls and codecs (openai-go v4.3.0 realtime/):
-//   - AudioInput.NoiseReduction (near_field/far_field + Strength), TurnSemanticVAD (Eagerness) and
-//     ServerVAD tuning thresholds (Threshold, PrefixPaddingMS, SilenceDurationMS, IdleTimeoutMS;
-//     note TurnDetection.CreateResponse/InterruptResponse are plain bools and acceptSetup in
-//     realtime.go currently requires TurnServerVAD with both true).
-//   - AudioOutput.Speed (0.25-1.5), custom Voice.ID ({"id":"voice_..."}), Tracing, ParallelToolCalls,
-//     and image Content.Detail (low/high).
-//   - Input transcription extras (Prompt, Languages, Keywords, Delay, IncludeLogprobs) and G.711
-//     codecs (AudioPCMU/AudioPCMA, currently rejected in ConnectRealtimeSession and acceptSetup).
+// TODO: Expose G.711 codecs ([AudioPCMU]/[AudioPCMA]), currently rejected in
+// [ConnectRealtimeSession] and acceptSetup.
 type RealtimeOption struct {
 	// Endpoint replaces the WebSocket URL with a trusted proxy. The client's
 	// authentication transport is used for this endpoint too. No query is allowed;
-	// [ConnectRealtime] adds the client's explicit model.
+	// [ConnectRealtimeSession] adds the client's explicit model.
 	Endpoint string
 	// InputTranscriptionModel is required when InputTranscription is requested.
 	// It is explicit because transcription model availability changes separately
 	// from realtime models. [genai.RealtimeOptionAudio].InputLanguage is reduced to its
 	// ISO-639-1 primary language, such as fr for fr-CA.
 	InputTranscriptionModel string
+	// InputTranscriptionPrompt guides input audio transcription.
+	InputTranscriptionPrompt string
+	// InputTranscriptionLanguages lists candidate BCP 47 / ISO-639-1 languages
+	// for input transcription.
+	InputTranscriptionLanguages []string
+	// InputTranscriptionKeywords lists words or phrases to bias input
+	// transcription.
+	InputTranscriptionKeywords []string
+	// InputTranscriptionDelay selects the input transcription emission latency.
+	InputTranscriptionDelay TranscriptDelay
+	// IncludeLogprobs requests input transcription token log probabilities.
+	IncludeLogprobs bool
+	// NoiseReduction configures input audio noise filtering ([NoiseNearField] or
+	// [NoiseFarField] with optional Strength in [0, 1]).
+	NoiseReduction *NoiseReduction
+	// TurnDetection configures server-side turn detection ([TurnServerVAD] with
+	// optional thresholds or [TurnSemanticVAD] with optional [Eagerness]). Cannot
+	// be combined with [genai.RealtimeTurnManual].
+	TurnDetection *TurnDetection
+	// AudioOutputSpeed adjusts spoken output speed as a multiplier in [0.25, 1.5].
+	// Zero leaves the provider default (1.0).
+	AudioOutputSpeed float64
+	// VoiceID selects a custom voice identifier ({"id":"voice_..."}). Cannot be
+	// combined with [genai.RealtimeOptionAudio].Voice.
+	VoiceID string
 	// MaxOutputTokens bounds each model response; zero leaves the provider default.
 	MaxOutputTokens int64
 	// Truncation selects how the server drops the oldest conversation items once
@@ -53,6 +72,15 @@ type RealtimeOption struct {
 	//
 	// See https://developers.openai.com/blog/realtime-api
 	Truncation *Truncation
+	// Tracing enables OpenAI Traces Dashboard recording ("auto" or granular
+	// workflow metadata). Nil disables tracing.
+	Tracing *Tracing
+	// ParallelToolCalls overrides whether the model may invoke multiple tools in
+	// one response. Nil keeps the default (true).
+	ParallelToolCalls *bool
+	// ImageDetail sets the resolution hint ([DetailAuto], [DetailLow], or
+	// [DetailHigh]) on user image documents sent through [Session.Send].
+	ImageDetail ImageDetail
 	// PingInterval and PingTimeout default to 30 and 10 seconds respectively.
 	PingInterval time.Duration
 	PingTimeout  time.Duration
@@ -71,6 +99,83 @@ func (o *RealtimeOption) Validate() error {
 	}
 	if o.PingInterval < 0 || o.PingTimeout < 0 {
 		return errors.New("OpenAI realtime keepalive durations must not be negative")
+	}
+	if o.AudioOutputSpeed != 0 {
+		if math.IsNaN(o.AudioOutputSpeed) || math.IsInf(o.AudioOutputSpeed, 0) || o.AudioOutputSpeed < 0.25 || o.AudioOutputSpeed > 1.5 {
+			return errors.New("OpenAI realtime AudioOutputSpeed must be in [0.25, 1.5]")
+		}
+	}
+	if nr := o.NoiseReduction; nr != nil {
+		if nr.Type != NoiseNearField && nr.Type != NoiseFarField {
+			return fmt.Errorf("unknown OpenAI realtime noise reduction type %q", nr.Type)
+		}
+		if nr.Strength != nil && (math.IsNaN(*nr.Strength) || math.IsInf(*nr.Strength, 0) || *nr.Strength < 0 || *nr.Strength > 1) {
+			return errors.New("OpenAI realtime noise reduction strength must be in [0, 1]")
+		}
+	}
+	if td := o.TurnDetection; td != nil {
+		switch td.Type {
+		case TurnServerVAD:
+			if td.Eagerness != "" {
+				return errors.New("OpenAI realtime turn detection eagerness requires semantic_vad")
+			}
+			if td.Threshold != nil && (math.IsNaN(*td.Threshold) || math.IsInf(*td.Threshold, 0) || *td.Threshold < 0 || *td.Threshold > 1) {
+				return errors.New("OpenAI realtime turn detection threshold must be in [0, 1]")
+			}
+			if td.PrefixPaddingMS != nil && *td.PrefixPaddingMS < 0 {
+				return errors.New("OpenAI realtime turn detection prefix padding must not be negative")
+			}
+			if td.SilenceDurationMS != nil && *td.SilenceDurationMS < 0 {
+				return errors.New("OpenAI realtime turn detection silence duration must not be negative")
+			}
+			if td.IdleTimeoutMS != nil && *td.IdleTimeoutMS <= 0 {
+				return errors.New("OpenAI realtime turn detection idle timeout must be positive")
+			}
+		case TurnSemanticVAD:
+			if td.Threshold != nil || td.PrefixPaddingMS != nil || td.SilenceDurationMS != nil || td.IdleTimeoutMS != nil {
+				return errors.New("OpenAI realtime turn detection thresholds and timeouts require server_vad")
+			}
+			switch td.Eagerness {
+			case "", EagernessAuto, EagernessLow, EagernessMedium, EagernessHigh:
+			default:
+				return fmt.Errorf("unknown OpenAI realtime turn detection eagerness %q", td.Eagerness)
+			}
+		default:
+			return fmt.Errorf("unknown OpenAI realtime turn detection type %q", td.Type)
+		}
+	}
+	if o.InputTranscriptionDelay != "" {
+		switch o.InputTranscriptionDelay {
+		case TranscriptDelayMinimal, TranscriptDelayLow, TranscriptDelayMedium, TranscriptDelayHigh, TranscriptDelayXHigh:
+		default:
+			return fmt.Errorf("unknown OpenAI realtime input transcription delay %q", o.InputTranscriptionDelay)
+		}
+	}
+	for _, lang := range o.InputTranscriptionLanguages {
+		if lang == "" {
+			return errors.New("OpenAI realtime input transcription language must not be empty")
+		}
+		if _, err := realtime.PrimaryLanguage("OpenAI", lang); err != nil {
+			return err
+		}
+	}
+	if slices.Contains(o.InputTranscriptionKeywords, "") {
+		return errors.New("OpenAI realtime input transcription keyword must not be empty")
+	}
+	if tr := o.Tracing; tr != nil {
+		hasGranular := tr.WorkflowName != "" || tr.GroupID != "" || len(tr.Metadata) != 0
+		if tr.Auto && hasGranular {
+			return errors.New("OpenAI realtime tracing cannot set both Auto and granular fields")
+		}
+		if !tr.Auto && !hasGranular {
+			return errors.New("OpenAI realtime tracing requires Auto or at least one granular field")
+		}
+		if len(tr.Metadata) != 0 && !tr.Metadata.IsValid() {
+			return errors.New("OpenAI realtime tracing metadata must be valid JSON")
+		}
+	}
+	if o.ImageDetail != "" && o.ImageDetail != DetailAuto && o.ImageDetail != DetailLow && o.ImageDetail != DetailHigh {
+		return fmt.Errorf("unknown OpenAI realtime image detail %q", o.ImageDetail)
 	}
 	if t := o.Truncation; t != nil {
 		switch t.Strategy {
@@ -244,10 +349,20 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 		return nil, fmt.Errorf("OpenAI realtime accepts audio or text output, not both: %w", &base.ErrNotSupported{Options: []string{"mixed output modalities"}})
 	}
 	textOutput := setup.OutputModalities[0] == genai.ModalityText
-	if textOutput && (outputTranscription || setup.Audio.Output.Voice.Name != "") {
-		return nil, fmt.Errorf("OpenAI text output cannot request audio voice or transcription: %w", &base.ErrNotSupported{Options: []string{"voice or output transcription with text output"}})
+	if o.VoiceID != "" && setup.Audio.Output.Voice.Name != "" {
+		return nil, errors.New("OpenAI realtime cannot set both Voice and VoiceID")
 	}
-	if setup.Audio.Input.Transcription == nil && (inputLanguage != "" || o.InputTranscriptionModel != "") {
+	if o.VoiceID != "" {
+		setup.Audio.Output.Voice = Voice{ID: o.VoiceID}
+	}
+	if textOutput && (outputTranscription || setup.Audio.Output.Voice != (Voice{}) || o.AudioOutputSpeed != 0) {
+		return nil, fmt.Errorf("OpenAI text output cannot request audio voice, speed or transcription: %w", &base.ErrNotSupported{Options: []string{"voice, speed or output transcription with text output"}})
+	}
+	if o.AudioOutputSpeed != 0 {
+		setup.Audio.Output.Speed = new(o.AudioOutputSpeed)
+	}
+	hasTranscriptionOpts := inputLanguage != "" || o.InputTranscriptionModel != "" || o.InputTranscriptionPrompt != "" || len(o.InputTranscriptionLanguages) != 0 || len(o.InputTranscriptionKeywords) != 0 || o.InputTranscriptionDelay != "" || o.IncludeLogprobs
+	if setup.Audio.Input.Transcription == nil && hasTranscriptionOpts {
 		return nil, errors.New("input transcription options require InputTranscription")
 	}
 	if o.MaxOutputTokens != 0 {
@@ -257,8 +372,25 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 		t := *o.Truncation
 		setup.Truncation = &t
 	}
-	if turnDetection != genai.RealtimeTurnManual {
-		setup.Audio.Input.TurnDetection = &TurnDetection{Type: TurnServerVAD, CreateResponse: true, InterruptResponse: true}
+	if o.Tracing != nil {
+		tr := *o.Tracing
+		setup.Tracing = &tr
+	}
+	if o.ParallelToolCalls != nil {
+		setup.ParallelToolCalls = new(*o.ParallelToolCalls)
+	}
+	if o.NoiseReduction != nil {
+		nr := *o.NoiseReduction
+		setup.Audio.Input.NoiseReduction = &nr
+	}
+	if turnDetection == genai.RealtimeTurnManual && o.TurnDetection != nil {
+		return nil, errors.New("OpenAI realtime cannot combine RealtimeTurnManual with RealtimeOption.TurnDetection")
+	}
+	if o.TurnDetection != nil {
+		td := *o.TurnDetection
+		setup.Audio.Input.TurnDetection = &td
+	} else if turnDetection != genai.RealtimeTurnManual {
+		setup.Audio.Input.TurnDetection = defaultServerVAD()
 	}
 	if setup.Audio.Input.Transcription != nil {
 		if o.InputTranscriptionModel == "" {
@@ -268,12 +400,43 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 		if err != nil {
 			return nil, err
 		}
+		langs, err := normalizeLanguages(o.InputTranscriptionLanguages)
+		if err != nil {
+			return nil, err
+		}
 		setup.Audio.Input.Transcription.Model = o.InputTranscriptionModel
 		setup.Audio.Input.Transcription.Language = lang
+		setup.Audio.Input.Transcription.Prompt = o.InputTranscriptionPrompt
+		setup.Audio.Input.Transcription.Languages = langs
+		setup.Audio.Input.Transcription.Keywords = slices.Clone(o.InputTranscriptionKeywords)
+		setup.Audio.Input.Transcription.Delay = o.InputTranscriptionDelay
+		if o.IncludeLogprobs {
+			setup.Include = []IncludeKind{IncludeLogprobs}
+		}
 	}
 	rs, err := ConnectRealtime(ctx, hc, u.String(), o.PingInterval, o.PingTimeout, setup)
 	if err != nil {
 		return nil, err
 	}
+	rs.imageDetail = o.ImageDetail
 	return rs, nil
+}
+
+func defaultServerVAD() *TurnDetection {
+	return &TurnDetection{Type: TurnServerVAD, CreateResponse: new(true), InterruptResponse: new(true)}
+}
+
+func normalizeLanguages(tags []string) ([]string, error) {
+	if len(tags) == 0 {
+		return nil, nil
+	}
+	out := make([]string, len(tags))
+	for i, tag := range tags {
+		lang, err := realtime.PrimaryLanguage("OpenAI", tag)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = lang
+	}
+	return out, nil
 }

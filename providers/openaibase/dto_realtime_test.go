@@ -109,6 +109,50 @@ func TestSessionUpdateFull(t *testing.T) {
 	}
 }
 
+func TestTurnDetection(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		in   openaibase.TurnDetection
+		want string
+	}{
+		{
+			name: "omitted booleans",
+			in:   openaibase.TurnDetection{Type: openaibase.TurnServerVAD},
+			want: `{"type":"server_vad"}`,
+		},
+		{
+			name: "explicit false booleans and thresholds",
+			in: openaibase.TurnDetection{
+				Type:              openaibase.TurnServerVAD,
+				CreateResponse:    new(false),
+				InterruptResponse: new(false),
+				Threshold:         new(0.6),
+				PrefixPaddingMS:   new(int64(200)),
+				SilenceDurationMS: new(int64(400)),
+				IdleTimeoutMS:     new(int64(5000)),
+			},
+			want: `{"type":"server_vad","create_response":false,"interrupt_response":false,"threshold":0.6,"prefix_padding_ms":200,"silence_duration_ms":400,"idle_timeout_ms":5000}`,
+		},
+		{
+			name: "semantic vad",
+			in:   openaibase.TurnDetection{Type: openaibase.TurnSemanticVAD, CreateResponse: new(true), Eagerness: openaibase.EagernessHigh},
+			want: `{"type":"semantic_vad","create_response":true,"eagerness":"high"}`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			b, err := json.Marshal(&tc.in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(b) != tc.want {
+				t.Fatalf("%s != %s", b, tc.want)
+			}
+		})
+	}
+}
+
 func TestNullable(t *testing.T) {
 	t.Parallel()
 	type wrapper struct {

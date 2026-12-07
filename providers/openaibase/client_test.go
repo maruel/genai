@@ -7,9 +7,13 @@
 package openaibase
 
 import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json/v2"
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"slices"
 	"strconv"
@@ -145,6 +149,32 @@ func TestClient(t *testing.T) {
 		})
 	})
 
+	t.Run("BatchCancel", func(t *testing.T) {
+		t.Parallel()
+		tr := &batchTransport{body: `{"id":"batch_1","object":"batch","status":"cancelling"}`}
+		c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: tr}}, BaseURL: "http://localhost/v1"}
+		got, err := c.BatchCancel(t.Context(), "batch_1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tr.method != http.MethodPost || tr.url != "http://localhost/v1/batches/batch_1/cancel" || got.ID != "batch_1" || got.Status != "cancelling" {
+			t.Fatalf("method=%q url=%q got=%+v", tr.method, tr.url, got)
+		}
+	})
+
+	t.Run("BatchList", func(t *testing.T) {
+		t.Parallel()
+		tr := &batchTransport{body: `{"object":"list","data":[{"id":"batch_2","object":"batch","status":"completed"}],"first_id":"batch_2","last_id":"batch_2","has_more":false}`}
+		c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: tr}}, BaseURL: "http://localhost/v1"}
+		got, err := c.BatchList(t.Context(), "batch_1", 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tr.method != http.MethodGet || tr.url != "http://localhost/v1/batches?after=batch_1&limit=10" || len(got.Data) != 1 || got.Data[0].ID != "batch_2" || got.FirstID != "batch_2" || got.LastID != "batch_2" || got.HasMore {
+			t.Fatalf("method=%q url=%q got=%+v", tr.method, tr.url, got)
+		}
+	})
+
 	t.Run("SelectBestTextModel", func(t *testing.T) {
 		t.Parallel()
 
@@ -221,6 +251,508 @@ func TestClient(t *testing.T) {
 			})
 		}
 	})
+
+	t.Run("GenDoc", func(t *testing.T) {
+		t.Parallel()
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			t.Run("generation options", func(t *testing.T) {
+				t.Parallel()
+				wantImg := []byte("generated-webp-bytes")
+				var gotPath string
+				var gotReq ImageRequest
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					gotPath = r.URL.Path
+					body, err := io.ReadAll(r.Body)
+					if err != nil {
+						t.Errorf("read body: %v", err)
+						return
+					}
+					if err := json.Unmarshal(body, &gotReq); err != nil {
+						t.Errorf("unmarshal request: %v", err)
+						return
+					}
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = io.WriteString(w, `{"created":1,"output_format":"webp","data":[{"b64_json":"`+base64.StdEncoding.EncodeToString(wantImg)+`"}],"usage":{"input_tokens":10,"output_tokens":20,"total_tokens":30}}`)
+				}))
+				t.Cleanup(srv.Close)
+
+				c := &Client{
+					Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: *srv.Client()},
+					BaseURL: srv.URL + "/v1",
+				}
+				msg := genai.NewTextMessage("draw a cat")
+				res, err := c.GenDoc(t.Context(), &msg, &GenOptionImage{
+					Background:        BackgroundTransparent,
+					Quality:           ImageQualityHigh,
+					OutputFormat:      ImageOutputFormatWebP,
+					OutputCompression: 85,
+					Moderation:        ImageModerationLow,
+					Complexity:        ImageComplexityHigh,
+					SafetyIdentifier:  "user-hash-1",
+				}, &genai.GenOptionImage{Width: 1024, Height: 1024})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if gotPath != "/v1/images/generations" {
+					t.Fatalf("path = %q, want /v1/images/generations", gotPath)
+				}
+				if gotReq.Background != BackgroundTransparent || gotReq.Quality != "high" || gotReq.OutputFormat != "webp" ||
+					gotReq.OutputCompression != 85 || gotReq.Moderation != "low" || gotReq.Complexity != ImageComplexityHigh ||
+					gotReq.SafetyIdentifier != "user-hash-1" || gotReq.Size != "1024x1024" {
+					t.Fatalf("request = %+v", gotReq)
+				}
+				if len(res.Replies) != 1 || res.Replies[0].Doc.Filename != "content.webp" {
+					t.Fatalf("replies = %+v", res.Replies)
+				}
+				gotImg, err := io.ReadAll(res.Replies[0].Doc.Src)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !bytes.Equal(gotImg, wantImg) || res.Usage.InputTokens != 10 || res.Usage.OutputTokens != 20 || res.Usage.TotalTokens != 30 {
+					t.Fatalf("img=%q usage=%+v", gotImg, res.Usage)
+				}
+			})
+
+			t.Run("edit single image", func(t *testing.T) {
+				t.Parallel()
+				inImg := []byte("input-png-bytes")
+				outImg := []byte("edited-png-bytes")
+				var gotPath string
+				var gotFields map[string]string
+				var gotFileField, gotFileName, gotFileCT string
+				var gotFileBytes []byte
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					gotPath = r.URL.Path
+					mr, err := r.MultipartReader()
+					if err != nil {
+						t.Errorf("multipart reader: %v", err)
+						return
+					}
+					gotFields = map[string]string{}
+					for {
+						p, err := mr.NextPart()
+						if errors.Is(err, io.EOF) {
+							break
+						}
+						if err != nil {
+							t.Errorf("next part: %v", err)
+							return
+						}
+						data, err := io.ReadAll(p)
+						if err != nil {
+							t.Errorf("read part: %v", err)
+							return
+						}
+						if p.FileName() != "" {
+							gotFileField = p.FormName()
+							gotFileName = p.FileName()
+							gotFileCT = p.Header.Get("Content-Type")
+							gotFileBytes = data
+						} else {
+							gotFields[p.FormName()] = string(data)
+						}
+					}
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = io.WriteString(w, `{"created":1,"output_format":"png","data":[{"b64_json":"`+base64.StdEncoding.EncodeToString(outImg)+`"}],"usage":{"input_tokens":50,"output_tokens":100,"total_tokens":150}}`)
+				}))
+				t.Cleanup(srv.Close)
+
+				c := &Client{
+					Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: *srv.Client()},
+					BaseURL: srv.URL + "/v1",
+				}
+				msg := genai.Message{
+					Requests: []genai.Request{
+						{Text: "add a hat"},
+						{Doc: genai.Doc{Filename: "cat.png", Src: bytes.NewReader(inImg)}},
+					},
+				}
+				res, err := c.GenDoc(t.Context(), &msg, &GenOptionImage{
+					Background:        BackgroundOpaque,
+					Quality:           ImageQualityMedium,
+					OutputFormat:      ImageOutputFormatPNG,
+					OutputCompression: 90,
+					Complexity:        ImageComplexityLow,
+					SafetyIdentifier:  "user-hash-2",
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if gotPath != "/v1/images/edits" {
+					t.Fatalf("path = %q, want /v1/images/edits", gotPath)
+				}
+				if gotFileField != "image" || gotFileName != "cat.png" || gotFileCT != "image/png" || !bytes.Equal(gotFileBytes, inImg) {
+					t.Fatalf("file field=%q name=%q ct=%q bytes=%q", gotFileField, gotFileName, gotFileCT, gotFileBytes)
+				}
+				wantFields := map[string]string{
+					"prompt":             "add a hat",
+					"model":              "gpt-image-2.5-sunburst",
+					"background":         "opaque",
+					"quality":            "medium",
+					"output_format":      "png",
+					"output_compression": "90",
+					"complexity":         "low",
+					"safety_identifier":  "user-hash-2",
+				}
+				if !reflect.DeepEqual(gotFields, wantFields) {
+					t.Fatalf("fields = %+v, want %+v", gotFields, wantFields)
+				}
+				if len(res.Replies) != 1 || res.Replies[0].Doc.Filename != "content.png" {
+					t.Fatalf("replies = %+v", res.Replies)
+				}
+				gotImg, err := io.ReadAll(res.Replies[0].Doc.Src)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !bytes.Equal(gotImg, outImg) || res.Usage.TotalTokens != 150 {
+					t.Fatalf("img=%q usage=%+v", gotImg, res.Usage)
+				}
+			})
+
+			t.Run("edit multiple images", func(t *testing.T) {
+				t.Parallel()
+				var gotNames []string
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					mr, err := r.MultipartReader()
+					if err != nil {
+						t.Errorf("multipart reader: %v", err)
+						return
+					}
+					for {
+						p, err := mr.NextPart()
+						if errors.Is(err, io.EOF) {
+							break
+						}
+						if err != nil {
+							t.Errorf("next part: %v", err)
+							return
+						}
+						_, _ = io.Copy(io.Discard, p)
+						if p.FileName() != "" {
+							gotNames = append(gotNames, p.FormName()+":"+p.FileName())
+						}
+					}
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = io.WriteString(w, `{"created":1,"output_format":"jpeg","data":[{"b64_json":"`+base64.StdEncoding.EncodeToString([]byte("merged"))+`"}]}`)
+				}))
+				t.Cleanup(srv.Close)
+
+				c := &Client{
+					Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: *srv.Client()},
+					BaseURL: srv.URL + "/v1",
+				}
+				msg := genai.Message{
+					Requests: []genai.Request{
+						{Text: "combine these"},
+						{Doc: genai.Doc{Filename: "a.png", Src: bytes.NewReader([]byte("a"))}},
+						{Doc: genai.Doc{Filename: "b.webp", Src: bytes.NewReader([]byte("b"))}},
+					},
+				}
+				res, err := c.GenDoc(t.Context(), &msg)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !reflect.DeepEqual(gotNames, []string{"image[]:a.png", "image[]:b.webp"}) {
+					t.Fatalf("parts = %+v", gotNames)
+				}
+				if len(res.Replies) != 1 || res.Replies[0].Doc.Filename != "content.jpg" {
+					t.Fatalf("replies = %+v", res.Replies)
+				}
+			})
+		})
+
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			c := &Client{
+				Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: http.Client{Transport: embeddingNoTransport{t: t}}},
+				BaseURL: "http://localhost/v1",
+			}
+			t.Run("url doc", func(t *testing.T) {
+				t.Parallel()
+				msg := genai.Message{Requests: []genai.Request{{Text: "edit"}, {Doc: genai.Doc{URL: "https://example.com/a.png"}}}}
+				if _, err := c.GenDoc(t.Context(), &msg); err == nil || !strings.Contains(err.Error(), "Doc.Src") {
+					t.Fatalf("err = %v", err)
+				}
+			})
+			t.Run("non-image doc", func(t *testing.T) {
+				t.Parallel()
+				msg := genai.Message{Requests: []genai.Request{{Text: "edit"}, {Doc: genai.Doc{Filename: "note.txt", Src: bytes.NewReader([]byte("hi"))}}}}
+				if _, err := c.GenDoc(t.Context(), &msg); err == nil || !strings.Contains(err.Error(), "MIME type") {
+					t.Fatalf("err = %v", err)
+				}
+			})
+			t.Run("too many images", func(t *testing.T) {
+				t.Parallel()
+				reqs := make([]genai.Request, 0, 18)
+				reqs = append(reqs, genai.Request{Text: "edit"})
+				for i := range 17 {
+					reqs = append(reqs, genai.Request{Doc: genai.Doc{Filename: strconv.Itoa(i) + ".png", Src: bytes.NewReader([]byte("x"))}})
+				}
+				msg := genai.Message{Requests: reqs}
+				if _, err := c.GenDoc(t.Context(), &msg); err == nil || !strings.Contains(err.Error(), "at most 16") {
+					t.Fatalf("err = %v", err)
+				}
+			})
+		})
+	})
+
+	t.Run("GenDocStream", func(t *testing.T) {
+		t.Parallel()
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			t.Run("generation SSE", func(t *testing.T) {
+				t.Parallel()
+				p0 := []byte("partial-0")
+				p1 := []byte("partial-1")
+				final := []byte("final-image")
+				var gotReq ImageRequest
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					body, err := io.ReadAll(r.Body)
+					if err != nil {
+						t.Errorf("read body: %v", err)
+						return
+					}
+					if err := json.Unmarshal(body, &gotReq); err != nil {
+						t.Errorf("unmarshal request: %v", err)
+						return
+					}
+					w.Header().Set("Content-Type", "text/event-stream")
+					_, _ = io.WriteString(w, "event: image_generation.partial_image\n")
+					_, _ = io.WriteString(w, `data: {"type":"image_generation.partial_image","b64_json":"`+base64.StdEncoding.EncodeToString(p0)+`","created_at":1,"size":"1024x1024","quality":"high","background":"opaque","output_format":"webp","partial_image_index":0}`+"\n\n")
+					_, _ = io.WriteString(w, "event: image_generation.partial_image\n")
+					_, _ = io.WriteString(w, `data: {"type":"image_generation.partial_image","b64_json":"`+base64.StdEncoding.EncodeToString(p1)+`","created_at":2,"size":"1024x1024","quality":"high","background":"opaque","output_format":"webp","partial_image_index":1}`+"\n\n")
+					_, _ = io.WriteString(w, "event: image_generation.completed\n")
+					_, _ = io.WriteString(w, `data: {"type":"image_generation.completed","b64_json":"`+base64.StdEncoding.EncodeToString(final)+`","created_at":3,"size":"1024x1024","quality":"high","background":"opaque","output_format":"webp","usage":{"input_tokens":12,"output_tokens":34,"total_tokens":46,"input_tokens_details":{"text_tokens":12,"image_tokens":0}}}`+"\n\n")
+				}))
+				t.Cleanup(srv.Close)
+
+				c := &Client{
+					Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: *srv.Client()},
+					BaseURL: srv.URL + "/v1",
+				}
+				msg := genai.NewTextMessage("draw a lighthouse")
+				chunks, finish := c.GenDocStream(t.Context(), &msg, &GenOptionImage{PartialImages: 2, OutputFormat: ImageOutputFormatWebP})
+				var gotNames []string
+				var gotPayloads [][]byte
+				for r := range chunks {
+					gotNames = append(gotNames, r.Doc.Filename)
+					b, err := io.ReadAll(r.Doc.Src)
+					if err != nil {
+						t.Fatal(err)
+					}
+					gotPayloads = append(gotPayloads, b)
+				}
+				res, err := finish()
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !gotReq.Stream || gotReq.PartialImages != 2 {
+					t.Fatalf("request = %+v", gotReq)
+				}
+				if !reflect.DeepEqual(gotNames, []string{"partial_0.webp", "partial_1.webp", "content.webp"}) {
+					t.Fatalf("yielded names = %+v", gotNames)
+				}
+				if !reflect.DeepEqual(gotPayloads, [][]byte{p0, p1, final}) {
+					t.Fatalf("yielded payloads = %q", gotPayloads)
+				}
+				if len(res.Replies) != 1 || res.Replies[0].Doc.Filename != "content.webp" {
+					t.Fatalf("final replies = %+v", res.Replies)
+				}
+				if res.Usage.InputTokens != 12 || res.Usage.OutputTokens != 34 || res.Usage.TotalTokens != 46 {
+					t.Fatalf("usage = %+v", res.Usage)
+				}
+			})
+
+			t.Run("edit SSE", func(t *testing.T) {
+				t.Parallel()
+				p0 := []byte("edit-partial")
+				final := []byte("edit-final")
+				var gotStreamField string
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if r.URL.Path != "/v1/images/edits" {
+						t.Errorf("path = %q", r.URL.Path)
+						return
+					}
+					mr, err := r.MultipartReader()
+					if err != nil {
+						t.Errorf("multipart reader: %v", err)
+						return
+					}
+					for {
+						p, err := mr.NextPart()
+						if errors.Is(err, io.EOF) {
+							break
+						}
+						if err != nil {
+							t.Errorf("next part: %v", err)
+							return
+						}
+						b, _ := io.ReadAll(p)
+						if p.FormName() == "stream" {
+							gotStreamField = string(b)
+						}
+					}
+					w.Header().Set("Content-Type", "text/event-stream")
+					_, _ = io.WriteString(w, `data: {"type":"image_edit.partial_image","b64_json":"`+base64.StdEncoding.EncodeToString(p0)+`","created_at":1,"size":"1024x1024","quality":"medium","background":"auto","output_format":"png","partial_image_index":0}`+"\n\n")
+					_, _ = io.WriteString(w, `data: {"type":"image_edit.completed","b64_json":"`+base64.StdEncoding.EncodeToString(final)+`","created_at":2,"size":"1024x1024","quality":"medium","background":"auto","output_format":"png","usage":{"input_tokens":20,"output_tokens":40,"total_tokens":60,"input_tokens_details":{"text_tokens":5,"image_tokens":15}}}`+"\n\n")
+				}))
+				t.Cleanup(srv.Close)
+
+				c := &Client{
+					Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: *srv.Client()},
+					BaseURL: srv.URL + "/v1",
+				}
+				msg := genai.Message{
+					Requests: []genai.Request{
+						{Text: "make it sunny"},
+						{Doc: genai.Doc{Filename: "in.png", Src: bytes.NewReader([]byte("in"))}},
+					},
+				}
+				chunks, finish := c.GenDocStream(t.Context(), &msg, &GenOptionImage{PartialImages: 1})
+				var gotNames []string
+				for r := range chunks {
+					gotNames = append(gotNames, r.Doc.Filename)
+				}
+				res, err := finish()
+				if err != nil {
+					t.Fatal(err)
+				}
+				if gotStreamField != "true" {
+					t.Fatalf("stream field = %q", gotStreamField)
+				}
+				if !reflect.DeepEqual(gotNames, []string{"partial_0.png", "content.png"}) {
+					t.Fatalf("names = %+v", gotNames)
+				}
+				if len(res.Replies) != 1 || res.Usage.TotalTokens != 60 {
+					t.Fatalf("res = %+v", res)
+				}
+			})
+		})
+
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+			t.Run("api error", func(t *testing.T) {
+				t.Parallel()
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = io.WriteString(w, `{"error":{"type":"invalid_request_error","code":"invalid_value","message":"bad request"}}`)
+				}))
+				t.Cleanup(srv.Close)
+
+				c := &Client{
+					Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: *srv.Client()},
+					BaseURL: srv.URL + "/v1",
+				}
+				msg := genai.NewTextMessage("hi")
+				chunks, finish := c.GenDocStream(t.Context(), &msg)
+				for range chunks {
+				}
+				_, err := finish()
+				if _, ok := errors.AsType[*ErrorResponse](err); !ok {
+					t.Fatalf("err = %v", err)
+				}
+			})
+
+			t.Run("no completed event", func(t *testing.T) {
+				t.Parallel()
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					w.Header().Set("Content-Type", "text/event-stream")
+					_, _ = io.WriteString(w, "data: [DONE]\n\n")
+				}))
+				t.Cleanup(srv.Close)
+
+				c := &Client{
+					Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: *srv.Client()},
+					BaseURL: srv.URL + "/v1",
+				}
+				msg := genai.NewTextMessage("hi")
+				chunks, finish := c.GenDocStream(t.Context(), &msg)
+				for range chunks {
+				}
+				if _, err := finish(); err == nil || !strings.Contains(err.Error(), "no reply") {
+					t.Fatalf("err = %v", err)
+				}
+			})
+		})
+	})
+}
+
+func TestGenOptionImage(t *testing.T) {
+	t.Parallel()
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+		opt := &GenOptionImage{
+			Background:        BackgroundTransparent,
+			Quality:           ImageQualityXHigh,
+			OutputFormat:      ImageOutputFormatWebP,
+			OutputCompression: 75,
+			Moderation:        ImageModerationAuto,
+			Complexity:        ImageComplexityMedium,
+			SafetyIdentifier:  "user-123",
+			PartialImages:     3,
+		}
+		if err := opt.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		var req ImageRequest
+		msg := genai.NewTextMessage("hello")
+		if err := req.Init(&msg, "gpt-image-1", opt); err != nil {
+			t.Fatal(err)
+		}
+		if req.Background != BackgroundTransparent || req.Quality != "xhigh" || req.OutputFormat != "webp" ||
+			req.OutputCompression != 75 || req.Moderation != "auto" || req.Complexity != ImageComplexityMedium ||
+			req.SafetyIdentifier != "user-123" || req.PartialImages != 3 {
+			t.Fatalf("req = %+v", req)
+		}
+		// Unset Moderation preserves gpt-image-1 default "low".
+		var reqDefault ImageRequest
+		if err := reqDefault.Init(&msg, "gpt-image-1", &GenOptionImage{Quality: ImageQualityLow}); err != nil {
+			t.Fatal(err)
+		}
+		if reqDefault.Moderation != "low" || reqDefault.Quality != "low" {
+			t.Fatalf("reqDefault = %+v", reqDefault)
+		}
+	})
+
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+		cases := []struct {
+			name string
+			opt  GenOptionImage
+		}{
+			{"background", GenOptionImage{Background: "invalid"}},
+			{"quality", GenOptionImage{Quality: "ultra"}},
+			{"output_format", GenOptionImage{OutputFormat: "bmp"}},
+			{"compression negative", GenOptionImage{OutputCompression: -1}},
+			{"compression over 100", GenOptionImage{OutputCompression: 101}},
+			{"moderation", GenOptionImage{Moderation: "strict"}},
+			{"complexity", GenOptionImage{Complexity: "extreme"}},
+			{"partial_images negative", GenOptionImage{PartialImages: -1}},
+			{"partial_images over 3", GenOptionImage{PartialImages: 4}},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+				if err := tc.opt.Validate(); err == nil {
+					t.Fatalf("expected error for %+v", tc.opt)
+				}
+			})
+		}
+	})
+}
+
+type batchTransport struct {
+	body   string
+	method string
+	url    string
+}
+
+func (b *batchTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	b.method = r.Method
+	b.url = r.URL.String()
+	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(b.body)), Request: r}, nil
 }
 
 type embeddingResponseTransport struct {

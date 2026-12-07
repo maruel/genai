@@ -24,7 +24,6 @@ import (
 	"io"
 	"iter"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -183,7 +182,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		// Auto-detect below.
 	case 1:
 		switch modalities[0] {
-		case genai.ModalityAudio, genai.ModalityEmbedding, genai.ModalityImage, genai.ModalityText, genai.ModalityVideo:
+		case genai.ModalityAudio, genai.ModalityEmbedding, genai.ModalityImage, genai.ModalityText:
 		case genai.ModalityDocument:
 			return nil, fmt.Errorf("unexpected option Modalities %s, only audio, embedding, image or text are supported", modalities)
 		default:
@@ -243,11 +242,6 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 				c.impl.OutputModalities = genai.Modalities{mod}
 			case genai.ModalityImage:
 				if c.impl.Model, err = c.shared.SelectBestImageModel(ctx, model); err != nil {
-					return nil, err
-				}
-				c.impl.OutputModalities = genai.Modalities{mod}
-			case genai.ModalityVideo:
-				if c.impl.Model, err = c.shared.SelectBestVideoModel(ctx, model); err != nil {
 					return nil, err
 				}
 				c.impl.OutputModalities = genai.Modalities{mod}
@@ -331,15 +325,12 @@ func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...gena
 
 // GenAsyncRaw runs an asynchronous generation request.
 //
-// TODO: Move shared /v1/batches HTTP calls (GenAsyncRaw/PokeResultRaw/CancelRaw + GET /v1/batches
-// listing) into openaibase so openaichat and openairesponses share them, and evaluate Stored Chat
-// Completions CRUD & Messages endpoints (GET/POST/DELETE /v1/chat/completions/{id},
-// GET /v1/chat/completions, GET /v1/chat/completions/{id}/messages; openai-go v4.3.0
+// TODO: Evaluate Stored Chat Completions CRUD & Messages endpoints
+// (GET/POST/DELETE /v1/chat/completions/{id}, GET /v1/chat/completions,
+// GET /v1/chat/completions/{id}/messages; openai-go v4.3.0
 // chatcompletion.go, chatcompletionmessage.go).
 func (c *Client) GenAsyncRaw(ctx context.Context, b BatchRequest) (Batch, error) {
-	resp := Batch{}
-	err := c.impl.DoRequest(ctx, "POST", c.shared.BaseURL+"/batches", &b, &resp)
-	return resp, err
+	return c.shared.BatchCreate(ctx, &b)
 }
 
 // PokeResult implements [genai.Provider].
@@ -382,10 +373,7 @@ func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, er
 
 // PokeResultRaw polls an asynchronous generation request.
 func (c *Client) PokeResultRaw(ctx context.Context, id genai.Job) (Batch, error) {
-	out := Batch{}
-	u := c.shared.BaseURL + "/batches/" + url.PathEscape(string(id))
-	err := c.impl.DoRequest(ctx, "GET", u, nil, &out)
-	return out, err
+	return c.shared.BatchGet(ctx, string(id))
 }
 
 // Cancel cancels an in-progress batch. The batch will be in status cancelling for up to 10 minutes, before
@@ -397,11 +385,8 @@ func (c *Client) Cancel(ctx context.Context, id genai.Job) error {
 
 // CancelRaw cancels a batch request.
 func (c *Client) CancelRaw(ctx context.Context, id genai.Job) (Batch, error) {
-	u := c.shared.BaseURL + "/batches/" + url.PathEscape(string(id)) + "/cancel"
-	resp := Batch{}
-	err := c.impl.DoRequest(ctx, "POST", u, nil, &resp)
 	// TODO: Delete the file too.
-	return resp, err
+	return c.shared.BatchCancel(ctx, string(id))
 }
 
 // CacheAddRequest adds a cache entry.
@@ -541,7 +526,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return genai.Result{}, err
 	}
-	if c.shared.IsImage() || c.shared.IsVideo() {
+	if c.shared.IsImage() {
 		if len(msgs) != 1 {
 			return genai.Result{}, errors.New("must pass exactly one Message")
 		}
@@ -574,7 +559,15 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
 	}
-	if c.shared.IsImage() || c.shared.IsVideo() {
+	if c.shared.IsImage() {
+		if len(msgs) != 1 {
+			return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) {
+				return genai.Result{}, errors.New("must pass exactly one Message")
+			}
+		}
+		if openaibase.WantsImageStream(opts) {
+			return c.shared.GenDocStream(ctx, &msgs[0], opts...)
+		}
 		return base.SimulateStream(ctx, c, msgs, opts...)
 	}
 	// Build the request ourselves so makeProcessStream can use the audio format.

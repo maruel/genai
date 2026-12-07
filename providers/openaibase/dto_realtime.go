@@ -889,17 +889,55 @@ type NoiseReduction struct {
 	Strength *float64 `json:"strength,omitzero"`
 }
 
+func (w *NoiseReduction) accept(got *NoiseReduction) error {
+	if got == nil || got.Type != w.Type {
+		return errors.New("realtime provider did not accept noise reduction")
+	}
+	if w.Strength != nil && (got.Strength == nil || *got.Strength != *w.Strength) {
+		return errors.New("realtime provider did not accept noise reduction strength")
+	}
+	return nil
+}
+
 // TurnDetection configures server-side turn detection. Server and semantic
 // detection share this shape; each sets its own fields.
 type TurnDetection struct {
 	Type              TurnKind  `json:"type"`
-	CreateResponse    bool      `json:"create_response"`
-	InterruptResponse bool      `json:"interrupt_response"`
+	CreateResponse    *bool     `json:"create_response,omitzero"`
+	InterruptResponse *bool     `json:"interrupt_response,omitzero"`
 	Threshold         *float64  `json:"threshold,omitzero"`
 	PrefixPaddingMS   *int64    `json:"prefix_padding_ms,omitzero"`
 	SilenceDurationMS *int64    `json:"silence_duration_ms,omitzero"`
 	IdleTimeoutMS     *int64    `json:"idle_timeout_ms,omitzero"`
 	Eagerness         Eagerness `json:"eagerness,omitzero"`
+}
+
+func (w *TurnDetection) accept(got *TurnDetection) error {
+	if got == nil || got.Type != w.Type {
+		return errors.New("realtime provider did not accept turn detection")
+	}
+	if w.CreateResponse != nil && (got.CreateResponse == nil || *got.CreateResponse != *w.CreateResponse) {
+		return errors.New("realtime provider did not accept turn detection create_response")
+	}
+	if w.InterruptResponse != nil && (got.InterruptResponse == nil || *got.InterruptResponse != *w.InterruptResponse) {
+		return errors.New("realtime provider did not accept turn detection interrupt_response")
+	}
+	if w.Eagerness != "" && got.Eagerness != w.Eagerness {
+		return errors.New("realtime provider did not accept turn detection eagerness")
+	}
+	if w.Threshold != nil && (got.Threshold == nil || *got.Threshold != *w.Threshold) {
+		return errors.New("realtime provider did not accept turn detection threshold")
+	}
+	if w.PrefixPaddingMS != nil && (got.PrefixPaddingMS == nil || *got.PrefixPaddingMS != *w.PrefixPaddingMS) {
+		return errors.New("realtime provider did not accept turn detection prefix padding")
+	}
+	if w.SilenceDurationMS != nil && (got.SilenceDurationMS == nil || *got.SilenceDurationMS != *w.SilenceDurationMS) {
+		return errors.New("realtime provider did not accept turn detection silence duration")
+	}
+	if w.IdleTimeoutMS != nil && (got.IdleTimeoutMS == nil || *got.IdleTimeoutMS != *w.IdleTimeoutMS) {
+		return errors.New("realtime provider did not accept turn detection idle timeout")
+	}
+	return nil
 }
 
 // Transcription configures input transcription.
@@ -1055,6 +1093,40 @@ type ServerMessage struct {
 	Speaker    string   `json:"speaker,omitzero"`
 	Start      *float64 `json:"start,omitzero"`
 	End        *float64 `json:"end,omitzero"`
+}
+
+func (m *ServerMessage) toTranscriptSegment() *InputTranscriptSegment {
+	var start, end float64
+	if m.Start != nil {
+		start = *m.Start
+	}
+	if m.End != nil {
+		end = *m.End
+	}
+	return &InputTranscriptSegment{
+		ID:           m.ID,
+		ItemID:       m.ItemID,
+		ContentIndex: m.ContentIndex,
+		Speaker:      m.Speaker,
+		Text:         m.Text,
+		Start:        start,
+		End:          end,
+	}
+}
+
+func (m *ServerMessage) toInputAudioTimeout() *InputAudioTimeout {
+	var startMS, endMS int64
+	if m.AudioStartMS != nil {
+		startMS = *m.AudioStartMS
+	}
+	if m.AudioEndMS != nil {
+		endMS = *m.AudioEndMS
+	}
+	return &InputAudioTimeout{
+		ItemID:       m.ItemID,
+		AudioStartMS: startMS,
+		AudioEndMS:   endMS,
+	}
 }
 
 // Conversation is the conversation resource.
@@ -1222,6 +1294,84 @@ type FunctionCallArgsDone struct {
 // RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*FunctionCallArgsDone) RealtimeEventName() string {
 	return string(EventFunctionCallArgsDone)
+}
+
+// InputTranscriptDelta carries provider-specific metadata for an
+// [EventInputTranscriptDelta] event.
+type InputTranscriptDelta struct {
+	Logprobs []LogProb
+}
+
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
+func (*InputTranscriptDelta) RealtimeEventName() string {
+	return string(EventInputTranscriptDelta)
+}
+
+// InputTranscriptCompleted carries provider-specific metadata for an
+// [EventInputTranscriptDone] event.
+type InputTranscriptCompleted struct {
+	Usage     *TranscriptionUsage
+	Languages []TranscriptionLanguage
+	Logprobs  []LogProb
+}
+
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
+func (*InputTranscriptCompleted) RealtimeEventName() string {
+	return string(EventInputTranscriptDone)
+}
+
+// InputTranscriptSegment is a diarized transcription segment from
+// [EventInputTranscriptSegment].
+type InputTranscriptSegment struct {
+	ID           string
+	ItemID       string
+	ContentIndex int
+	Speaker      string
+	Text         string
+	Start        float64
+	End          float64
+}
+
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
+func (*InputTranscriptSegment) RealtimeEventName() string {
+	return string(EventInputTranscriptSegment)
+}
+
+// DTMFEvent is a telephone keypad event from [EventDTMFReceived].
+type DTMFEvent struct {
+	Event      string
+	ReceivedAt int64
+}
+
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
+func (*DTMFEvent) RealtimeEventName() string {
+	return string(EventDTMFReceived)
+}
+
+// InputAudioTimeout reports a server VAD idle timeout from
+// [EventTimeoutTriggered].
+type InputAudioTimeout struct {
+	ItemID       string
+	AudioStartMS int64
+	AudioEndMS   int64
+}
+
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
+func (*InputAudioTimeout) RealtimeEventName() string {
+	return string(EventTimeoutTriggered)
+}
+
+// OutputAudioBufferEvent reports a server output audio buffer lifecycle
+// transition ([EventOutputAudioBufferStarted], [EventOutputAudioBufferStopped],
+// or [EventOutputAudioBufferCleared]).
+type OutputAudioBufferEvent struct {
+	Type       EventType
+	ResponseID string
+}
+
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
+func (e *OutputAudioBufferEvent) RealtimeEventName() string {
+	return string(e.Type)
 }
 
 // Modalities bounds the two output modalities a provider may negotiate.

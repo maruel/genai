@@ -12,8 +12,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"net/url"
 	"slices"
 	"strconv"
@@ -24,6 +26,7 @@ import (
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/bb"
+	"github.com/maruel/genai/internal/sse"
 )
 
 // UndatedModelID removes a valid YYYY-MM-DD snapshot suffix from a model ID.
@@ -99,42 +102,46 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return resp.ToModels(), nil
 }
 
-// GenDoc generates an image document from a single message.
+// GenDoc generates or edits an image document from a single message.
+//
+// When msg contains one or more input image [genai.Doc] items, the request is
+// sent as multipart form data to /v1/images/edits; otherwise it is sent as JSON
+// to /v1/images/generations.
 func (c *Client) GenDoc(ctx context.Context, msg *genai.Message, opts ...genai.GenOption) (genai.Result, error) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return genai.Result{}, err
 	}
 	// https://platform.openai.com/docs/api-reference/images/create
+	// https://platform.openai.com/docs/api-reference/images/createEdit
 	res := genai.Result{}
 	if err := c.Impl.Validate(); err != nil {
 		return res, err
 	}
 	req := ImageRequest{}
-	if err := req.Init(msg, c.Impl.Model, opts...); err != nil {
+	images, err := req.initWithImages(msg, c.Impl.Model, opts...)
+	if err != nil {
 		return res, err
 	}
-	u := c.BaseURL + "/images/generations"
-
-	// TODO: Implement image edits (POST /v1/images/edits, multipart upload of up to 16 images + optional
-	// mask/markup/input_fidelity when msg.Requests contains input image Docs; currently rejected by
-	// ImageRequest.Init) and SSE image streaming (stream: true, image_generation.partial_image/.completed,
-	// replacing base.SimulateStream in openaichat/client.go and openairesponses/client.go).
-	// Reference: openai-go v4.3.0 image.go.
-
 	resp := ImageResponse{}
-	if err := c.Impl.DoRequest(ctx, "POST", u, &req, &resp); err != nil {
-		return res, err
+	if len(images) == 0 {
+		u := c.BaseURL + "/images/generations"
+		if err := c.Impl.DoRequest(ctx, http.MethodPost, u, &req, &resp); err != nil {
+			return res, err
+		}
+	} else {
+		u := c.BaseURL + "/images/edits"
+		httpResp, err := c.doImageEditRequest(ctx, u, &req, images) //nolint:bodyclose // DecodeResponse closes Body.
+		if err != nil {
+			return res, err
+		}
+		if err := c.Impl.DecodeResponse(httpResp, u, &resp); err != nil {
+			return res, err
+		}
 	}
 	res.Usage.InputTokens = resp.Usage.InputTokens
 	res.Usage.OutputTokens = resp.Usage.OutputTokens
 	res.Usage.TotalTokens = resp.Usage.TotalTokens
-	ext := "jpg"
-	switch resp.OutputFormat {
-	case "png", "webp", "gif", "svg":
-		ext = resp.OutputFormat
-	case "jpeg":
-		ext = "jpg"
-	}
+	ext := imageFormatExt(resp.OutputFormat)
 	res.Replies = make([]genai.Reply, len(resp.Data))
 	for i := range resp.Data {
 		n := "content." + ext
@@ -155,14 +162,170 @@ func (c *Client) GenDoc(ctx context.Context, msg *genai.Message, opts ...genai.G
 	return res, nil
 }
 
+// GenDocStream streams image generation or edit events over Server-Sent Events.
+//
+// Partial preview images are yielded as [genai.Reply] documents as they arrive,
+// followed by the final completed image. The final [genai.Result] returned by
+// the finish function contains only the completed image(s) and token usage.
+func (c *Client) GenDocStream(ctx context.Context, msg *genai.Message, opts ...genai.GenOption) (fragments iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
+	fail := func(err error) (iter.Seq[genai.Reply], func() (genai.Result, error)) {
+		return func(func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
+	}
+	if err := base.CheckDuplicateGenOptions(opts); err != nil {
+		return fail(err)
+	}
+	if err := c.Impl.Validate(); err != nil {
+		return fail(err)
+	}
+	req := ImageRequest{}
+	images, err := req.initWithImages(msg, c.Impl.Model, opts...)
+	if err != nil {
+		return fail(err)
+	}
+	req.Stream = true
+
+	var u string
+	var httpResp *http.Response
+	if len(images) == 0 {
+		u = c.BaseURL + "/images/generations"
+		httpResp, err = c.Impl.JSONRequest(ctx, http.MethodPost, u, &req) //nolint:bodyclose // Body is closed when iteration ends or in finish.
+	} else {
+		u = c.BaseURL + "/images/edits"
+		httpResp, err = c.doImageEditRequest(ctx, u, &req, images) //nolint:bodyclose // Body is closed when iteration ends or in finish.
+	}
+	if err != nil {
+		if httpResp != nil {
+			_ = httpResp.Body.Close()
+		}
+		return fail(&internal.BadError{Err: fmt.Errorf("failed to get server response: %w", err)})
+	}
+	if httpResp.StatusCode != http.StatusOK {
+		return fail(c.Impl.DecodeError(u, httpResp))
+	}
+
+	var closed bool
+	closeBody := func() error {
+		if closed {
+			return nil
+		}
+		closed = true
+		return httpResp.Body.Close()
+	}
+
+	limits := ProcessHeaders(httpResp.Header)
+	it, finishSSE := sse.Process[ImageStreamEvent](httpResp.Body, &ErrorResponse{}, c.Impl.Lenient)
+	res := genai.Result{}
+	var finalErr error
+
+	fnFragments := func(yield func(genai.Reply) bool) {
+		defer func() { _ = closeBody() }()
+		for ev := range it {
+			ext := imageFormatExt(ev.OutputFormat)
+			switch ev.Type {
+			case ImageStreamEventGenerationPartial, ImageStreamEventEditPartial:
+				if len(ev.B64JSON) == 0 {
+					finalErr = &internal.BadError{Err: errors.New("partial image event has empty b64_json")}
+					return
+				}
+				r := genai.Reply{
+					Doc: genai.Doc{
+						Filename: fmt.Sprintf("partial_%d.%s", ev.PartialImageIndex, ext),
+						Src:      &bb.BytesBuffer{D: ev.B64JSON},
+					},
+				}
+				if err := r.Validate(); err != nil {
+					finalErr = &internal.BadError{Err: err}
+					return
+				}
+				if !yield(r) {
+					return
+				}
+			case ImageStreamEventGenerationCompleted, ImageStreamEventEditCompleted:
+				if len(ev.B64JSON) == 0 {
+					finalErr = &internal.BadError{Err: errors.New("completed image event has empty b64_json")}
+					return
+				}
+				name := "content." + ext
+				if len(res.Replies) > 0 {
+					if len(res.Replies) == 1 {
+						res.Replies[0].Doc.Filename = "content1." + ext
+					}
+					name = fmt.Sprintf("content%d.%s", len(res.Replies)+1, ext)
+				}
+				r := genai.Reply{
+					Doc: genai.Doc{
+						Filename: name,
+						Src:      &bb.BytesBuffer{D: ev.B64JSON},
+					},
+				}
+				if err := r.Validate(); err != nil {
+					finalErr = &internal.BadError{Err: err}
+					return
+				}
+				res.Replies = append(res.Replies, r)
+				res.Usage.InputTokens += ev.Usage.InputTokens
+				res.Usage.OutputTokens += ev.Usage.OutputTokens
+				res.Usage.TotalTokens += ev.Usage.TotalTokens
+				if !yield(r) {
+					return
+				}
+			default:
+				if !c.Impl.Lenient {
+					finalErr = &internal.BadError{Err: fmt.Errorf("unexpected image stream event type %q", ev.Type)}
+					return
+				}
+			}
+		}
+	}
+	fnFinish := func() (genai.Result, error) {
+		if err := finishSSE(); finalErr == nil {
+			finalErr = err
+		}
+		if cerr := closeBody(); finalErr == nil {
+			finalErr = cerr
+		}
+		if finalErr != nil {
+			return res, finalErr
+		}
+		if len(res.Replies) == 0 {
+			return res, errors.New("model sent no reply")
+		}
+		if err := res.Validate(); err != nil {
+			return res, &internal.BadError{Err: err}
+		}
+		res.Usage.Limits = limits
+		return res, nil
+	}
+	return fnFragments, fnFinish
+}
+
+// WantsImageStream reports whether opts requests native SSE partial image streaming.
+func WantsImageStream(opts []genai.GenOption) bool {
+	for _, opt := range opts {
+		if v, ok := opt.(*GenOptionImage); ok && v.PartialImages > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func imageFormatExt(format string) string {
+	switch format {
+	case "png", "webp", "gif", "svg":
+		return format
+	case "jpeg":
+		return "jpg"
+	default:
+		return "jpg"
+	}
+}
+
 // FileAdd uploads a file. The TTL is one month.
 //
-// TODO: Generalize Files API and add shared Batch/Audio/platform helpers:
+// TODO: Generalize Files API and add shared Audio/platform helpers:
 //   - FileAdd hardcodes purpose="batch" and omits expires_after; FilesListRaw omits cursor pagination
 //     (after/limit/order/purpose); GET /v1/files/{id} metadata and chunked POST /v1/uploads (>512MB)
 //     are not implemented (openai-go v4.3.0 file.go, upload.go).
-//   - Move /v1/batches HTTP calls (POST/GET/cancel + GET /v1/batches listing) from openaichat/client.go
-//     into openaibase so openaichat and openairesponses share them (openai-go v4.3.0 batch.go).
 //   - Evaluate file-based Audio Transcription (POST /v1/audio/transcriptions, gpt-transcribe, diarization,
 //     SSE streaming; note /audio/speech and /audio/translations are deprecated in v4.3.0) and
 //     non-genai.Provider endpoints (Moderations /v1/moderations, Vector Stores /v1/vector_stores,
@@ -236,6 +399,52 @@ func (c *Client) FilesListRaw(ctx context.Context) ([]File, error) {
 	resp := FileListResponse{}
 	err := c.Impl.DoRequest(ctx, "GET", c.BaseURL+"/files", nil, &resp)
 	return resp.Data, err
+}
+
+// BatchCreate creates and executes a batch from an uploaded file of requests.
+func (c *Client) BatchCreate(ctx context.Context, req *BatchRequest) (Batch, error) {
+	// https://platform.openai.com/docs/api-reference/batch/create
+	var resp Batch
+	err := c.Impl.DoRequest(ctx, http.MethodPost, c.BaseURL+"/batches", req, &resp)
+	return resp, err
+}
+
+// BatchGet retrieves a batch by ID.
+func (c *Client) BatchGet(ctx context.Context, id string) (Batch, error) {
+	// https://platform.openai.com/docs/api-reference/batch/retrieve
+	var out Batch
+	u := c.BaseURL + "/batches/" + url.PathEscape(id)
+	err := c.Impl.DoRequest(ctx, http.MethodGet, u, nil, &out)
+	return out, err
+}
+
+// BatchCancel cancels an in-progress batch by ID.
+func (c *Client) BatchCancel(ctx context.Context, id string) (Batch, error) {
+	// https://platform.openai.com/docs/api-reference/batch/cancel
+	var resp Batch
+	u := c.BaseURL + "/batches/" + url.PathEscape(id) + "/cancel"
+	err := c.Impl.DoRequest(ctx, http.MethodPost, u, nil, &resp)
+	return resp, err
+}
+
+// BatchList lists organization batches with optional cursor pagination.
+// Pass empty after and zero limit for the default first page.
+func (c *Client) BatchList(ctx context.Context, after string, limit int64) (BatchListResponse, error) {
+	// https://platform.openai.com/docs/api-reference/batch/list
+	u := c.BaseURL + "/batches"
+	q := url.Values{}
+	if after != "" {
+		q.Set("after", after)
+	}
+	if limit > 0 {
+		q.Set("limit", strconv.FormatInt(limit, 10))
+	}
+	if len(q) != 0 {
+		u += "?" + q.Encode()
+	}
+	var resp BatchListResponse
+	err := c.Impl.DoRequest(ctx, http.MethodGet, u, nil, &resp)
+	return resp, err
 }
 
 // DetectModelModalities tries its best to figure out the modality of a model.
@@ -335,52 +544,6 @@ func (c *Client) SelectBestImageModel(ctx context.Context, preference string) (s
 	return selectedModel, nil
 }
 
-// SelectBestVideoModel selects the most appropriate video model based on the preference (cheap, good, or SOTA).
-//
-// Video models are identified by the "sora-" prefix.
-//
-// TODO: Remove dead Sora video routing. The Sora API shut down Sept 24, 2026 and was removed in
-// openai-go v4.0.0 (docs/MIGRATION_4.0.0.md); openaichat/client.go and openairesponses/client.go
-// currently route IsVideo() to GenDoc (/v1/images/generations).
-func (c *Client) SelectBestVideoModel(ctx context.Context, preference string) (string, error) {
-	mdls, err := c.ListModels(ctx)
-	if err != nil {
-		return "", fmt.Errorf("failed to automatically select the model: %w", err)
-	}
-	cheap := preference == string(genai.ModelCheap)
-	good := preference == string(genai.ModelGood) || preference == ""
-	selectedModel := ""
-	for _, mdl := range mdls {
-		m := mdl.(*Model) //nolint:forcetypeassert // ListModels constructs only provider Model values.
-		// Only consider models starting with "sora-"
-		if !strings.HasPrefix(m.ID, "sora-") {
-			continue
-		}
-		// Determine if model is pro based on name
-		isPro := strings.Contains(m.ID, "pro")
-		var matches bool
-		switch {
-		case cheap:
-			matches = !isPro
-		case good:
-			matches = !isPro
-		default:
-			matches = isPro
-		}
-		if !matches {
-			continue
-		}
-		// Select the best available model, preferring newer versions lexicographically
-		if selectedModel == "" || m.ID > selectedModel {
-			selectedModel = m.ID
-		}
-	}
-	if selectedModel == "" {
-		return "", errors.New("failed to find a video model automatically")
-	}
-	return selectedModel, nil
-}
-
 // IsAudio returns true if the output modality is audio.
 func (c *Client) IsAudio() bool {
 	return slices.Contains(c.Impl.OutputModalities, genai.ModalityAudio)
@@ -389,11 +552,6 @@ func (c *Client) IsAudio() bool {
 // IsImage returns true if the output modality is image.
 func (c *Client) IsImage() bool {
 	return slices.Contains(c.Impl.OutputModalities, genai.ModalityImage)
-}
-
-// IsVideo returns true if the output modality is video.
-func (c *Client) IsVideo() bool {
-	return slices.Contains(c.Impl.OutputModalities, genai.ModalityVideo)
 }
 
 func isImageModelMatch(id string, cheap bool) bool {
@@ -499,4 +657,101 @@ func (c *Client) EmbedRaw(ctx context.Context, in *EmbeddingRequest, out *Embedd
 		return err
 	}
 	return nil
+}
+
+func (c *Client) doImageEditRequest(ctx context.Context, u string, req *ImageRequest, images []genai.Doc) (*http.Response, error) {
+	buf := bytes.Buffer{}
+	w := multipart.NewWriter(&buf)
+	// Deterministic boundary makes HTTP playback possible.
+	_ = w.SetBoundary("80309819a837f26826233a299e185d0ccf3f559362092bd3278b8a045ee1")
+	writeField := func(k, v string) error {
+		if v == "" {
+			return nil
+		}
+		return w.WriteField(k, v)
+	}
+	if err := w.WriteField("prompt", req.Prompt); err != nil {
+		return nil, err
+	}
+	fields := [][2]string{
+		{"model", req.Model},
+		{"background", string(req.Background)},
+		{"complexity", string(req.Complexity)},
+		{"output_format", req.OutputFormat},
+		{"quality", req.Quality},
+		{"response_format", req.ResponseFormat},
+		{"safety_identifier", req.SafetyIdentifier},
+		{"size", req.Size},
+		{"user", req.User},
+	}
+	for _, f := range fields {
+		if err := writeField(f[0], f[1]); err != nil {
+			return nil, err
+		}
+	}
+	if req.FrameCount > 0 {
+		if err := w.WriteField("frame_count", strconv.FormatInt(req.FrameCount, 10)); err != nil {
+			return nil, err
+		}
+	}
+	if req.FrameDurationMs > 0 {
+		if err := w.WriteField("frame_duration_ms", strconv.FormatInt(req.FrameDurationMs, 10)); err != nil {
+			return nil, err
+		}
+	}
+	if req.N > 0 {
+		if err := w.WriteField("n", strconv.FormatInt(req.N, 10)); err != nil {
+			return nil, err
+		}
+	}
+	if req.OutputCompression > 0 {
+		if err := w.WriteField("output_compression", strconv.FormatInt(int64(req.OutputCompression), 10)); err != nil {
+			return nil, err
+		}
+	}
+	if req.PartialImages > 0 {
+		if err := w.WriteField("partial_images", strconv.FormatInt(req.PartialImages, 10)); err != nil {
+			return nil, err
+		}
+	}
+	if req.Stream {
+		if err := w.WriteField("stream", "true"); err != nil {
+			return nil, err
+		}
+	}
+	fieldName := "image"
+	if len(images) > 1 {
+		fieldName = "image[]"
+	}
+	for i := range images {
+		h := make(textproto.MIMEHeader)
+		h.Set("Content-Disposition", fmt.Sprintf("form-data; name=%q; filename=%q", fieldName, images[i].GetFilename()))
+		h.Set("Content-Type", images[i].MIMEType())
+		part, err := w.CreatePart(h)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := io.Copy(part, images[i].Src); err != nil {
+			return nil, err
+		}
+	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, u, &buf)
+	if err != nil {
+		return nil, err
+	}
+	httpReq.Header.Set("Content-Type", w.FormDataContentType())
+	if req.Stream {
+		httpReq.Header.Set("Accept", "text/event-stream")
+	}
+	resp, err := c.Impl.Client.Do(httpReq)
+	if err != nil {
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		return nil, err
+	}
+	return resp, nil
 }

@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"slices"
 	"sync"
 	"time"
 
@@ -29,10 +30,13 @@ const transcriptionRate = 24000
 
 // connectTranscriptionSession opens a GA transcription session
 // (/v1/realtime?intent=transcription) where model is the transcription model,
-// such as gpt-live-transcribe. The session transcribes one utterance of PCM16
-// at 24 kHz with manual turns: Commit commits the input buffer and later audio
-// is rejected. RealtimeOptionAudio.InputLanguage is sent as its ISO-639-1 code.
-// RealtimeOption accepts Endpoint and the keepalive durations.
+// such as gpt-live-transcribe. Manual turns (default) transcribe one utterance
+// of PCM16 at 24 kHz: Commit commits the input buffer and later audio is
+// rejected. With [genai.RealtimeTurnServer] or [RealtimeOption.TurnDetection],
+// server VAD segments continuous audio into multiple utterances.
+// [genai.RealtimeOptionAudio].InputLanguage is sent as its ISO-639-1 code.
+// [RealtimeOption] accepts Endpoint, NoiseReduction, TurnDetection, input
+// transcription extras, IncludeLogprobs, and keepalive durations.
 //
 // Protocol:
 // https://developers.openai.com/api/reference/resources/realtime/client-events#session.update
@@ -42,6 +46,7 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 	}
 	tr := Transcription{Model: model}
 	o := RealtimeOption{}
+	var turnDetection genai.RealtimeTurnDetection
 	var unsupported []string
 	seen := make(map[reflect.Type]struct{}, len(opts))
 	for _, opt := range opts {
@@ -74,12 +79,7 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 			}
 			tr.Language = lang
 		case genai.RealtimeTurnDetection:
-			if v == genai.RealtimeTurnServer {
-				// TODO: Support server-VAD multi-utterance transcription sessions (remove manual-commit
-				// single-utterance lock here and in transcriptionSession.Receive, and surface diarization
-				// segments/usage/logprobs from openai-go v4.3.0 realtime/).
-				unsupported = append(unsupported, "server turns")
-			}
+			turnDetection = v
 		case *RealtimeOption:
 			o = *v
 			if o.InputTranscriptionModel != "" {
@@ -91,6 +91,21 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 			if o.Truncation != nil {
 				unsupported = append(unsupported, "truncation")
 			}
+			if o.AudioOutputSpeed != 0 {
+				unsupported = append(unsupported, "audio output speed")
+			}
+			if o.VoiceID != "" {
+				unsupported = append(unsupported, "voice ID")
+			}
+			if o.Tracing != nil {
+				unsupported = append(unsupported, "tracing")
+			}
+			if o.ParallelToolCalls != nil {
+				unsupported = append(unsupported, "parallel tool calls")
+			}
+			if o.ImageDetail != "" {
+				unsupported = append(unsupported, "image detail")
+			}
 		default:
 			unsupported = append(unsupported, fmt.Sprintf("%T", opt))
 		}
@@ -98,6 +113,17 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 	if len(unsupported) != 0 {
 		return nil, fmt.Errorf("OpenAI realtime transcription: %w", &base.ErrNotSupported{Options: unsupported})
 	}
+	if turnDetection == genai.RealtimeTurnManual && o.TurnDetection != nil {
+		return nil, errors.New("OpenAI realtime transcription cannot combine RealtimeTurnManual with RealtimeOption.TurnDetection")
+	}
+	langs, err := normalizeLanguages(o.InputTranscriptionLanguages)
+	if err != nil {
+		return nil, err
+	}
+	tr.Prompt = o.InputTranscriptionPrompt
+	tr.Languages = langs
+	tr.Keywords = slices.Clone(o.InputTranscriptionKeywords)
+	tr.Delay = o.InputTranscriptionDelay
 	if o.Endpoint == "" {
 		o.Endpoint = "wss://api.openai.com/v1/realtime"
 	}
@@ -113,15 +139,32 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 	}
 	u.RawQuery = url.Values{"intent": {"transcription"}}.Encode()
 	format := AudioFormat{Type: AudioPCM, Rate: transcriptionRate}
-	update, err := json.Marshal(SessionUpdateMessage{Type: EventSessionUpdate, Session: &SessionUpdate{
-		Type: SessionTranscription,
-		Audio: SessionUpdateAudio{Input: SessionUpdateAudioInput{
-			Format:        format,
-			Transcription: Nullable[Transcription]{Set: true, Value: &tr},
-			// Manual turns: Commit ends the utterance.
-			TurnDetection: Nullable[TurnDetection]{Set: true},
-		}},
-	}}, internal.JSONMarshalOptions)
+	var wantTurn *TurnDetection
+	if o.TurnDetection != nil {
+		td := *o.TurnDetection
+		wantTurn = &td
+	} else if turnDetection == genai.RealtimeTurnServer {
+		wantTurn = &TurnDetection{Type: TurnServerVAD}
+	}
+	var wantNoise *NoiseReduction
+	audioIn := SessionUpdateAudioInput{
+		Format:        format,
+		Transcription: Nullable[Transcription]{Set: true, Value: &tr},
+		TurnDetection: Nullable[TurnDetection]{Set: true, Value: wantTurn},
+	}
+	if o.NoiseReduction != nil {
+		nr := *o.NoiseReduction
+		wantNoise = &nr
+		audioIn.NoiseReduction = Nullable[NoiseReduction]{Set: true, Value: wantNoise}
+	}
+	sessUpd := &SessionUpdate{
+		Type:  SessionTranscription,
+		Audio: SessionUpdateAudio{Input: audioIn},
+	}
+	if o.IncludeLogprobs {
+		sessUpd.Include = []IncludeKind{IncludeLogprobs}
+	}
+	update, err := json.Marshal(SessionUpdateMessage{Type: EventSessionUpdate, Session: sessUpd}, internal.JSONMarshalOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +173,7 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 		return nil, err
 	}
 	s := &transcriptionSession{ws: ws}
-	if err := s.setup(ctx, update, format); err != nil {
+	if err := s.setup(ctx, update, format, wantTurn, wantNoise); err != nil {
 		return nil, errors.Join(err, ws.Close())
 	}
 	return s, nil
@@ -154,7 +197,8 @@ func (s *transcriptionSession) Info() genai.RealtimeSessionInfo { return s.info 
 // Close implements genai.RealtimeSession.
 func (s *transcriptionSession) Close() error { return s.ws.Close() }
 
-// Send implements genai.RealtimeSession. It accepts audio until Commit.
+// Send implements [genai.RealtimeSession]. Manual sessions accept audio until
+// Commit; server-VAD sessions accept continuous audio and reject Commit.
 func (s *transcriptionSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	if in == nil {
 		return errors.New("realtime input is nil")
@@ -165,6 +209,9 @@ func (s *transcriptionSession) Send(ctx context.Context, in genai.RealtimeInput)
 	v, ok := in.(genai.RealtimeInputContent)
 	if !ok || v.Audio == nil && !v.Commit || v.Generate {
 		return fmt.Errorf("OpenAI transcription accepts only audio and commits: %w", &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", in)}})
+	}
+	if v.Commit && s.info.TurnDetection != genai.RealtimeTurnManual {
+		return &base.ErrNotSupported{Options: []string{"audio commit with server turn detection"}}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -185,7 +232,7 @@ func (s *transcriptionSession) Send(ctx context.Context, in genai.RealtimeInput)
 	return nil
 }
 
-// Receive implements genai.RealtimeSession. Deltas become input transcript
+// Receive implements [genai.RealtimeSession]. Deltas become input transcript
 // deltas; the completed transcript is final and ends the turn.
 func (s *transcriptionSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
@@ -205,15 +252,43 @@ func (s *transcriptionSession) Receive(ctx context.Context) iter.Seq2[genai.Real
 				return
 			}
 			switch m.Type {
+			case EventSpeechStarted:
+				if s.info.TurnDetection == genai.RealtimeTurnServer {
+					s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventInputSpeechStart, ItemID: m.ItemID})
+				}
+			case EventSpeechStopped:
+				if s.info.TurnDetection == genai.RealtimeTurnServer {
+					s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventInputSpeechEnd, ItemID: m.ItemID})
+				}
 			case EventInputTranscriptDelta:
 				if m.Delta != "" {
-					s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventTranscriptInput, ItemID: m.ItemID, Content: genai.RealtimeContent{Text: m.Delta}})
+					ev := genai.RealtimeEvent{Kind: genai.RealtimeEventTranscriptInput, ItemID: m.ItemID, ContentIndex: m.ContentIndex, Content: genai.RealtimeContent{Text: m.Delta}}
+					if len(m.Logprobs) != 0 {
+						ev.ProviderEvent = &InputTranscriptDelta{Logprobs: m.Logprobs}
+					}
+					s.pending = append(s.pending, ev)
 				}
 			case EventInputTranscriptDone:
+				var meta *InputTranscriptCompleted
+				if m.Usage != nil || len(m.Languages) != 0 || len(m.Logprobs) != 0 {
+					meta = &InputTranscriptCompleted{Usage: m.Usage, Languages: m.Languages, Logprobs: m.Logprobs}
+				}
 				if m.Transcript != "" {
-					s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventTranscriptInput, ItemID: m.ItemID, Content: genai.RealtimeContent{Text: m.Transcript, Final: true}})
+					ev := genai.RealtimeEvent{Kind: genai.RealtimeEventTranscriptInput, ItemID: m.ItemID, ContentIndex: m.ContentIndex, Content: genai.RealtimeContent{Text: m.Transcript, Final: true}}
+					if meta != nil {
+						ev.ProviderEvent = meta
+					}
+					s.pending = append(s.pending, ev)
+				} else if meta != nil {
+					s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ItemID: m.ItemID, ContentIndex: m.ContentIndex, ProviderEvent: meta})
 				}
 				s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventTurnDone, ItemID: m.ItemID})
+			case EventInputTranscriptSegment:
+				s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ItemID: m.ItemID, ContentIndex: m.ContentIndex, ProviderEvent: m.toTranscriptSegment()})
+			case EventDTMFReceived:
+				s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ProviderEvent: &DTMFEvent{Event: m.Event, ReceivedAt: m.ReceivedAt}})
+			case EventTimeoutTriggered:
+				s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ItemID: m.ItemID, ProviderEvent: m.toInputAudioTimeout()})
 			case EventInputTranscriptFailed, EventError:
 				e := &genai.RealtimeError{Message: "OpenAI transcription failed"}
 				if m.Error != nil {
@@ -225,16 +300,16 @@ func (s *transcriptionSession) Receive(ctx context.Context) iter.Seq2[genai.Real
 					s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventTurnDone, ItemID: m.ItemID})
 				}
 			default:
-				// Acknowledgements, segments and item lifecycle carry no new transcript.
+				// Acknowledgements and item lifecycle carry no new transcript.
 			}
 		}
 	}
 }
 
 // setup requires session.created, sends update, and requires session.updated
-// with the requested input format. Unknown messages are ignored within a
-// bounded budget.
-func (s *transcriptionSession) setup(ctx context.Context, update []byte, format AudioFormat) error {
+// with the requested input format and turn detection. Unknown messages are
+// ignored within a bounded budget.
+func (s *transcriptionSession) setup(ctx context.Context, update []byte, format AudioFormat, wantTurn *TurnDetection, wantNoise *NoiseReduction) error {
 	created := false
 	for range 32 {
 		m, err := s.receive(ctx)
@@ -255,13 +330,28 @@ func (s *transcriptionSession) setup(ctx context.Context, update []byte, format 
 			if !created || m.Session == nil || m.Session.Type != SessionTranscription {
 				return errors.New("OpenAI transcription setup acknowledgement missing")
 			}
-			if m.Session.Audio.Input.Format != format || m.Session.Audio.Input.TurnDetection != nil {
-				return errors.New("OpenAI transcription kept another input format or turn detection")
+			if m.Session.Audio.Input.Format != format {
+				return errors.New("OpenAI transcription kept another input format")
+			}
+			if wantTurn == nil {
+				if m.Session.Audio.Input.TurnDetection != nil {
+					return errors.New("OpenAI transcription kept another turn detection")
+				}
+				s.info.TurnDetection = genai.RealtimeTurnManual
+			} else {
+				if err := wantTurn.accept(m.Session.Audio.Input.TurnDetection); err != nil {
+					return err
+				}
+				s.info.TurnDetection = genai.RealtimeTurnServer
+			}
+			if wantNoise != nil {
+				if err := wantNoise.accept(m.Session.Audio.Input.NoiseReduction); err != nil {
+					return err
+				}
 			}
 			s.info.InputFormat = genai.AudioFormat{SampleRate: format.Rate}
 			s.info.InputModalities = []genai.Modality{genai.ModalityAudio}
-			s.info.TurnDetection = genai.RealtimeTurnManual
-			s.info.Capabilities = genai.RealtimeCapabilities{AudioCommit: true}
+			s.info.Capabilities = genai.RealtimeCapabilities{AudioCommit: s.info.TurnDetection == genai.RealtimeTurnManual}
 			return nil
 		case EventError:
 			e := &genai.RealtimeError{Message: "OpenAI rejected the transcription setup"}

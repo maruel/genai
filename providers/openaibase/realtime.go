@@ -23,6 +23,7 @@ import (
 	"math/big"
 	"net/http"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -88,12 +89,10 @@ const maxMessageBytes = 16 << 20
 //   - Conversation item management & out-of-band responses: expose EventItemDelete, EventItemRetrieve,
 //     EventAudioClear, EventOutputAudioBufferClear, item_reference, and per-response overrides
 //     (conversation: "none") through Session.
-//   - Surface decoded-but-ignored server events in translateLocked: diarization segments
-//     (conversation.item.input_audio_transcription.segment), transcription usage/languages/logprobs,
-//     input_audio_buffer.dtmf_event_received/timeout_triggered, and output_audio_buffer.* events.
 type Session struct {
-	ws   *realtime.Conn
-	info genai.RealtimeSessionInfo
+	ws          *realtime.Conn
+	info        genai.RealtimeSessionInfo
+	imageDetail ImageDetail
 	// pending is receiver-owned and holds only events from one bounded frame.
 	pending []genai.RealtimeEvent
 	names   map[string]struct{}
@@ -215,7 +214,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 	var content []Content
 	if v, ok := in.(genai.RealtimeInputContent); ok && !v.Doc.IsZero() {
 		var err error
-		if content, err = docContent(&v.Doc, v.Text); err != nil {
+		if content, err = docContent(&v.Doc, v.Text, s.imageDetail); err != nil {
 			return err
 		}
 	}
@@ -372,7 +371,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 
 // docContent renders one user message carrying the document and the text that
 // follows it.
-func docContent(d *genai.Doc, text string) ([]Content, error) {
+func docContent(d *genai.Doc, text string, detail ImageDetail) ([]Content, error) {
 	if d.URL != "" {
 		return nil, &base.ErrNotSupported{Options: []string{"remote documents"}}
 	}
@@ -381,7 +380,7 @@ func docContent(d *genai.Doc, text string) ([]Content, error) {
 		return nil, fmt.Errorf("read document: %w", err)
 	}
 	content := make([]Content, 1, 2)
-	content[0] = Content{Type: ContentInputImage, ImageURL: "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data)}
+	content[0] = Content{Type: ContentInputImage, ImageURL: "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data), Detail: detail}
 	if text != "" {
 		content = append(content, Content{Type: ContentInputText, Text: text})
 	}
@@ -507,10 +506,16 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 		case EventInputTranscriptDelta:
 			e.Kind = genai.RealtimeEventTranscriptInput
 			e.Content.Text = m.Delta
+			if len(m.Logprobs) != 0 {
+				e.ProviderEvent = &InputTranscriptDelta{Logprobs: m.Logprobs}
+			}
 		case EventInputTranscriptDone:
 			e.Kind = genai.RealtimeEventTranscriptInput
 			e.Content.Text = m.Transcript
 			e.Content.Final = true
+			if m.Usage != nil || len(m.Languages) != 0 || len(m.Logprobs) != 0 {
+				e.ProviderEvent = &InputTranscriptCompleted{Usage: m.Usage, Languages: m.Languages, Logprobs: m.Logprobs}
+			}
 		}
 		if m.ItemID == "" {
 			return errors.New("realtime transcript omitted item identity")
@@ -639,6 +644,22 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 		e.Kind = genai.RealtimeEventProvider
 		e.ProviderEvent = &FunctionCallArgsDone{ResponseID: m.ResponseID, ItemID: m.ItemID, OutputIndex: m.OutputIndex, CallID: m.CallID, Name: m.Name, Arguments: m.Arguments}
 		s.pending = append(s.pending, e)
+	case EventInputTranscriptSegment:
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = m.toTranscriptSegment()
+		s.pending = append(s.pending, e)
+	case EventDTMFReceived:
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &DTMFEvent{Event: m.Event, ReceivedAt: m.ReceivedAt}
+		s.pending = append(s.pending, e)
+	case EventTimeoutTriggered:
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = m.toInputAudioTimeout()
+		s.pending = append(s.pending, e)
+	case EventOutputAudioBufferStarted, EventOutputAudioBufferStopped, EventOutputAudioBufferCleared:
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &OutputAudioBufferEvent{Type: m.Type, ResponseID: m.ResponseID}
+		s.pending = append(s.pending, e)
 	case EventError, EventInputTranscriptFailed:
 		if m.Error == nil {
 			return errors.New("realtime error event omitted error")
@@ -715,17 +736,24 @@ func acceptSetup(want, got *SessionConfig, info *genai.RealtimeSessionInfo) erro
 		}
 		info.TurnDetection = genai.RealtimeTurnManual
 	} else {
-		v := got.Audio.Input.TurnDetection
-		if v == nil || v.Type != TurnServerVAD || !v.CreateResponse || !v.InterruptResponse {
-			return errors.New("realtime provider did not accept server turns")
+		if err := want.Audio.Input.TurnDetection.accept(got.Audio.Input.TurnDetection); err != nil {
+			return err
 		}
 		info.TurnDetection = genai.RealtimeTurnServer
+	}
+	if want.Audio.Input.NoiseReduction != nil {
+		if err := want.Audio.Input.NoiseReduction.accept(got.Audio.Input.NoiseReduction); err != nil {
+			return err
+		}
 	}
 	if (want.Audio.Input.Transcription == nil) != (got.Audio.Input.Transcription == nil) {
 		return errors.New("realtime provider did not accept transcription enablement")
 	}
-	if want.Audio.Input.Transcription != nil && (got.Audio.Input.Transcription.Model != want.Audio.Input.Transcription.Model || got.Audio.Input.Transcription.Language != want.Audio.Input.Transcription.Language) {
-		return errors.New("realtime provider did not accept input transcription")
+	if w := want.Audio.Input.Transcription; w != nil {
+		g := got.Audio.Input.Transcription
+		if g.Model != w.Model || g.Language != w.Language || (w.Prompt != "" && g.Prompt != w.Prompt) || (w.Delay != "" && g.Delay != w.Delay) || (len(w.Languages) != 0 && !slices.Equal(g.Languages, w.Languages)) || (len(w.Keywords) != 0 && !slices.Equal(g.Keywords, w.Keywords)) {
+			return errors.New("realtime provider did not accept input transcription")
+		}
 	}
 	if want.MaxOutputTokens != (MaxOutputTokens{}) && want.MaxOutputTokens != got.MaxOutputTokens {
 		return errors.New("realtime provider did not accept output token limit")
@@ -741,6 +769,12 @@ func acceptSetup(want, got *SessionConfig, info *genai.RealtimeSessionInfo) erro
 	}
 	if want.Audio.Output.Voice != (Voice{}) && want.Audio.Output.Voice != got.Audio.Output.Voice {
 		return errors.New("realtime provider did not accept voice")
+	}
+	if want.Audio.Output.Speed != nil && (got.Audio.Output.Speed == nil || *got.Audio.Output.Speed != *want.Audio.Output.Speed) {
+		return errors.New("realtime provider did not accept audio output speed")
+	}
+	if want.ParallelToolCalls != nil && got.ParallelToolCalls != nil && *got.ParallelToolCalls != *want.ParallelToolCalls {
+		return errors.New("realtime provider did not accept parallel tool calls")
 	}
 	if got.Instructions != want.Instructions {
 		return errors.New("realtime provider did not accept instructions")
@@ -915,7 +949,7 @@ func (s *Session) updateLocked(u *genai.RealtimeUpdate) (*SessionUpdateMessage, 
 	if u.TurnDetection != nil {
 		upd.Audio.Input.TurnDetection.Set = true
 		if *u.TurnDetection == genai.RealtimeTurnServer {
-			upd.Audio.Input.TurnDetection.Value = &TurnDetection{Type: TurnServerVAD, CreateResponse: true, InterruptResponse: true}
+			upd.Audio.Input.TurnDetection.Value = defaultServerVAD()
 		}
 	}
 	if u.Voice != nil {

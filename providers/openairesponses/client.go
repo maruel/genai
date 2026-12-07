@@ -23,6 +23,7 @@ import (
 	"iter"
 	"maps"
 	"net/http"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -35,6 +36,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/sse"
 	"github.com/maruel/genai/providers/openaibase"
 	"github.com/maruel/genai/scoreboard"
 )
@@ -213,7 +215,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		// Auto-detect below.
 	case 1:
 		switch modalities[0] {
-		case genai.ModalityAudio, genai.ModalityEmbedding, genai.ModalityImage, genai.ModalityText, genai.ModalityVideo:
+		case genai.ModalityAudio, genai.ModalityEmbedding, genai.ModalityImage, genai.ModalityText:
 		case genai.ModalityDocument:
 			return nil, fmt.Errorf("unexpected option Modalities %s, only audio, embedding, image or text are supported", modalities)
 		default:
@@ -277,11 +279,6 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 				c.impl.OutputModalities = genai.Modalities{mod}
 			case genai.ModalityImage:
 				if c.impl.Model, err = c.shared.SelectBestImageModel(ctx, model); err != nil {
-					return nil, err
-				}
-				c.impl.OutputModalities = genai.Modalities{mod}
-			case genai.ModalityVideo:
-				if c.impl.Model, err = c.shared.SelectBestVideoModel(ctx, model); err != nil {
 					return nil, err
 				}
 				c.impl.OutputModalities = genai.Modalities{mod}
@@ -437,8 +434,8 @@ func (c *Client) PokeResult(ctx context.Context, job genai.Job) (genai.Result, e
 		return genai.Result{}, &base.ErrNotSupported{}
 	}
 	resp := Response{}
-	url := c.impl.GenSyncURL + "/" + string(job)
-	if err := c.impl.DoRequest(ctx, "GET", url, nil, &resp); err != nil {
+	u := c.impl.GenSyncURL + "/" + string(job)
+	if err := c.impl.DoRequest(ctx, "GET", u, nil, &resp); err != nil {
 		return genai.Result{}, err
 	}
 	switch resp.Status {
@@ -463,26 +460,181 @@ func (c *Client) PokeResult(ctx context.Context, job genai.Job) (genai.Result, e
 
 // PokeResultRaw provides raw access to poll a background response.
 //
-// TODO: Plan and implement missing OpenAI Responses REST endpoints (openai-go v4.3.0 responses/,
-// conversations/):
-//   - POST /v1/responses/compact (server-side context compaction)
-//   - POST /v1/responses/input_tokens (exact server-side token counting)
-//   - GET /v1/responses/{id}/input_items (paginated input item listing)
-//   - DELETE /v1/responses/{id}, POST /v1/responses/{id}/cancel, and
-//     GET /v1/responses/{id}?stream=true&starting_after=... (resume/stream background response)
+// TODO: Plan and implement remaining OpenAI Responses REST endpoints (openai-go v4.3.0 conversations/):
 //   - /v1/conversations and /v1/conversations/{id}/items CRUD
-//   - Shared /v1/batches methods (BatchRequestInput/BatchRequestOutput already defined in dto.go)
-//     and ProviderCache (CacheList/CacheDelete) evaluation.
+//   - Shared /v1/batches methods ([BatchRequestInput] and [BatchRequestOutput] already defined in dto.go)
+//     and [genai.Provider] cache evaluation.
 func (c *Client) PokeResultRaw(ctx context.Context, job genai.Job) (*Response, error) {
 	if c.auth == AuthCodex {
 		return nil, &base.ErrNotSupported{}
 	}
 	resp := &Response{}
-	url := c.impl.GenSyncURL + "/" + string(job)
-	if err := c.impl.DoRequest(ctx, "GET", url, nil, resp); err != nil {
+	u := c.impl.GenSyncURL + "/" + string(job)
+	if err := c.impl.DoRequest(ctx, "GET", u, nil, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
+}
+
+// CompactRaw compacts a conversation via POST /v1/responses/compact.
+//
+// https://platform.openai.com/docs/api-reference/responses/compact
+func (c *Client) CompactRaw(ctx context.Context, in *CompactRequest) (*CompactedResponse, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if in == nil {
+		return nil, errors.New("compact request is required")
+	}
+	out := &CompactedResponse{}
+	if err := c.impl.DoRequest(ctx, http.MethodPost, c.impl.GenSyncURL+"/compact", in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// InputTokensCountRaw counts input tokens via POST /v1/responses/input_tokens.
+//
+// https://platform.openai.com/docs/api-reference/responses/input-tokens
+func (c *Client) InputTokensCountRaw(ctx context.Context, in *InputTokensRequest) (*InputTokensResponse, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if in == nil {
+		return nil, errors.New("input tokens request is required")
+	}
+	out := &InputTokensResponse{}
+	if err := c.impl.DoRequest(ctx, http.MethodPost, c.impl.GenSyncURL+"/input_tokens", in, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// InputItemsListRaw lists input items for a stored response via GET /v1/responses/{id}/input_items.
+//
+// https://platform.openai.com/docs/api-reference/responses/input-items
+func (c *Client) InputItemsListRaw(ctx context.Context, id string, opts *InputItemsListOptions) (*InputItemsListResponse, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if id == "" {
+		return nil, errors.New("response ID is required")
+	}
+	u := c.impl.GenSyncURL + "/" + url.PathEscape(id) + "/input_items"
+	if opts != nil {
+		if err := opts.Validate(); err != nil {
+			return nil, err
+		}
+		if q := opts.query(); q != "" {
+			u += "?" + q
+		}
+	}
+	out := &InputItemsListResponse{}
+	if err := c.impl.DoRequest(ctx, http.MethodGet, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteRaw deletes a stored response via DELETE /v1/responses/{id}.
+//
+// https://platform.openai.com/docs/api-reference/responses/delete
+func (c *Client) DeleteRaw(ctx context.Context, id string) error {
+	if c.auth == AuthCodex {
+		return &base.ErrNotSupported{}
+	}
+	if id == "" {
+		return errors.New("response ID is required")
+	}
+	u := c.impl.GenSyncURL + "/" + url.PathEscape(id)
+	resp, err := c.impl.JSONRequest(ctx, http.MethodDelete, u, nil)
+	if err != nil {
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		return err
+	}
+	if resp.StatusCode == http.StatusNoContent {
+		return resp.Body.Close()
+	}
+	var out ResponseDeleteResponse
+	return c.impl.DecodeResponse(resp, u, &out)
+}
+
+// CancelRaw cancels an in-progress background response via POST /v1/responses/{id}/cancel.
+//
+// https://platform.openai.com/docs/api-reference/responses/cancel
+func (c *Client) CancelRaw(ctx context.Context, id string) (*Response, error) {
+	if c.auth == AuthCodex {
+		return nil, &base.ErrNotSupported{}
+	}
+	if id == "" {
+		return nil, errors.New("response ID is required")
+	}
+	out := &Response{}
+	u := c.impl.GenSyncURL + "/" + url.PathEscape(id) + "/cancel"
+	if err := c.impl.DoRequest(ctx, http.MethodPost, u, nil, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// PokeStreamRaw resumes or streams a background response over SSE via GET /v1/responses/{id}?stream=true.
+//
+// https://platform.openai.com/docs/api-reference/responses/get
+func (c *Client) PokeStreamRaw(ctx context.Context, id string, opts *PokeStreamOptions) (chunks iter.Seq[ResponseStreamChunkResponse], finish func() error) {
+	if c.auth == AuthCodex {
+		return func(func(ResponseStreamChunkResponse) bool) {}, func() error { return &base.ErrNotSupported{} }
+	}
+	if id == "" {
+		return func(func(ResponseStreamChunkResponse) bool) {}, func() error { return errors.New("response ID is required") }
+	}
+	q := url.Values{"stream": {"true"}}
+	if opts != nil {
+		opts.apply(q)
+	}
+	u := c.impl.GenSyncURL + "/" + url.PathEscape(id) + "?" + q.Encode()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
+	if err != nil {
+		return func(func(ResponseStreamChunkResponse) bool) {}, func() error { return err }
+	}
+	req.Header.Set("Accept", "text/event-stream")
+	resp, err := c.impl.Client.Do(req) //nolint:bodyclose // Body is closed when iteration ends or in finish.
+	if err != nil {
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		return func(func(ResponseStreamChunkResponse) bool) {}, func() error {
+			return &internal.BadError{Err: fmt.Errorf("failed to get server response: %w", err)}
+		}
+	}
+	if resp.StatusCode != http.StatusOK {
+		err := c.impl.DecodeError(u, resp)
+		return func(func(ResponseStreamChunkResponse) bool) {}, func() error { return err }
+	}
+	var closed bool
+	closeBody := func() error {
+		if closed {
+			return nil
+		}
+		closed = true
+		return resp.Body.Close()
+	}
+	it, end := sse.Process[ResponseStreamChunkResponse](resp.Body, &ErrorResponse{}, c.impl.Lenient)
+	return func(yield func(ResponseStreamChunkResponse) bool) {
+			defer func() { _ = closeBody() }()
+			for pkt := range it {
+				if !yield(pkt) {
+					return
+				}
+			}
+		}, func() error {
+			err := end()
+			if cerr := closeBody(); err == nil {
+				err = cerr
+			}
+			return err
+		}
 }
 
 // FileAdd uploads a file. The TTL is one month.
@@ -573,7 +725,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	if c.shared.IsAudio() {
 		return genai.Result{}, errors.New("OpenAI Responses API does not support audio output as of December 2025; see https://platform.openai.com/docs/guides/audio")
 	}
-	if c.shared.IsImage() || c.shared.IsVideo() {
+	if c.shared.IsImage() {
 		if len(msgs) != 1 {
 			return genai.Result{}, errors.New("must pass exactly one Message")
 		}
@@ -600,7 +752,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	if c.impl.ProcessHeaders != nil && lastResp != nil {
 		res.Usage.Limits = c.impl.ProcessHeaders(lastResp)
 	}
-	if out.ID != "" {
+	if in.Store && out.ID != "" {
 		res.Replies = append(res.Replies, emitMeta(out.ID, len(msgs)))
 	}
 	return res, nil
@@ -622,7 +774,15 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 			return genai.Result{}, errors.New("OpenAI Responses API does not support audio output as of December 2025; see https://platform.openai.com/docs/guides/audio")
 		}
 	}
-	if c.shared.IsImage() || c.shared.IsVideo() {
+	if c.shared.IsImage() {
+		if len(msgs) != 1 {
+			return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) {
+				return genai.Result{}, errors.New("must pass exactly one Message")
+			}
+		}
+		if openaibase.WantsImageStream(opts) {
+			return c.shared.GenDocStream(ctx, &msgs[0], opts...)
+		}
 		return base.SimulateStream(ctx, c, msgs, opts...)
 	}
 	cleaned, prevRespID := msgs, ""
@@ -697,7 +857,7 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 		if c.impl.ProcessHeaders != nil && lastResp != nil {
 			res.Usage.Limits = c.impl.ProcessHeaders(lastResp)
 		}
-		if c.auth != AuthCodex && respID != "" {
+		if c.auth != AuthCodex && in.Store && respID != "" {
 			res.Replies = append(res.Replies, emitMeta(respID, msgCount))
 		}
 		return res, nil
@@ -753,10 +913,7 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 
 	return func(yield func(genai.Reply) bool) {
 			refused := false
-			// TODO: Key in-flight streaming tool calls by output_index/item_id instead of a single
-			// pendingToolCall scalar so interleaved parallel/multi-output tool calls do not overwrite
-			// each other.
-			pendingToolCall := genai.ToolCall{}
+			pendingToolCalls := map[streamItemKey]*genai.ToolCall{}
 			for pkt := range chunks {
 				f := genai.Reply{}
 				for _, lp := range pkt.Logprobs {
@@ -829,8 +986,11 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 					case MessageMessage:
 						// Unnecessary.
 					case MessageFunctionCall:
-						pendingToolCall.Name = pkt.Item.Name
-						pendingToolCall.ID = pkt.Item.CallID
+						key := toolCallKey(pkt.Item.ID, pkt.OutputIndex)
+						pendingToolCalls[key] = &genai.ToolCall{
+							ID:   pkt.Item.CallID,
+							Name: pkt.Item.Name,
+						}
 					case MessageReasoning:
 						var bits []string
 						for i := range pkt.Item.Summary {
@@ -842,7 +1002,9 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 						// to surface that to the user yet.
 					case MessageFileSearchCall:
 						// Server-side file search; data arrives in ResponseOutputItemDone.
-					case MessageComputerCall, MessageImageGenerationCall, MessageCodeInterpreterCall, MessageLocalShellCall, MessageMcpListTools, MessageMcpApprovalRequest, MessageMcpCall, MessageComputerCallOutput, MessageFunctionCallOutput, MessageLocalShellCallOutput, MessageMcpApprovalResponse, MessageItemReference:
+					case MessageImageGenerationCall:
+						// Server-side image generation; data arrives in ResponseOutputItemDone.
+					case MessageComputerCall, MessageCodeInterpreterCall, MessageLocalShellCall, MessageMcpListTools, MessageMcpApprovalRequest, MessageMcpCall, MessageShellCall, MessageApplyPatchCall, MessageCustomToolCall, MessageToolSearchCall, MessageToolSearchOutput, MessageProgram, MessageProgramOutput, MessageAdditionalTools, MessageComputerCallOutput, MessageFunctionCallOutput, MessageLocalShellCallOutput, MessageMcpApprovalResponse, MessageShellCallOutput, MessageApplyPatchCallOutput, MessageCustomToolCallOutput, MessageItemReference, MessageCompaction, MessageCompactionTrigger, MessageConfigurationUpdate:
 						finalErr = &internal.BadError{Err: fmt.Errorf("implement item: %q", pkt.Item.Type)}
 						return
 					default:
@@ -865,20 +1027,29 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 							}
 						}
 					case MessageFileSearchCall:
-						// File search completed; yield results as citations.
-						for _, r := range pkt.Item.Results {
-							if !yield(genai.Reply{Citation: genai.Citation{
-								CitedText: r.Text,
-								Sources: []genai.CitationSource{{
-									Type:  genai.CitationDocument,
-									ID:    r.FileID,
-									Title: r.Filename,
-								}},
-							}}) {
-								return
+						// File search completed; yield queries and results as citations.
+						if pkt.Item.Status == "" || pkt.Item.Status == "completed" {
+							citations := pkt.Item.fileSearchCitations()
+							for i := range citations {
+								if !yield(citations[i]) {
+									return
+								}
 							}
 						}
-					case MessageMessage, MessageComputerCall, MessageFunctionCall, MessageReasoning, MessageImageGenerationCall, MessageCodeInterpreterCall, MessageLocalShellCall, MessageMcpListTools, MessageMcpApprovalRequest, MessageMcpCall, MessageComputerCallOutput, MessageFunctionCallOutput, MessageLocalShellCallOutput, MessageMcpApprovalResponse, MessageItemReference:
+					case MessageImageGenerationCall:
+						if (pkt.Item.Status == "" || pkt.Item.Status == "completed") && pkt.Item.Result != "" {
+							doc, err := pkt.Item.imageGenerationDoc()
+							if err != nil {
+								finalErr = err
+								return
+							}
+							f.Doc = doc
+						}
+					case MessageReasoning:
+						if opaque := reasoningOpaque(pkt.Item.ID, pkt.Item.EncryptedContent); opaque != nil {
+							f.Opaque = opaque
+						}
+					case MessageMessage, MessageComputerCall, MessageFunctionCall, MessageCodeInterpreterCall, MessageLocalShellCall, MessageMcpListTools, MessageMcpApprovalRequest, MessageMcpCall, MessageShellCall, MessageApplyPatchCall, MessageCustomToolCall, MessageToolSearchCall, MessageToolSearchOutput, MessageProgram, MessageProgramOutput, MessageAdditionalTools, MessageComputerCallOutput, MessageFunctionCallOutput, MessageLocalShellCallOutput, MessageMcpApprovalResponse, MessageShellCallOutput, MessageApplyPatchCallOutput, MessageCustomToolCallOutput, MessageItemReference, MessageCompaction, MessageCompactionTrigger, MessageConfigurationUpdate:
 					default:
 						// The default stance is to ignore this event since it's generally duplicate information.
 					}
@@ -925,12 +1096,23 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 
 				case ResponseFunctionCallArgumentsDelta:
 					// https://platform.openai.com/docs/api-reference/responses_streaming/response/function_call_arguments/delta
-					// Unnecessary. The content is sent in ResponseFunctionCallArgumentsDone.
+					key := toolCallKey(pkt.ItemID, pkt.OutputIndex)
+					if tc, ok := pendingToolCalls[key]; ok {
+						tc.Arguments += pkt.Delta
+					}
 				case ResponseFunctionCallArgumentsDone:
 					// https://platform.openai.com/docs/api-reference/responses_streaming/response/function_call_arguments/done
-					pendingToolCall.Arguments = pkt.Arguments
-					f.ToolCall = pendingToolCall
-					pendingToolCall = genai.ToolCall{}
+					key := toolCallKey(pkt.ItemID, pkt.OutputIndex)
+					tc, ok := pendingToolCalls[key]
+					if !ok {
+						finalErr = &internal.BadError{Err: fmt.Errorf("unexpected function call arguments done for item %q (output_index %d)", pkt.ItemID, pkt.OutputIndex)}
+						return
+					}
+					if pkt.Arguments != "" {
+						tc.Arguments = pkt.Arguments
+					}
+					f.ToolCall = *tc
+					delete(pendingToolCalls, key)
 
 				case ResponseFileSearchCallInProgress, ResponseFileSearchCallSearching:
 					// https://platform.openai.com/docs/api-reference/responses_streaming/response/file_search_call/in_progress
@@ -967,15 +1149,14 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 
 				case ResponseImageGenerationCallCompleted, ResponseImageGenerationCallGenerating, ResponseImageGenerationCallInProgress, ResponseImageGenerationCallPartialImage:
 					// https://platform.openai.com/docs/api-reference/responses_streaming/response/image_generation_call/completed
-					finalErr = &internal.BadError{Err: fmt.Errorf("implement packet: %q", pkt.Type)}
-					return
+					// Final image data is sent in ResponseOutputItemDone.
 
 				case ResponseMCPCallArgumentsDelta, ResponseMCPCallArgumentsDone, ResponseMCPCallCompleted, ResponseMCPCallFailed, ResponseMCPCallInProgress, ResponseMCPListToolsCompleted, ResponseMCPListToolsFailed, ResponseMCPListToolsInProgress:
 					// https://platform.openai.com/docs/api-reference/responses_streaming/response/mcp_call_arguments/delta
 					finalErr = &internal.BadError{Err: fmt.Errorf("implement packet: %q", pkt.Type)}
 					return
 
-				case ResponseCodeInterpreterCallInterpreting, ResponseCodeInterpreterCallCompleted, ResponseCodeInterpreterCallDelta, ResponseCodeInterpreterCallDone:
+				case ResponseCodeInterpreterCallInProgress, ResponseCodeInterpreterCallInterpreting, ResponseCodeInterpreterCallCompleted, ResponseCodeInterpreterCallDelta, ResponseCodeInterpreterCallDone:
 					// https://platform.openai.com/docs/api-reference/responses_streaming/response/code_interpreter_call/in_progress
 					finalErr = &internal.BadError{Err: fmt.Errorf("implement packet: %q", pkt.Type)}
 					return
@@ -1023,7 +1204,7 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 					return
 				}
 			}
-			if !pendingToolCall.IsZero() {
+			if len(pendingToolCalls) != 0 {
 				finalErr = &internal.BadError{Err: errors.New("unexpected pending tool call")}
 				return
 			}
@@ -1035,11 +1216,26 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 		}
 }
 
-// Opaque keys for session metadata stored in Reply.Opaque between calls.
+// Opaque keys stored in Reply.Opaque between calls.
 const (
-	opaqueResponseID = "response_id"
-	opaqueSentMsgs   = "sent_msgs"
+	opaqueResponseID       = "response_id"
+	opaqueSentMsgs         = "sent_msgs"
+	opaqueEncryptedContent = "encrypted_content"
+	opaqueReasoningID      = "reasoning_id"
+	opaquePhase            = "phase"
 )
+
+type streamItemKey struct {
+	itemID      string
+	outputIndex int64
+}
+
+func toolCallKey(itemID string, outputIndex int64) streamItemKey {
+	if itemID != "" {
+		return streamItemKey{itemID: itemID}
+	}
+	return streamItemKey{outputIndex: outputIndex}
+}
 
 // getExplicitPrevID extracts an explicit PreviousResponseID from GenOptionText options.
 func getExplicitPrevID(opts []genai.GenOption) string {

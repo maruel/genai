@@ -209,3 +209,48 @@
   and `FilesListRaw`; and `openaichat.Logprobs.Refusal` and
   `openairesponses.Response.Moderation` / MCP & code-interpreter stream event
   constants are fixed.
+- OpenAI (`openaibase`, `openaichat`, `openairesponses`) removes dead Sora
+  video model selection (`openaibase.Client.SelectBestVideoModel` and
+  `openaibase.Client.IsVideo`) and `ModalityVideo` routing following the Sora
+  API shutdown, and moves shared `/v1/batches` HTTP operations (`BatchCreate`,
+  `BatchGet`, `BatchCancel`, `BatchList`, and `BatchListResponse`) into
+  `openaibase`.
+- `openairesponses.Client` adds `CompactRaw` (`POST /v1/responses/compact`),
+  `InputTokensCountRaw` (`POST /v1/responses/input_tokens`),
+  `InputItemsListRaw` (`GET /v1/responses/{id}/input_items`), `DeleteRaw`
+  (`DELETE /v1/responses/{id}`), `CancelRaw`
+  (`POST /v1/responses/{id}/cancel`), and `PokeStreamRaw`
+  (`GET /v1/responses/{id}?stream=true&starting_after=...`).
+- `openairesponses` replaces flat colliding wire fields with typed unions:
+  `Response.ToolChoice` (`ToolChoice`), `Response.Instructions` (`Instructions`),
+  `Response.Conversation` (`Conversation`), `Tool.Filters` (`ToolFilters`),
+  `Tool.Environment` (`ToolEnvironment`), `Tool.Container`
+  (`CodeInterpreterContainer`), `Message.Output` (`ToolOutput`),
+  `Message.Arguments` (`ToolArguments`), `Message.Action` (`MessageAction`,
+  replacing `WebSearchAction`), `Message.Error` (`MessageError`), and
+  `Message.Tools` (`MessageTools`). `Tool.Type` uses typed `ToolType` enums,
+  `Message` models additional Responses tool/output items (`shell_call`,
+  `apply_patch_call`, `custom_tool_call`, `code_interpreter_call`,
+  `image_generation_call`, `mcp_call`, `tool_search_call`, `program`,
+  `compaction_trigger`, `configuration_update`), and `Message.To` /
+  `ProcessStream` surface `file_search_call` citations and completed
+  `image_generation_call` images as `genai.Reply.Doc`.
+- `openaibase` Realtime updates: `TurnDetection.CreateResponse` and
+  `TurnDetection.InterruptResponse` change from `bool` to `*bool` with
+  `omitzero`; `RealtimeOption` adds `NoiseReduction`, `TurnDetection`
+  (`server_vad` tuning and `semantic_vad`), `AudioOutputSpeed`, `VoiceID`,
+  `InputTranscriptionPrompt`, `InputTranscriptionLanguages`,
+  `InputTranscriptionKeywords`, `InputTranscriptionDelay`, `IncludeLogprobs`,
+  `Tracing`, `ParallelToolCalls`, and `ImageDetail`; realtime transcription
+  sessions now support server-VAD multi-utterance streaming; and `Session` /
+  transcription sessions surface `InputTranscriptDelta`,
+  `InputTranscriptCompleted`, `InputTranscriptSegment`, `DTMFEvent`,
+  `InputAudioTimeout`, and `OutputAudioBufferEvent` provider events.
+- OpenAI (`openaibase`, `openaichat`, `openairesponses`) image support adds
+  multipart image edits (`POST /v1/images/edits` for up to 16 inline input
+  image `Doc`s via `GenDoc` and `GenDocStream`), native SSE image streaming
+  (`openaibase.Client.GenDocStream`, and `GenStream` when
+  `GenOptionImage.PartialImages > 0`), and expanded `GenOptionImage` controls
+  (`Quality`, `OutputFormat`, `OutputCompression`, `Moderation`, `Complexity`,
+  `SafetyIdentifier`, and `PartialImages`) with typed enums (`ImageQuality`,
+  `ImageOutputFormat`, `ImageModeration`, `ImageStreamEventType`).

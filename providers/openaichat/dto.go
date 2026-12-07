@@ -129,13 +129,79 @@ const (
 	ImageComplexityHigh = openaibase.ImageComplexityHigh
 )
 
+// ImageQuality controls rendering quality for image generation and edits.
+type ImageQuality = openaibase.ImageQuality
+
+const (
+	// ImageQualityAuto selects the default quality for the model.
+	ImageQualityAuto = openaibase.ImageQualityAuto
+	// ImageQualityLow requests low image quality.
+	ImageQualityLow = openaibase.ImageQualityLow
+	// ImageQualityMedium requests medium image quality.
+	ImageQualityMedium = openaibase.ImageQualityMedium
+	// ImageQualityHigh requests high image quality.
+	ImageQualityHigh = openaibase.ImageQualityHigh
+	// ImageQualityXHigh requests extra-high image quality.
+	ImageQualityXHigh = openaibase.ImageQualityXHigh
+	// ImageQualityMax requests maximum image quality.
+	ImageQualityMax = openaibase.ImageQualityMax
+	// ImageQualityStandard requests legacy standard image quality.
+	ImageQualityStandard = openaibase.ImageQualityStandard
+	// ImageQualityHD requests legacy HD image quality.
+	ImageQualityHD = openaibase.ImageQualityHD
+)
+
+// ImageOutputFormat selects the encoded output format for generated or edited images.
+type ImageOutputFormat = openaibase.ImageOutputFormat
+
+const (
+	// ImageOutputFormatPNG encodes output as PNG.
+	ImageOutputFormatPNG = openaibase.ImageOutputFormatPNG
+	// ImageOutputFormatJPEG encodes output as JPEG.
+	ImageOutputFormatJPEG = openaibase.ImageOutputFormatJPEG
+	// ImageOutputFormatWebP encodes output as WebP.
+	ImageOutputFormatWebP = openaibase.ImageOutputFormatWebP
+	// ImageOutputFormatGIF encodes output as GIF.
+	ImageOutputFormatGIF = openaibase.ImageOutputFormatGIF
+	// ImageOutputFormatSVG encodes output as SVG.
+	ImageOutputFormatSVG = openaibase.ImageOutputFormatSVG
+)
+
+// ImageModeration controls content moderation for GPT image models.
+type ImageModeration = openaibase.ImageModeration
+
+const (
+	// ImageModerationAuto uses the default content-moderation level.
+	ImageModerationAuto = openaibase.ImageModerationAuto
+	// ImageModerationLow uses less restrictive content filtering.
+	ImageModerationLow = openaibase.ImageModerationLow
+)
+
+// ImageStreamEventType identifies an SSE event emitted by image generation or edit streaming.
+type ImageStreamEventType = openaibase.ImageStreamEventType
+
+const (
+	// ImageStreamEventGenerationPartial marks a partial image during generation streaming.
+	ImageStreamEventGenerationPartial = openaibase.ImageStreamEventGenerationPartial
+	// ImageStreamEventGenerationCompleted marks the final image during generation streaming.
+	ImageStreamEventGenerationCompleted = openaibase.ImageStreamEventGenerationCompleted
+	// ImageStreamEventEditPartial marks a partial image during edit streaming.
+	ImageStreamEventEditPartial = openaibase.ImageStreamEventEditPartial
+	// ImageStreamEventEditCompleted marks the final image during edit streaming.
+	ImageStreamEventEditCompleted = openaibase.ImageStreamEventEditCompleted
+)
+
 type (
 	// PromptCacheBreakpoint is an alias to the shared OpenAI prompt cache breakpoint type.
 	PromptCacheBreakpoint = openaibase.PromptCacheBreakpoint
 	// ImageRequest is an alias to the shared OpenAI image request type.
 	ImageRequest = openaibase.ImageRequest
+	// ImageUsage is an alias to the shared OpenAI image token usage type.
+	ImageUsage = openaibase.ImageUsage
 	// ImageResponse is an alias to the shared OpenAI image response type.
 	ImageResponse = openaibase.ImageResponse
+	// ImageStreamEvent is an alias to the shared OpenAI image SSE event type.
+	ImageStreamEvent = openaibase.ImageStreamEvent
 	// ImageChoiceData is an alias to the shared OpenAI image choice type.
 	ImageChoiceData = openaibase.ImageChoiceData
 	// GenOptionImage is an alias to the shared OpenAI image generation options.

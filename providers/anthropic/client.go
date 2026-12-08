@@ -249,13 +249,13 @@ func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, er
 	res := genai.Result{}
 	resp, err := c.PokeResultRaw(ctx, id)
 	if err != nil {
-		if resp.Result.Type == "not_found_error" {
+		if resp.Result.Type == BatchResultNotFound {
 			res.Usage.FinishReason = genai.Pending
 			return res, nil
 		}
 		return res, err
 	}
-	if resp.Result.Type == "errored" {
+	if resp.Result.Type == BatchResultErrored {
 		return res, fmt.Errorf("error %s: %s", resp.Result.Error.Error.Type, resp.Result.Error.Error.Message)
 	}
 	err = resp.To(&res.Message)
@@ -282,8 +282,8 @@ func (c *Client) PokeResultRaw(ctx context.Context, id genai.Job) (BatchQueryRes
 		if herr, ok := errors.AsType[*httpjson.Error](err); ok && herr.StatusCode == http.StatusNotFound {
 			er := ErrorResponse{}
 			if json.Unmarshal(herr.ResponseBody, &er) == nil {
-				if er.ErrorVal.Type == "not_found_error" {
-					resp.Result.Type = er.ErrorVal.Type
+				if er.ErrorVal.Type == ErrorNotFound {
+					resp.Result.Type = BatchResultNotFound
 				}
 			}
 		}

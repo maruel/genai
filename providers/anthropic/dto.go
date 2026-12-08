@@ -134,7 +134,7 @@ func (c *ChatRequest) initOptionsTools(v *genai.GenOptionTools) error {
 		for i, t := range v.Tools {
 			// Weirdly enough, we must not set the type. See example at
 			// https://docs.anthropic.com/en/docs/build-with-claude/tool-use/overview
-			// c.Tools[i].Type = "custom"
+			// c.Tools[i].Type = ToolCustom
 			c.Tools[i].Name = t.Name
 			c.Tools[i].Description = t.Description
 			s, err := t.GetInputSchema()
@@ -153,7 +153,7 @@ func (c *ChatRequest) initOptionsWeb(v *genai.GenOptionWeb) {
 	if v.Search {
 		// https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/web-search-tool
 		c.Tools = append(c.Tools, Tool{
-			Type: "web_search_20250305",
+			Type: ToolWebSearch20250305,
 			Name: "web_search",
 			// MaxUses: 10,
 		})
@@ -161,7 +161,7 @@ func (c *ChatRequest) initOptionsWeb(v *genai.GenOptionWeb) {
 	if v.Fetch {
 		// https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/web-fetch-tool
 		c.Tools = append(c.Tools, Tool{
-			Type: "web_fetch_20250910",
+			Type: ToolWebFetch20250910,
 			Name: "web_fetch",
 		})
 	}
@@ -310,7 +310,7 @@ func (c *ChatRequest) initImpl(msgs genai.Messages, model string, cache bool, op
 			errs = append(errs, fmt.Errorf("message #%d: %w", i, err))
 		}
 		if i == msgToCache-1 {
-			c.Messages[i].CacheControl.Type = "ephemeral"
+			c.Messages[i].CacheControl.Type = CacheControlEphemeral
 		}
 		if len(errs) == 0 {
 			if err := c.Messages[len(c.Messages)-1].Validate(); err != nil {
@@ -385,20 +385,20 @@ type MCPServer struct {
 	URL                string `json:"url"`
 	AuthorizationToken string `json:"authorization_token,omitzero"`
 	// Deprecated: mcp-client-2025-11-20 replaces it with a [Tool] of Type
-	// "mcp_toolset".
+	// [ToolMCPToolset].
 	ToolConfiguration ToolConfiguration `json:"tool_configuration,omitzero"`
 }
 
 // ToolConfiguration configures tool calling behavior.
 //
 // Deprecated: mcp-client-2025-11-20 replaces it with a [Tool] of Type
-// "mcp_toolset".
+// [ToolMCPToolset].
 type ToolConfiguration struct {
 	AllowedTools []string `json:"allowed_tools,omitzero"`
 	Enabled      bool     `json:"enabled,omitzero"`
 }
 
-// MCPToolConfig configures the tools of a [Tool] of Type "mcp_toolset".
+// MCPToolConfig configures the tools of a [Tool] of Type [ToolMCPToolset].
 type MCPToolConfig struct {
 	Enabled      *bool `json:"enabled,omitzero"`       // Default is true.
 	DeferLoading *bool `json:"defer_loading,omitzero"` // Default is false.
@@ -409,7 +409,7 @@ type SystemMessage struct {
 	Type         string `json:"type,omitzero"` // "text"
 	Text         string `json:"text,omitzero"`
 	CacheControl struct {
-		Type string `json:"type,omitzero"` // "ephemeral"
+		Type CacheControlType `json:"type,omitzero"`
 	} `json:"cache_control,omitzero"`
 	Citations []Citation `json:"citations,omitzero"`
 }
@@ -422,7 +422,7 @@ type Message struct {
 	// documents) and tool use.
 	Content      []Content `json:"content"`
 	CacheControl struct {
-		Type string `json:"type,omitzero"` // "ephemeral"
+		Type CacheControlType `json:"type,omitzero"`
 	} `json:"cache_control,omitzero"`
 }
 
@@ -554,7 +554,7 @@ type Content struct {
 
 	// Type == [ContentText], [ContentImage], [ContentDocument], [ContentToolUse], [ContentToolResult].
 	CacheControl struct {
-		Type string `json:"type,omitzero"` // "ephemeral"
+		Type CacheControlType `json:"type,omitzero"`
 	} `json:"cache_control,omitzero"`
 
 	// Type == [ContentText], [ContentDocument].
@@ -625,7 +625,7 @@ func (c *Content) FromRequest(in *genai.Request) error {
 		if mimeType == "" {
 			return fmt.Errorf("unspecified mime type for URL %q", in.Doc.URL)
 		}
-		c.CacheControl.Type = "ephemeral"
+		c.CacheControl.Type = CacheControlEphemeral
 		switch {
 		case strings.HasPrefix(mimeType, "image/"):
 			c.Type = ContentImage
@@ -774,7 +774,7 @@ func (c *Content) FromReply(in *genai.Reply) (bool, error) {
 		if mimeType == "" {
 			return false, fmt.Errorf("unspecified mime type for URL %q", in.Doc.URL)
 		}
-		c.CacheControl.Type = "ephemeral"
+		c.CacheControl.Type = CacheControlEphemeral
 		switch {
 		case strings.HasPrefix(mimeType, "image/"):
 			c.Type = ContentImage
@@ -1103,8 +1103,7 @@ func (c *Content) validate(strict bool) error {
 
 // Caller indicates what invoked a tool call.
 type Caller struct {
-	// Type is "direct" or "code_execution_20250825" or "code_execution_20260120".
-	Type string `json:"type"`
+	Type ToolCaller `json:"type"`
 	// ToolID is set when the tool was invoked by another tool.
 	ToolID string `json:"tool_id,omitzero"`
 }
@@ -1294,7 +1293,7 @@ type Citation struct {
 	Title          string `json:"title,omitzero"`
 	URL            string `json:"url,omitzero"`
 
-	// Content.Type == "document"
+	// [Content].Type == [ContentDocument]
 	Enabled bool `json:"enabled,omitzero"`
 }
 
@@ -1399,11 +1398,11 @@ const (
 type ToolChoice struct {
 	Type ToolChoiceType `json:"type,omitzero"`
 
-	// Type == "auto", "any", "tool"
+	// Type == [ToolChoiceAuto], [ToolChoiceAny], [ToolChoiceTool]
 	// Defaults to allow multiple tool calls simultaneously.
 	DisableParallelToolUse bool `json:"disable_parallel_tool_use,omitzero"`
 
-	// Type == "tool"
+	// Type == [ToolChoiceTool]
 	Name string `json:"name,omitzero"`
 }
 
@@ -1416,8 +1415,9 @@ type ToolChoice struct {
 // TODO: Add BM25 and regex tool search, memory and advisor tools, and beta tool
 // addition/removal blocks. Verify replay of discovered tools across turns.
 type Tool struct {
-	Type string `json:"type,omitzero"` // "custom", "computer_20241022", "computer_20250124", "bash_20241022", "bash_20250124", "text_editor_20241022", "text_editor_20250124", "text_editor_20250429", "text_editor_20250728", "web_search_20250305", "web_fetch_20250910", "mcp_toolset"
-	// Type == "custom"
+	// Type is empty for a custom tool.
+	Type ToolType `json:"type,omitzero"`
+	// Type == [ToolCustom]
 	Description string           `json:"description,omitzero"`
 	InputSchema genai.JSONSchema `json:"input_schema,omitzero"`
 	// EagerInputStreaming streams tool arguments before their validation is complete.
@@ -1431,26 +1431,26 @@ type Tool struct {
 	// InputExamples gives example argument objects for the tool.
 	InputExamples []map[string]any `json:"input_examples,omitzero"`
 
-	// Type == "custom": tool name
-	// Type == "computer_20241022", "computer_20250124": "computer"
-	// Type == "bash_20241022", "bash_20250124": "bash"
-	// Type == "text_editor_20241022", "text_editor_20250124", "text_editor_20250429", "text_editor_20250728": "str_replace_editor"
+	// Type == [ToolCustom]: tool name
+	// Type == [ToolComputer20241022], [ToolComputer20250124]: "computer"
+	// Type == [ToolBash20241022], [ToolBash20250124]: "bash"
+	// Type == [ToolTextEditor20241022], [ToolTextEditor20250124], [ToolTextEditor20250429], [ToolTextEditor20250728]: "str_replace_editor"
 	Name string `json:"name,omitzero"`
 
-	// Type == "custom", "computer_20241022", "computer_20250124", "bash_20241022", "bash_20250124", "text_editor_20241022", "text_editor_20250124", "text_editor_20250429", "text_editor_20250728"
+	// Type == [ToolCustom], [ToolComputer20241022], [ToolComputer20250124], [ToolBash20241022], [ToolBash20250124], [ToolTextEditor20241022], [ToolTextEditor20250124], [ToolTextEditor20250429], [ToolTextEditor20250728]
 	CacheControl struct {
-		Type string `json:"type,omitzero"` // "ephemeral"
+		Type CacheControlType `json:"type,omitzero"`
 	} `json:"cache_control,omitzero"`
 
-	// Type == "text_editor_20250728"
+	// Type == [ToolTextEditor20250728]
 	MaxCharacters int64 `json:"max_characters,omitzero"`
 
-	// Type == "computer_20241022", "computer_20250124"
+	// Type == [ToolComputer20241022], [ToolComputer20250124]
 	DisplayNumber   int64 `json:"display_number,omitzero"`
 	DisplayHeightPX int64 `json:"display_height_px,omitzero"`
 	DisplayWidthPX  int64 `json:"display_width_px,omitzero"`
 
-	// Type == "web_search_20250305", "web_fetch_20250910"
+	// Type == [ToolWebSearch20250305], [ToolWebFetch20250910]
 	AllowedDomains []string `json:"allowed_domains,omitzero"`
 	BlockedDomains []string `json:"blocked_domains,omitzero"`
 	UserLocation   struct {
@@ -1461,11 +1461,11 @@ type Tool struct {
 		Timezone string `json:"timezone,omitzero"` // "America/Los_Angeles"; https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
 	} `json:"user_location,omitzero"`
 
-	// Type == "web_fetch_20250910"
+	// Type == [ToolWebFetch20250910]
 	MaxContentTokens int64 `json:"max_content_tokens,omitzero"` // Max tokens of fetched content to return. Default is 10000.
 	MaxUses          int64 `json:"max_uses,omitzero"`           // Max number of fetches per request. Default is 5.
 
-	// Type == "mcp_toolset", with HTTP header "anthropic-beta": "mcp-client-2025-11-20".
+	// Type == [ToolMCPToolset], with HTTP header "anthropic-beta": "mcp-client-2025-11-20".
 	MCPServerName string                   `json:"mcp_server_name,omitzero"` // Name of the MCPServer to expose.
 	DefaultConfig MCPToolConfig            `json:"default_config,omitzero"`  // Applies to every tool of the server.
 	Configs       map[string]MCPToolConfig `json:"configs,omitzero"`         // Overrides DefaultConfig per tool name.
@@ -1483,6 +1483,46 @@ const (
 	ToolCallerCodeExecution20260521 ToolCaller = "code_execution_20260521"
 	// ToolCallerDirect permits the model to call the tool directly.
 	ToolCallerDirect ToolCaller = "direct"
+)
+
+// ToolType identifies a [Tool] variant.
+//
+// Values are the union of the GA and beta tool unions of anthropic-sdk-go
+// v2.19.0.
+type ToolType string
+
+// Tool type values.
+const (
+	ToolAdvisor20260301         ToolType = "advisor_20260301"
+	ToolBash20241022            ToolType = "bash_20241022"
+	ToolBash20250124            ToolType = "bash_20250124"
+	ToolBrowserToolset20260801  ToolType = "browser_toolset_20260801"
+	ToolCodeExecution20250522   ToolType = "code_execution_20250522"
+	ToolCodeExecution20250825   ToolType = "code_execution_20250825"
+	ToolCodeExecution20260120   ToolType = "code_execution_20260120"
+	ToolCodeExecution20260521   ToolType = "code_execution_20260521"
+	ToolComputer20241022        ToolType = "computer_20241022"
+	ToolComputer20250124        ToolType = "computer_20250124"
+	ToolComputer20251124        ToolType = "computer_20251124"
+	ToolComputerToolset20260801 ToolType = "computer_toolset_20260801"
+	ToolCustom                  ToolType = "custom"
+	ToolMCPToolset              ToolType = "mcp_toolset"
+	ToolMemory20250818          ToolType = "memory_20250818"
+	ToolSearchBM25              ToolType = "tool_search_tool_bm25"
+	ToolSearchBM2520251119      ToolType = "tool_search_tool_bm25_20251119"
+	ToolSearchRegex             ToolType = "tool_search_tool_regex"
+	ToolSearchRegex20251119     ToolType = "tool_search_tool_regex_20251119"
+	ToolTextEditor20241022      ToolType = "text_editor_20241022"
+	ToolTextEditor20250124      ToolType = "text_editor_20250124"
+	ToolTextEditor20250429      ToolType = "text_editor_20250429"
+	ToolTextEditor20250728      ToolType = "text_editor_20250728"
+	ToolWebFetch20250910        ToolType = "web_fetch_20250910"
+	ToolWebFetch20260209        ToolType = "web_fetch_20260209"
+	ToolWebFetch20260309        ToolType = "web_fetch_20260309"
+	ToolWebFetch20260318        ToolType = "web_fetch_20260318"
+	ToolWebSearch20250305       ToolType = "web_search_20250305"
+	ToolWebSearch20260209       ToolType = "web_search_20260209"
+	ToolWebSearch20260318       ToolType = "web_search_20260318"
 )
 
 // Container describes the container a response was generated in, for example
@@ -1504,9 +1544,22 @@ type Diagnostics struct {
 
 // CacheMissReason describes why the prompt-cache prefix did not match.
 type CacheMissReason struct {
-	CacheMissedInputTokens int64  `json:"cache_missed_input_tokens,omitzero"`
-	Type                   string `json:"type"` // model_changed, system_changed, tools_changed, messages_changed, previous_message_not_found, or unavailable.
+	CacheMissedInputTokens int64               `json:"cache_missed_input_tokens,omitzero"`
+	Type                   CacheMissReasonType `json:"type"`
 }
+
+// CacheMissReasonType identifies why the prompt-cache prefix did not match.
+type CacheMissReasonType string
+
+// Cache miss reason values.
+const (
+	CacheMissMessagesChanged         CacheMissReasonType = "messages_changed"
+	CacheMissModelChanged            CacheMissReasonType = "model_changed"
+	CacheMissPreviousMessageNotFound CacheMissReasonType = "previous_message_not_found"
+	CacheMissSystemChanged           CacheMissReasonType = "system_changed"
+	CacheMissToolsChanged            CacheMissReasonType = "tools_changed"
+	CacheMissUnavailable             CacheMissReasonType = "unavailable"
+)
 
 // ChatResponse is the provider-specific chat completion response.
 type ChatResponse struct {
@@ -1606,7 +1659,7 @@ func (r *RefusalStopDetails) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 type ChatStreamChunkResponse struct {
 	Type ChunkType `json:"type"`
 
-	// Type == "message_start"
+	// Type == [ChunkMessageStart]
 	Message StreamMessage `json:"message"`
 
 	Index int64 `json:"index"`
@@ -1819,14 +1872,27 @@ type BatchResponse struct {
 	ResultsURL string `json:"results_url"`
 }
 
+// BatchResultType is the outcome of one request in a message batch.
+type BatchResultType string
+
+// Batch result values.
+const (
+	BatchResultCanceled  BatchResultType = "canceled"
+	BatchResultErrored   BatchResultType = "errored"
+	BatchResultExpired   BatchResultType = "expired"
+	BatchResultSucceeded BatchResultType = "succeeded"
+	// BatchResultNotFound is synthetic: [Client.PokeResultRaw] sets it when
+	// the batch results are not available yet.
+	BatchResultNotFound BatchResultType = "not_found_error"
+)
+
 // BatchQueryResponse is documented at https://docs.anthropic.com/en/api/retrieving-message-batch-results
 type BatchQueryResponse struct {
 	CustomID string `json:"custom_id"`
 	Result   struct {
-		// Adding synthetic "not_found" result.
-		Type string `json:"type"` // "succeeded", "canceled", "expired", "errored"
+		Type BatchResultType `json:"type"`
 
-		// Type == "succeeded"
+		// Type == [BatchResultSucceeded]
 		// Message is not a standard message, it's closer to streaming's version.
 		Message struct {
 			Type         string             `json:"type"` // "message"
@@ -1842,11 +1908,11 @@ type BatchQueryResponse struct {
 			Diagnostics  *Diagnostics       `json:"diagnostics,omitzero"`
 		} `json:"message"`
 
-		// Type == "errored"
+		// Type == [BatchResultErrored]
 		Error struct {
 			Type  string `json:"type"` // "error"
 			Error struct {
-				Type    string       `json:"type"`    // "invalid_request_error"
+				Type    ErrorType    `json:"type"`
 				Message string       `json:"message"` // e.g. "metadata.thinking: Extra inputs are not permitted"
 				Details base.Unknown `json:"details"`
 			} `json:"error"`
@@ -2068,9 +2134,8 @@ type ErrorResponse struct {
 	Type     string `json:"type"` // "error"
 	ErrorVal struct {
 		Details base.Unknown `json:"details"`
-		// Type is one of "invalid_request_error", "authentication_error", "billing_error", "permission_error", "not_found_error", "rate_limit_error", "timeout_error", "api_error", "overloaded_error"
-		Type    string `json:"type"`
-		Message string `json:"message"`
+		Type    ErrorType    `json:"type"`
+		Message string       `json:"message"`
 	} `json:"error"`
 	RequestID string `json:"request_id"`
 }
@@ -2083,6 +2148,22 @@ func (er *ErrorResponse) Error() string {
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }
+
+// ErrorType is the category of an API error.
+type ErrorType string
+
+// Error type values.
+const (
+	ErrorAPI            ErrorType = "api_error"
+	ErrorAuthentication ErrorType = "authentication_error"
+	ErrorBilling        ErrorType = "billing_error"
+	ErrorInvalidRequest ErrorType = "invalid_request_error"
+	ErrorNotFound       ErrorType = "not_found_error"
+	ErrorOverloaded     ErrorType = "overloaded_error"
+	ErrorPermission     ErrorType = "permission_error"
+	ErrorRateLimit      ErrorType = "rate_limit_error"
+	ErrorTimeout        ErrorType = "timeout_error"
+)
 
 // Effort controls the amount of effort the model puts into its response.
 //

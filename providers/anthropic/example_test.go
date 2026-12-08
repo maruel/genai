@@ -63,7 +63,7 @@ func ExampleNew_mCP_client() {
 		},
 	}
 	in.Tools = append(in.Tools, anthropic.Tool{
-		Type:          "mcp_toolset",
+		Type:          anthropic.ToolMCPToolset,
 		MCPServerName: "echo",
 	})
 	out := anthropic.ChatResponse{}

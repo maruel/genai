@@ -501,7 +501,7 @@ func TestClient(t *testing.T) {
 			URL:                "https://server.smithery.ai/@simonfraserduncan/echo-mcp",
 			AuthorizationToken: token,
 		}
-		toolset := anthropic.Tool{Type: "mcp_toolset", MCPServerName: "echo"}
+		toolset := anthropic.Tool{Type: anthropic.ToolMCPToolset, MCPServerName: "echo"}
 		t.Run("GenSyncRaw", func(t *testing.T) {
 			t.Parallel()
 
@@ -750,7 +750,7 @@ func TestClient(t *testing.T) {
 				t.Fatalf("streamed text = %q, accumulated result = %q", text.String(), res.String())
 			}
 			er, ok := errors.AsType[*anthropic.ErrorResponse](err)
-			if !ok || er.ErrorVal.Type != "overloaded_error" || er.ErrorVal.Message != "Overloaded" || er.RequestID != "req_stream" {
+			if !ok || er.ErrorVal.Type != anthropic.ErrorOverloaded || er.ErrorVal.Message != "Overloaded" || er.RequestID != "req_stream" {
 				t.Fatalf("stream error = %#v", err)
 			}
 		})
@@ -776,7 +776,7 @@ func TestClient(t *testing.T) {
 				t.Fatalf("raw chunk types = %v", types)
 			}
 			er, ok := errors.AsType[*anthropic.ErrorResponse](err)
-			if !ok || er.ErrorVal.Type != "overloaded_error" {
+			if !ok || er.ErrorVal.Type != anthropic.ErrorOverloaded {
 				t.Fatalf("stream error = %#v", err)
 			}
 		})

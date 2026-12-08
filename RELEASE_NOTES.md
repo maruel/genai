@@ -4,7 +4,15 @@
   `mcp_toolset` tools of MCP connector `mcp-client-2025-11-20`, with the new
   `MCPToolConfig`. `MCPServer.ToolConfiguration` and `ToolConfiguration` are
   deprecated; to upgrade, send the `mcp-client-2025-11-20` beta header and add
-  a `Tool{Type: "mcp_toolset", MCPServerName: name}` per MCP server.
+  a `Tool{Type: anthropic.ToolMCPToolset, MCPServerName: name}` per MCP
+  server.
+- Breaking: anthropic `Type` fields that hold several values use typed
+  enums with the values of anthropic-sdk-go v2.19.0: `Tool.Type` is
+  `ToolType`, `Caller.Type` is `ToolCaller`, `CacheMissReason.Type` is
+  `CacheMissReasonType`, `BatchQueryResponse.Result.Type` is
+  `BatchResultType`, error types are `ErrorType`, and `cache_control` types
+  are `CacheControlType`. Untyped string constants still compile; convert
+  `string` variables, for example `anthropic.ToolType(s)`.
 - deepseek: tool messages no longer send `name` from `Message.User`; the API
   reference documents `name` on system, user and assistant messages only.
 - groq, openrouter, pollinations, togetherai: DTOs gain message and content

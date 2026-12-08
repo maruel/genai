@@ -1052,6 +1052,18 @@ func (m *Message) From(in *genai.Message) error {
 		m.ToolCallID = in.ToolCallResults[0].ID
 		// Chat templates render name as the tool name.
 		m.Name = in.ToolCallResults[0].Name
+		// llama-server has no error flag on tool messages. Its Anthropic-compatible
+		// endpoint reads tool_result tool_use_id and content but never is_error
+		// (tools/server/server-chat.cpp:496 in https://github.com/ggml-org/llama.cpp
+		// at aa16847d7c49), so that endpoint would not carry one either.
+		// TODO: Multimodal tool results: llama-server loads image_url, input_audio
+		// and input_video/video_url parts in every message role, tool included,
+		// and the template renders them inline in the tool content; the model
+		// needs an mmproj (tools/server/server-common.cpp:1493 and :1648 at
+		// aa16847d7c49).
+		// genai.ToolCallResult.Result is a string, so tool results are text only.
+		// Map documents here once ToolCallResult can carry them. Every site sharing
+		// this gap starts with "TODO: Multimodal tool results".
 		m.Content = []Content{{Type: "text", Text: in.ToolCallResults[0].Result}}
 	}
 	return nil

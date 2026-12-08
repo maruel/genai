@@ -277,6 +277,11 @@ func (m *Message) From(in *genai.Message) error {
 		// The Init method handles multiple tool call results by creating multiple messages.
 		m.Content = Contents{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 		m.Name = in.ToolCallResults[0].Name
+		// Text Generation Inference, one of the router's backends, drops
+		// tool_call_id: its input Message has no such field and its conversion to
+		// TextMessage leaves it unset, so the model cannot match a result to its
+		// call. See router/src/lib.rs:1234 and :1294 in
+		// https://github.com/huggingface/text-generation-inference at b4adbf2f6e2e.
 		m.ToolCallID = in.ToolCallResults[0].ID
 	}
 	return nil

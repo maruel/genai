@@ -305,7 +305,12 @@ func (m *Message) From(in *genai.Message) error {
 		// The Init method handles multiple tool call results by creating multiple messages.
 		m.ToolCallID = in.ToolCallResults[0].ID
 		m.Name = in.ToolCallResults[0].Name
-		// Mistral supports images urls!!
+		// TODO: Multimodal tool results: ToolMessage content accepts ContentChunk:
+		// image_url, document_url, file and input_audio chunks (mistralai/client-python
+		// models/toolmessage.py at 5af31d9b22a1).
+		// genai.ToolCallResult.Result is a string, so tool results are text only.
+		// Map documents here once ToolCallResult can carry them. Every site sharing
+		// this gap starts with "TODO: Multimodal tool results".
 		m.Content = []Content{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 	}
 	return nil

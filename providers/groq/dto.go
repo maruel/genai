@@ -404,6 +404,12 @@ func (m *Message) From(in *genai.Message) error {
 	if len(in.ToolCallResults) != 0 {
 		// Process only the first tool call result in this method.
 		// The Init method handles multiple tool call results by creating multiple messages.
+		// TODO: Multimodal tool results: tool message content accepts image_url and
+		// document parts (groq-python chat_completion_tool_message_param.py at
+		// 55066d94acca).
+		// genai.ToolCallResult.Result is a string, so tool results are text only.
+		// Map documents here once ToolCallResult can carry them. Every site sharing
+		// this gap starts with "TODO: Multimodal tool results".
 		m.Content = Contents{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 		m.ToolCallID = in.ToolCallResults[0].ID
 	}

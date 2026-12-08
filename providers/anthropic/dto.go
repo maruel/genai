@@ -812,7 +812,11 @@ func (c *Content) FromReply(in *genai.Reply) (bool, error) {
 
 // FromToolCallResult converts from a genai tool call result.
 func (c *Content) FromToolCallResult(in *genai.ToolCallResult) {
-	// TODO: Support media and cited text in the native tool-result input union.
+	// TODO: Multimodal tool results: tool_result content accepts image blocks
+	// besides text; see the [ContentToolResult] note on Content.Content.
+	// genai.ToolCallResult.Result is a string, so tool results are text only.
+	// Map documents here once ToolCallResult can carry them. Every site sharing
+	// this gap starts with "TODO: Multimodal tool results".
 	c.Type = ContentToolResult
 	c.ToolUseID = in.ID
 	c.IsError = false

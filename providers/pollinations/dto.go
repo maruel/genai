@@ -267,6 +267,17 @@ func (m *Message) From(in *genai.Message) error {
 	if len(in.ToolCallResults) != 0 {
 		// Process only the first tool call result in this method.
 		// The Init method handles multiple tool call results by creating multiple messages.
+		// TODO: Multimodal tool results: ChatCompletionRequestToolMessageSchema accepts
+		// image_url, video_url, input_audio and file parts (pollinations
+		// shared/schemas/openai.ts at 99c028845d75).
+		// genai.ToolCallResult.Result is a string, so tool results are text only.
+		// Map documents here once ToolCallResult can carry them. Every site sharing
+		// this gap starts with "TODO: Multimodal tool results".
+		// TODO: Send m.Name = in.ToolCallResults[0].Name; the same schema accepts name.
+		// Re-recording the tool cassettes for the paid openai/gpt-6* models returned
+		// a "paid balance" reply instead of a model answer, so the change was
+		// dropped. Top up the account, set the name, then delete and re-record the
+		// Tools-SquareRoot-1/-2 cassettes with RECORD=failure_only.
 		m.Content = Contents{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 		m.ToolCallID = in.ToolCallResults[0].ID
 	}

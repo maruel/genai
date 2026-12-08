@@ -412,6 +412,17 @@ func (m *Message) From(in *genai.Message) error {
 	if len(in.ToolCallResults) != 0 {
 		// Process only the first tool call result in this method.
 		// The Init method handles multiple tool call results by creating multiple messages.
+		// TODO: Multimodal tool results: tool messages accept Images; Ollama's own
+		// Anthropic converter sets them from tool_result images
+		// (anthropic/anthropic.go:540 in https://github.com/ollama/ollama at
+		// 82947479ef52).
+		// genai.ToolCallResult.Result is a string, so tool results are text only.
+		// Map documents here once ToolCallResult can carry them. Every site sharing
+		// this gap starts with "TODO: Multimodal tool results".
+		// Ollama has no error flag on tool messages. Its Anthropic-compatible
+		// /v1/messages parses tool_result is_error but never reads it
+		// (anthropic/anthropic.go:137 and :540 at 82947479ef52), so that endpoint
+		// would not carry one either.
 		m.Content = in.ToolCallResults[0].Result
 		m.ToolCallID = in.ToolCallResults[0].ID
 		m.ToolName = in.ToolCallResults[0].Name

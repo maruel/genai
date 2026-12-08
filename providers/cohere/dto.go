@@ -308,7 +308,10 @@ func (m *Message) From(in *genai.Message) ([]Document, error) {
 	if len(in.ToolCallResults) != 0 {
 		// Process only the first tool call result in this method.
 		// The Init method handles multiple tool call results by creating multiple messages.
-		// Cohere supports Document, but only when using tools.
+		// TODO: Tool content accepts document parts, {"type":"document","document":
+		// {"data": object, "id": string}}, which the model cites (cohere-python
+		// types/tool_content.py at e1a0e335715e). Send a Result that is a JSON
+		// object as a document part instead of text, and map the citations back.
 		m.ToolCallID = in.ToolCallResults[0].ID
 		m.Content = []Content{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 	}

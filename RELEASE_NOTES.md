@@ -1,5 +1,7 @@
 # Pending genai release notes
 
+- deepseek: tool messages no longer send `name` from `Message.User`; the API
+  reference documents `name` on system, user and assistant messages only.
 - groq, openrouter, pollinations, togetherai: DTOs gain message and content
   fields their APIs accept, including on tool messages: groq `document`
   parts; openrouter `input_audio`, `video_url` and `file` parts with

@@ -222,7 +222,11 @@ func (m *Message) From(in *genai.Message) error {
 	default:
 		return fmt.Errorf("unsupported role %q", r)
 	}
-	m.Name = in.User
+	if m.Role != "tool" {
+		// The API reference documents name on system, user and assistant
+		// messages only.
+		m.Name = in.User
+	}
 	if len(in.Requests) == 1 {
 		m.Content = Contents{{}}
 		return m.Content[0].FromRequest(&in.Requests[0])
@@ -269,6 +273,11 @@ func (m *Message) From(in *genai.Message) error {
 	if len(in.ToolCallResults) != 0 {
 		// Process only the first tool call result in this method.
 		// The Init method handles multiple tool call results by creating multiple messages.
+		// TODO: Multimodal tool results: tool message content accepts image_url and
+		// file parts, see https://api-docs.deepseek.com/api/create-chat-completion
+		// genai.ToolCallResult.Result is a string, so tool results are text only.
+		// Map documents here once ToolCallResult can carry them. Every site sharing
+		// this gap starts with "TODO: Multimodal tool results".
 		m.Content = Contents{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 		m.ToolCallID = in.ToolCallResults[0].ID
 	}
@@ -394,6 +403,10 @@ func (c *Content) FromRequest(in *genai.Request) error {
 		c.Type = ContentText
 		c.Text = string(data)
 	default:
+		// TODO: Build ContentFile parts. The API reference describes file_data as
+		// an image data URL and file_id as a Files API upload, so whether a PDF
+		// or other document is accepted is unverified. Probe it with the smoke
+		// Document-pdf-Inline test and map application/pdf here if it passes.
 		return fmt.Errorf("deepseek only supports text and image documents, got %s", mimeType)
 	}
 	return nil

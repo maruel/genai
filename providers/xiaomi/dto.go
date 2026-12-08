@@ -345,6 +345,12 @@ func (m *Message) From(in *genai.Message) error {
 		}
 	}
 	if len(in.ToolCallResults) != 0 {
+		// TODO: Multimodal tool results: tool message content accepts image_url,
+		// input_audio and video_url parts on mimo-v2.6 flash and pro, see
+		// https://mimo.mi.com/static/docs/api/chat/openai-api-post.md
+		// genai.ToolCallResult.Result is a string, so tool results are text only.
+		// Map documents here once ToolCallResult can carry them. Every site sharing
+		// this gap starts with "TODO: Multimodal tool results".
 		m.Content = Contents{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 		m.ToolCallID = in.ToolCallResults[0].ID
 	}

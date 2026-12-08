@@ -2313,6 +2313,12 @@ func (m *Message) From(in *genai.Message) (bool, error) {
 		m.Type = MessageFunctionCallOutput
 		m.CallID = in.ToolCallResults[0].ID
 		m.Name = in.ToolCallResults[0].Name
+		// TODO: Multimodal tool results: function_call_output output accepts
+		// input_text, input_image and input_file parts (openai-openapi
+		// FunctionCallOutputItemParam at bf43877b43ba); ToolOutput.Content holds them.
+		// genai.ToolCallResult.Result is a string, so tool results are text only.
+		// Map documents here once ToolCallResult can carry them. Every site sharing
+		// this gap starts with "TODO: Multimodal tool results".
 		m.Output = ToolOutput{Text: in.ToolCallResults[0].Result}
 		return false, nil
 	}

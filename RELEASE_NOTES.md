@@ -1,19 +1,5 @@
 # Pending genai release notes
 
-- Breaking: `Message.DoToolCalls` sends a failed tool call back to the model
-  instead of returning an error. An unknown tool, invalid arguments or a
-  callback error becomes a `ToolCallResult` with the new `IsError` field set
-  and the error text as `Result`; it returns an error only when the context
-  is done. The tool loops in `adapters` therefore continue after a failed
-  call, and the model can call the tool again; bound them with the context.
-  To stop at the first failure, check `IsError` on the results. The new
-  `ToolCall.CallResult` does the same for one call, and the realtime tool
-  loop uses it. anthropic sends `is_error` on `tool_result`. Every other
-  provider and realtime session sends a failed result as the object
-  `{"error": …}`, Gemini's convention for `functionResponse`: a `Result`
-  that is valid JSON is embedded as is, other text as a JSON string. The new
-  `base.ToolResultContent` and `base.ToolErrorValue` produce this content for
-  provider implementations.
 - anthropic: replies that hold remote MCP tool calls and results can be sent
   back in a later request. `mcp_tool_result` replies failed with
   `field Opaque.mcp_tool_result.content not found`, or `is_error not found`

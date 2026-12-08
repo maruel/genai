@@ -331,7 +331,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 				r := &v.ToolResults[i]
 				// Render a complete batch in call order so runtimes that append results
 				// without resolving call IDs keep the model's original argument order.
-				msgs[s.tools[r.ID].index] = ClientMessage{Type: EventItemCreate, Item: &Item{Type: ItemFunctionOutput, CallID: r.ID, Output: base.ToolResultContent(r)}}
+				msgs[s.tools[r.ID].index] = ClientMessage{Type: EventItemCreate, Item: &Item{Type: ItemFunctionOutput, CallID: r.ID, Output: r.Result}}
 			}
 			results = v.ToolResults
 		case !v.Doc.IsZero():

@@ -310,7 +310,7 @@ func (m *Message) From(in *genai.Message) ([]Document, error) {
 		// The Init method handles multiple tool call results by creating multiple messages.
 		// Cohere supports Document, but only when using tools.
 		m.ToolCallID = in.ToolCallResults[0].ID
-		m.Content = []Content{{Type: ContentText, Text: base.ToolResultContent(&in.ToolCallResults[0])}}
+		m.Content = []Content{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 	}
 	return out, nil
 }

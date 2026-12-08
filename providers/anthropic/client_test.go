@@ -826,14 +826,6 @@ func TestClient(t *testing.T) {
 		}
 	})
 
-	t.Run("ToolError", func(t *testing.T) {
-		t.Parallel()
-
-		internaltest.TestToolError(t, func(t *testing.T) genai.Provider {
-			return getClient(t, "claude-haiku-5-5")
-		})
-	})
-
 	t.Run("TextOutputDocInput", func(t *testing.T) {
 		t.Parallel()
 

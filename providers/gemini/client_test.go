@@ -496,7 +496,7 @@ func TestClient(t *testing.T) {
 			if err := s.Send(t.Context(), bad); err == nil {
 				t.Fatal("accepted unmatched result batch")
 			}
-			good := genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: e.Content.ToolCalls[0].ID, Name: "lookup", Result: "ok"}, {ID: "provided", Name: "lookup", Result: "lookup failed", IsError: true}}}
+			good := genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: e.Content.ToolCalls[0].ID, Name: "lookup", Result: "ok"}, {ID: "provided", Name: "lookup", Result: `{"found":true}`}}}
 			if err := s.Send(t.Context(), good); err != nil {
 				t.Fatal(err)
 			}
@@ -505,9 +505,7 @@ func TestClient(t *testing.T) {
 			if _, ok := first["id"]; ok {
 				t.Error("synthetic ID leaked to provider")
 			}
-			second := internaltest.AssertType[map[string]any](t, responses[1])
-			if internaltest.AssertType[map[string]any](t, first["response"])["response"] != "ok" || second["id"] != "provided" ||
-				!reflect.DeepEqual(second["response"], map[string]any{"error": "lookup failed"}) {
+			if internaltest.AssertType[map[string]any](t, first["response"])["response"] != "ok" || internaltest.AssertType[map[string]any](t, responses[1])["id"] != "provided" {
 				t.Errorf("results: %v", responses)
 			}
 			if err := s.Send(t.Context(), good); err == nil {
@@ -2705,14 +2703,6 @@ func TestClient(t *testing.T) {
 			return getClientInner(st, model, genai.Modalities{modality}, cachedModels, func(h http.RoundTripper) http.RoundTripper {
 				return testRecorder.Record(st, h)
 			})
-		})
-	})
-
-	t.Run("ToolError", func(t *testing.T) {
-		t.Parallel()
-
-		internaltest.TestToolError(t, func(t *testing.T) genai.Provider {
-			return getClient(t, string(genai.ModelCheap))
 		})
 	})
 

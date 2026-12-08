@@ -625,9 +625,6 @@ func (m *Message) Decode(x any) error {
 
 // DoToolCalls processes all the ToolCall in the Reply if any.
 //
-// A failed call becomes a result with [ToolCallResult] IsError set, as
-// [ToolCall.CallResult] describes. It returns an error only when ctx is done.
-//
 // Returns a Message to be added back to the list of messages, only if msg.IsZero() is true.
 func (m *Message) DoToolCalls(ctx context.Context, tools []ToolDef) (Message, error) {
 	var out Message
@@ -635,11 +632,15 @@ func (m *Message) DoToolCalls(ctx context.Context, tools []ToolDef) (Message, er
 		if m.Replies[i].ToolCall.IsZero() {
 			continue
 		}
-		res, err := m.Replies[i].ToolCall.CallResult(ctx, tools)
+		res, err := m.Replies[i].ToolCall.Call(ctx, tools)
 		if err != nil {
 			return out, err
 		}
-		out.ToolCallResults = append(out.ToolCallResults, res)
+		out.ToolCallResults = append(out.ToolCallResults, ToolCallResult{
+			ID:     m.Replies[i].ToolCall.ID,
+			Name:   m.Replies[i].ToolCall.Name,
+			Result: res,
+		})
 	}
 	return out, nil
 }
@@ -1175,39 +1176,11 @@ func (t *ToolCall) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return t.Validate()
 }
 
-// CallResult invokes the tool like [ToolCall.Call] and returns the result to
-// send to the model.
-//
-// The model can correct its own failures, so an unknown tool, invalid
-// arguments or a callback error become a result with
-// [ToolCallResult] IsError set and the error text as Result. It returns an
-// error only when ctx is done.
-func (t *ToolCall) CallResult(ctx context.Context, tools []ToolDef) (ToolCallResult, error) {
-	res := ToolCallResult{ID: t.ID, Name: t.Name}
-	s, err := t.Call(ctx, tools)
-	if err == nil {
-		res.Result = s
-		return res, nil
-	}
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		if errors.Is(err, ctxErr) {
-			return res, err
-		}
-		return res, errors.Join(err, ctxErr)
-	}
-	res.Result = err.Error()
-	res.IsError = true
-	return res, nil
-}
-
 // ToolCallResult is the result for a tool call that the LLM requested to make.
 type ToolCallResult struct {
 	ID     string `json:"id,omitzero"`
 	Name   string `json:"name,omitzero"`
 	Result string `json:"result,omitzero"`
-	// IsError reports that the call failed; Result describes the failure.
-	// Providers without an error flag on the wire send Result alone.
-	IsError bool `json:"is_error,omitzero"`
 
 	_ struct{}
 }

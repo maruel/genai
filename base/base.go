@@ -757,32 +757,6 @@ func (f *Float64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// ToolResultContent returns the content to send for r to a provider without
-// an error flag on its tool results. A failed result becomes the object
-// {"error": value}, the convention Gemini documents for function responses;
-// see [ToolErrorValue] for the value.
-func ToolResultContent(r *genai.ToolCallResult) string {
-	if !r.IsError {
-		return r.Result
-	}
-	b := make([]byte, 0, len(r.Result)+12)
-	b = append(b, `{"error":`...)
-	b = append(b, ToolErrorValue(r.Result)...)
-	return string(append(b, '}'))
-}
-
-// ToolErrorValue returns the failure details of a tool result as a JSON
-// value: result itself when it is valid JSON, such as an error object a client
-// produced, otherwise result as a JSON string.
-func ToolErrorValue(result string) jsontext.Value {
-	if v := jsontext.Value(result); v.IsValid() {
-		return v
-	}
-	// Invalid UTF-8 becomes U+FFFD, as encoding/json does.
-	b, _ := jsontext.AppendQuote(nil, result)
-	return b
-}
-
 // SimulateStream simulates GenStream for APIs that do not support streaming.
 func SimulateStream(ctx context.Context, c genai.Provider, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	res := genai.Result{}

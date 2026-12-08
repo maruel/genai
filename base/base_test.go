@@ -73,32 +73,6 @@ func TestCheckDuplicateProviderOptions(t *testing.T) {
 	})
 }
 
-func TestToolResultContent(t *testing.T) {
-	t.Parallel()
-	data := []struct {
-		name string
-		in   genai.ToolCallResult
-		want string
-	}{
-		{"success", genai.ToolCallResult{Result: "not json"}, "not json"},
-		{"text", genai.ToolCallResult{Result: `say "hi"`, IsError: true}, `{"error":"say \"hi\""}`},
-		{"object", genai.ToolCallResult{Result: `{"code":404}`, IsError: true}, `{"error":{"code":404}}`},
-		{"invalid_utf8", genai.ToolCallResult{Result: "a\xffb", IsError: true}, "{\"error\":\"a\uFFFDb\"}"},
-	}
-	for _, line := range data {
-		t.Run(line.name, func(t *testing.T) {
-			t.Parallel()
-			got := ToolResultContent(&line.in)
-			if got != line.want {
-				t.Fatalf("got %q, want %q", got, line.want)
-			}
-			if line.in.IsError && !jsontext.Value(got).IsValid() {
-				t.Fatalf("invalid JSON %q", got)
-			}
-		})
-	}
-}
-
 func TestTimeS(t *testing.T) {
 	t.Parallel()
 

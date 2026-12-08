@@ -295,7 +295,7 @@ func (m *Message) From(in *genai.Message) error {
 		// Process only the first ToolCallResults in this method.
 		// The Init method handles multiple ToolCallResults by creating multiple messages.
 		m.ToolCallID = in.ToolCallResults[0].ID
-		m.Content = base.ToolResultContent(&in.ToolCallResults[0])
+		m.Content = in.ToolCallResults[0].Result
 		return nil
 	}
 	return &internal.BadError{Err: errors.New("internal error")}

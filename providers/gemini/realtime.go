@@ -264,11 +264,9 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 				r := &v.ToolResults[i]
 				p := s.tools[r.ID]
 				var obj map[string]jsontext.Value
-				response := jsontext.Value(base.ToolResultContent(r))
-				if !r.IsError && (json.Unmarshal(response, &obj) != nil || obj == nil) {
-					// Gemini requires an object; preserve opaque text as a response
-					// value. A failure is already an object under the "error" key the
-					// API reads.
+				response := jsontext.Value(r.Result)
+				if json.Unmarshal(response, &obj) != nil || obj == nil {
+					// Gemini requires an object; preserve opaque text as a response value.
 					wrapped, err := json.Marshal(LiveTextResult{Response: r.Result}, internal.JSONMarshalOptions)
 					if err != nil {
 						return err

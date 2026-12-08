@@ -1199,14 +1199,8 @@ type FunctionResponse struct {
 func (f *FunctionResponse) From(in *genai.ToolCallResult) {
 	f.ID = in.ID
 	f.Name = in.Name
-	// Must match functionResponseSchema. The API reads an "error" key as the
-	// failure details.
-	if in.IsError {
-		f.Response = StructValue{"error": base.ToolErrorValue(in.Result)}
-		return
-	}
-	v, _ := jsontext.AppendQuote(nil, in.Result)
-	f.Response = StructValue{"response": v}
+	// Must match functionResponse
+	f.Response = StructValue{"response": jsontext.Value(strconv.AppendQuote(nil, in.Result))}
 }
 
 // ExecutableCode is documented at https://ai.google.dev/api/caching?hl=en#ExecutableCode

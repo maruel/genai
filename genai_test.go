@@ -553,54 +553,31 @@ func TestMessage(t *testing.T) {
 			}
 		})
 
-		t.Run("failures", func(t *testing.T) {
+		t.Run("tool not found", func(t *testing.T) {
 			t.Parallel()
 
-			// The model receives each failure as an error result.
+			ctx := t.Context()
 			tool := ToolDef{
 				Name:        "calculator",
 				Description: "A calculator tool",
 				Callback: func(ctx context.Context, input *calculateInput) (string, error) {
-					if input.B == 0 {
-						return "", errors.New("database unavailable")
-					}
 					return strconv.Itoa(input.A + input.B), nil
 				},
 			}
-			msg := Message{Replies: []Reply{
-				{ToolCall: ToolCall{ID: "call1", Name: "nonexistent", Arguments: `{"a": 5, "b": 3}`}},
-				{ToolCall: ToolCall{ID: "call2", Name: "calculator", Arguments: `{"a": 5, "b": 0}`}},
-				{ToolCall: ToolCall{ID: "call3", Name: "calculator", Arguments: `{"a": 5, "b": 3}`}},
-			}}
-			result, err := msg.DoToolCalls(t.Context(), []ToolDef{tool})
-			if err != nil {
-				t.Fatal(err)
-			}
-			want := Message{ToolCallResults: []ToolCallResult{
-				{ID: "call1", Name: "nonexistent", Result: `failed to find tool named "nonexistent"`, IsError: true},
-				{ID: "call2", Name: "calculator", Result: "database unavailable", IsError: true},
-				{ID: "call3", Name: "calculator", Result: "8"},
-			}}
-			if diff := cmp.Diff(want, result); diff != "" {
-				t.Fatalf("DoToolCalls() mismatch (-want +got):\n%s", diff)
-			}
-		})
 
-		t.Run("error", func(t *testing.T) {
-			t.Parallel()
-
-			ctx, cancel := context.WithCancel(t.Context())
-			tool := ToolDef{
-				Name:        "calculator",
-				Description: "A calculator tool",
-				Callback: func(ctx context.Context, input *calculateInput) (string, error) {
-					cancel()
-					return "", errors.New("interrupted")
+			msg := Message{
+				Replies: []Reply{
+					{ToolCall: ToolCall{ID: "call1", Name: "nonexistent", Arguments: `{"a": 5, "b": 3}`}},
 				},
 			}
-			msg := Message{Replies: []Reply{{ToolCall: ToolCall{ID: "call1", Name: "calculator", Arguments: `{"a": 5, "b": 3}`}}}}
-			if _, err := msg.DoToolCalls(ctx, []ToolDef{tool}); !errors.Is(err, context.Canceled) {
-				t.Fatalf("err = %v", err)
+
+			_, err := msg.DoToolCalls(ctx, []ToolDef{tool})
+			if err == nil {
+				t.Fatal("expected error, got nil")
+			}
+
+			if !strings.Contains(err.Error(), "failed to find tool named \"nonexistent\"") {
+				t.Fatalf("unexpected error message: %v", err)
 			}
 		})
 

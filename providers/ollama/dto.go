@@ -412,7 +412,7 @@ func (m *Message) From(in *genai.Message) error {
 	if len(in.ToolCallResults) != 0 {
 		// Process only the first tool call result in this method.
 		// The Init method handles multiple tool call results by creating multiple messages.
-		m.Content = base.ToolResultContent(&in.ToolCallResults[0])
+		m.Content = in.ToolCallResults[0].Result
 		m.ToolCallID = in.ToolCallResults[0].ID
 		m.ToolName = in.ToolCallResults[0].Name
 	}

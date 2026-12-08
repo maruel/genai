@@ -306,7 +306,7 @@ func (m *Message) From(in *genai.Message) error {
 		m.ToolCallID = in.ToolCallResults[0].ID
 		m.Name = in.ToolCallResults[0].Name
 		// Mistral supports images urls!!
-		m.Content = []Content{{Type: ContentText, Text: base.ToolResultContent(&in.ToolCallResults[0])}}
+		m.Content = []Content{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 	}
 	return nil
 }

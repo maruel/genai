@@ -908,6 +908,7 @@ type Model struct {
 		IsModerated         bool  `json:"is_moderated"`
 	} `json:"top_provider"`
 	HuggingFaceID       string                  `json:"hugging_face_id,omitzero"`
+	IsOpenWeight        bool                    `json:"is_open_weight,omitzero"`
 	PerRequestLimits    map[string]base.Unknown `json:"per_request_limits"`
 	SupportedParameters []string                `json:"supported_parameters"`
 	DefaultParameters   ModelDefaultParameters  `json:"default_parameters"`

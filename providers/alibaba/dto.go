@@ -5,7 +5,7 @@
 // Wire types for the Alibaba Cloud DashScope OpenAI-compatible chat API.
 //
 // Request and response structs map to the JSON payloads documented at
-// https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope
+// https://docs.qwencloud.com/developer-guides/text-generation/web-search
 
 package alibaba
 
@@ -44,6 +44,8 @@ type ChatRequest struct {
 	Seed       int64  `json:"seed,omitzero"`
 	// DashScope extension: enable web search.
 	EnableSearch bool `json:"enable_search,omitzero"`
+	// DashScope extension: controls how the model searches the web.
+	SearchOptions SearchOptions `json:"search_options,omitzero"`
 	// DashScope extension: enable thinking mode. Nil leaves the API default.
 	EnableThinking *bool `json:"enable_thinking,omitzero"`
 	// DashScope extension: maximum number of reasoning tokens. 0 means no limit.
@@ -65,6 +67,11 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 			return err
 		}
 		switch v := opt.(type) {
+		case *GenOption:
+			if v.SearchStrategy != "" {
+				c.EnableSearch = true
+				c.SearchOptions.Strategy = v.SearchStrategy
+			}
 		case genai.EffortLevel:
 			switch v {
 			case "":
@@ -171,6 +178,37 @@ func (c *ChatRequest) SetStream(stream bool) {
 	c.Stream = stream
 	c.StreamOptions.IncludeUsage = stream
 }
+
+// SearchOptions controls Alibaba's server-side web search.
+type SearchOptions struct {
+	// Strategy controls how aggressively the model searches.
+	Strategy SearchStrategy `json:"search_strategy,omitzero"`
+}
+
+// IsZero reports whether no search options are set.
+func (s SearchOptions) IsZero() bool {
+	return s.Strategy == ""
+}
+
+// SearchStrategy selects how Alibaba's backend searches the web.
+type SearchStrategy string
+
+// Validate ensures the strategy is supported by Alibaba's Chat Completions API.
+func (s SearchStrategy) Validate() error {
+	switch s {
+	case "", SearchStrategyAgent, SearchStrategyAgentMax:
+		return nil
+	default:
+		return fmt.Errorf("unknown web search strategy %q", s)
+	}
+}
+
+const (
+	// SearchStrategyAgent lets the model decide when and how often to search.
+	SearchStrategyAgent SearchStrategy = "agent"
+	// SearchStrategyAgentMax enables more thorough search and supported full-page reading.
+	SearchStrategyAgentMax SearchStrategy = "agent_max"
+)
 
 // Message is an OpenAI-compatible message with DashScope extensions.
 type Message struct {

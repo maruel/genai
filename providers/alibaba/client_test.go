@@ -7,6 +7,7 @@
 package alibaba_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -301,6 +302,64 @@ func TestClient(t *testing.T) {
 		})
 	}
 	t.Run("ConnectRealtime", testConnectRealtime)
+}
+
+func TestGenOption(t *testing.T) {
+	t.Parallel()
+
+	msgs := genai.Messages{genai.NewTextMessage("test")}
+	t.Run("web_search", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("default", func(t *testing.T) {
+			t.Parallel()
+
+			var req alibaba.ChatRequest
+			if err := req.Init(msgs, "qwen3.7-max", &genai.GenOptionWeb{Search: true}); err != nil {
+				t.Fatal(err)
+			}
+			if !req.EnableSearch {
+				t.Error("EnableSearch = false, want true")
+			}
+			b, err := json.Marshal(&req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(b), `"search_options"`) {
+				t.Errorf("unexpected search_options in JSON: %s", b)
+			}
+		})
+		t.Run("strategy", func(t *testing.T) {
+			t.Parallel()
+
+			var req alibaba.ChatRequest
+			if err := req.Init(msgs, "qwen3.7-max", &alibaba.GenOption{SearchStrategy: alibaba.SearchStrategyAgentMax}); err != nil {
+				t.Fatal(err)
+			}
+			if !req.EnableSearch {
+				t.Error("EnableSearch = false, want true")
+			}
+			if req.SearchOptions.Strategy != alibaba.SearchStrategyAgentMax {
+				t.Errorf("SearchOptions.Strategy = %q, want %q", req.SearchOptions.Strategy, alibaba.SearchStrategyAgentMax)
+			}
+			b, err := json.Marshal(&req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(b), `"search_options":{"search_strategy":"agent_max"}`) {
+				t.Errorf("expected search_options in JSON, got: %s", b)
+			}
+		})
+	})
+	t.Run("invalid_web_search_strategy", func(t *testing.T) {
+		t.Parallel()
+
+		var req alibaba.ChatRequest
+		err := req.Init(msgs, "qwen3.7-max", &alibaba.GenOption{SearchStrategy: "bad"})
+		if err == nil || !strings.Contains(err.Error(), `unknown web search strategy "bad"`) {
+			t.Errorf("Init() error = %v, want invalid strategy error", err)
+		}
+	})
 }
 
 func TestEffortLevel(t *testing.T) {

@@ -1043,7 +1043,7 @@ func (r *Response) Init(msgs genai.Messages, model string, opts ...genai.GenOpti
 				}
 			}
 			if v.Fetch {
-				errs = append(errs, errors.New("unsupported GenOptionWeb.Fetch"))
+				unsupported = append(unsupported, "GenOptionWeb.Fetch")
 			}
 		default:
 			return &base.ErrNotSupported{Options: []string{internal.TypeName(opt)}}

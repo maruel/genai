@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/providers/openaibase"
 	"github.com/maruel/genai/providers/openairesponses"
@@ -435,6 +436,25 @@ func TestPreviousResponseID(t *testing.T) {
 		}
 		if !strings.Contains(err.Error(), "no messages provided") {
 			t.Errorf("unexpected error: %v", err)
+		}
+	})
+}
+
+func TestGenOptionWeb(t *testing.T) {
+	t.Parallel()
+
+	msgs := genai.Messages{genai.NewTextMessage("hello")}
+	t.Run("fetch unsupported", func(t *testing.T) {
+		t.Parallel()
+
+		var req openairesponses.Response
+		err := req.Init(msgs, "gpt-5.6-luna", &genai.GenOptionWeb{Fetch: true})
+		uerr, ok := errors.AsType[*base.ErrNotSupported](err)
+		if !ok {
+			t.Fatalf("Init() error = %T: %v, want *base.ErrNotSupported", err, err)
+		}
+		if len(uerr.Options) != 1 || uerr.Options[0] != "GenOptionWeb.Fetch" {
+			t.Errorf("unsupported options = %#v, want [GenOptionWeb.Fetch]", uerr.Options)
 		}
 	})
 }

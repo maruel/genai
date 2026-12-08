@@ -1,5 +1,12 @@
 # Pending genai release notes
 
+- alibaba: `GenOption.SearchStrategy` selects the web search strategy
+  (`agent` or `agent_max`) and enables web search, sent as
+  `search_options.search_strategy`. The Chat Completions endpoint returns no
+  sources or citations for these searches.
+- openairesponses: `GenOptionWeb.Fetch` returns `*base.ErrNotSupported`
+  with `GenOptionWeb.Fetch` in `Options`, like other unsupported options,
+  instead of a plain error.
 - anthropic: `Tool` gains `MCPServerName`, `DefaultConfig` and `Configs` for
   `mcp_toolset` tools of MCP connector `mcp-client-2025-11-20`, with the new
   `MCPToolConfig`. `MCPServer.ToolConfiguration` and `ToolConfiguration` are

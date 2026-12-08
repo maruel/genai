@@ -493,6 +493,18 @@ const (
 	BackendCN ProviderOptionBackend = "dashscope"
 )
 
+// GenOption defines Alibaba DashScope specific generation options.
+type GenOption struct {
+	// SearchStrategy controls the provider's web search behavior. A non-empty value enables web search, so
+	// GenOptionWeb.Search need not also be supplied.
+	SearchStrategy SearchStrategy
+}
+
+// Validate implements [genai.GenOption].
+func (o *GenOption) Validate() error {
+	return o.SearchStrategy.Validate()
+}
+
 // ProcessStream converts raw stream chunks to [genai.Reply] fragments.
 func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error

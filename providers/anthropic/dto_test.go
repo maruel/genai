@@ -7,6 +7,7 @@
 package anthropic_test
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"slices"
 	"testing"
@@ -100,12 +101,16 @@ func TestContent(t *testing.T) {
 	})
 }
 
-func TestRedactedThinkingReplay(t *testing.T) {
+// TestOpaqueReplay sends response blocks carried in [genai.Reply.Opaque] back
+// after the caller serialized the message.
+func TestOpaqueReplay(t *testing.T) {
 	t.Parallel()
 
 	want := []anthropic.Content{
 		{Type: anthropic.ContentThinking, Thinking: "check", Signature: []byte("sig")},
 		{Type: anthropic.ContentRedactedThinking, Data: "encrypted"},
+		{Type: anthropic.ContentMCPToolUse, ID: "mcptoolu_1", Name: "echo", ServerName: "echo", Input: map[string]jsontext.Value{"text": jsontext.Value(`"hi"`)}},
+		{Type: anthropic.ContentMCPToolResult, ToolUseID: "mcptoolu_1", IsError: true, ServerName: "echo", Content: anthropic.Contents{{Type: anthropic.ContentText, Text: "hi"}}},
 	}
 	for _, mode := range []string{"sync", "stream"} {
 		t.Run(mode, func(t *testing.T) {
@@ -121,13 +126,17 @@ func TestRedactedThinkingReplay(t *testing.T) {
 					msg.Replies = append(msg.Replies, replies...)
 				}
 			} else {
-				chunks := make([]anthropic.ChatStreamChunkResponse, 0, 5)
+				chunks := make([]anthropic.ChatStreamChunkResponse, 0, 9)
 				for _, body := range []string{
 					`{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"check"}}`,
 					`{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"c2ln"}}`,
 					`{"type":"content_block_stop","index":0}`,
 					`{"type":"content_block_start","index":1,"content_block":{"type":"redacted_thinking","data":"encrypted"}}`,
 					`{"type":"content_block_stop","index":1}`,
+					`{"type":"content_block_start","index":2,"content_block":{"type":"mcp_tool_use","id":"mcptoolu_1","name":"echo","server_name":"echo","input":{"text":"hi"}}}`,
+					`{"type":"content_block_stop","index":2}`,
+					`{"type":"content_block_start","index":3,"content_block":{"type":"mcp_tool_result","tool_use_id":"mcptoolu_1","is_error":true,"server_name":"echo","content":[{"type":"text","text":"hi"}]}}`,
+					`{"type":"content_block_stop","index":3}`,
 				} {
 					var c anthropic.ChatStreamChunkResponse
 					if err := json.Unmarshal([]byte(body), &c); err != nil {

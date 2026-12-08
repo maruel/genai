@@ -8,6 +8,7 @@ package anthropic_test
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
@@ -779,6 +780,50 @@ func TestClient(t *testing.T) {
 				t.Fatalf("stream error = %#v", err)
 			}
 		})
+	})
+
+	t.Run("ThinkingToolReplay", func(t *testing.T) {
+		t.Parallel()
+
+		// Anthropic requires the signed thinking block that precedes a tool_use
+		// when the tool result is sent back.
+		c := getClient(t, "claude-haiku-5-5")
+		type prime struct {
+			Number int `json:"number"`
+		}
+		tools := genai.GenOptionTools{Tools: []genai.ToolDef{{
+			Name:        "report_prime",
+			Description: "Report the prime number.",
+			Callback: func(_ context.Context, p *prime) (string, error) {
+				return fmt.Sprintf("%d recorded", p.Number), nil
+			},
+		}}}
+		msgs := genai.Messages{genai.NewTextMessage("Reason carefully about which of 91, 111, 119 and 127 is prime, then call report_prime with it.")}
+		var res genai.Result
+		for range 2 {
+			fragments, finish := c.GenStream(t.Context(), msgs, &tools, genai.EffortHigh)
+			for range fragments {
+			}
+			var err error
+			if res, err = finish(); err != nil {
+				t.Fatal(err)
+			}
+			if len(msgs) == 3 {
+				break
+			}
+			signed := slices.ContainsFunc(res.Replies, func(r genai.Reply) bool { return r.Reasoning != "" && r.Opaque["signature"] != nil })
+			if !signed || !slices.ContainsFunc(res.Replies, func(r genai.Reply) bool { return !r.ToolCall.IsZero() }) {
+				t.Fatalf("want signed thinking and a tool call: %+v", res.Replies)
+			}
+			results, err := res.DoToolCalls(t.Context(), tools.Tools)
+			if err != nil {
+				t.Fatal(err)
+			}
+			msgs = append(msgs, res.Message, results)
+		}
+		if !strings.Contains(res.String(), "127") {
+			t.Fatalf("answer = %q", res.String())
+		}
 	})
 
 	t.Run("TextOutputDocInput", func(t *testing.T) {

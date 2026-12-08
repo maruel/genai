@@ -1,5 +1,10 @@
 # Pending genai release notes
 
+- anthropic: replies that hold remote MCP tool calls and results can be sent
+  back in a later request. `mcp_tool_result` replies failed with
+  `field Opaque.mcp_tool_result.content not found`, or `is_error not found`
+  when streamed, and `mcp_tool_use` replies lost `server_name`.
+  `StreamContentBlock` gains `IsError`.
 - HTTP requests rejected by a redirect policy preserve the request error and
   avoid closing the response body a second time.
 - Breaking out of a streamed reply closes the response body in the shared

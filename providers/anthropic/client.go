@@ -870,14 +870,15 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 						}
 					case ContentMCPToolUse:
 						f.Opaque = map[string]any{"mcp_tool_use": map[string]any{
-							"id":    pkt.ContentBlock.ID,
-							"input": pkt.ContentBlock.Input,
-							"name":  pkt.ContentBlock.Name,
+							"id":          pkt.ContentBlock.ID,
+							"input":       pkt.ContentBlock.Input,
+							"name":        pkt.ContentBlock.Name,
+							"server_name": pkt.ContentBlock.ServerName,
 						}}
 					case ContentMCPToolResult:
 						f.Opaque = map[string]any{"mcp_tool_result": map[string]any{
 							"tool_use_id": pkt.ContentBlock.ToolUseID,
-							// "is_error":    pkt.ContentBlock.IsError,
+							"is_error":    pkt.ContentBlock.IsError,
 							"content":     pkt.ContentBlock.Content,
 							"server_name": pkt.ContentBlock.ServerName,
 						}}

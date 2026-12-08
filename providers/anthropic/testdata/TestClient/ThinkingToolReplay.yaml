@@ -1,0 +1,322 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 601
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-haiku-5-5","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"Reason carefully about which of 91, 111, 119 and 127 is prime, then call report_prime with it."}]}],"stream":true,"thinking":{"display":"summarized","type":"adaptive"},"tool_choice":{"type":"auto"},"tools":[{"description":"Report the prime number.","input_schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["number"]},"name":"report_prime"}],"output_config":{"effort":"high"}}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |+
+            event: message_start
+            data: {"type":"message_start","message":{"model":"claude-haiku-5-5","id":"msg_011ChoHncV3c3zQzhPfUGQ7q","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":435,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":10,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}             }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}          }
+
+            event: ping
+            data: {"type": "ping"}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"I"}        }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"'m checking the cand"} }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"idates: 91, 111"}       }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":", and"}   }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" 119 each"}        }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" have"}         }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" a factor other"}         }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" than 1 "}   }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"and them"}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"selves, so they're compos"}           }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"ite. 127 has"}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" no divisors up"}   }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" to its"}               }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" square root, so it's prime"}       }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":", and that"}       }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"'s the answer to"}  }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" report."}               }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"\n\n"}        }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"CAQS3QUKEAgUGAI4AUIIdGhpbmtpbmcSDDYdZa/UfCVpENIb0hoMxEVABcNFeh77pmoDIjCJe6WOuvu1NlrkUSXlI4ZIwbW8CWpkrxoIhrpCSXj+cOSBVAtDRIAbOXz53iPcPlsq+gSQwedHDMOVvhd0PV73OJgPtJ640ItPQOf610QmMSvDtHX0tEMmB2k2hqoUOJO2ZFWFMqdPQrl3i72u81o78ucU2MuhjTCIBTOp3UTB66Gen9+olpVNapKHKvSzOA9iA5ynUHfDSIq0ODjVC30y3cxBY1Zehl3OCKfWF1I9x2VAv1YGFd+frVlYYzVMWScMDuEM/sRQ1PguoC7GRVOpbJl7rV/JDJAwWkHGfA/Lb9iYG7C9AJnqG3djiZ2666UMtR9uq302gjW4ORdR9q9o0kq/NKoeuODLQiJRLzThlpMugqIujjN4lgHujd0dsYT1scsQpXRFcuxlxNGL+5I9KKggzHq6F/eMEr6oF8zzbCjOsPmMqwiVWUuhrzAXZR0Q437kMaWVE+CIesSrIB0pYoKTlSbqiVbM+hyqxfEKXlqIyxn+vIuTk6PvYzy8U/JjLlZKWRs9uhImTZz1AQX7EOKvkR8qVgYmPE1PpZCLLVtvaVeWsajOQPYBJQvlk7PnKJii1SLnPKwMgzjCW+fT5UusB67Kcu/IaRCzlcJJoKg6DO+fQ+YXWGq6JY9C19vOoGiuJlkSH9ltDQp2YZWp3o/nxrlClLMSXlo3FvtqeYPyo8KD6JeY8wWVG6feStBc7CYn3SZMCV3d70oqn/A5AdcD2NCRkT5yT97rJm81MPvt2qWqxWdYiSi0BiwCkjJtJsqiU4pCBY2Wd6poDTfvly1dQarGepubSfYEQQPz0y6aDFt4cdw/xvXdStTEMTImzISv5JJt5ylgr8r2oKTv8i0QXZXNUhAWy86o/SCFIJTuA9RAhx5rG+Ya8UkfVBOZOKxYbHWT8dOhCU2xGAE="}          }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":0  }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_01KWKLq1THcGcuobh8JcEVZS","name":"report_prime","input":{},"caller":{"type":"direct"}}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":""} }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"numbe"}     }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"r\": 127}"}       }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":1               }
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":435,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":131,"output_tokens_details":{"thinking_tokens":82}}       }
+
+            event: message_stop
+            data: {"type":"message_stop"  }
+
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-08T00:11:48Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-08T00:11:48Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-08T00:11:48Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-08T00:11:48Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6678e0b0a1d9507-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=142
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-de0c57b23a56820bad8e6001dd50b549-3937683dabfb6ce7-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 848ms
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 2132
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-haiku-5-5","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"Reason carefully about which of 91, 111, 119 and 127 is prime, then call report_prime with it."}]},{"role":"assistant","content":[{"type":"thinking","thinking":"I'm checking the candidates: 91, 111, and 119 each have a factor other than 1 and themselves, so they're composite. 127 has no divisors up to its square root, so it's prime, and that's the answer to report.\n\n","signature":"CAQS3QUKEAgUGAI4AUIIdGhpbmtpbmcSDDYdZa/UfCVpENIb0hoMxEVABcNFeh77pmoDIjCJe6WOuvu1NlrkUSXlI4ZIwbW8CWpkrxoIhrpCSXj+cOSBVAtDRIAbOXz53iPcPlsq+gSQwedHDMOVvhd0PV73OJgPtJ640ItPQOf610QmMSvDtHX0tEMmB2k2hqoUOJO2ZFWFMqdPQrl3i72u81o78ucU2MuhjTCIBTOp3UTB66Gen9+olpVNapKHKvSzOA9iA5ynUHfDSIq0ODjVC30y3cxBY1Zehl3OCKfWF1I9x2VAv1YGFd+frVlYYzVMWScMDuEM/sRQ1PguoC7GRVOpbJl7rV/JDJAwWkHGfA/Lb9iYG7C9AJnqG3djiZ2666UMtR9uq302gjW4ORdR9q9o0kq/NKoeuODLQiJRLzThlpMugqIujjN4lgHujd0dsYT1scsQpXRFcuxlxNGL+5I9KKggzHq6F/eMEr6oF8zzbCjOsPmMqwiVWUuhrzAXZR0Q437kMaWVE+CIesSrIB0pYoKTlSbqiVbM+hyqxfEKXlqIyxn+vIuTk6PvYzy8U/JjLlZKWRs9uhImTZz1AQX7EOKvkR8qVgYmPE1PpZCLLVtvaVeWsajOQPYBJQvlk7PnKJii1SLnPKwMgzjCW+fT5UusB67Kcu/IaRCzlcJJoKg6DO+fQ+YXWGq6JY9C19vOoGiuJlkSH9ltDQp2YZWp3o/nxrlClLMSXlo3FvtqeYPyo8KD6JeY8wWVG6feStBc7CYn3SZMCV3d70oqn/A5AdcD2NCRkT5yT97rJm81MPvt2qWqxWdYiSi0BiwCkjJtJsqiU4pCBY2Wd6poDTfvly1dQarGepubSfYEQQPz0y6aDFt4cdw/xvXdStTEMTImzISv5JJt5ylgr8r2oKTv8i0QXZXNUhAWy86o/SCFIJTuA9RAhx5rG+Ya8UkfVBOZOKxYbHWT8dOhCU2xGAE="},{"type":"tool_use","id":"toolu_01KWKLq1THcGcuobh8JcEVZS","input":{"number":127},"name":"report_prime"}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01KWKLq1THcGcuobh8JcEVZS","content":[{"type":"text","text":"127 recorded"}]}]}],"stream":true,"thinking":{"display":"summarized","type":"adaptive"},"tool_choice":{"type":"auto"},"tools":[{"description":"Report the prime number.","input_schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["number"]},"name":"report_prime"}],"output_config":{"effort":"high"}}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |+
+            event: message_start
+            data: {"type":"message_start","message":{"model":"claude-haiku-5-5","id":"msg_011ChoHnjzzLgdAXdpvN94Ek","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":576,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":6,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}          }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}          }
+
+            event: ping
+            data: {"type": "ping"}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"I reported 127 "}   }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"as the prime number"}        }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":". The other three are compos"}         }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ite: 91 = 7"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" × 13, 111 "}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"= 3 × 37,"}           }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" and 119 = 7 "}           }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"× 17."}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" And"}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" 127 has"}       }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" no divisors other"}         }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" than 1"}               }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" and itself, since"}        }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" it is"}             }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n't divisible by any"}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" pr"}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ime up to its"} }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" square root ("}      }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"about 11.3)."}              }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":0       }
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":576,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":97,"output_tokens_details":{"thinking_tokens":0}}            }
+
+            event: message_stop
+            data: {"type":"message_stop"     }
+
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-08T00:11:50Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-08T00:11:50Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-08T00:11:50Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-08T00:11:50Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6678e163bb79507-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=73
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-8a5fe317d06c37f6781c49ab151d7131-7a0647878246e378-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 590ms

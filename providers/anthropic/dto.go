@@ -698,6 +698,9 @@ func (c *Content) FromReply(in *genai.Reply) (bool, error) {
 			if c.Name, ok = v["name"].(string); !ok {
 				return false, errors.New("field Opaque.mcp_tool_use.name not found")
 			}
+			if c.ServerName, ok = v["server_name"].(string); !ok {
+				return false, errors.New("field Opaque.mcp_tool_use.server_name not found")
+			}
 			input, ok := v["input"]
 			if !ok {
 				return false, errors.New("field Opaque.mcp_tool_use.input not found")
@@ -720,8 +723,18 @@ func (c *Content) FromReply(in *genai.Reply) (bool, error) {
 			if c.IsError, ok = v["is_error"].(bool); !ok {
 				return false, errors.New("field Opaque.mcp_tool_result.is_error not found")
 			}
-			if c.Content, ok = v["content"].([]Content); !ok {
+			content, ok := v["content"]
+			if !ok {
 				return false, errors.New("field Opaque.mcp_tool_result.content not found")
+			}
+			// The value is [Contents] from a response, or generic JSON after the
+			// caller serialized the message.
+			b, err := json.Marshal(content, internal.JSONMarshalOptions)
+			if err != nil {
+				return false, fmt.Errorf("failed to marshal Opaque.mcp_tool_result.content: %w", err)
+			}
+			if err := json.Unmarshal(b, &c.Content); err != nil {
+				return false, fmt.Errorf("failed to unmarshal Opaque.mcp_tool_result.content: %w", err)
 			}
 			if c.ServerName, ok = v["server_name"].(string); !ok {
 				return false, errors.New("field Opaque.mcp_tool_result.server_name not found")
@@ -886,9 +899,10 @@ func (c *Content) To() ([]genai.Reply, error) {
 		}
 	case ContentMCPToolUse:
 		opaque := map[string]any{"mcp_tool_use": map[string]any{
-			"id":    c.ID,
-			"input": c.Input,
-			"name":  c.Name,
+			"id":          c.ID,
+			"input":       c.Input,
+			"name":        c.Name,
+			"server_name": c.ServerName,
 		}}
 		out = append(out, genai.Reply{Opaque: opaque})
 	case ContentMCPToolResult:
@@ -1637,6 +1651,9 @@ type StreamContentBlock struct {
 	Content   Contents `json:"content"`
 
 	// Type == [ContentMCPToolResult].
+	IsError bool `json:"is_error,omitzero"`
+
+	// Type == [ContentMCPToolUse], [ContentMCPToolResult].
 	ServerName string `json:"server_name,omitzero"`
 }
 

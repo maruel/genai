@@ -238,7 +238,7 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 					return
 				}
 				f := genai.Reply{
-					Text:      pkt.Choices[0].Delta.Content,
+					Text:      pkt.Choices[0].Delta.Content.Text(),
 					Reasoning: pkt.Choices[0].Delta.ReasoningContent,
 				}
 				// DeepSeek streams the arguments. Buffer the arguments to send the fragment as a whole tool call.

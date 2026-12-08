@@ -9,7 +9,7 @@
 | LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M                  | Stream    | 🎤🎥💬📸 | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 | LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M                  | Realtime  | 🎤💬     | 🎤💬   | ✅     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Sync🧠     | 🎥💬📸   | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Stream🧠   | 🎥💬📸   | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Stream🧠   | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 | LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Sync      | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 | LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                    | Stream    | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 | LiquidAI/d1-2B-GGUF:Q4_K_M                         | SystemOne | 💬📸     | 🎯      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
@@ -19,7 +19,7 @@
 | ggml-org/Voxtral-Mini-4B-Realtime-2602-GGUF:Q4_K_M | Realtime  | 🎤       | 💬     | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ❌    | ❌     |
 | ggml-org/embeddinggemma-2-GGUF:Q8_0                | Embed     | 🎤💬📸   | 🧬      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL             | Sync🧠     | 🎤🎥💬📸 | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL             | Stream🧠   | 🎤🎥💬📸 | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL             | Stream🧠   | 🎤🎥💬📸 | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 <details>
 <summary>‼️ Click here for the legend of columns and symbols</summary>
 

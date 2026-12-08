@@ -6,10 +6,10 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1063
+        content_length: 1081
         host: 127.0.0.1
         body: |
-            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"2uZmHvoufcsYlDwZAx0InZeCmgIUTBcz","function":{"name":"square_root","arguments":"{\"number\":132413}"}}],"reasoning_content":"We need to call square_root with number 132413. Then output only the result, no explanation. Let's do that."},{"role":"tool","content":[{"type":"text","text":"363.89"}],"tool_call_id":"2uZmHvoufcsYlDwZAx0InZeCmgIUTBcz"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"reasoning_format":"deepseek","chat_template_kwargs":{"enable_thinking":true},"cache_prompt":true}
+            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"5ViRPvJz3OIDdU1PlTI4i412dU03fNu8","function":{"name":"square_root","arguments":"{\"number\":132413}"}}],"reasoning_content":"We need to call the function square_root with number 132413, then output only the result. Let's do that."},{"role":"tool","content":[{"type":"text","text":"363.89"}],"name":"square_root","tool_call_id":"5ViRPvJz3OIDdU1PlTI4i412dU03fNu8"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"reasoning_format":"deepseek","chat_template_kwargs":{"enable_thinking":true},"cache_prompt":true}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 802
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"363.89","reasoning_content":"The tool returned \"363.89\". The user wants only the result, no explanation. So reply with just 363.89. Probably that''s sufficient."}}],"created":1796433698,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":37,"prompt_tokens":181,"total_tokens":218,"prompt_tokens_details":{"cached_tokens":163}},"id":"chatcmpl-wiOXiDRTPCkgHsHHXkInyBgRVqbr0dpY","timings":{"cache_n":163,"prompt_n":18,"prompt_ms":73.809,"prompt_per_token_ms":4.1005,"prompt_per_second":243.87269845140838,"predicted_n":37,"predicted_ms":470.692,"predicted_per_token_ms":13.074777777777777,"predicted_per_second":76.48313546862916}}'
+        content_length: 806
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"363.89","reasoning_content":"The tool returned \"363.89\". The user wants only the result, no explanation. So reply with just 363.89. Probably that''s enough."}}],"created":1796696832,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":37,"prompt_tokens":180,"total_tokens":217,"prompt_tokens_details":{"cached_tokens":162}},"id":"chatcmpl-Bs8PD2Ky8eqZHAWFw9zD7toJtvb4YqKh","timings":{"cache_n":162,"prompt_n":18,"prompt_ms":240.61,"prompt_per_token_ms":13.367222222222223,"prompt_per_second":74.8098582768796,"predicted_n":37,"predicted_ms":2426.61,"predicted_per_token_ms":67.40583333333333,"predicted_per_second":14.8355112688071}}'
         headers:
             Content-Length:
-                - "802"
+                - "806"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 553ms
+        duration: 2.722s

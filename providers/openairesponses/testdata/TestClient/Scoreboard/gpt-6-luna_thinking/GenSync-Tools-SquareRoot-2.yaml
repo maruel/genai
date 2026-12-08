@@ -6,10 +6,10 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 633
+        content_length: 662
         host: api.openai.com
         body: |
-            {"model":"gpt-6-luna","parallel_tool_calls":true,"previous_response_id":"resp_0d91adf8be498bd6006ac06a3e460c87d29d1732b7be14a1ac","reasoning":{"effort":"low","summary":"auto"},"service_tier":"flex","store":true,"tool_choice":"none","tools":[{"type":"function","name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}],"input":[{"type":"function_call_output","call_id":"call_ffVbXYXQw2c2mvHqllJIIpPA","output":"363.89"}]}
+            {"model":"gpt-6-luna","parallel_tool_calls":true,"previous_response_id":"resp_0a50e445ab6f5b26006b176ad18fec87d2b84962f5990190d9","reasoning":{"effort":"low","summary":"auto"},"service_tier":"flex","store":true,"tool_choice":"none","tools":[{"type":"function","name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}],"input":[{"type":"function_call_output","name":"square_root","call_id":"call_da9b8dd3cf3f40338ca5d9aa4f701324","output":"363.89"}]}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -23,51 +23,54 @@ interactions:
         uncompressed: true
         body: |-
             {
-              "id": "resp_0d91adf8be498bd6006ac06b992d6c87d280538d39155c3cef",
-              "object": "response",
-              "created_at": 1790995353,
-              "status": "completed",
               "access_programs": null,
               "background": false,
               "billing": {
                 "payer": "openai"
               },
-              "completed_at": 1790995356,
+              "completed_at": 1796696791,
+              "created_at": 1796696788,
               "error": null,
               "frequency_penalty": 0.0,
+              "id": "resp_0a50e445ab6f5b26006b176ad49ea087d291f6066572469f34",
+              "image": {
+                "context_compression": "disabled"
+              },
               "incomplete_details": null,
+              "input_transformations": [],
               "instructions": null,
               "max_output_tokens": null,
               "max_tool_calls": null,
               "model": "gpt-6-luna",
               "moderation": null,
+              "object": "response",
               "output": [
                 {
-                  "id": "rs_0d91adf8be498bd6006ac06b9a1cc487d28566506e3dcfc30d",
-                  "type": "reasoning",
                   "content": [],
-                  "encrypted_content": "gAAAAABqwGucGq65ONIfn3brUY913A5rpkfQgai2LH5RUfajxX8_uwzukFtsyk3LEkSZvaEVNtuCRenulx1fqaH2qyw8yCTXDoo1A72FUL_Q0FnFk7g_0Lzv4BIVhgfloWkwk45F4r4cGv4xxArWdzqDMkdpLLbI2casjT4RfdbMLh0POtK9xh0xU6Cj40xoybH0NuIHnXqpFnFR-kR9SNDZlv496LS2pPdZr-JjNKP8ynfx3ivl6oVVhz_zYZ_5UEIAO0HemIHX1_GldZvt-Qf_jKIhiKWUpFejL0N8-tJkilTUV0SUqjIT8eTDChnxRJffxkmGCWuded_JS51B-pWWczr5Iq0JwdnY3qGJ98AIgxNx2xcs1QBowdeo-Lpi4y1X1iRhYszml1pzutNmk3FFD3BC-YUvtCPHN5xZ-yrPrI5WqfhMV7thsHAq_kNpPGw3OMWYv83tOpCgUb7vrw4rMjgoNRs48Dg-_x6dZ9VexcVuPO0IOwktlQCXsYXANJiCwO3bSjvU-xBm6olCfWCIFzp7DOBZpiziMBYPvdEz46g8HkYFhT3jM2j4_SZ0F0Xu2kbyjz-_eT3oOqjOSWiowddYWvk9ArUFFk5z0f1yi1ZTHLoOERh1uEReuJ5WcN3iQLmNdo0Ggg6_fv-bnF_9ArF0A0JMC1rLYKhDVLwh1ivq8hxYh855MeUuG10B7UEMgPyqZRN8U5IswBTPlOsL7QqJeih1tCZ1b-6Cm4F0zOPBMp-RTMJM3eGrzd1bUmasTlYWW-TTTTQl7ytpL_GqyyXSVLwIZfT6R3S2nJ6DwjUiCYXNa6ArEo58j21NMxPbJNJTEdtFughYc3XEJptcEtWpj8kFHBcngJssEHPESy4XdhgdXgYNbP1DYl9bt7LGVoNnGAKwKAsIehUlUEWa39REZFt7Yb_3Dldjm-jA2agBqo30ZVKXvy7DOcf0czDmZAzKDWtuRfdJ5se6uPJCEJWrExQ1UIGzqbXlwAOTIysTpqwFNQo1w0bvKMwYoJsv28XVtCqm5coSmHSawWmhT7teJGjh6POEwXW0EI-yLjCj-MYwygkdVMAVNcrclr5gUPc6Cqk7RE4RyTf2XDl9DV8vomCBH5AKdoeEiFwCRhC3fnXEXreCs5ZHsbSwolDjbWrhfvLGIU0CodoUtrN8a04ZAS9wkRy_iWu6_jG6mT6VeeJEvsdQ_qHguXwcmlG0CJt8aZUur3QZAQXU-YCekiZsa4ZlVRsgXo6YQEkhB4uQy9-pqj0BLTwcldM_9LFY157bgQ7rhq8RDsj8ayCPvUr1VbVrFoifk6LRVGJS2N9DOT8mXoLFRiX0sJ7N625RLLs6lMHDyQYF6RbJtKVllWAYI-YBL8MXqoZ1ogJEoGAVij2gYYMXpAycD3JTsNQoIIkhL9cfj6Du6xgcqs95ff6H1CLNXrT95FPNNAevY01PkDgTzFpO4iw0L0IEdBzLNcSg4khdJqFcClObZjYQiIq4zasP9w==",
-                  "summary": []
+                  "encrypted_content": "gAAAAABrF2rXPk4zpd20ESCAhDQ4UTGkmIYkH0ZfPvfGJCfXdmetKPN8I29JTX7GyvA8f0qERw4GqUPni4Me8kLGXFcjANxeTJm3CXy-7OpKjzl8RqxxGQvzGYCYjDkjGj6EkDQdBN7oq6Ui-sEAnjF0iWKvp0nkjg2ZgOnX1gGg1Usf6zhmUxVkyOTGn5h-PbYu_4fpY1mL6ugCKQ4nDPQQvaGFEx9to2ZTmAhhtX55BuwLjv2pVCdW8jB3RTm9SFZ-4nDKyFqcSfPYlN41aWIqaZXJle7Rc_Mno2baWItS9i6z0ffVL2vlTRGW16KlAfrazdVSPWsf3vHwznNa95WiXjF6Cefq9Fl0mhc25ilXUpq8W9Z36qDSqua3yI9a_FjdDZIAI6v6bnwtBivSascoVJvDzZQySm7SkcCqdHL1JfOe30NL6tuBD0o2PpYOmcPjnjilQKYDEW5wM7fDdII8kdYWL2mXy_mnXmpbTc5XzzB9UBcVDk3ucRFmZndi2zuL6ZFS_phi7g-W43NdJaDX89AWx366Iajx1BDZkspUXszgZBPwNZx6a6zowN6iD4QcBXGaDltIfIr0Hdbij4z0YpwuZFDd9v2QPvwZFYr8lTemNLhcK-IKJR2b1ETH-yFJOUtksqXOqHY-XhLXTtWHj-OMCiqyk_nOBQD79MM0_bUieIXkaxwTNmsI-kYzEnLemRKWF7nOoFpLfflOruhL62JO1lqriTjorzPDqLNPKo2hxTqECrSAuvYiFvlJIa70fgqqOE_U-EFIbAF9R2EGvDugUR79VhH_4nYGdlxHyzwbDHV2TlxVsbCYLf4E7_zF0iRUkEwvRgLq3WlA7xRBRy1Jl1XoYgQVfPgS-3B0pKh7_2OPC7JjreD5RYnaUXUquOzuj3fQ54yc06p5sEx3KukpMyuAPdDzIIo8ePmM5i6aVKdYZL4obja4j0KOWurobREp62XmYCr5qAKIRyu38fg1CsvybDuL1ZBOvBZ1cSU-Am_LPGVEStZRmwNzBlS5tUZhYxkdBnkVyhYcfpN3lvOtOSQ6fXvTjibhaTXG8BcPCSH03xKq0Ctvc8jR2GyEIUSLsmF45jDU6OVC__061S1zNFj--QjjUAn_ncXvVDGENcYGDsLotiFM187bcuaUiUBlFwxujMHMl1ElNdjMLwW3WwJMejejfqqMqljEERo1G55qID-0Si2PiX5ubd5EWvwRi84sA18OwtneBq18jJRktphaeKF5uDiGYu0rWt6dcZ5T4udSVrp8THCLIZ9_47LZvYTC5xGZbjRzlmRlhBmTxM19seq6Nckx2kACZBM61KXcWHI1hWmW3LPdhb9BT0V6Zj7jpaFrXoba6pQEBUjTD-r0ip0pNvKcM8zGyO7PAE2JssCq6rqtcXy4TA5vP7b3qZxaJzcQ6_aN82mVOsvfwMHG9kYG2y1BgNcKUNtBXzkzct1I-k9hEYYfLvYJohiQZ5zfjpXOmZvR9n5kDFMdQ1rsccAnZDpinNtV0JvnbaiUbCMxI4YuePLg0jR_JaeBK8RX7tAq3WixlXAkrZzSzkjSAIXwA7IiaMpJTwORxT2KTEbCGTDA_NwtgvGMZHEutQDFaCxtKjnJbNAj0D-O-3T2Y-mUqO-7d-tCDGrT1P5ABxQJL8GS2EK9LlEr_jy2l5saxPhLCfGAT5SuwJq1FVlYtXbKtus4CVU1YCfktRiqC_uNVX-H5g65PsSKT5p0iCYK6dAUrcUtTdQDm46UONUBo8-1WVrRQv4-SUHQ4X1WGvucNpxbinlNxtvttTnC5acQUUek1ffsyFxkjB0XkkPve9IoYkbhgvbuPs_f6NBJSBJOsa9fFzAaEux2cRKfxPa4kIlO-4WmNi7C4z-ZsS_Nouwn548Mwe4oe7eTblzs3djF14gLWuvqCl5BRUzWHJ_1WAug25ZEdtibPcOLAr44jcJzIPG50oLhwoQPnhZwO4HuxTRX_DCOsGehcqR0z3sDwSVruJBAdmVdu6F827539QyOamYId9zc-Ex90k2dh9dAIsZTRCpIA5AsR1-zk6SXkc-hd77rH6rK_E4WLzvTjq_XmWY5JWXoC3Yi0mjSCre3vpYxoUz_3SZL16Z0WDIf",
+                  "id": "rs_0a50e445ab6f5b26006b176ad68a8087d29643c7748ac052af",
+                  "summary": [],
+                  "type": "reasoning"
                 },
                 {
-                  "id": "msg_0d91adf8be498bd6006ac06b9c3df487d2aee473b0f088900c",
-                  "type": "message",
-                  "status": "completed",
                   "content": [
                     {
-                      "type": "output_text",
                       "annotations": [],
                       "logprobs": [],
-                      "text": "363.89"
+                      "text": "363.89",
+                      "type": "output_text"
                     }
                   ],
+                  "id": "msg_0a50e445ab6f5b26006b176ad75b7c87d2bf345313ea1d8d9b",
                   "phase": "final_answer",
-                  "role": "assistant"
+                  "role": "assistant",
+                  "status": "completed",
+                  "type": "message"
                 }
               ],
               "parallel_tool_calls": true,
               "presence_penalty": 0.0,
-              "previous_response_id": "resp_0d91adf8be498bd6006ac06a3e460c87d29d1732b7be14a1ac",
+              "previous_response_id": "resp_0a50e445ab6f5b26006b176ad18fec87d2b84962f5990190d9",
               "prompt_cache_key": null,
               "prompt_cache_retention": "24h",
               "reasoning": {
@@ -78,6 +81,7 @@ interactions:
               },
               "safety_identifier": null,
               "service_tier": "flex",
+              "status": "completed",
               "store": true,
               "temperature": 1.0,
               "text": {
@@ -107,24 +111,24 @@ interactions:
               },
               "tools": [
                 {
-                  "type": "function",
                   "description": "Calculates and return the square root of a number",
                   "name": "square_root",
                   "output_schema": null,
                   "parameters": {
                     "$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "additionalProperties": false,
                     "properties": {
                       "number": {
                         "type": "number"
                       }
                     },
-                    "additionalProperties": false,
-                    "type": "object",
                     "required": [
                       "number"
-                    ]
+                    ],
+                    "type": "object"
                   },
-                  "strict": true
+                  "strict": true,
+                  "type": "function"
                 }
               ],
               "top_logprobs": 0,
@@ -134,20 +138,24 @@ interactions:
                 "input_tokens": 106,
                 "input_tokens_details": {
                   "cache_write_tokens": 0,
+                  "cache_write_tokens_details": {
+                    "ttl_12h_tokens": 0,
+                    "ttl_30m_tokens": 0
+                  },
                   "cached_tokens": 0
                 },
-                "output_tokens": 58,
+                "output_tokens": 47,
                 "output_tokens_details": {
-                  "reasoning_tokens": 49
+                  "reasoning_tokens": 38
                 },
-                "total_tokens": 164
+                "total_tokens": 153
               },
               "user": null,
               "metadata": {}
             }
         headers:
             Access-Control-Expose-Headers:
-                - X-Request-ID
+                - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
                 - CF-Ray
                 - CF-Ray
             Alt-Svc:
@@ -155,11 +163,11 @@ interactions:
             Cf-Cache-Status:
                 - DYNAMIC
             Cf-Ray:
-                - a448981c39ada2a4-YUL
+                - a66853509cd1dfaf-YUL
             Content-Type:
                 - application/json
             Openai-Processing-Ms:
-                - "3746"
+                - "2932"
             Openai-Version:
                 - "2020-10-01"
             Server:
@@ -169,17 +177,17 @@ interactions:
             X-Content-Type-Options:
                 - nosniff
             X-Ratelimit-Limit-Requests:
-                - "500"
+                - "5000"
             X-Ratelimit-Limit-Tokens:
-                - "200000"
+                - "2000000"
             X-Ratelimit-Remaining-Requests:
-                - "499"
+                - "4999"
             X-Ratelimit-Remaining-Tokens:
-                - "200000"
+                - "2000000"
             X-Ratelimit-Reset-Requests:
-                - 120ms
+                - 12ms
             X-Ratelimit-Reset-Tokens:
                 - 0s
         status: 200 OK
         code: 200
-        duration: 5m31.937s
+        duration: 2.996s

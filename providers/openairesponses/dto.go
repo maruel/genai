@@ -2312,6 +2312,7 @@ func (m *Message) From(in *genai.Message) (bool, error) {
 		// The caller (Init method) should handle this by creating separate messages
 		m.Type = MessageFunctionCallOutput
 		m.CallID = in.ToolCallResults[0].ID
+		m.Name = in.ToolCallResults[0].Name
 		m.Output = ToolOutput{Text: in.ToolCallResults[0].Result}
 		return false, nil
 	}

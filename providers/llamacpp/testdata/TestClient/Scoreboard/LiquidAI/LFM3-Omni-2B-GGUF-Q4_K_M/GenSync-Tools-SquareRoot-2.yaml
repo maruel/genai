@@ -6,10 +6,10 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 904
+        content_length: 925
         host: 127.0.0.1
         body: |
-            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"vBCpL8TrsEhhIvUtM3ynZaoX6ZVJhpn4","function":{"name":"square_root","arguments":"{\"number\":132413}"}}]},{"role":"tool","content":[{"type":"text","text":"363.89"}],"tool_call_id":"vBCpL8TrsEhhIvUtM3ynZaoX6ZVJhpn4"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"chat_template_kwargs":{"enable_thinking":false},"cache_prompt":true}
+            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"At6pjKh3v43nfr9eyDgf2ZtW5jG6WjTb","function":{"name":"square_root","arguments":"{\"number\":132413}"}}]},{"role":"tool","content":[{"type":"text","text":"363.89"}],"name":"square_root","tool_call_id":"At6pjKh3v43nfr9eyDgf2ZtW5jG6WjTb"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"chat_template_kwargs":{"enable_thinking":false},"cache_prompt":true}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 658
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"363.89"}}],"created":1796433404,"model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":4,"prompt_tokens":156,"total_tokens":160,"prompt_tokens_details":{"cached_tokens":137}},"id":"chatcmpl-uzXCLH6UPb5aHhK44jpgVG8KqgzpwsI3","timings":{"cache_n":137,"prompt_n":19,"prompt_ms":70.399,"prompt_per_token_ms":3.7052105263157897,"prompt_per_second":269.890197303939,"predicted_n":4,"predicted_ms":165.653,"predicted_per_token_ms":55.217666666666666,"predicted_per_second":18.110145907408864}}'
+        content_length: 648
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"363.89"}}],"created":1796696815,"model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":4,"prompt_tokens":156,"total_tokens":160,"prompt_tokens_details":{"cached_tokens":137}},"id":"chatcmpl-K7oKarFrN4Lxq9fU8JvpRW3Spzk7Ik24","timings":{"cache_n":137,"prompt_n":19,"prompt_ms":264.418,"prompt_per_token_ms":13.916736842105264,"prompt_per_second":71.85592508830715,"predicted_n":4,"predicted_ms":163.914,"predicted_per_token_ms":54.638,"predicted_per_second":18.302280464145834}}'
         headers:
             Content-Length:
-                - "658"
+                - "648"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 262ms
+        duration: 432ms

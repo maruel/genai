@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 929
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"We need to call square_root with number 132413. Then output only the result, no explanation. Let''s do that.","tool_calls":[{"type":"function","function":{"name":"square_root","arguments":"{\"number\":132413}"},"id":"2uZmHvoufcsYlDwZAx0InZeCmgIUTBcz"}]}}],"created":1796433698,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":45,"prompt_tokens":119,"total_tokens":164,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-VOctx0cCL3I8ep2FPjXU5UAEsRu86fvF","timings":{"cache_n":0,"prompt_n":119,"prompt_ms":306.943,"prompt_per_token_ms":2.5793529411764706,"prompt_per_second":387.6941321352824,"predicted_n":45,"predicted_ms":575.741,"predicted_per_token_ms":13.085022727272728,"predicted_per_second":76.42325281680479}}'
+        content_length: 927
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"We need to call the function square_root with number 132413, then output only the result. Let''s do that.","tool_calls":[{"type":"function","function":{"name":"square_root","arguments":"{\"number\":132413}"},"id":"5ViRPvJz3OIDdU1PlTI4i412dU03fNu8"}]}}],"created":1796696830,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":44,"prompt_tokens":119,"total_tokens":163,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-gdsoEW67hgIJ4uiutCT1eEn0BXhbBEM8","timings":{"cache_n":0,"prompt_n":119,"prompt_ms":1263.73,"prompt_per_token_ms":10.619579831932773,"prompt_per_second":94.1656841255648,"predicted_n":44,"predicted_ms":2629.381,"predicted_per_token_ms":61.148395348837205,"predicted_per_second":16.353658902988954}}'
         headers:
             Content-Length:
-                - "929"
+                - "927"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 894ms
+        duration: 3.895s

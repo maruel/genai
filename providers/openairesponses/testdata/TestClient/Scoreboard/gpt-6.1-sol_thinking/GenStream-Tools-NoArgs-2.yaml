@@ -95,3 +95,99 @@ interactions:
         status: 200 OK
         code: 200
         duration: 707ms
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 609
+        host: api.openai.com
+        body: |
+            {"model":"gpt-6.1-sol","parallel_tool_calls":true,"previous_response_id":"resp_047d49a321da12a2006ac111454db087d2b2be27d5d7cb0e55","reasoning":{"effort":"low","summary":"auto"},"service_tier":"flex","store":true,"tool_choice":"auto","tools":[{"type":"function","name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object"}}],"input":[{"type":"function_call_output","name":"get_hostname","call_id":"call_Kpyk9iBTTFTGtCMw4pMCheNT","output":"genai-smoke"}],"stream":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.openai.com/v1/responses
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            event: response.created
+            data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_047d49a321da12a2006b176ae1eccc87d2a9e309226f8be11a","object":"response","created_at":1796696802,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.1-sol","access_programs":{"cyber":"standard"},"previous_response_id":"resp_047d49a321da12a2006ac111454db087d2b2be27d5d7cb0e55","instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object","required":[]},"output_schema":null,"strict":true}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"flex","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+            event: response.in_progress
+            data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_047d49a321da12a2006b176ae1eccc87d2a9e309226f8be11a","object":"response","created_at":1796696802,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.1-sol","access_programs":{"cyber":"standard"},"previous_response_id":"resp_047d49a321da12a2006ac111454db087d2b2be27d5d7cb0e55","instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object","required":[]},"output_schema":null,"strict":true}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"flex","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+            event: response.output_item.added
+            data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"message","id":"msg_047d49a321da12a2006b176ae424c487d28d9917fcb0757789","role":"assistant","status":"in_progress","content":[],"phase":"final_answer"}}
+
+            event: response.content_part.added
+            data: {"type":"response.content_part.added","sequence_number":3,"item_id":"msg_047d49a321da12a2006b176ae424c487d28d9917fcb0757789","output_index":0,"content_index":0,"part":{"type":"output_text","text":"","annotations":[],"logprobs":[]}}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":4,"item_id":"msg_047d49a321da12a2006b176ae424c487d28d9917fcb0757789","output_index":0,"content_index":0,"delta":"gen","logprobs":[],"obfuscation":"hOyzNx2bWwbqV"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":5,"item_id":"msg_047d49a321da12a2006b176ae424c487d28d9917fcb0757789","output_index":0,"content_index":0,"delta":"ai","logprobs":[],"obfuscation":"P8JgWr5wv3m6iP"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":6,"item_id":"msg_047d49a321da12a2006b176ae424c487d28d9917fcb0757789","output_index":0,"content_index":0,"delta":"-sm","logprobs":[],"obfuscation":"YfMLj6I4awrDx"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":7,"item_id":"msg_047d49a321da12a2006b176ae424c487d28d9917fcb0757789","output_index":0,"content_index":0,"delta":"oke","logprobs":[],"obfuscation":"bAobpzyhtay4S"}
+
+            event: response.output_text.done
+            data: {"type":"response.output_text.done","sequence_number":8,"item_id":"msg_047d49a321da12a2006b176ae424c487d28d9917fcb0757789","output_index":0,"content_index":0,"text":"genai-smoke","logprobs":[]}
+
+            event: response.content_part.done
+            data: {"type":"response.content_part.done","sequence_number":9,"item_id":"msg_047d49a321da12a2006b176ae424c487d28d9917fcb0757789","output_index":0,"content_index":0,"part":{"type":"output_text","text":"genai-smoke","annotations":[],"logprobs":[]}}
+
+            event: response.output_item.done
+            data: {"type":"response.output_item.done","sequence_number":10,"output_index":0,"item":{"type":"message","id":"msg_047d49a321da12a2006b176ae424c487d28d9917fcb0757789","role":"assistant","status":"completed","content":[{"type":"output_text","text":"genai-smoke","annotations":[],"logprobs":[]}],"phase":"final_answer"}}
+
+            event: response.completed
+            data: {"type":"response.completed","sequence_number":11,"response":{"input_transformations":[],"id":"resp_047d49a321da12a2006b176ae1eccc87d2a9e309226f8be11a","object":"response","created_at":1796696802,"completed_at":1796696804,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.1-sol","access_programs":{"cyber":"standard"},"previous_response_id":"resp_047d49a321da12a2006ac111454db087d2b2be27d5d7cb0e55","instructions":null,"output":[{"type":"message","id":"msg_047d49a321da12a2006b176ae424c487d28d9917fcb0757789","role":"assistant","status":"completed","content":[{"type":"output_text","text":"genai-smoke","annotations":[],"logprobs":[]}],"phase":"final_answer"}],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object","required":[]},"output_schema":null,"strict":true}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":{"input_tokens":89,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":8,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":97},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"flex","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+        headers:
+            Access-Control-Expose-Headers:
+                - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
+                - CF-Ray
+                - CF-Ray
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a66853a3bd6fdfaf-YUL
+            Content-Type:
+                - text/event-stream
+            Openai-Processing-Ms:
+                - "257"
+            Openai-Version:
+                - "2020-10-01"
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests:
+                - "5000"
+            X-Ratelimit-Limit-Tokens:
+                - "1000000"
+            X-Ratelimit-Remaining-Requests:
+                - "4999"
+            X-Ratelimit-Remaining-Tokens:
+                - "999476"
+            X-Ratelimit-Reset-Requests:
+                - 12ms
+            X-Ratelimit-Reset-Tokens:
+                - 31ms
+        status: 200 OK
+        code: 200
+        duration: 389ms

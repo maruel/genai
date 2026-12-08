@@ -77,3 +77,77 @@ interactions:
         status: 200 OK
         code: 200
         duration: 222ms
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 752
+        host: api.together.xyz
+        body: |
+            {"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","stream":true,"messages":[{"role":"user","content":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."},{"role":"assistant","tool_calls":[{"index":0,"id":"call_01a18fcdb25172928b9cbdda","type":"function","function":{"name":"get_hostname","arguments":"{}"}}]},{"role":"tool","name":"get_hostname","content":"genai-smoke","tool_call_id":"call_01a18fcdb25172928b9cbdda"}],"tools":[{"type":"function","function":{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object"}}}],"tool_choice":"auto"}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.together.xyz/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"789ff4d0a83e4ae7a85fbe21d1d7ef02-aws_cc1","object":"chat.completion.chunk","created":1796696723,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"role":"assistant","content":"","reasoning_content":"","refusal":null},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"789ff4d0a83e4ae7a85fbe21d1d7ef02-aws_cc1","object":"chat.completion.chunk","created":1796696723,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"genai-smoke"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"789ff4d0a83e4ae7a85fbe21d1d7ef02-aws_cc1","object":"chat.completion.chunk","created":1796696723,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{},"logprobs":null,"finish_reason":"stop","matched_stop":1}],"usage":null}
+
+            data: [DONE]
+
+        headers:
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - '*'
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Baggage:
+                - inference.request_id=789ff4d0a83e4ae7a85fbe21d1d7ef02-aws_cc1
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a66851b75cfba2ab-YUL
+            Content-Type:
+                - text/event-stream
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains
+            Traceparent:
+                - 00-2c53ad055fadcb2e2d1985f1f7ff5950-1d4d986314c87731-01
+            Vary:
+                - origin, access-control-request-method, access-control-request-headers, accept-encoding
+            X-Api-Received:
+                - "2026-12-08T02:25:23.122Z"
+            X-Cluster:
+                - dep-agrd5pqiqr2afbjainyiu2oiua
+            X-Smg-Parser:
+                - legacy
+            X-Smg-Routed-Worker-Id:
+                - grpc://10.245.80.163:50051@0
+            X-Together-Path-Policy-Mode:
+                - enforce
+            X-Together-Path-Policy-Source:
+                - ca-central-1
+            X-Together-Path-Policy-Version:
+                - "270"
+            X-Together-Routing:
+                - de2
+            X-Together-Trace-Info:
+                - 789ff4d0a83e4ae7a85fbe21d1d7ef02-aws_cc1/23b2df96/e0a7fc6e/0549a25e
+        status: 200 OK
+        code: 200
+        duration: 197ms

@@ -1050,6 +1050,8 @@ func (m *Message) From(in *genai.Message) error {
 		// Process only the first tool call result in this method.
 		// The Init method handles multiple tool call results by creating multiple messages.
 		m.ToolCallID = in.ToolCallResults[0].ID
+		// Chat templates render name as the tool name.
+		m.Name = in.ToolCallResults[0].Name
 		m.Content = []Content{{Type: "text", Text: in.ToolCallResults[0].Result}}
 	}
 	return nil

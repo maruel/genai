@@ -23,10 +23,6 @@ interactions:
         uncompressed: true
         body: |-
             {
-              "id": "resp_0d01f5b16f238c97006ae54626464887d18c85d7547abdaf74",
-              "object": "response",
-              "created_at": 1793410598,
-              "status": "completed",
               "access_programs": {
                 "cyber": "standard"
               },
@@ -34,23 +30,30 @@ interactions:
               "billing": {
                 "payer": "openai"
               },
-              "completed_at": 1793410599,
+              "completed_at": 1796696727,
+              "created_at": 1796696726,
               "error": null,
               "frequency_penalty": 0.0,
+              "id": "resp_0e95e9b06a45d830006b176a96803487d29d49260632d8f7d3",
+              "image": {
+                "context_compression": "disabled"
+              },
               "incomplete_details": null,
+              "input_transformations": [],
               "instructions": null,
               "max_output_tokens": null,
               "max_tool_calls": null,
               "model": "gpt-6.1-terra",
               "moderation": null,
+              "object": "response",
               "output": [
                 {
-                  "id": "fc_0d01f5b16f238c97006ae54627666887d1a59bfc83f0b2a3a6",
-                  "type": "function_call",
-                  "status": "completed",
                   "arguments": "{\"number\":132413}",
-                  "call_id": "call_CzNll8Ju6v0H10qDaGvY3vNH",
-                  "name": "square_root"
+                  "call_id": "call_0d01f6bb6e5048c5abe013fc73872898",
+                  "id": "fc_0e95e9b06a45d830006b176a976c2c87d2b1dbc33fdd05d4a7",
+                  "name": "square_root",
+                  "status": "completed",
+                  "type": "function_call"
                 }
               ],
               "parallel_tool_calls": true,
@@ -66,6 +69,7 @@ interactions:
               },
               "safety_identifier": null,
               "service_tier": "flex",
+              "status": "completed",
               "store": true,
               "temperature": 1.0,
               "text": {
@@ -95,24 +99,24 @@ interactions:
               },
               "tools": [
                 {
-                  "type": "function",
                   "description": "Calculates and return the square root of a number",
                   "name": "square_root",
                   "output_schema": null,
                   "parameters": {
                     "$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "additionalProperties": false,
                     "properties": {
                       "number": {
                         "type": "number"
                       }
                     },
-                    "additionalProperties": false,
-                    "type": "object",
                     "required": [
                       "number"
-                    ]
+                    ],
+                    "type": "object"
                   },
-                  "strict": true
+                  "strict": true,
+                  "type": "function"
                 }
               ],
               "top_logprobs": 0,
@@ -122,6 +126,10 @@ interactions:
                 "input_tokens": 73,
                 "input_tokens_details": {
                   "cache_write_tokens": 0,
+                  "cache_write_tokens_details": {
+                    "ttl_12h_tokens": 0,
+                    "ttl_30m_tokens": 0
+                  },
                   "cached_tokens": 0
                 },
                 "output_tokens": 19,
@@ -135,7 +143,7 @@ interactions:
             }
         headers:
             Access-Control-Expose-Headers:
-                - X-Request-ID, Server-Timing-Total
+                - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
                 - CF-Ray
                 - CF-Ray
             Alt-Svc:
@@ -143,11 +151,11 @@ interactions:
             Cf-Cache-Status:
                 - DYNAMIC
             Cf-Ray:
-                - a52eee0e284e2df2-YUL
+                - a66851c64b0da313-YUL
             Content-Type:
                 - application/json
             Openai-Processing-Ms:
-                - "1604"
+                - "1367"
             Openai-Version:
                 - "2020-10-01"
             Server:
@@ -170,4 +178,4 @@ interactions:
                 - 0s
         status: 200 OK
         code: 200
-        duration: 1.808s
+        duration: 2.404s

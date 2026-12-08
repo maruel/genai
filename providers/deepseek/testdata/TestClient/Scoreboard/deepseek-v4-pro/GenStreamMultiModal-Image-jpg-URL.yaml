@@ -1,0 +1,62 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 322
+        host: api.deepseek.com
+        body: |
+            {"model":"deepseek-v4-pro","messages":[{"role":"user","content":"What fruit is it? Reply with only one word."},{"role":"user","content":[{"type":"image_url","image_url":{"url":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.jpg"}}]}],"stream":true,"thinking":{"type":"disabled"}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.deepseek.com/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |+
+            data: {"id":"87a83da7-67eb-4cda-aa00-13015f7a221d","object":"chat.completion.chunk","created":1796696636,"model":"deepseek-v4-pro","system_fingerprint":"d400d062347a13495558bb956f2a0a0c","choices":[{"index":0,"delta":{"role":"assistant","content":""},"logprobs":null,"finish_reason":null}]}
+
+            data: {"id":"87a83da7-67eb-4cda-aa00-13015f7a221d","object":"chat.completion.chunk","created":1796696636,"model":"deepseek-v4-pro","system_fingerprint":"d400d062347a13495558bb956f2a0a0c","choices":[{"index":0,"delta":{"content":"St"},"logprobs":null,"finish_reason":null}]}
+
+            data: {"id":"87a83da7-67eb-4cda-aa00-13015f7a221d","object":"chat.completion.chunk","created":1796696636,"model":"deepseek-v4-pro","system_fingerprint":"d400d062347a13495558bb956f2a0a0c","choices":[{"index":0,"delta":{"content":"raw"},"logprobs":null,"finish_reason":null}]}
+
+            data: {"id":"87a83da7-67eb-4cda-aa00-13015f7a221d","object":"chat.completion.chunk","created":1796696636,"model":"deepseek-v4-pro","system_fingerprint":"d400d062347a13495558bb956f2a0a0c","choices":[{"index":0,"delta":{"content":"berry"},"logprobs":null,"finish_reason":null}]}
+
+            data: {"id":"87a83da7-67eb-4cda-aa00-13015f7a221d","object":"chat.completion.chunk","created":1796696636,"model":"deepseek-v4-pro","system_fingerprint":"d400d062347a13495558bb956f2a0a0c","choices":[{"index":0,"delta":{"content":""},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":20,"completion_tokens":3,"total_tokens":23,"prompt_tokens_details":{"cached_tokens":0},"prompt_cache_hit_tokens":0,"prompt_cache_miss_tokens":20}}
+
+            data: [DONE]
+
+        headers:
+            Access-Control-Allow-Credentials:
+                - "true"
+            Cache-Control:
+                - no-cache
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Server:
+                - elb
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Vary:
+                - accept-encoding,origin, access-control-request-method, access-control-request-headers
+            Via:
+                - 1.1 d64e73a7e708de06492b99c7e55873b6.cloudfront.net (CloudFront)
+            X-Amz-Cf-Id:
+                - oA4oir7TiCuxJyl6TqjDWqwzgOveFyGpTVP9DD1uXp2_JyAaf6gW9Q==
+            X-Amz-Cf-Pop:
+                - YUL62-P2
+            X-Cache:
+                - Miss from cloudfront
+            X-Content-Type-Options:
+                - nosniff
+        status: 200 OK
+        code: 200
+        duration: 348ms

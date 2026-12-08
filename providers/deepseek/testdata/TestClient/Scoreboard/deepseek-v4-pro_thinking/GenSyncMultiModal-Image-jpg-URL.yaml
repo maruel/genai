@@ -1,0 +1,48 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 292
+        host: api.deepseek.com
+        body: |
+            {"model":"deepseek-v4-pro","messages":[{"role":"user","content":"What fruit is it? Reply with only one word."},{"role":"user","content":[{"type":"image_url","image_url":{"url":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.jpg"}}]}],"stream":false}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.deepseek.com/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"9be796a4-3233-47c9-8825-4195721d56ed","object":"chat.completion","created":1796696596,"model":"deepseek-v4-pro","choices":[{"index":0,"message":{"role":"assistant","content":"Unknown","reasoning_content":"We need answer fruit from image unsupported. But user asks \"What fruit is it? Reply with only one word.\" We don''t see image. Need infer? There''s \"[Unsupported Image]\" no visual. We need respond maybe cannot determine. But instruction one word. Need maybe \"unknown\" or ask? Since no image content. We must be careful. The user likely attached image but unsupported in text. We need maybe say \"unavailable\" one word. But maybe expected specific fruit. We cannot see. The correct response with only one word could be \"unknown\". Let''s final one word."},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":99,"completion_tokens":125,"total_tokens":224,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":123},"prompt_cache_hit_tokens":0,"prompt_cache_miss_tokens":99},"system_fingerprint":"d400d062347a13495558bb956f2a0a0c"}'
+        headers:
+            Access-Control-Allow-Credentials:
+                - "true"
+            Content-Type:
+                - application/json
+            Server:
+                - elb
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Vary:
+                - accept-encoding,origin, access-control-request-method, access-control-request-headers
+            Via:
+                - 1.1 d64e73a7e708de06492b99c7e55873b6.cloudfront.net (CloudFront)
+            X-Amz-Cf-Id:
+                - K35I9TWQOLHzAECUcgHTdw0QQmvHoVDudLlAAwwCpxKbIs5cqyzISg==
+            X-Amz-Cf-Pop:
+                - YUL62-P2
+            X-Cache:
+                - Miss from cloudfront
+            X-Content-Type-Options:
+                - nosniff
+        status: 200 OK
+        code: 200
+        duration: 350ms

@@ -33,3 +33,35 @@ interactions:
         status: 200 OK
         code: 200
         duration: 299ms
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 843
+        host: 127.0.0.1
+        body: |
+            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"m4TODawyW777fdS1Iu0OjXbN5AHb1cqq","function":{"name":"get_hostname","arguments":"{}"}}]},{"role":"tool","content":[{"type":"text","text":"genai-smoke"}],"name":"get_hostname","tool_call_id":"m4TODawyW777fdS1Iu0OjXbN5AHb1cqq"}],"tools":[{"type":"function","function":{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object"}}}],"tool_choice":"auto","parallel_tool_calls":true,"chat_template_kwargs":{"enable_thinking":false},"cache_prompt":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: http://127.0.0.1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 662
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"genai-smoke"}}],"created":1796696816,"model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":4,"prompt_tokens":132,"total_tokens":136,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-mldHXrM5KL1igbP34kMpjnVPvaV4S6Ms","timings":{"cache_n":0,"prompt_n":132,"prompt_ms":1414.791,"prompt_per_token_ms":10.718113636363636,"prompt_per_second":93.29999978795455,"predicted_n":4,"predicted_ms":198.955,"predicted_per_token_ms":66.31833333333334,"predicted_per_second":15.078786660300068}}'
+        headers:
+            Content-Length:
+                - "662"
+            Content-Type:
+                - application/json; charset=utf-8
+            Keep-Alive:
+                - timeout=5, max=100
+            Server:
+                - llama.cpp
+        status: 200 OK
+        code: 200
+        duration: 1.618s

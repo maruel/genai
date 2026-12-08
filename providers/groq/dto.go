@@ -541,6 +541,12 @@ type Content struct {
 		Detail string `json:"detail,omitzero"` // "auto", "low", "high"
 		URL    string `json:"url,omitzero"`    // URL or base64 encoded image
 	} `json:"image_url,omitzero"`
+
+	// Type == "document"
+	Document struct {
+		Data jsontext.Value `json:"data,omitzero"` // JSON object.
+		ID   string         `json:"id,omitzero"`
+	} `json:"document,omitzero"`
 }
 
 // FromRequest converts from a genai request.
@@ -624,8 +630,9 @@ type ContentType string
 
 // Content type values.
 const (
-	ContentText     ContentType = "text"
+	ContentDocument ContentType = "document"
 	ContentImageURL ContentType = "image_url"
+	ContentText     ContentType = "text"
 )
 
 // Tool is a provider-specific tool definition.

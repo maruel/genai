@@ -21,7 +21,7 @@ interactions:
         proto_minor: 0
         content_length: -1
         uncompressed: true
-        body: '{"id":"a3bde8c9-aws_cc1","object":"chat.completion","created":1793414018,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","choices":[{"index":0,"message":{"role":"assistant","content":null,"refusal":null,"annotations":[],"tool_calls":[{"id":"call_01a18fce37df7081876bd368","type":"function","function":{"name":"square_root","arguments":"{\"number\":132413}"}}],"reasoning_content":"The user wants me to use the square_root tool on 132413 and reply with only the result."},"logprobs":null,"finish_reason":"tool_calls","matched_stop":1}],"usage":{"prompt_tokens":346,"completion_tokens":61,"total_tokens":407,"prompt_tokens_details":{"cached_tokens":0,"audio_tokens":0},"completion_tokens_details":{"reasoning_tokens":21,"audio_tokens":0,"accepted_prediction_tokens":0,"rejected_prediction_tokens":0}},"system_fingerprint":"default","service_tier":"default"}'
+        body: '{"id":"4399a7121f0f4a91971c12eed411cfc9-aws_cc1","object":"chat.completion","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","choices":[{"index":0,"message":{"role":"assistant","content":null,"refusal":null,"annotations":[],"tool_calls":[{"id":"call_01a25378505772e9ab5a7add","type":"function","function":{"name":"square_root","arguments":"{\"number\":132413}"}}],"reasoning_content":"We need answer tool call then only result. Need use square_root."},"logprobs":null,"finish_reason":"tool_calls","matched_stop":1}],"usage":{"prompt_tokens":346,"completion_tokens":54,"total_tokens":400,"prompt_tokens_details":{"cached_tokens":0,"audio_tokens":0},"completion_tokens_details":{"reasoning_tokens":14,"audio_tokens":0,"accepted_prediction_tokens":0,"rejected_prediction_tokens":0}},"system_fingerprint":"default","service_tier":"default"}'
         headers:
             Access-Control-Allow-Origin:
                 - '*'
@@ -29,10 +29,12 @@ interactions:
                 - '*'
             Alt-Svc:
                 - h3=":443"; ma=86400
+            Baggage:
+                - inference.request_id=4399a7121f0f4a91971c12eed411cfc9-aws_cc1
             Cf-Cache-Status:
                 - DYNAMIC
             Cf-Ray:
-                - a52f41917de1a284-YUL
+                - a66851b08adba2ab-YUL
             Content-Type:
                 - application/json
             Server:
@@ -40,31 +42,27 @@ interactions:
             Strict-Transport-Security:
                 - max-age=15552000; includeSubDomains
             Traceparent:
-                - 00-e5728b7e81a26213e1cb2bb5c6bbc51d-0d7a7ef13a874cec-01
+                - 00-b5a8047cdb2926936152cee395978843-c1d3417f7f222066-01
             Vary:
                 - origin, access-control-request-method, access-control-request-headers, accept-encoding
             X-Api-Received:
-                - "2026-10-31T02:33:38.857Z"
+                - "2026-12-08T02:25:22.371Z"
             X-Cluster:
-                - dep-agqykir3552a5k6yejumkpwg2u
+                - dep-agrd5pqiqr2afbjainyiu2oiua
             X-Smg-Parser:
                 - legacy
             X-Smg-Routed-Worker-Id:
-                - grpc://127.0.0.1:8100
-            X-Together-Cluster:
-                - caw1b-b200-2
+                - grpc://10.245.9.242:50051@0
             X-Together-Path-Policy-Mode:
                 - enforce
             X-Together-Path-Policy-Source:
                 - ca-central-1
             X-Together-Path-Policy-Version:
-                - "202"
+                - "270"
             X-Together-Routing:
                 - de2
-            X-Together-Target-Cluster:
-                - caw1b-b200-2
             X-Together-Trace-Info:
-                - a3bde8c9-aws_cc1/9a4b68f2/fd83cce7/1dbe022a
+                - 4399a7121f0f4a91971c12eed411cfc9-aws_cc1/23b2df96/e0a7fc6e/1bd68c85
         status: 200 OK
         code: 200
-        duration: 288ms
+        duration: 1.612s

@@ -284,7 +284,8 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 					}
 				}
 				f := genai.Reply{}
-				for _, c := range pkt.Choices[0].Delta.Content {
+				for i := range pkt.Choices[0].Delta.Content {
+					c := &pkt.Choices[0].Delta.Content[i]
 					switch c.Type {
 					case ContentText:
 						f.Text += c.Text

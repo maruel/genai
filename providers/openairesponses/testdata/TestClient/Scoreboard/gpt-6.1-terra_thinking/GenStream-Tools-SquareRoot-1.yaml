@@ -22,56 +22,58 @@ interactions:
         content_length: -1
         body: |+
             event: response.created
-            data: {"type":"response.created","response":{"id":"resp_0001569be47aaf21006ae54625ae6487d1a1f4d28b55b876aa","object":"response","created_at":1793410597,"status":"in_progress","access_programs":{"cyber":"standard"},"background":false,"completed_at":null,"error":null,"frequency_penalty":0.0,"incomplete_details":null,"instructions":null,"max_output_tokens":null,"max_tool_calls":null,"model":"gpt-6.1-terra","moderation":null,"output":[],"parallel_tool_calls":true,"presence_penalty":0.0,"previous_response_id":null,"prompt_cache_key":null,"prompt_cache_retention":"24h","reasoning":{"context":"all_turns","effort":"low","mode":"standard","summary":"detailed"},"safety_identifier":null,"service_tier":"flex","store":true,"temperature":1.0,"text":{"format":{"type":"text"},"verbosity":"medium"},"tool_choice":"required","tool_usage":{"image_gen":{"input_tokens":0,"input_tokens_details":{"image_tokens":0,"text_tokens":0},"output_tokens":0,"output_tokens_details":{"image_tokens":0,"text_tokens":0},"total_tokens":0},"web_search":{"num_requests":0}},"tools":[{"type":"function","description":"Calculates and return the square root of a number","name":"square_root","output_schema":null,"parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]},"strict":true}],"top_logprobs":0,"top_p":0.98,"truncation":"disabled","usage":null,"user":null,"metadata":{}},"sequence_number":0}
+            data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_0f454e8848f152d4006b176a966d9c87d2a414a6ee6bbf6d2d","object":"response","created_at":1796696726,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.1-terra","access_programs":{"cyber":"standard"},"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]},"output_schema":null,"strict":true}],"tool_choice":"required","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"flex","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
             event: response.in_progress
-            data: {"type":"response.in_progress","response":{"id":"resp_0001569be47aaf21006ae54625ae6487d1a1f4d28b55b876aa","object":"response","created_at":1793410597,"status":"in_progress","access_programs":{"cyber":"standard"},"background":false,"completed_at":null,"error":null,"frequency_penalty":0.0,"incomplete_details":null,"instructions":null,"max_output_tokens":null,"max_tool_calls":null,"model":"gpt-6.1-terra","moderation":null,"output":[],"parallel_tool_calls":true,"presence_penalty":0.0,"previous_response_id":null,"prompt_cache_key":null,"prompt_cache_retention":"24h","reasoning":{"context":"all_turns","effort":"low","mode":"standard","summary":"detailed"},"safety_identifier":null,"service_tier":"flex","store":true,"temperature":1.0,"text":{"format":{"type":"text"},"verbosity":"medium"},"tool_choice":"required","tool_usage":{"image_gen":{"input_tokens":0,"input_tokens_details":{"image_tokens":0,"text_tokens":0},"output_tokens":0,"output_tokens_details":{"image_tokens":0,"text_tokens":0},"total_tokens":0},"web_search":{"num_requests":0}},"tools":[{"type":"function","description":"Calculates and return the square root of a number","name":"square_root","output_schema":null,"parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]},"strict":true}],"top_logprobs":0,"top_p":0.98,"truncation":"disabled","usage":null,"user":null,"metadata":{}},"sequence_number":1}
+            data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_0f454e8848f152d4006b176a966d9c87d2a414a6ee6bbf6d2d","object":"response","created_at":1796696726,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.1-terra","access_programs":{"cyber":"standard"},"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]},"output_schema":null,"strict":true}],"tool_choice":"required","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"flex","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
             event: response.output_item.added
-            data: {"type":"response.output_item.added","item":{"id":"fc_0001569be47aaf21006ae54628abcc87d19bac79f028df0c7d","type":"function_call","status":"in_progress","arguments":"","call_id":"call_ySeUaNNIgzqXACoquzSgoexk","name":"square_root"},"output_index":0,"sequence_number":2}
+            data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"function_call","id":"fc_0f454e8848f152d4006b176a976c0487d2a13ebe0676b4f71b","call_id":"call_4e22d5437d2d46c8a7f37ff08e8112bb","name":"square_root","arguments":"","status":"in_progress"}}
 
             event: response.function_call_arguments.delta
-            data: {"type":"response.function_call_arguments.delta","delta":"{\"","item_id":"fc_0001569be47aaf21006ae54628abcc87d19bac79f028df0c7d","obfuscation":"4miNXSFd0dng5a","output_index":0,"sequence_number":3}
+            data: {"type":"response.function_call_arguments.delta","sequence_number":3,"item_id":"fc_0f454e8848f152d4006b176a976c0487d2a13ebe0676b4f71b","output_index":0,"delta":"{\"","obfuscation":"n1E9KMnSyK6xvp"}
 
             event: response.function_call_arguments.delta
-            data: {"type":"response.function_call_arguments.delta","delta":"number","item_id":"fc_0001569be47aaf21006ae54628abcc87d19bac79f028df0c7d","obfuscation":"2pztvrStWB","output_index":0,"sequence_number":4}
+            data: {"type":"response.function_call_arguments.delta","sequence_number":4,"item_id":"fc_0f454e8848f152d4006b176a976c0487d2a13ebe0676b4f71b","output_index":0,"delta":"number","obfuscation":"8UFooHsOwd"}
 
             event: response.function_call_arguments.delta
-            data: {"type":"response.function_call_arguments.delta","delta":"\":","item_id":"fc_0001569be47aaf21006ae54628abcc87d19bac79f028df0c7d","obfuscation":"oktbZcfBgW06UF","output_index":0,"sequence_number":5}
+            data: {"type":"response.function_call_arguments.delta","sequence_number":5,"item_id":"fc_0f454e8848f152d4006b176a976c0487d2a13ebe0676b4f71b","output_index":0,"delta":"\":","obfuscation":"JO5ZGaULidkK2m"}
 
             event: response.function_call_arguments.delta
-            data: {"type":"response.function_call_arguments.delta","delta":"132","item_id":"fc_0001569be47aaf21006ae54628abcc87d19bac79f028df0c7d","obfuscation":"YDwiIGDnS03MC","output_index":0,"sequence_number":6}
+            data: {"type":"response.function_call_arguments.delta","sequence_number":6,"item_id":"fc_0f454e8848f152d4006b176a976c0487d2a13ebe0676b4f71b","output_index":0,"delta":"132","obfuscation":"7YWy0ly9P0tFL"}
 
             event: response.function_call_arguments.delta
-            data: {"type":"response.function_call_arguments.delta","delta":"413","item_id":"fc_0001569be47aaf21006ae54628abcc87d19bac79f028df0c7d","obfuscation":"8o0SeVwNxwgi6","output_index":0,"sequence_number":7}
+            data: {"type":"response.function_call_arguments.delta","sequence_number":7,"item_id":"fc_0f454e8848f152d4006b176a976c0487d2a13ebe0676b4f71b","output_index":0,"delta":"413","obfuscation":"SP63lTW74MDmo"}
 
             event: response.function_call_arguments.delta
-            data: {"type":"response.function_call_arguments.delta","delta":"}","item_id":"fc_0001569be47aaf21006ae54628abcc87d19bac79f028df0c7d","obfuscation":"CzFWnnaRHy73brU","output_index":0,"sequence_number":8}
+            data: {"type":"response.function_call_arguments.delta","sequence_number":8,"item_id":"fc_0f454e8848f152d4006b176a976c0487d2a13ebe0676b4f71b","output_index":0,"delta":"}","obfuscation":"jPjeSqiQxMQTOE2"}
 
             event: response.function_call_arguments.done
-            data: {"type":"response.function_call_arguments.done","arguments":"{\"number\":132413}","item_id":"fc_0001569be47aaf21006ae54628abcc87d19bac79f028df0c7d","output_index":0,"sequence_number":9}
+            data: {"type":"response.function_call_arguments.done","sequence_number":9,"item_id":"fc_0f454e8848f152d4006b176a976c0487d2a13ebe0676b4f71b","output_index":0,"arguments":"{\"number\":132413}"}
 
             event: response.output_item.done
-            data: {"type":"response.output_item.done","item":{"id":"fc_0001569be47aaf21006ae54628abcc87d19bac79f028df0c7d","type":"function_call","status":"completed","arguments":"{\"number\":132413}","call_id":"call_ySeUaNNIgzqXACoquzSgoexk","name":"square_root"},"output_index":0,"sequence_number":10}
+            data: {"type":"response.output_item.done","sequence_number":10,"output_index":0,"item":{"type":"function_call","id":"fc_0f454e8848f152d4006b176a976c0487d2a13ebe0676b4f71b","call_id":"call_4e22d5437d2d46c8a7f37ff08e8112bb","name":"square_root","arguments":"{\"number\":132413}","status":"completed"}}
 
             event: response.completed
-            data: {"type":"response.completed","response":{"id":"resp_0001569be47aaf21006ae54625ae6487d1a1f4d28b55b876aa","object":"response","created_at":1793410597,"status":"completed","access_programs":{"cyber":"standard"},"background":false,"completed_at":1793410600,"error":null,"frequency_penalty":0.0,"incomplete_details":null,"instructions":null,"max_output_tokens":null,"max_tool_calls":null,"model":"gpt-6.1-terra","moderation":null,"output":[{"id":"fc_0001569be47aaf21006ae54628abcc87d19bac79f028df0c7d","type":"function_call","status":"completed","arguments":"{\"number\":132413}","call_id":"call_ySeUaNNIgzqXACoquzSgoexk","name":"square_root"}],"parallel_tool_calls":true,"presence_penalty":0.0,"previous_response_id":null,"prompt_cache_key":null,"prompt_cache_retention":"24h","reasoning":{"context":"all_turns","effort":"low","mode":"standard","summary":"detailed"},"safety_identifier":null,"service_tier":"flex","store":true,"temperature":1.0,"text":{"format":{"type":"text"},"verbosity":"medium"},"tool_choice":"required","tool_usage":{"image_gen":{"input_tokens":0,"input_tokens_details":{"image_tokens":0,"text_tokens":0},"output_tokens":0,"output_tokens_details":{"image_tokens":0,"text_tokens":0},"total_tokens":0},"web_search":{"num_requests":0}},"tools":[{"type":"function","description":"Calculates and return the square root of a number","name":"square_root","output_schema":null,"parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]},"strict":true}],"top_logprobs":0,"top_p":0.98,"truncation":"disabled","usage":{"input_tokens":73,"input_tokens_details":{"cache_write_tokens":0,"cached_tokens":0},"output_tokens":19,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":92},"user":null,"metadata":{}},"sequence_number":11}
+            data: {"type":"response.completed","sequence_number":11,"response":{"input_transformations":[],"id":"resp_0f454e8848f152d4006b176a966d9c87d2a414a6ee6bbf6d2d","object":"response","created_at":1796696726,"completed_at":1796696727,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.1-terra","access_programs":{"cyber":"standard"},"previous_response_id":null,"instructions":null,"output":[{"type":"function_call","id":"fc_0f454e8848f152d4006b176a976c0487d2a13ebe0676b4f71b","call_id":"call_4e22d5437d2d46c8a7f37ff08e8112bb","name":"square_root","arguments":"{\"number\":132413}","status":"completed"}],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]},"output_schema":null,"strict":true}],"tool_choice":"required","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":{"input_tokens":73,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":19,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":92},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"flex","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
         headers:
             Access-Control-Expose-Headers:
-                - X-Request-ID, Server-Timing-Total
+                - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
                 - CF-Ray
                 - CF-Ray
             Alt-Svc:
                 - h3=":443"; ma=86400
+            Cache-Control:
+                - no-cache
             Cf-Cache-Status:
                 - DYNAMIC
             Cf-Ray:
-                - a52eee0ace1a2df2-YUL
+                - a66851c64b11a313-YUL
             Content-Type:
-                - text/event-stream; charset=utf-8
+                - text/event-stream
             Openai-Processing-Ms:
-                - "1830"
+                - "395"
             Openai-Version:
                 - "2020-10-01"
             Server:
@@ -94,4 +96,4 @@ interactions:
                 - 37ms
         status: 200 OK
         code: 200
-        duration: 1.974s
+        duration: 1.363s

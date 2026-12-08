@@ -1200,7 +1200,10 @@ func (f *FunctionResponse) From(in *genai.ToolCallResult) {
 	f.ID = in.ID
 	f.Name = in.Name
 	// Must match functionResponse
-	f.Response = StructValue{"response": jsontext.Value(strconv.AppendQuote(nil, in.Result))}
+	// Invalid UTF-8 becomes U+FFFD; strconv quoting would emit \x escapes,
+	// which are not JSON.
+	v, _ := jsontext.AppendQuote(nil, in.Result)
+	f.Response = StructValue{"response": v}
 }
 
 // ExecutableCode is documented at https://ai.google.dev/api/caching?hl=en#ExecutableCode

@@ -33,3 +33,35 @@ interactions:
         status: 200 OK
         code: 200
         duration: 657ms
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 995
+        host: 127.0.0.1
+        body: |
+            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"HPlJyfQdLxX7qD445NKGdytAHAFAU7mP","function":{"name":"get_hostname","arguments":"{}"}}],"reasoning_content":"We need to call get_hostname function (no parameters). Then output only the hostname. Let's do that."},{"role":"tool","content":[{"type":"text","text":"genai-smoke"}],"name":"get_hostname","tool_call_id":"HPlJyfQdLxX7qD445NKGdytAHAFAU7mP"}],"tools":[{"type":"function","function":{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object"}}}],"tool_choice":"auto","parallel_tool_calls":true,"reasoning_format":"deepseek","chat_template_kwargs":{"enable_thinking":true},"cache_prompt":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: http://127.0.0.1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 789
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"genai-smoke","reasoning_content":"The tool returned \"genai-smoke\". The user wants only the hostname, no explanation. So we reply with just that."}}],"created":1796696836,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":33,"prompt_tokens":155,"total_tokens":188,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-SESq7V22ZReaQCgUH62imfcDMG0nVQWO","timings":{"cache_n":0,"prompt_n":155,"prompt_ms":1055.761,"prompt_per_token_ms":6.811361290322581,"prompt_per_second":146.81353071386422,"predicted_n":33,"predicted_ms":2982.264,"predicted_per_token_ms":93.19575,"predicted_per_second":10.730103035814402}}'
+        headers:
+            Content-Length:
+                - "789"
+            Content-Type:
+                - application/json; charset=utf-8
+            Keep-Alive:
+                - timeout=5, max=100
+            Server:
+                - llama.cpp
+        status: 200 OK
+        code: 200
+        duration: 4.104s

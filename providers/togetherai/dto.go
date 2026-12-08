@@ -258,7 +258,8 @@ type ChatTemplateKwargs struct {
 
 // Message is documented at https://docs.together.ai/reference/chat-completions-1
 type Message struct {
-	Role             string         `json:"role,omitzero"` // "system", "assistant", "user"
+	Role             string         `json:"role,omitzero"` // "system", "assistant", "user", "tool"
+	Name             string         `json:"name,omitzero"`
 	Content          Contents       `json:"content,omitzero"`
 	Reasoning        string         `json:"reasoning,omitzero"`
 	ReasoningContent string         `json:"reasoning_content,omitzero"`
@@ -333,6 +334,7 @@ func (m *Message) From(in *genai.Message) error {
 		// The Init method handles multiple tool call results by creating multiple messages.
 		m.Content = Contents{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 		m.ToolCallID = in.ToolCallResults[0].ID
+		m.Name = in.ToolCallResults[0].Name
 	}
 	return nil
 }

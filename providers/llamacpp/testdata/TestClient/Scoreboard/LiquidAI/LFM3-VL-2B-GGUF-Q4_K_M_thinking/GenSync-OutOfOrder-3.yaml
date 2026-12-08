@@ -33,3 +33,35 @@ interactions:
         status: 200 OK
         code: 200
         duration: 3.908s
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 3567
+        host: 127.0.0.1
+        body: |
+            {"messages":[{"role":"system","content":[{"type":"text","text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},{"role":"user","content":[{"type":"text","text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","content":[{"type":"text","text":"Start the checks together if possible."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"1vOkGRxRNEziAgFYvmjfHzBMoaDsXpLr","function":{"name":"task_status","arguments":"{\"task_id\":3}"}},{"type":"function","index":0,"id":"8fjcKh9iJ3PHdpoD74HvqJY12IV7SXaf","function":{"name":"task_status","arguments":"{\"task_id\":7}"}},{"type":"function","index":0,"id":"I4yo9ScmHgljNMfhzq5wVGIVRqwL92Wq","function":{"name":"task_status","arguments":"{\"task_id\":11}"}}],"reasoning_content":"The user wants me to check the status and reference for three specific tasks: 3, 7, and 11. They said \"start the checks together if possible,\" which implies they want all three checked in one go rather than sequentially. I can use the task_status tool for each task ID, but since the tool only accepts a single task_id at a time, I need to make separate calls. However, the user's request is to start them together, so I'll initiate all three checks now. The response should be terse and natural, just confirming the actions taken."},{"role":"user","content":[{"type":"text","text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","content":[{"type":"text","text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]},{"role":"assistant","content":[{"type":"text","text":"Task 7 is still pending; I don't have its reference yet."}],"reasoning_content":"The user is asking for task 7's reference specifically, and they've clarified that I should only provide that information, not the others. I already called task_status for task 7 earlier, and it returned a status of \"pending\" with no reference field. So the reference isn't available yet. The user wants me to confirm I'm still waiting and not mention any other tasks' references. My response should be terse and directly address that, without extra details or speculation about why it's pending."},{"role":"tool","content":[{"type":"text","text":"{\"id\":11,\"status\":\"paused\",\"reference\":\"cyan\"}"}],"name":"task_status","tool_call_id":"I4yo9ScmHgljNMfhzq5wVGIVRqwL92Wq"},{"role":"tool","content":[{"type":"text","text":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}],"name":"task_status","tool_call_id":"8fjcKh9iJ3PHdpoD74HvqJY12IV7SXaf"},{"role":"tool","content":[{"type":"text","text":"{\"id\":3,\"status\":\"running\",\"reference\":\"amber\"}"}],"name":"task_status","tool_call_id":"1vOkGRxRNEziAgFYvmjfHzBMoaDsXpLr"},{"role":"user","content":[{"type":"text","text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}],"tool_choice":"auto","parallel_tool_calls":true,"reasoning_format":"deepseek","chat_template_kwargs":{"enable_thinking":true},"cache_prompt":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: http://127.0.0.1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1080
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Yes, task 7''s reference is violet.","reasoning_content":"The user is asking again for task 7''s reference, but I already have that information from the previous tool result: task 7 has status \"waiting\" and reference \"violet\". The user wants a simple confirmation without extra details about other tasks. So I should just state the reference directly, no need to repeat or add anything else."}}],"created":1796696851,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":82,"prompt_tokens":622,"total_tokens":704,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-xokJ9dRTNLSE7VD00MZk8oPQeaYDlyh9","timings":{"cache_n":0,"prompt_n":622,"prompt_ms":3622.883,"prompt_per_token_ms":5.824570739549839,"prompt_per_second":171.68647179608064,"predicted_n":82,"predicted_ms":10918.934,"predicted_per_token_ms":134.80165432098764,"predicted_per_second":7.418306585606252,"draft_n":64,"draft_n_accepted":3}}'
+        headers:
+            Content-Length:
+                - "1080"
+            Content-Type:
+                - application/json; charset=utf-8
+            Keep-Alive:
+                - timeout=5, max=100
+            Server:
+                - llama.cpp
+        status: 200 OK
+        code: 200
+        duration: 14.601s

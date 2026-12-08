@@ -1,5 +1,21 @@
 # Pending genai release notes
 
+- groq, openrouter, pollinations, togetherai: DTOs gain message and content
+  fields their APIs accept, including on tool messages: groq `document`
+  parts; openrouter `input_audio`, `video_url` and `file` parts with
+  `cache_control` and `prompt_cache_breakpoint`; pollinations `name`,
+  `cache_control`, `video_url` parts, image `detail` and `mime_type`, and
+  file `file_id` and `mime_type`; togetherai `name`.
+- llamacpp, openairesponses, togetherai: tool results carry
+  the tool name, which their APIs accept on tool messages and llama.cpp chat
+  templates render.
+- Breaking: deepseek `Message.Content` is `Contents`, a list of `Content`
+  parts (`text`, `image_url`, `file`) that the user and tool messages
+  accept; a single text part is sent as a string. User messages accept
+  image documents, inline or by URL; deepseek-flash reads them.
+- gemini: tool results that are not valid UTF-8 are sent as valid JSON;
+  invalid bytes become U+FFFD instead of Go `\x` escapes, which are not
+  JSON.
 - anthropic: replies that hold remote MCP tool calls and results can be sent
   back in a later request. `mcp_tool_result` replies failed with
   `field Opaque.mcp_tool_result.content not found`, or `is_error not found`

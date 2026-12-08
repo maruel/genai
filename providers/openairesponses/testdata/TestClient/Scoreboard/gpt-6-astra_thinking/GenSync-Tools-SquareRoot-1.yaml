@@ -23,32 +23,37 @@ interactions:
         uncompressed: true
         body: |-
             {
-              "id": "resp_0c7684168fae3082006ac06c5ac9cc87d28cf21a8da3fd53b3",
-              "object": "response",
-              "created_at": 1790995546,
-              "status": "completed",
-              "access_programs": null,
+              "access_programs": {
+                "cyber": "standard"
+              },
               "background": false,
               "billing": {
                 "payer": "openai"
               },
-              "completed_at": 1790995547,
+              "completed_at": 1796696807,
+              "created_at": 1796696806,
               "error": null,
               "frequency_penalty": 0.0,
+              "id": "resp_09ec117bf73f8ce3006b176ae61ebc87d2ac094b405fe7684a",
+              "image": {
+                "context_compression": "disabled"
+              },
               "incomplete_details": null,
+              "input_transformations": [],
               "instructions": null,
               "max_output_tokens": null,
               "max_tool_calls": null,
               "model": "gpt-6-astra",
               "moderation": null,
+              "object": "response",
               "output": [
                 {
-                  "id": "fc_0c7684168fae3082006ac06c5b88cc87d286fbdc17f44de387",
-                  "type": "function_call",
-                  "status": "completed",
                   "arguments": "{\"number\":132413}",
-                  "call_id": "call_qjNoTy23hpQ8qrKdU9SWDf8p",
-                  "name": "square_root"
+                  "call_id": "call_ed4772dd77c0418281f985b87864af83",
+                  "id": "fc_09ec117bf73f8ce3006b176ae7258087d28b166a1c86a22b41",
+                  "name": "square_root",
+                  "status": "completed",
+                  "type": "function_call"
                 }
               ],
               "parallel_tool_calls": true,
@@ -64,6 +69,7 @@ interactions:
               },
               "safety_identifier": null,
               "service_tier": "flex",
+              "status": "completed",
               "store": true,
               "temperature": 1.0,
               "text": {
@@ -93,47 +99,51 @@ interactions:
               },
               "tools": [
                 {
-                  "type": "function",
                   "description": "Calculates and return the square root of a number",
                   "name": "square_root",
                   "output_schema": null,
                   "parameters": {
                     "$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "additionalProperties": false,
                     "properties": {
                       "number": {
                         "type": "number"
                       }
                     },
-                    "additionalProperties": false,
-                    "type": "object",
                     "required": [
                       "number"
-                    ]
+                    ],
+                    "type": "object"
                   },
-                  "strict": true
+                  "strict": true,
+                  "type": "function"
                 }
               ],
               "top_logprobs": 0,
               "top_p": 0.98,
               "truncation": "disabled",
               "usage": {
-                "input_tokens": 73,
+                "input_tokens": 83,
                 "input_tokens_details": {
                   "cache_write_tokens": 0,
+                  "cache_write_tokens_details": {
+                    "ttl_12h_tokens": 0,
+                    "ttl_30m_tokens": 0
+                  },
                   "cached_tokens": 0
                 },
                 "output_tokens": 19,
                 "output_tokens_details": {
                   "reasoning_tokens": 0
                 },
-                "total_tokens": 92
+                "total_tokens": 102
               },
               "user": null,
               "metadata": {}
             }
         headers:
             Access-Control-Expose-Headers:
-                - X-Request-ID
+                - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
                 - CF-Ray
                 - CF-Ray
             Alt-Svc:
@@ -141,11 +151,11 @@ interactions:
             Cf-Cache-Status:
                 - DYNAMIC
             Cf-Ray:
-                - a4489cd6fd91f867-YUL
+                - a66853bddb8edfaf-YUL
             Content-Type:
                 - application/json
             Openai-Processing-Ms:
-                - "1008"
+                - "1420"
             Openai-Version:
                 - "2020-10-01"
             Server:
@@ -155,17 +165,17 @@ interactions:
             X-Content-Type-Options:
                 - nosniff
             X-Ratelimit-Limit-Requests:
-                - "500"
+                - "5000"
             X-Ratelimit-Limit-Tokens:
-                - "500000"
+                - "1000000"
             X-Ratelimit-Remaining-Requests:
-                - "498"
+                - "4999"
             X-Ratelimit-Remaining-Tokens:
-                - "499475"
+                - "1000000"
             X-Ratelimit-Reset-Requests:
-                - 240ms
+                - 12ms
             X-Ratelimit-Reset-Tokens:
-                - 63ms
+                - 0s
         status: 200 OK
         code: 200
-        duration: 1.092s
+        duration: 1.483s

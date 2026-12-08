@@ -9,6 +9,10 @@
 package deepseek
 
 import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strings"
@@ -142,7 +146,7 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 	}
 
 	if sp != "" {
-		c.Messages = append(c.Messages, Message{Role: "system", Content: sp})
+		c.Messages = append(c.Messages, Message{Role: "system", Content: Contents{{Type: ContentText, Text: sp}}})
 	}
 	for i := range msgs {
 		// Split messages into multiple messages as needed.
@@ -196,10 +200,10 @@ func (c *ChatRequest) SetStream(stream bool) {
 
 // Message is documented at https://api-docs.deepseek.com/api/create-chat-completion
 type Message struct {
-	Role             string     `json:"role,omitzero"` // "system", "assistant", "user"
-	Name             string     `json:"name,omitzero"` // An optional name for the participant. Provides the model information to differentiate between participants of the same role.
-	Content          string     `json:"content,omitzero"`
-	Prefix           bool       `json:"prefix,omitzero"` // Force the model to start its answer by the content of the supplied prefix in this assistant message.
+	Role             string     `json:"role,omitzero"`    // "system", "assistant", "user"
+	Name             string     `json:"name,omitzero"`    // An optional name for the participant. Provides the model information to differentiate between participants of the same role.
+	Content          Contents   `json:"content,omitzero"` // Parts only in "user" and "tool" messages.
+	Prefix           bool       `json:"prefix,omitzero"`  // Force the model to start its answer by the content of the supplied prefix in this assistant message.
 	ReasoningContent string     `json:"reasoning_content,omitzero"`
 	ToolCalls        []ToolCall `json:"tool_calls,omitzero"`
 	ToolCallID       string     `json:"tool_call_id,omitzero"` // Tool call that this message is responding to, with response in Content field.
@@ -220,33 +224,18 @@ func (m *Message) From(in *genai.Message) error {
 	}
 	m.Name = in.User
 	if len(in.Requests) == 1 {
-		switch {
-		case in.Requests[0].Text != "":
-			m.Content += in.Requests[0].Text
-		case !in.Requests[0].Doc.IsZero():
-			mimeType, data, err := in.Requests[0].Doc.Read(10 * 1024 * 1024)
-			if err != nil {
-				return fmt.Errorf("failed to read document: %w", err)
-			}
-			if !strings.HasPrefix(mimeType, "text/") {
-				return fmt.Errorf("deepseek only supports text documents, got %s", mimeType)
-			}
-			if in.Requests[0].Doc.URL != "" {
-				return fmt.Errorf("%s documents must be provided inline, not as a URL", mimeType)
-			}
-			m.Content += string(data)
-		default:
-			return errors.New("unknown Request type")
-		}
-		return nil
+		m.Content = Contents{{}}
+		return m.Content[0].FromRequest(&in.Requests[0])
 	}
+	// Assistant content is a string.
+	var text strings.Builder
 	for i := range in.Replies {
 		if len(in.Replies[i].Opaque) != 0 {
 			return fmt.Errorf("reply #%d: field Reply.Opaque not supported", i)
 		}
 		switch {
 		case in.Replies[i].Text != "":
-			m.Content += in.Replies[i].Text
+			text.WriteString(in.Replies[i].Text)
 		case !in.Replies[i].Doc.IsZero():
 			mimeType, data, err := in.Replies[i].Doc.Read(10 * 1024 * 1024)
 			if err != nil {
@@ -256,9 +245,9 @@ func (m *Message) From(in *genai.Message) error {
 				return fmt.Errorf("reply #%d: deepseek doesn't support document content blocks with URLs", i)
 			}
 			if !strings.HasPrefix(mimeType, "text/") {
-				return fmt.Errorf("reply #%d: deepseek only supports text documents, got %s", 0, mimeType)
+				return fmt.Errorf("reply #%d: deepseek only supports text documents, got %s", i, mimeType)
 			}
-			m.Content += string(data)
+			text.Write(data)
 		case in.Replies[i].Reasoning != "":
 			// DeepSeek requires reasoning_content to be passed back in
 			// multi-turn conversations when thinking mode is enabled.
@@ -274,10 +263,13 @@ func (m *Message) From(in *genai.Message) error {
 			return errors.New("unknown Reply type")
 		}
 	}
+	if text.Len() != 0 {
+		m.Content = Contents{{Type: ContentText, Text: text.String()}}
+	}
 	if len(in.ToolCallResults) != 0 {
 		// Process only the first tool call result in this method.
 		// The Init method handles multiple tool call results by creating multiple messages.
-		m.Content = in.ToolCallResults[0].Result
+		m.Content = Contents{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
 		m.ToolCallID = in.ToolCallResults[0].ID
 	}
 	return nil
@@ -289,14 +281,133 @@ func (m *Message) To(out *genai.Message) {
 	if m.ReasoningContent != "" {
 		out.Replies = append(out.Replies, genai.Reply{Reasoning: m.ReasoningContent})
 	}
-	if m.Content != "" {
-		out.Replies = append(out.Replies, genai.Reply{Text: m.Content})
+	if t := m.Content.Text(); t != "" {
+		out.Replies = append(out.Replies, genai.Reply{Text: t})
 	}
 	for i := range m.ToolCalls {
 		out.Replies = append(out.Replies, genai.Reply{})
 		m.ToolCalls[i].To(&out.Replies[len(out.Replies)-1].ToolCall)
 	}
 }
+
+// Contents is a message content: a string, or content parts in "user" and
+// "tool" messages. Responses always hold a string.
+type Contents []Content
+
+// IsZero reports whether the value is zero.
+func (c *Contents) IsZero() bool {
+	return len(*c) == 0
+}
+
+// Text returns the concatenated text parts.
+func (c *Contents) Text() string {
+	if len(*c) == 1 {
+		return (*c)[0].Text
+	}
+	var b strings.Builder
+	for i := range *c {
+		b.WriteString((*c)[i].Text)
+	}
+	return b.String()
+}
+
+// MarshalJSON implements [json.Marshaler]. A single text part is sent as a
+// string, the only form "system" and "assistant" messages accept.
+func (c *Contents) MarshalJSON() ([]byte, error) {
+	if len(*c) == 1 && (*c)[0].Type == ContentText {
+		return json.Marshal((*c)[0].Text, internal.JSONMarshalOptions)
+	}
+	return json.Marshal([]Content(*c), internal.JSONMarshalOptions)
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	switch {
+	case bytes.Equal(b, []byte("null")):
+		*c = nil
+		return nil
+	case b.Kind() == '[':
+		return json.Unmarshal(b, (*[]Content)(c), dec.Options())
+	}
+	s := ""
+	if err := json.Unmarshal(b, &s, dec.Options()); err != nil {
+		return err
+	}
+	if s != "" {
+		*c = Contents{{Type: ContentText, Text: s}}
+	} else {
+		*c = nil
+	}
+	return nil
+}
+
+// Content is a content part, documented at
+// https://api-docs.deepseek.com/api/create-chat-completion
+type Content struct {
+	Type ContentType `json:"type,omitzero"`
+
+	// Type == [ContentText]
+	Text string `json:"text,omitzero"`
+
+	// Type == [ContentImageURL]
+	ImageURL struct {
+		URL    string `json:"url,omitzero"`    // http(s) URL up to 8192 characters, or base64 data URL.
+		Detail string `json:"detail,omitzero"` // "low", "high", "original", "auto"
+	} `json:"image_url,omitzero"`
+
+	// Type == [ContentFile]: exactly one of FileID or FileData.
+	FileID   string `json:"file_id,omitzero"`   // From the Files API, "file-api-...".
+	FileData string `json:"file_data,omitzero"` // Base64 data URL.
+	Filename string `json:"filename,omitzero"`  // Only with FileData.
+}
+
+// FromRequest converts from a genai request.
+func (c *Content) FromRequest(in *genai.Request) error {
+	if in.Text != "" {
+		c.Type = ContentText
+		c.Text = in.Text
+		return nil
+	}
+	if in.Doc.IsZero() {
+		return errors.New("unknown Request type")
+	}
+	mimeType, data, err := in.Doc.Read(10 * 1024 * 1024)
+	if err != nil {
+		return fmt.Errorf("failed to read document: %w", err)
+	}
+	switch {
+	case (in.Doc.URL != "" && mimeType == "") || strings.HasPrefix(mimeType, "image/"):
+		c.Type = ContentImageURL
+		if in.Doc.URL != "" {
+			c.ImageURL.URL = in.Doc.URL
+		} else {
+			c.ImageURL.URL = "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data)
+		}
+	case strings.HasPrefix(mimeType, "text/"):
+		if in.Doc.URL != "" {
+			return fmt.Errorf("%s documents must be provided inline, not as a URL", mimeType)
+		}
+		c.Type = ContentText
+		c.Text = string(data)
+	default:
+		return fmt.Errorf("deepseek only supports text and image documents, got %s", mimeType)
+	}
+	return nil
+}
+
+// ContentType is a content part type.
+type ContentType string
+
+// Content part types.
+const (
+	ContentFile     ContentType = "file"
+	ContentImageURL ContentType = "image_url"
+	ContentText     ContentType = "text"
+)
 
 // ToolCall is a provider-specific tool call.
 type ToolCall struct {

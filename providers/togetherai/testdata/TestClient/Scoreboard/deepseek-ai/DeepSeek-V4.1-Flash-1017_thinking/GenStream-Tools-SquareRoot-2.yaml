@@ -6,10 +6,10 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 813
+        content_length: 943
         host: api.together.xyz
         body: |
-            {"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","stream":true,"messages":[{"role":"user","content":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."},{"role":"assistant","tool_calls":[{"index":0,"id":"call_01a18fcdb0a077628dda0a6e","type":"function","function":{"name":"square_root","arguments":"{\"number\":132413}"}}]},{"role":"tool","content":"363.89","tool_call_id":"call_01a18fcdb0a077628dda0a6e"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none"}
+            {"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","stream":true,"messages":[{"role":"user","content":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."},{"role":"assistant","reasoning_content":"We need need call tool, reply only result. Need calculate square root 132413 via tool.","tool_calls":[{"index":0,"id":"call_01a253784c9c7692b4e04dc7","type":"function","function":{"name":"square_root","arguments":"{\"number\":132413}"}}]},{"role":"tool","name":"square_root","content":"363.89","tool_call_id":"call_01a253784c9c7692b4e04dc7"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none"}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -21,21 +21,43 @@ interactions:
         proto_minor: 0
         content_length: -1
         body: |+
-            data: {"id":"f373176f-aws_cc1","object":"chat.completion.chunk","created":1793413984,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"role":"assistant","content":"","reasoning_content":"","refusal":null},"logprobs":null,"finish_reason":null}],"usage":null}
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"role":"assistant","content":"","reasoning_content":"","refusal":null},"logprobs":null,"finish_reason":null}],"usage":null}
 
-            data: {"id":"f373176f-aws_cc1","object":"chat.completion.chunk","created":1793413984,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":"The"},"logprobs":null,"finish_reason":null}],"usage":null}
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":"We"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-            data: {"id":"f373176f-aws_cc1","object":"chat.completion.chunk","created":1793413984,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" tool returned"},"logprobs":null,"finish_reason":null}],"usage":null}
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" need answer only result"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-            data: {"id":"f373176f-aws_cc1","object":"chat.completion.chunk","created":1793413984,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" 363.89. Need"},"logprobs":null,"finish_reason":null}],"usage":null}
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":". Tool"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-            data: {"id":"f373176f-aws_cc1","object":"chat.completion.chunk","created":1793413984,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" reply with only"},"logprobs":null,"finish_reason":null}],"usage":null}
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" result"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-            data: {"id":"f373176f-aws_cc1","object":"chat.completion.chunk","created":1793413984,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" result."},"logprobs":null,"finish_reason":null}],"usage":null}
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" 363.89. Need"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-            data: {"id":"f373176f-aws_cc1","object":"chat.completion.chunk","created":1793413984,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"363.89"},"logprobs":null,"finish_reason":null}],"usage":null}
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" likely exact"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-            data: {"id":"f373176f-aws_cc1","object":"chat.completion.chunk","created":1793413984,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{},"logprobs":null,"finish_reason":"stop","matched_stop":1}],"usage":null}
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":"? It says use"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" square_root tool"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" calculate"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" sqrt"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" "},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":"132413 and"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" reply only result. Output"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" \""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":"363.89\". Ensure no"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"reasoning_content":" explanation."},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"363.89"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1","object":"chat.completion.chunk","created":1796696722,"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","system_fingerprint":"default","choices":[{"index":0,"delta":{},"logprobs":null,"finish_reason":"stop","matched_stop":1}],"usage":null}
 
             data: [DONE]
 
@@ -46,12 +68,14 @@ interactions:
                 - '*'
             Alt-Svc:
                 - h3=":443"; ma=86400
+            Baggage:
+                - inference.request_id=4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1
             Cache-Control:
                 - no-cache
             Cf-Cache-Status:
                 - DYNAMIC
             Cf-Ray:
-                - a52f40bb28b85683-YUL
+                - a66851b508f0a2ab-YUL
             Content-Type:
                 - text/event-stream
             Server:
@@ -59,31 +83,27 @@ interactions:
             Strict-Transport-Security:
                 - max-age=15552000; includeSubDomains
             Traceparent:
-                - 00-956b5ccbbc0d9f274a9fefabf21b00c7-ba57425ca7e6f981-01
+                - 00-c5355e1a9df631008c5f038b4c6b9486-1edee860017a8150-01
             Vary:
                 - origin, access-control-request-method, access-control-request-headers, accept-encoding
             X-Api-Received:
-                - "2026-10-31T02:33:04.579Z"
+                - "2026-12-08T02:25:22.749Z"
             X-Cluster:
-                - dep-agqykir3552a5k6yejumkpwg2u
+                - dep-agrd5pqiqr2afbjainyiu2oiua
             X-Smg-Parser:
                 - legacy
             X-Smg-Routed-Worker-Id:
-                - grpc://127.0.0.1:8100
-            X-Together-Cluster:
-                - caw1b-b200-2
+                - grpc://10.245.102.21:50051@3
             X-Together-Path-Policy-Mode:
                 - enforce
             X-Together-Path-Policy-Source:
                 - ca-central-1
             X-Together-Path-Policy-Version:
-                - "202"
+                - "270"
             X-Together-Routing:
                 - de2
-            X-Together-Target-Cluster:
-                - caw1b-b200-2
             X-Together-Trace-Info:
-                - f373176f-aws_cc1/9a4b68f2/fd83cce7/c3005598
+                - 4c494cb7d0314a9baf22edcc5b8657f6-aws_cc1/23b2df96/e0a7fc6e/0549a25e
         status: 200 OK
         code: 200
-        duration: 202ms
+        duration: 167ms

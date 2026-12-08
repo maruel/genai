@@ -420,7 +420,8 @@ func (m *Message) To(out *genai.Message) error {
 	if m.Reasoning != nil && *m.Reasoning != "" {
 		out.Replies = append(out.Replies, genai.Reply{Reasoning: *m.Reasoning})
 	}
-	for _, c := range m.Content {
+	for i := range m.Content {
+		c := &m.Content[i]
 		switch c.Type {
 		case ContentText:
 			if c.Text == "" {
@@ -500,11 +501,35 @@ type Content struct {
 	// Type == "text"
 	Text string `json:"text,omitzero"`
 
+	// Type == "text", "input_audio", "file": cache breakpoints. OpenRouter converts
+	// between CacheControl and PromptCacheBreakpoint for the serving provider.
+	CacheControl          *CacheControl          `json:"cache_control,omitzero"`
+	PromptCacheBreakpoint *PromptCacheBreakpoint `json:"prompt_cache_breakpoint,omitzero"`
+
 	// Type == "image_url"
 	ImageURL struct {
-		Detail string `json:"detail,omitzero"` // "auto", "low", "high"
+		Detail string `json:"detail,omitzero"` // "auto", "low", "high", "original"
 		URL    string `json:"url,omitzero"`    // URL or base64 encoded image
 	} `json:"image_url,omitzero"`
+
+	// Type == "input_audio"
+	InputAudio struct {
+		Data   string `json:"data,omitzero"`   // Base64 encoded audio.
+		Format string `json:"format,omitzero"` // "wav", "mp3", "flac", "m4a", "ogg", "aiff", "aac", "pcm16", "pcm24"; varies by provider.
+	} `json:"input_audio,omitzero"`
+
+	// Type == "video_url"
+	VideoURL struct {
+		URL        string `json:"url,omitzero"`        // URL or data: URL.
+		Processing string `json:"processing,omitzero"` // "agentic", "static"
+	} `json:"video_url,omitzero"`
+
+	// Type == "file"
+	File struct {
+		FileData string `json:"file_data,omitzero"` // Base64 data URL or URL.
+		FileID   string `json:"file_id,omitzero"`
+		Filename string `json:"filename,omitzero"`
+	} `json:"file,omitzero"`
 }
 
 // FromRequest converts from a genai request.
@@ -578,13 +603,28 @@ func (c *Content) FromReply(in *genai.Reply) error {
 	return &internal.BadError{Err: errors.New("unknown Reply type")}
 }
 
+// CacheControl is an Anthropic-style cache breakpoint on a content part.
+type CacheControl struct {
+	Type string `json:"type,omitzero"` // "ephemeral"
+	TTL  string `json:"ttl,omitzero"`  // "5m", "1h"
+}
+
+// PromptCacheBreakpoint is an OpenAI-style cache breakpoint on a content part.
+type PromptCacheBreakpoint struct {
+	Mode string `json:"mode,omitzero"` // "explicit"
+	TTL  string `json:"ttl,omitzero"`  // "30m", "12h"; overrides the request-level TTL.
+}
+
 // ContentType is a provider-specific content type.
 type ContentType string
 
 // Content type values.
 const (
-	ContentText     ContentType = "text"
-	ContentImageURL ContentType = "image_url"
+	ContentFile       ContentType = "file"
+	ContentImageURL   ContentType = "image_url"
+	ContentInputAudio ContentType = "input_audio"
+	ContentText       ContentType = "text"
+	ContentVideoURL   ContentType = "video_url"
 )
 
 // Tool is a provider-specific tool definition.

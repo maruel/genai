@@ -33,3 +33,35 @@ interactions:
         status: 200 OK
         code: 200
         duration: 763ms
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 2728
+        host: 127.0.0.1
+        body: |
+            {"messages":[{"role":"system","content":[{"type":"text","text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},{"role":"user","content":[{"type":"text","text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","content":[{"type":"text","text":"Start the checks together if possible."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"LDQ1iPwwPs90zyd6cssV7nP4MoDZliti","function":{"name":"task_status","arguments":"{\"task_id\":3}"}},{"type":"function","index":0,"id":"hzhr9vGCQNT1Z1qa0CQ5EFGrx5LiWhGY","function":{"name":"task_status","arguments":"{\"task_id\":7}"}},{"type":"function","index":0,"id":"ltISJCQ1iHrE5m6FuqIN8R0iItReaC9e","function":{"name":"task_status","arguments":"{\"task_id\":11}"}}]},{"role":"user","content":[{"type":"text","text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","content":[{"type":"text","text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"RzYFeVic9xuan9Ab0tY47MvwMlU5mlzR","function":{"name":"task_status","arguments":"{\"task_id\":7}"}}]},{"role":"tool","content":[{"type":"text","text":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}],"name":"task_status","tool_call_id":"RzYFeVic9xuan9Ab0tY47MvwMlU5mlzR"},{"role":"tool","content":[{"type":"text","text":"{\"id\":11,\"status\":\"paused\",\"reference\":\"cyan\"}"}],"name":"task_status","tool_call_id":"ltISJCQ1iHrE5m6FuqIN8R0iItReaC9e"},{"role":"tool","content":[{"type":"text","text":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}],"name":"task_status","tool_call_id":"hzhr9vGCQNT1Z1qa0CQ5EFGrx5LiWhGY"},{"role":"tool","content":[{"type":"text","text":"{\"id\":3,\"status\":\"running\",\"reference\":\"amber\"}"}],"name":"task_status","tool_call_id":"LDQ1iPwwPs90zyd6cssV7nP4MoDZliti"},{"role":"user","content":[{"type":"text","text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}],"tool_choice":"auto","parallel_tool_calls":true,"reasoning_format":"deepseek","chat_template_kwargs":{"enable_thinking":true},"cache_prompt":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: http://127.0.0.1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 749
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The status of task 7 shows that its reference is \"violet\". There is no need to wait further."}}],"created":1796696812,"model":"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":24,"prompt_tokens":471,"total_tokens":495,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-j8o8Z3ikIEYyGvT5A4GDjNlh05DY6Ra9","timings":{"cache_n":0,"prompt_n":471,"prompt_ms":4652.595,"prompt_per_token_ms":9.878121019108281,"prompt_per_second":101.23382757364438,"predicted_n":24,"predicted_ms":1494.047,"predicted_per_token_ms":64.95856521739131,"predicted_per_second":15.394428689325034}}'
+        headers:
+            Content-Length:
+                - "749"
+            Content-Type:
+                - application/json; charset=utf-8
+            Keep-Alive:
+                - timeout=5, max=100
+            Server:
+                - llama.cpp
+        status: 200 OK
+        code: 200
+        duration: 6.198s

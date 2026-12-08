@@ -219,10 +219,12 @@ const (
 
 // Message is a provider-specific message.
 type Message struct {
-	Role       string     `json:"role"` // "system", "assistant", "user"
-	Content    Contents   `json:"content,omitzero"`
-	ToolCalls  []ToolCall `json:"tool_calls,omitzero"`
-	ToolCallID string     `json:"tool_call_id,omitzero"`
+	Role         string        `json:"role"` // "system", "assistant", "user", "tool"
+	Name         string        `json:"name,omitzero"`
+	Content      Contents      `json:"content,omitzero"`
+	ToolCalls    []ToolCall    `json:"tool_calls,omitzero"`
+	ToolCallID   string        `json:"tool_call_id,omitzero"`
+	CacheControl *CacheControl `json:"cache_control,omitzero"`
 }
 
 // From must be called with at most one ToolCallResults.
@@ -324,10 +326,25 @@ type Content struct {
 	// Type == "text"
 	Text string `json:"text,omitzero"`
 
+	// Type == "text", "input_audio", "file": cache breakpoints for Gemini, Claude
+	// and Nova models.
+	CacheControl *CacheControl `json:"cache_control,omitzero"`
+	// Type == "text", "image_url", "input_audio", "file": breakpoint when
+	// prompt_cache_options.mode is "explicit".
+	PromptCacheBreakpoint *PromptCacheBreakpoint `json:"prompt_cache_breakpoint,omitzero"`
+
 	// Type == "image_url"
 	ImageURL struct {
-		URL string `json:"url,omitzero"` // URL or base64 encoded image
+		URL      string `json:"url,omitzero"`       // URL or base64 encoded image
+		Detail   string `json:"detail,omitzero"`    // "auto", "low", "high"
+		MimeType string `json:"mime_type,omitzero"` // e.g. "image/jpeg"
 	} `json:"image_url,omitzero"`
+
+	// Type == "video_url"
+	VideoURL struct {
+		URL      string `json:"url,omitzero"`       // YouTube, gs://, https:// or data: URL.
+		MimeType string `json:"mime_type,omitzero"` // Detected as "video/mp4" for YouTube.
+	} `json:"video_url,omitzero"`
 
 	// Type == "input_audio"
 	InputAudio struct {
@@ -445,6 +462,19 @@ type FileContent struct {
 	Filename string `json:"filename,omitzero"`
 	Data     string `json:"file_data,omitzero"` // PDF data URI.
 	URL      string `json:"file_url,omitzero"`
+	ID       string `json:"file_id,omitzero"`
+	MimeType string `json:"mime_type,omitzero"`
+}
+
+// CacheControl marks the end of a static prompt prefix to cache.
+type CacheControl struct {
+	Type string `json:"type,omitzero"` // "ephemeral"
+}
+
+// PromptCacheBreakpoint marks the end of a static prompt prefix when
+// prompt_cache_options.mode is "explicit".
+type PromptCacheBreakpoint struct {
+	Mode string `json:"mode,omitzero"` // "explicit"
 }
 
 // ContentType is a provider-specific content type.
@@ -456,6 +486,7 @@ const (
 	ContentImageURL ContentType = "image_url"
 	ContentAudio    ContentType = "input_audio"
 	ContentFile     ContentType = "file"
+	ContentVideoURL ContentType = "video_url"
 )
 
 // Tool is a provider-specific tool definition.
@@ -635,7 +666,7 @@ func (m *MessageResponse) To(out *genai.Message) error {
 		if content[i].Text != "" {
 			out.Replies = append(out.Replies, genai.Reply{Text: content[i].Text})
 		} else {
-			return &internal.BadError{Err: fmt.Errorf("unsupported content #%d: %q", i, content[i])}
+			return &internal.BadError{Err: fmt.Errorf("unsupported content #%d type %q", i, content[i].Type)}
 		}
 	}
 	if m.ReasoningContent != "" {

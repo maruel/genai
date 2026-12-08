@@ -895,7 +895,7 @@ type Message struct {
 		Transcript string `json:"transcript,omitzero"` // Transcript of generated audio (output)
 	} `json:"audio,omitzero"`
 	ToolCalls   []ToolCall   `json:"tool_calls,omitzero"`
-	ToolCallID  string       `json:"tool_call_id,omitzero"` // TODO: Document the role of this field.
+	ToolCallID  string       `json:"tool_call_id,omitzero"` // Tool call that this message is responding to.
 	Annotations []Annotation `json:"annotations,omitzero"`
 }
 

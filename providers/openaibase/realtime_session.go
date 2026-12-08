@@ -22,10 +22,10 @@ import (
 	"github.com/maruel/genai/internal/realtime"
 )
 
-// RealtimeOption configures OpenAI Realtime beyond the portable session contract.
-//
 // TODO: Expose G.711 codecs ([AudioPCMU]/[AudioPCMA]), currently rejected in
 // [ConnectRealtimeSession] and acceptSetup.
+
+// RealtimeOption configures OpenAI Realtime beyond the portable session contract.
 type RealtimeOption struct {
 	// Endpoint replaces the WebSocket URL with a trusted proxy. The client's
 	// authentication transport is used for this endpoint too. No query is allowed;

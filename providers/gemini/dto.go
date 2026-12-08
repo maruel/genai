@@ -1028,13 +1028,15 @@ type Part struct {
 	InlineData          Blob                `json:"inlineData,omitzero"` // Uploaded with /v1beta/cachedContents. Content is deleted after 1 hour.
 	FunctionCall        FunctionCall        `json:"functionCall,omitzero"`
 	FunctionResponse    FunctionResponse    `json:"functionResponse,omitzero"`
-	FileData            FileData            `json:"fileData,omitzero"`            // Uploaded with /upload/v1beta/files. Files are deleted after 2 days.
-	ExecutableCode      ExecutableCode      `json:"executableCode,omitzero"`      // TODO: Map to genai types.
-	CodeExecutionResult CodeExecutionResult `json:"codeExecutionResult,omitzero"` // TODO: Map to genai types.
+	FileData            FileData            `json:"fileData,omitzero"` // Uploaded with /upload/v1beta/files. Files are deleted after 2 days.
+	ExecutableCode      ExecutableCode      `json:"executableCode,omitzero"`
+	CodeExecutionResult CodeExecutionResult `json:"codeExecutionResult,omitzero"`
 
 	// Union:
 	VideoMetadata VideoMetadata `json:"videoMetadata,omitzero"`
 }
+
+// TODO: Map Part.ExecutableCode and Part.CodeExecutionResult to genai types.
 
 // FromRequest converts from a genai request.
 func (p *Part) FromRequest(in *genai.Request) error {
@@ -2060,8 +2062,6 @@ type Image struct {
 	MimeType           string `json:"mimeType,omitzero"`
 }
 
-// ImageParameters is the predict request's parameters for images and videos.
-//
 // TODO: two tags differ from go-genai v1.80.0 generateImagesConfigToVertex
 // (models.go): IncludeRAIReason sends "includeRAIReason" where upstream writes
 // "includeRaiReason", and SampleImageSize sends "SampleImageSize" where
@@ -2069,6 +2069,8 @@ type Image struct {
 // and appears in the bad_apiKey_image recordings, so fixing it needs those
 // recordings refreshed with RECORD=failure_only after deleting them. Then
 // re-source the remaining fields from the same converter.
+
+// ImageParameters is the predict request's parameters for images and videos.
 type ImageParameters struct {
 	// Both image and video:
 	SampleCount      int64  `json:"sampleCount,omitzero"` // Number of images to generate. Default to 4.

@@ -112,14 +112,14 @@ type Client struct {
 	multipartBoundary string
 }
 
+// TODO: Define how bearer/workload tokens and config-file auth interact with the
+// API-key defaults. Decide where workspace and user-profile headers are scoped.
+
 // New creates a new client to talk to the Anthropic platform API.
 //
 // If ProviderOptionAPIKey is not provided, it tries to load it from the ANTHROPIC_API_KEY environment variable.
 // If none is found, it will still return a client coupled with an [base.ErrAPIKeyRequired] error.
 // Get an API key at https://console.anthropic.com/settings/keys
-//
-// TODO: Define how bearer/workload tokens and config-file auth interact with the
-// API-key defaults. Decide where workspace and user-profile headers are scoped.
 //
 // To use multiple models, create multiple clients.
 // Use one of the model from https://docs.anthropic.com/en/docs/about-claude/models/all-models
@@ -231,10 +231,10 @@ func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...gena
 	return genai.Job(resp.ID), err
 }
 
-// GenAsyncRaw provides access to the raw API structure.
-//
 // TODO: Add explicit beta batch routing and verify its request fields against the
 // batch schema rather than assuming all Messages fields are accepted.
+
+// GenAsyncRaw provides access to the raw API structure.
 func (c *Client) GenAsyncRaw(ctx context.Context, b BatchRequest) (BatchResponse, error) {
 	resp := BatchResponse{}
 	u := "https://api.anthropic.com/v1/messages/batches"
@@ -267,11 +267,11 @@ func (c *Client) PokeResult(ctx context.Context, id genai.Job) (genai.Result, er
 	return res, err
 }
 
-// PokeResultRaw provides access to the raw API structure.
-//
 // TODO: Add a streaming JSONL iterator that preserves every custom ID, defines
 // partial-result and cancellation behavior, and keeps the single-result
 // [genai.Job] path usable.
+
+// PokeResultRaw provides access to the raw API structure.
 func (c *Client) PokeResultRaw(ctx context.Context, id genai.Job) (BatchQueryResponse, error) {
 	resp := BatchQueryResponse{}
 	// Warning: The documentation at https://docs.anthropic.com/en/api/retrieving-message-batch-results states
@@ -358,10 +358,10 @@ func (c *Client) DeleteBatch(ctx context.Context, id string) error {
 	return c.impl.DoRequest(ctx, "DELETE", u, nil, &resp)
 }
 
-// FileUpload uploads a file to the Anthropic files API.
-//
 // TODO: Expose upload expiry and beta session scope. Bound multipart upload
 // memory while keeping request replay usable.
+
+// FileUpload uploads a file to the Anthropic files API.
 //
 // https://docs.anthropic.com/en/api/files
 func (c *Client) FileUpload(ctx context.Context, filename string, r io.Reader) (*FileMetadata, error) {
@@ -558,9 +558,9 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return out.ToModels(), nil
 }
 
-// GetModel returns the details for a single model.
-//
 // TODO: Add explicit beta routing for model retrieval and [Client.ListModels].
+
+// GetModel returns the details for a single model.
 //
 // https://docs.anthropic.com/en/api/models-get
 func (c *Client) GetModel(ctx context.Context, id string) (*Model, error) {
@@ -594,10 +594,10 @@ func (c *Client) CountTokens(ctx context.Context, msgs genai.Messages, opts ...g
 	return c.CountTokensRaw(ctxWithWebFetchBeta(ctx, opts), &req)
 }
 
-// CountTokensRaw provides raw API access to the count_tokens endpoint.
-//
 // TODO: Compare the stable and beta token-count schemas separately from create.
 // Cover beta context fields and count/create agreement with recordings.
+
+// CountTokensRaw provides raw API access to the count_tokens endpoint.
 //
 // https://docs.anthropic.com/en/api/messages-count-tokens
 func (c *Client) CountTokensRaw(ctx context.Context, in *CountTokensRequest) (*CountTokensResponse, error) {

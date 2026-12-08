@@ -52,6 +52,14 @@ const maxDocBytes = 16 << 20
 // maxMessageBytes bounds one inbound OpenAI realtime wire message.
 const maxMessageBytes = 16 << 20
 
+// TODO: Plan and implement missing OpenAI Realtime v4.3.0 capabilities (openai-go/realtime/):
+//   - Realtime Translations API (/realtime/translations, session kind "translation", drain lifecycle,
+//     and POST /realtime/translations/client_secrets).
+//   - WebRTC/SIP Calls REST API (POST /realtime/calls and /accept, /hangup, /refer, /reject).
+//   - Conversation item management & out-of-band responses: expose EventItemDelete, EventItemRetrieve,
+//     EventAudioClear, EventOutputAudioBufferClear, item_reference, and per-response overrides
+//     (conversation: "none") through Session.
+
 // Session owns an OpenAI GA realtime conversation and its WebSocket connection.
 //
 // It implements the portable session contract for the OpenAI /v1/realtime
@@ -78,14 +86,6 @@ const maxMessageBytes = 16 << 20
 //   - SendRaw bypasses portable validation and state tracking.
 //
 // See [ConnectRealtimeSession] for setup options and the protocol source.
-//
-// TODO: Plan and implement missing OpenAI Realtime v4.3.0 capabilities (openai-go/realtime/):
-//   - Realtime Translations API (/realtime/translations, session kind "translation", drain lifecycle,
-//     and POST /realtime/translations/client_secrets).
-//   - WebRTC/SIP Calls REST API (POST /realtime/calls and /accept, /hangup, /refer, /reject).
-//   - Conversation item management & out-of-band responses: expose EventItemDelete, EventItemRetrieve,
-//     EventAudioClear, EventOutputAudioBufferClear, item_reference, and per-response overrides
-//     (conversation: "none") through Session.
 type Session struct {
 	ws          *realtime.Conn
 	info        genai.RealtimeSessionInfo

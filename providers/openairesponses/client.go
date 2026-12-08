@@ -458,10 +458,10 @@ func (c *Client) PokeResult(ctx context.Context, job genai.Job) (genai.Result, e
 	}
 }
 
-// PokeResultRaw provides raw access to poll a background response.
-//
 // TODO: Plan and implement shared /v1/batches methods ([BatchRequestInput] and [BatchRequestOutput]
 // already defined in dto.go) and [genai.Provider] cache evaluation.
+
+// PokeResultRaw provides raw access to poll a background response.
 func (c *Client) PokeResultRaw(ctx context.Context, job genai.Job) (*Response, error) {
 	if c.auth == AuthCodex {
 		return nil, &base.ErrNotSupported{}

@@ -330,13 +330,13 @@ func imageFormatExt(format string) string {
 	}
 }
 
-// FileAdd uploads a file with configurable purpose and optional expiration policy.
-// When opts is nil, Purpose defaults to [FilePurposeBatch].
-//
 // TODO: Evaluate file-based Audio Transcription (POST /v1/audio/transcriptions, gpt-transcribe, diarization,
 // SSE streaming; note /audio/speech and /audio/translations are deprecated in v4.3.0) and
 // non-genai.Provider endpoints (Moderations /v1/moderations, Vector Stores /v1/vector_stores,
 // Audio Voices/Consents, GET/DELETE /v1/models/{model}).
+
+// FileAdd uploads a file with configurable purpose and optional expiration policy.
+// When opts is nil, Purpose defaults to [FilePurposeBatch].
 func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker, opts *FileAddOptions) (*File, error) {
 	// https://platform.openai.com/docs/api-reference/files/create
 	purpose := FilePurposeBatch

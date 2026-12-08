@@ -652,10 +652,11 @@ type tokenWithPiece struct {
 	Piece jsontext.Value `json:"piece"`
 }
 
+// TODO: CompletionRequest.Prompt can be a string, a list of tokens or a mix.
+
 // CompletionRequest is documented at
 // https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#post-completion-given-a-prompt-it-returns-the-predicted-completion
 type CompletionRequest struct {
-	// TODO: Prompt can be a string, a list of tokens or a mix.
 	Prompt              string           `json:"prompt"`
 	Temperature         float64          `json:"temperature,omitzero"`
 	DynaTempRange       float64          `json:"dynatemp_range,omitzero"`

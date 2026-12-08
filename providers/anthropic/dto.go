@@ -35,8 +35,6 @@ import (
 	"github.com/maruel/genai/internal"
 )
 
-// ChatRequest is documented at https://docs.anthropic.com/en/api/messages
-//
 // TODO: Add beta clear-thinking and clear-tool-use edits, standalone summarize
 // compaction, signed compaction blocks and deltas, applied edits, input
 // transformations, and iteration usage. Preserve signed history across sync,
@@ -45,6 +43,8 @@ import (
 // from caller-supplied history. Survey passive fallback and billing/usage DTOs.
 // TODO: Let raw callers send explicit zero for applicable sampling controls while
 // preserving fields that existing callers set by value.
+
+// ChatRequest is documented at https://docs.anthropic.com/en/api/messages
 type ChatRequest struct {
 	Model      string      `json:"model,omitzero"`
 	MaxTokens  int64       `json:"max_tokens"`
@@ -325,11 +325,11 @@ func (c *ChatRequest) initImpl(msgs genai.Messages, model string, cache bool, op
 	return errors.Join(errs...)
 }
 
-// CacheControl enables automatic prompt caching. Set Type to [CacheControlEphemeral].
-//
 // TODO: Support TTL on explicit block markers without breaking callers that
 // assign the existing anonymous structs. Qualify mixed automatic and explicit
 // markers at the provider limits.
+
+// CacheControl enables automatic prompt caching. Set Type to [CacheControlEphemeral].
 type CacheControl struct {
 	Type CacheControlType `json:"type"`
 	TTL  CacheTTL         `json:"ttl,omitzero"`
@@ -357,10 +357,10 @@ type DiagnosticsRequest struct {
 	PreviousMessageID *string `json:"previous_message_id"`
 }
 
-// OutputConfig is documented at https://docs.anthropic.com/en/api/messages#body-output-config
-//
 // TODO: Model the beta task budget and legacy beta output format on the
 // create/count endpoints that accept them.
+
+// OutputConfig is documented at https://docs.anthropic.com/en/api/messages#body-output-config
 type OutputConfig struct {
 	Effort Effort       `json:"effort,omitzero"`
 	Format OutputFormat `json:"format,omitzero"`
@@ -372,13 +372,13 @@ type OutputFormat struct {
 	Schema genai.JSONSchema `json:"schema,omitzero"`
 }
 
+// TODO: Add MCP v2 listing DTOs.
+
 // MCPServer is documented at https://docs.anthropic.com/en/api/messages#body-mcp-servers
 //
 // https://docs.anthropic.com/en/docs/agents-and-tools/mcp-connector
 // states that HTTP header "anthropic-beta": "mcp-client-2025-11-20"
 // is required. Both SSE and Streamable HTTP transports are supported.
-//
-// TODO: Add MCP v2 listing DTOs.
 type MCPServer struct {
 	Name               string `json:"name"` //
 	Type               string `json:"type"` // "url"
@@ -532,12 +532,12 @@ func (c *Contents) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// Content is a recursive data type of content.
-//
 // TODO: Model search-result inputs, file/container uploads, tool references,
 // toolset calls and versioned result unions. Replay them through
 // [Content.FromReply] and [ProcessStream], retaining call and toolset metadata,
 // encrypted web search content, and successful and errored web tool results.
+
+// Content is a recursive data type of content.
 type Content struct {
 	// Type is what this content is, which defines which fields are valid. Some types are only valid at the root
 	// level and some types are only valid in embedded content.
@@ -1130,9 +1130,9 @@ const (
 	SourceFileID  SourceType = "file"
 )
 
-// Source is a provider-specific content source.
-//
 // TODO: Complete plain-text and content-block document source mappings.
+
+// Source is a provider-specific content source.
 type Source struct {
 	Type SourceType `json:"type,omitzero"`
 
@@ -1259,13 +1259,13 @@ const (
 	CitationWebSearchResultLocation CitationType = "web_search_result_location"
 )
 
+// TODO: Add search-result citations with their input blocks. Preserve required
+// empty/null fields and zero-valued offsets when replaying native citations.
+
 // Citation is used both for system message and user message.
 //
 // https://docs.anthropic.com/en/api/messages#body-messages-content-citations
 // https://docs.anthropic.com/en/api/messages#body-system-citations
-//
-// TODO: Add search-result citations with their input blocks. Preserve required
-// empty/null fields and zero-valued offsets when replaying native citations.
 type Citation struct {
 	Type CitationType `json:"type,omitzero"`
 
@@ -1406,14 +1406,14 @@ type ToolChoice struct {
 	Name string `json:"name,omitzero"`
 }
 
-// Tool is documented at https://docs.anthropic.com/en/api/messages#body-tools
-//
 // TODO: Model the versioned code execution, Bash, editor, browser, and computer
 // configs alongside the existing flat fields, including display actions and
 // browser state. Cover result variants with nested stdout/stderr, artifacts,
 // tool errors, and signed content that can be replayed on later turns.
 // TODO: Add BM25 and regex tool search, memory and advisor tools, and beta tool
 // addition/removal blocks. Verify replay of discovered tools across turns.
+
+// Tool is documented at https://docs.anthropic.com/en/api/messages#body-tools
 type Tool struct {
 	// Type is empty for a custom tool.
 	Type ToolType `json:"type,omitzero"`
@@ -1525,13 +1525,13 @@ const (
 	ToolWebSearch20260318       ToolType = "web_search_20260318"
 )
 
-// Container describes the container a response was generated in, for example
-// when using server-side code execution.
-//
 // TODO: Add object-form requests with skill versions alongside the existing
 // container ID string. Decode resolved skills while keeping Container comparable.
 // Decide where Skills and Versions CRUD belongs, including multipart uploads
 // and scoped credentials.
+
+// Container describes the container a response was generated in, for example
+// when using server-side code execution.
 type Container struct {
 	ExpiresAt time.Time `json:"expires_at"`
 	ID        string    `json:"id"`
@@ -2051,10 +2051,10 @@ type ModelCapabilities struct {
 	Thinking          ThinkingCapability          `json:"thinking"`
 }
 
-// Model is the provider-specific model metadata.
-//
 // TODO: Add beta compaction support and allowed fallback IDs while preserving
 // comparability.
+
+// Model is the provider-specific model metadata.
 type Model struct {
 	Capabilities   ModelCapabilities `json:"capabilities"`
 	CreatedAt      time.Time         `json:"created_at"`
@@ -2125,9 +2125,9 @@ type CountTokensResponse struct {
 
 //
 
-// ErrorResponse is documented at https://docs.anthropic.com/en/api/messages#response-error
-//
 // TODO: Model named SDK error-detail variants while preserving open details.
+
+// ErrorResponse is documented at https://docs.anthropic.com/en/api/messages#response-error
 //
 //nolint:errname // Preserve the exported API and provider wire type name.
 type ErrorResponse struct {

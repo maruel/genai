@@ -20,6 +20,8 @@ import (
 	"github.com/maruel/genai/internal"
 )
 
+// TODO: CannyLowThreshold and CannyHighThreshold cannot send explicit 0 due to omitzero.
+
 // ImageRequest is described in https://docs.bfl.ml/api-reference/tasks/generate-an-image-with-flux-11-[pro]
 // and the likes.
 type ImageRequest struct {
@@ -55,8 +57,8 @@ type ImageRequest struct {
 	Right  int64 `json:"right,omitzero"`  // [0, 2048]
 
 	// FLUX.1 [pro] canny (control image)
-	CannyLowThreshold  int64 `json:"canny_low_threshold,omitzero"`  // [0, 500] for edge detection; default 50; TODO: 0
-	CannyHighThreshold int64 `json:"canny_high_threshold,omitzero"` // [0, 500] for edge detection; default 200; TODO: 0
+	CannyLowThreshold  int64 `json:"canny_low_threshold,omitzero"`  // [0, 500] for edge detection; default 50
+	CannyHighThreshold int64 `json:"canny_high_threshold,omitzero"` // [0, 500] for edge detection; default 200
 
 	// FLUX.1 [pro] canny, depth
 	ControlImage      []byte `json:"control_image,omitzero"`      // One of the two

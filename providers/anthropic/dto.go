@@ -815,7 +815,7 @@ func (c *Content) FromToolCallResult(in *genai.ToolCallResult) {
 	// TODO: Support media and cited text in the native tool-result input union.
 	c.Type = ContentToolResult
 	c.ToolUseID = in.ID
-	c.IsError = false
+	c.IsError = in.IsError
 	c.Content = []Content{{Type: ContentText, Text: in.Result}}
 }
 
@@ -1004,7 +1004,7 @@ func (c *Content) validate(strict bool) error {
 			return &internal.BadError{Err: fmt.Errorf("%s: fields ToolUseID, Content, must be set", c.Type)}
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
-			c.IsError || c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
+			c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
 			c.RetrievedAt != "" || c.ErrorCode != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}

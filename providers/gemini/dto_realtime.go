@@ -390,7 +390,7 @@ const (
 //
 // Documented at https://ai.google.dev/api/generate-content#FunctionResponse
 type LiveTextResult struct {
-	Response string `json:"response"`
+	Response string `json:"response,omitzero"`
 }
 
 // LiveServerMessage is documented at https://ai.google.dev/api/live#BidiGenerateContentServerMessage

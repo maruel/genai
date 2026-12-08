@@ -80,11 +80,11 @@ func (s *realtimeToolSession) runTools(ctx context.Context, calls []genai.ToolCa
 		if !found {
 			return fmt.Errorf("realtime tool %q is not declared", call.Name)
 		}
-		result, err := call.Call(ctx, tools)
+		result, err := call.CallResult(ctx, tools)
 		if err != nil {
 			return fmt.Errorf("realtime tool %q: %w", call.Name, err)
 		}
-		results[i] = genai.ToolCallResult{ID: call.ID, Name: call.Name, Result: result}
+		results[i] = result
 	}
 	if err := s.Send(ctx, genai.RealtimeInputContent{ToolResults: results, Generate: true}); err != nil {
 		return fmt.Errorf("realtime tool results: %w", err)

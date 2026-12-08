@@ -269,7 +269,7 @@ func (m *Message) From(in *genai.Message) error {
 		}
 	}
 	if len(in.ToolCallResults) != 0 {
-		m.Content = Contents{{Type: ContentText, Text: in.ToolCallResults[0].Result}}
+		m.Content = Contents{{Type: ContentText, Text: base.ToolResultContent(&in.ToolCallResults[0])}}
 		m.ToolCallID = in.ToolCallResults[0].ID
 	}
 	return nil

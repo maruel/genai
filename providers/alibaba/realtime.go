@@ -227,7 +227,7 @@ func (s *realtimeSession) sendToolResults(ctx context.Context, results []genai.T
 		ordered[i] = &results[j]
 	}
 	for _, r := range ordered {
-		item := realtimeItem{Type: "function_call_output", CallID: r.ID, Output: r.Result}
+		item := realtimeItem{Type: "function_call_output", CallID: r.ID, Output: base.ToolResultContent(r)}
 		if err := s.write(ctx, &realtimeClientMessage{Type: "conversation.item.create", Item: &item}); err != nil {
 			return err
 		}

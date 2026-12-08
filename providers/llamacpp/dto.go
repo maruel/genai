@@ -1050,7 +1050,7 @@ func (m *Message) From(in *genai.Message) error {
 		// Process only the first tool call result in this method.
 		// The Init method handles multiple tool call results by creating multiple messages.
 		m.ToolCallID = in.ToolCallResults[0].ID
-		m.Content = []Content{{Type: "text", Text: in.ToolCallResults[0].Result}}
+		m.Content = []Content{{Type: "text", Text: base.ToolResultContent(&in.ToolCallResults[0])}}
 	}
 	return nil
 }

@@ -7,6 +7,7 @@
 package internaltest
 
 import (
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -312,6 +313,44 @@ func addPreferredTests(tests *[]preferredModelTest, r *scoreboard.Row, out map[s
 		if r.Cheap {
 			*tests = append(*tests, preferredModelTest{Modality: modality, Tier: genai.ModelCheap, Want: r.Models[0]})
 		}
+	}
+}
+
+// TestToolError sends a failed tool call back as an error result and checks
+// the model reports the failure.
+func TestToolError(t *testing.T, newProvider func(t *testing.T) genai.Provider) {
+	type item struct {
+		ID int `json:"id"`
+	}
+	tools := genai.GenOptionTools{
+		Tools: []genai.ToolDef{{
+			Name:        "check_stock",
+			Description: "Return the number of units in stock for an item.",
+			Callback: func(_ context.Context, _ *item) (string, error) {
+				return "", errors.New("inventory database unavailable")
+			},
+		}},
+	}
+	c := newProvider(t)
+	msgs := make(genai.Messages, 0, 3)
+	msgs = append(msgs, genai.NewTextMessage("How many units of item 42 are in stock? Use check_stock."))
+	res, err := c.GenSync(t.Context(), msgs, &tools)
+	if err != nil {
+		t.Fatal(err)
+	}
+	results, err := res.DoToolCalls(t.Context(), tools.Tools)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results.ToolCallResults) == 0 || !results.ToolCallResults[0].IsError {
+		t.Fatalf("results = %+v", results)
+	}
+	msgs = append(msgs, res.Message, results)
+	if res, err = c.GenSync(t.Context(), msgs, &tools); err != nil {
+		t.Fatal(err)
+	}
+	if got := res.String(); !regexp.MustCompile(`(?i)unavailable|error|fail|unable|down`).MatchString(got) {
+		t.Errorf("expected the reply to report the failure, got: %q", got)
 	}
 }
 

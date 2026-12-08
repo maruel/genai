@@ -1,0 +1,176 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 530
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"How many units of item 42 are in stock? Use check_stock."}]}],"tools":[{"functionDeclarations":[{"name":"check_stock","description":"Return the number of units in stock for an item.","parameters":{"properties":{"id":{"type":"INTEGER"}},"required":["id"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "functionCall": {
+                          "name": "check_stock",
+                          "args": {
+                            "id": 42
+                          },
+                          "id": "call_1085963987901657448"
+                        },
+                        "thoughtSignature": "ErUCCrICAVjVB3uCGFanbRyN37Q0LCm9ViYWdkyCQOLf9Sy02+LBghX5I+9h76zAcHS8vG1cq5vbJ3gEHfW0tdGsY4E3k7xCPXV7xfAP4czuUl/y/Vxt30fJOQjrXvWFdCrAw4KtQQRDi8WNwGaLsOLcdROxq5vYTjn15O+zP31J4Cx/eoV8zMX2bFs3j6mx2opitXQzaFJk5Aed2A8gLCeUciKdVBO05Ol7vVT1n4WeC9R28bUzIBf6KO23brjjecu/iVaW7GrD79uwnttcoj+TC1OKQFH71ZUFp7pbcrPjxORXmEop6K+dTBD8L1vchjx5lXE1V1r8RBLcPHqcnASDS3nzf60fXygEaosYTHsjlbYkiZN5czN9+PZpkbCefao6yMTfTtkv3IYwNg6N351JRL0dqv1J"
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0,
+                  "finishMessage": "Model generated function call(s)."
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 132,
+                "candidatesTokenCount": 18,
+                "totalTokenCount": 192,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 132
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 18
+                  }
+                ],
+                "thoughtsTokenCount": 42,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-hydrogen",
+              "responseId": "QE4Xa5qVHePDytMPtM-BuQE"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1832
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.886s
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1240
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"How many units of item 42 are in stock? Use check_stock."}]},{"role":"model","parts":[{"thoughtSignature":"ErUCCrICAVjVB3uCGFanbRyN37Q0LCm9ViYWdkyCQOLf9Sy02+LBghX5I+9h76zAcHS8vG1cq5vbJ3gEHfW0tdGsY4E3k7xCPXV7xfAP4czuUl/y/Vxt30fJOQjrXvWFdCrAw4KtQQRDi8WNwGaLsOLcdROxq5vYTjn15O+zP31J4Cx/eoV8zMX2bFs3j6mx2opitXQzaFJk5Aed2A8gLCeUciKdVBO05Ol7vVT1n4WeC9R28bUzIBf6KO23brjjecu/iVaW7GrD79uwnttcoj+TC1OKQFH71ZUFp7pbcrPjxORXmEop6K+dTBD8L1vchjx5lXE1V1r8RBLcPHqcnASDS3nzf60fXygEaosYTHsjlbYkiZN5czN9+PZpkbCefao6yMTfTtkv3IYwNg6N351JRL0dqv1J","functionCall":{"id":"call_1085963987901657448","name":"check_stock","args":{"id":42}}}]},{"role":"user","parts":[{"functionResponse":{"id":"call_1085963987901657448","name":"check_stock","response":{"error":"inventory database unavailable"}}}]}],"tools":[{"functionDeclarations":[{"name":"check_stock","description":"Return the number of units in stock for an item.","parameters":{"properties":{"id":{"type":"INTEGER"}},"required":["id"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "I could not retrieve the stock count for item 42 because the `check_stock` tool returned an error: `inventory database unavailable`. Please try again later once the database is back online.",
+                        "thoughtSignature": "EssCCsgCAVjVB3vEyKv88KIoZPmbaFPIe1+sK0rM7mlegKi4ZvRrkyxNNr+QICmFVii3rpgCO9TUbw6iJSyKbbD1N5NbMy6ZlHm/DPPxILgGwMeFdBOGHZ9SlpSnAWpx878L/8xhgr6hOkJABhl3w1t5AwUmBOb9M5iUyzwNhcVI/EQkAEyeCePkc0xQUhRWsJE6TnZtRLFkONwowNej+ln+Z/bEjviHEN/jzy1F8g1hB+k1g4oKnE86w+efJ+2XZkNaNZC6ToI3QMMfZ959r6nQ/MqKiDirBkWi6eKK6cJfAUIN1JuJr061zFDXISgsY3CXOpFjrzVy6wZvX6A2R79VxTWWHALgLqQ/QPR0BiaKCm6AzUp1qX/sPxagX9x5Bd9Ni+l+quXyuUwb/7dCUtSAosoKbs9jaNzS93/4NIXkdtZ6xz4R5O7WHCU6gA=="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 215,
+                "candidatesTokenCount": 41,
+                "totalTokenCount": 286,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 215
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 41
+                  }
+                ],
+                "thoughtsTokenCount": 30,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-4-hydrogen",
+              "responseId": "Qk4Xa8GGEqeko_UPgfaveA"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1300
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.307s

@@ -1,0 +1,153 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 530
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-haiku-5-5","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"How many units of item 42 are in stock? Use check_stock."}]}],"thinking":{"display":"summarized","type":"adaptive"},"tool_choice":{"type":"auto"},"tools":[{"description":"Return the number of units in stock for an item.","input_schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["id"]},"name":"check_stock"}]}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"model":"claude-haiku-5-5","id":"msg_011ChoJmy5dUHuR6X3cKgpB1","type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_01BhCuPB6UM2uojqXeKpdZy7","name":"check_stock","input":{"id":42},"caller":{"type":"direct"}}],"container":null,"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":426,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":48,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-08T00:24:47Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-08T00:24:47Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-08T00:24:46Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-08T00:24:47Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a667a10a2ace961a-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - application/json
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=727
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-ac73ef99620d6de88614ca1908dbc3f5-f854c23cd4785f94-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 807ms
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 842
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-haiku-5-5","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"How many units of item 42 are in stock? Use check_stock."}]},{"role":"assistant","content":[{"type":"tool_use","id":"toolu_01BhCuPB6UM2uojqXeKpdZy7","input":{"id":42},"name":"check_stock"}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01BhCuPB6UM2uojqXeKpdZy7","is_error":true,"content":[{"type":"text","text":"inventory database unavailable"}]}]}],"thinking":{"display":"summarized","type":"adaptive"},"tool_choice":{"type":"auto"},"tools":[{"description":"Return the number of units in stock for an item.","input_schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["id"]},"name":"check_stock"}]}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"model":"claude-haiku-5-5","id":"msg_011ChoJn2R3faKMuAp8PjCJT","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"The tool returned an error, so I''ll report that to the user. A single retry might succeed, so I''ll suggest one.\n\n","signature":"CAQS+wUKEAgUGAI4AUIIdGhpbmtpbmcSDCLik0JbTC4/OoQ32RoM/mXhh0QgRpaenEHDIjAEgrQKdrVfbVWFx0U3IV5ptmIZ9HpADLJeTdMGETArQiwcRjaUBC36h/uqHt+4VAEqmAU6wkk5hOA9bIyV7PM9OjVfwSir4Jdfu7/aDjyDdADgjwRiBAWRQTkgAIR9j9ePdmivVwPCfS8+TV7OzusLmIzMzucoEQwKAXxrw4xd2tY/tnFboHVXE1bYSjIqRO9huS/VFC6Q66V+Te4cGnXvBx3jMKze3IMZwgnpQlHp49q4ccV+WCMBZKWYWmqgNS7NsqWFFegC71lkec5mx7qch+/HjCviH3RGcMTqbAYzISzbZQrzFfnrQ8npqQ/e3lIc/9yFqKgXoPq6Kfw8OpTckusQw9983aCUt6Em6iCMaSdb72oVUXv1lXN6oWqm2lckor8fDPqFd5xDxUa2gmeBef+LyuICX+VGjyoKysrBEiPjMdt/LgAKTYRdUgcPRJsfHOQNWWehSfOxGh1tWwLsiPy8x2pH7a+GuFTTknu1l/UlxTeNprt0gSbih5/dmu3Tley5qzIGgfGyJ5KfrP86UL8WeC847PZbf3DLxfU0RpSDE5QAMSh3zTuG3W+ewQ6MmUWkxcM43cGAZEjiGrxWcMnz2DnA4eAk46ZN/RqUW50+EFhKkEBdtrxgzefPuqjKbQRLOlCg7zVB1u0SxctJYdccrHuJd/OLPjLwI1Xgo5PA5gpyncJ2XcnYBBN2DN0r+WOMaCgcfF1JZue3IcuSQRecgjE5DrhPnbUiE+ru4pWhg4+BwnBj45SVM+5u6+803uX4Spg3nDoMk4+Imai3h4hJ2hOvnyfa1SHdFa58OTkpalGg++jWmzRI9XAF1Asb1TvBzTNWYE4H5KCMTHhbu6AJ5PZkj3+NSuDKIl3zAvr5nJVFSBjWWAKTKMWpRic19VvrZIcU2zTVmY9DVm0RMVJykqYKMUuwMjuOEoa6BaWMnegSwTdgc/OLGAE="},{"type":"text","text":"I couldn''t get the stock count for item 42. The inventory database returned an error saying it is unavailable, so I don''t have a number to give you. This looks like a temporary outage on the system''s side. I can try the check again if you''d like."}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":493,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":137,"output_tokens_details":{"thinking_tokens":63},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-08T00:24:47Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-08T00:24:48Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-08T00:24:47Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-08T00:24:47Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a667a10f185d961a-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - application/json
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=1576
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-d61ee60c0b431d893bea0ed816fa7567-94315752dbf756a0-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 1.622s

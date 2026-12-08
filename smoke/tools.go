@@ -105,8 +105,8 @@ func exerciseGenTools(ctx context.Context, cs *callState, f *scoreboard.Function
 	})
 	msgs = append(msgs, asst)
 	tr, err := asst.DoToolCalls(ctx, optsTools.Tools)
-	if err != nil {
-		internal.Logger(ctx).DebugContext(ctx, "SquareRoot-1 (do calls)", "err", err)
+	if err != nil || hasToolError(&tr) {
+		internal.Logger(ctx).DebugContext(ctx, "SquareRoot-1 (do calls)", "err", err, "results", tr.ToolCallResults)
 		f.Tools = scoreboard.False
 		f.ToolsBiased = scoreboard.False
 		f.ToolsIndecisive = scoreboard.False
@@ -207,8 +207,8 @@ func exerciseGenTools(ctx context.Context, cs *callState, f *scoreboard.Function
 			seenToolCall = true
 			return drop
 		})
-		if tr, terr := asst.DoToolCalls(ctx, optsNoArgs.Tools); terr != nil {
-			internal.Logger(ctx).DebugContext(ctx, "NoArgs-1 (do calls)", "err", terr)
+		if tr, terr := asst.DoToolCalls(ctx, optsNoArgs.Tools); terr != nil || hasToolError(&tr) {
+			internal.Logger(ctx).DebugContext(ctx, "NoArgs-1 (do calls)", "err", terr, "results", tr.ToolCallResults)
 			f.Tools = scoreboard.Flaky
 		} else {
 			// The second completion should reply with the tool result as-is.
@@ -616,4 +616,10 @@ func conversationAnswer(m *genai.Message, received []conversationTask, pending [
 		}
 	}
 	return nil
+}
+
+// hasToolError reports whether a tool call failed. A call that does not follow
+// the declared schema means the model does not support tools reliably.
+func hasToolError(m *genai.Message) bool {
+	return slices.ContainsFunc(m.ToolCallResults, func(r genai.ToolCallResult) bool { return r.IsError })
 }

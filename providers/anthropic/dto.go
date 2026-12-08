@@ -375,23 +375,33 @@ type OutputFormat struct {
 // MCPServer is documented at https://docs.anthropic.com/en/api/messages#body-mcp-servers
 //
 // https://docs.anthropic.com/en/docs/agents-and-tools/mcp-connector
-// states that HTTP header "anthropic-beta": "mcp-client-2025-04-04"
-// required.
+// states that HTTP header "anthropic-beta": "mcp-client-2025-11-20"
+// is required. Both SSE and Streamable HTTP transports are supported.
 //
-// TODO: Add MCP v2 server definitions, per-tool policies, toolset and listing
-// DTOs. Preserve the v1 shape and replay tool inputs and results from SSE.
+// TODO: Add MCP v2 listing DTOs.
 type MCPServer struct {
-	Name               string            `json:"name"` //
-	Type               string            `json:"type"` // "url"
-	URL                string            `json:"url"`
-	AuthorizationToken string            `json:"authorization_token,omitzero"`
-	ToolConfiguration  ToolConfiguration `json:"tool_configuration,omitzero"`
+	Name               string `json:"name"` //
+	Type               string `json:"type"` // "url"
+	URL                string `json:"url"`
+	AuthorizationToken string `json:"authorization_token,omitzero"`
+	// Deprecated: mcp-client-2025-11-20 replaces it with a [Tool] of Type
+	// "mcp_toolset".
+	ToolConfiguration ToolConfiguration `json:"tool_configuration,omitzero"`
 }
 
 // ToolConfiguration configures tool calling behavior.
+//
+// Deprecated: mcp-client-2025-11-20 replaces it with a [Tool] of Type
+// "mcp_toolset".
 type ToolConfiguration struct {
 	AllowedTools []string `json:"allowed_tools,omitzero"`
 	Enabled      bool     `json:"enabled,omitzero"`
+}
+
+// MCPToolConfig configures the tools of a [Tool] of Type "mcp_toolset".
+type MCPToolConfig struct {
+	Enabled      *bool `json:"enabled,omitzero"`       // Default is true.
+	DeferLoading *bool `json:"defer_loading,omitzero"` // Default is false.
 }
 
 // SystemMessage is used in the system prompt.
@@ -1406,7 +1416,7 @@ type ToolChoice struct {
 // TODO: Add BM25 and regex tool search, memory and advisor tools, and beta tool
 // addition/removal blocks. Verify replay of discovered tools across turns.
 type Tool struct {
-	Type string `json:"type,omitzero"` // "custom", "computer_20241022", "computer_20250124", "bash_20241022", "bash_20250124", "text_editor_20241022", "text_editor_20250124", "text_editor_20250429", "text_editor_20250728", "web_search_20250305", "web_fetch_20250910"
+	Type string `json:"type,omitzero"` // "custom", "computer_20241022", "computer_20250124", "bash_20241022", "bash_20250124", "text_editor_20241022", "text_editor_20250124", "text_editor_20250429", "text_editor_20250728", "web_search_20250305", "web_fetch_20250910", "mcp_toolset"
 	// Type == "custom"
 	Description string           `json:"description,omitzero"`
 	InputSchema genai.JSONSchema `json:"input_schema,omitzero"`
@@ -1454,6 +1464,11 @@ type Tool struct {
 	// Type == "web_fetch_20250910"
 	MaxContentTokens int64 `json:"max_content_tokens,omitzero"` // Max tokens of fetched content to return. Default is 10000.
 	MaxUses          int64 `json:"max_uses,omitzero"`           // Max number of fetches per request. Default is 5.
+
+	// Type == "mcp_toolset", with HTTP header "anthropic-beta": "mcp-client-2025-11-20".
+	MCPServerName string                   `json:"mcp_server_name,omitzero"` // Name of the MCPServer to expose.
+	DefaultConfig MCPToolConfig            `json:"default_config,omitzero"`  // Applies to every tool of the server.
+	Configs       map[string]MCPToolConfig `json:"configs,omitzero"`         // Overrides DefaultConfig per tool name.
 }
 
 // ToolCaller identifies who can call a tool.

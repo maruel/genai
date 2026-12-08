@@ -27,7 +27,7 @@ func ExampleNew_mCP_client() {
 	wrapper := func(h http.RoundTripper) http.RoundTripper {
 		return &roundtrippers.Header{
 			Transport: h,
-			Header:    http.Header{"anthropic-beta": []string{"mcp-client-2025-04-04"}},
+			Header:    http.Header{"anthropic-beta": []string{"mcp-client-2025-11-20"}},
 		}
 	}
 	ctx := context.Background()
@@ -60,9 +60,12 @@ func ExampleNew_mCP_client() {
 			Type:               "url",
 			URL:                "https://server.smithery.ai/@simonfraserduncan/echo-mcp",
 			AuthorizationToken: os.Getenv("SMITHERY_API_KEY"),
-			ToolConfiguration:  anthropic.ToolConfiguration{Enabled: true},
 		},
 	}
+	in.Tools = append(in.Tools, anthropic.Tool{
+		Type:          "mcp_toolset",
+		MCPServerName: "echo",
+	})
 	out := anthropic.ChatResponse{}
 	if err = c.GenSyncRaw(ctx, &in, &out); err != nil {
 		log.Print(err)

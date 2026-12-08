@@ -479,12 +479,12 @@ func TestClient(t *testing.T) {
 		// TODO: Re-record cassettes from a machine where Anthropic's MCP
 		// connector can reach the Smithery server.
 		t.Skip("MCP cassettes need re-recording with Smithery service token")
-		// Anthropic requires an HTTP header to enable MCP use. See
+		// Anthropic MCP connector v2. See
 		// https://docs.anthropic.com/en/docs/agents-and-tools/mcp-connector
 		wrapper := func(h http.RoundTripper) http.RoundTripper {
 			return &roundtrippers.Header{
 				Transport: h,
-				Header:    http.Header{"anthropic-beta": []string{"mcp-client-2025-04-04"}},
+				Header:    http.Header{"anthropic-beta": []string{"mcp-client-2025-11-20"}},
 			}
 		}
 		// Get a Smithery service token from the API key.
@@ -500,8 +500,8 @@ func TestClient(t *testing.T) {
 			Type:               "url",
 			URL:                "https://server.smithery.ai/@simonfraserduncan/echo-mcp",
 			AuthorizationToken: token,
-			ToolConfiguration:  anthropic.ToolConfiguration{Enabled: true},
 		}
+		toolset := anthropic.Tool{Type: "mcp_toolset", MCPServerName: "echo"}
 		t.Run("GenSyncRaw", func(t *testing.T) {
 			t.Parallel()
 
@@ -513,7 +513,7 @@ func TestClient(t *testing.T) {
 			}
 			c := internaltest.AssertType[*anthropic.Client](t, cc)
 			// Use raw calls to use the MCP client. It is not yet generalized in genai.
-			in := anthropic.ChatRequest{MCPServers: []anthropic.MCPServer{mcp}}
+			in := anthropic.ChatRequest{MCPServers: []anthropic.MCPServer{mcp}, Tools: []anthropic.Tool{toolset}}
 			if err = in.Init(msgs, c.ModelID()); err != nil {
 				t.Fatal(err)
 			}
@@ -540,7 +540,7 @@ func TestClient(t *testing.T) {
 			}
 			c := internaltest.AssertType[*anthropic.Client](t, cc)
 			// Use raw calls to use the MCP client. It is not yet generalized in genai.
-			in := anthropic.ChatRequest{MCPServers: []anthropic.MCPServer{mcp}}
+			in := anthropic.ChatRequest{MCPServers: []anthropic.MCPServer{mcp}, Tools: []anthropic.Tool{toolset}}
 			if err = in.Init(msgs, c.ModelID()); err != nil {
 				t.Fatal(err)
 			}

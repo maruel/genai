@@ -10,15 +10,19 @@ package cohere
 // See official client at https://github.com/cohere-ai/cohere-go
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"iter"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/maruel/roundtrippers"
@@ -26,6 +30,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/transcribe"
 	"github.com/maruel/genai/scoreboard"
 )
 
@@ -140,7 +145,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, err
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
@@ -208,6 +213,87 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 		return nil, err
 	}
 	return resp.ToModels(), nil
+}
+
+// Transcribe returns the text spoken in audio with the client's model, such
+// as cohere-transcribe-2.0 or cohere-transcribe-2.0-nano. audio.Src is one
+// complete file of at most 25 MB, uploaded under the document's filename; a
+// URL returns [base.ErrNotSupported]. The returned text has surrounding
+// whitespace trimmed.
+//
+// language is a BCP 47 tag whose base language is one of ar, de, el, en, es,
+// fr, it, ja, ko, nl, pl, pt, vi or zh; another language returns
+// [base.ErrNotSupported] before the upload. An empty or "und" language detects
+// it.
+func (c *Client) Transcribe(ctx context.Context, audio genai.Doc, language string) (string, error) {
+	if audio.IsZero() {
+		return "", errors.New("audio is required")
+	}
+	if err := audio.Validate(); err != nil {
+		return "", fmt.Errorf("audio: %w", err)
+	}
+	if audio.URL != "" {
+		return "", fmt.Errorf("cohere transcription: %w", &base.ErrNotSupported{Options: []string{"audio URL"}})
+	}
+	lang, err := transcribe.Language(language, transcriptionLanguages)
+	if err != nil {
+		return "", err
+	}
+	if lang == "" {
+		lang = "auto"
+	}
+	in := TranscriptionRequest{Model: c.impl.Model, Language: lang, Filename: audio.GetFilename(), File: audio.Src}
+	var out TranscriptionResponse
+	if err := c.TranscribeRaw(ctx, &in, &out); err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(out.Text), nil
+}
+
+// TranscribeRaw transcribes one audio file of at most 25 MB. It buffers the
+// multipart request in memory.
+func (c *Client) TranscribeRaw(ctx context.Context, in *TranscriptionRequest, out *TranscriptionResponse) error {
+	if in == nil || out == nil {
+		return errors.New("transcription request and response are required")
+	}
+	if err := in.Validate(); err != nil {
+		return err
+	}
+	var b bytes.Buffer
+	w := multipart.NewWriter(&b)
+	fields := [][2]string{{"model", in.Model}, {"language", in.Language}}
+	if in.Temperature != nil {
+		fields = append(fields, [2]string{"temperature", strconv.FormatFloat(*in.Temperature, 'g', -1, 64)})
+	}
+	for _, f := range fields {
+		if err := w.WriteField(f[0], f[1]); err != nil {
+			return err
+		}
+	}
+	fw, err := w.CreateFormFile("file", in.Filename)
+	if err != nil {
+		return err
+	}
+	n, err := io.Copy(fw, io.LimitReader(in.File, maxTranscriptionFileBytes+1))
+	if err != nil {
+		return err
+	}
+	if n > maxTranscriptionFileBytes {
+		return fmt.Errorf("transcription file exceeds %d bytes", maxTranscriptionFileBytes)
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, transcriptionURL, &b)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	resp, err := c.impl.Client.Do(req) //nolint:bodyclose // DecodeResponse closes the body.
+	if err != nil {
+		return err
+	}
+	return c.impl.DecodeResponse(resp, transcriptionURL, out)
 }
 
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
@@ -359,6 +445,16 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 }
 
 var _ genai.Provider = &Client{}
+
+const (
+	transcriptionURL = "https://api.cohere.com/v2/audio/transcriptions"
+	// maxTranscriptionFileBytes is the service's 25 MB file limit.
+	maxTranscriptionFileBytes = 25_000_000
+)
+
+// transcriptionLanguages maps the canonical base languages the Transcribe 2
+// models accept to the service's codes.
+var transcriptionLanguages = map[string]string{"ar": "ar", "de": "de", "el": "el", "en": "en", "es": "es", "fr": "fr", "it": "it", "ja": "ja", "ko": "ko", "nl": "nl", "pl": "pl", "pt": "pt", "vi": "vi", "zh": "zh"}
 
 // selectBestTextModel selects the most appropriate model based on the preference (cheap, good, or SOTA).
 //

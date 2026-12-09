@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/providers/groq"
 	"github.com/maruel/genai/scoreboard"
@@ -122,7 +123,7 @@ func TestGenOption(t *testing.T) {
 func TestClient(t *testing.T) {
 	t.Parallel()
 
-	t.Run("TranscriptionRaw", testClientTranscriptionRaw)
+	t.Run("TranscribeRaw", testClientTranscribeRaw)
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -157,6 +158,55 @@ func TestClient(t *testing.T) {
 		t.Parallel()
 
 		internaltest.TestCapabilities(t, getClient(t, ""))
+	})
+
+	t.Run("Transcribe", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
+			d, err := scoreboard.TestdataFiles.ReadFile("testdata/audio.ogg")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for name, doc := range map[string]genai.Doc{
+				"Src": {Filename: "audio.ogg", Src: bytes.NewReader(d)},
+				// The service does not follow redirects.
+				"URL": {URL: "https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/audio.wav"},
+			} {
+				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
+					c, ok := getClient(t, "whisper-large-v3-turbo").(*groq.Client)
+					if !ok {
+						t.Fatal("not a groq client")
+					}
+					got, err := c.Transcribe(t.Context(), doc, "en-US")
+					if err != nil {
+						t.Fatal(err)
+					}
+					// The service pads the transcript; Transcribe trims it.
+					if !strings.HasPrefix(got, "Orange") || got != strings.TrimSpace(got) {
+						t.Fatalf("transcript %q", got)
+					}
+				})
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
+			c, err := groq.New(t.Context(), genai.ProviderOptionAPIKey("key"), genai.ProviderOptionModel("whisper-large-v3-turbo"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			internaltest.CleanupCloser(t, c)
+			// Whisper does not transcribe Quechua.
+			_, err = c.Transcribe(t.Context(), genai.Doc{Filename: "a.wav", Src: strings.NewReader("RIFF")}, "qu")
+			if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
+				t.Fatalf("got %v, want ErrNotSupported", err)
+			}
+		})
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {
@@ -292,7 +342,7 @@ func testClientTranscriptionUpload(t *testing.T) {
 				_, _ = io.WriteString(w, `{"text":"I love bananas."}`)
 			})
 			var out groq.TranscriptionResponse
-			err := c.TranscriptionRaw(t.Context(), &groq.TranscriptionRequest{Model: c.ModelID(), URL: "https://audio.example/speech.wav"}, &out)
+			err := c.TranscribeRaw(t.Context(), &groq.TranscriptionRequest{Model: c.ModelID(), URL: "https://audio.example/speech.wav"}, &out)
 			text := ""
 			if out.Text != nil {
 				text = *out.Text
@@ -313,7 +363,7 @@ func testClientTranscriptionUpload(t *testing.T) {
 				_, _ = io.WriteString(w, `{"error":{"message":"quota reached","type":"rate_limit_error","code":"rate_limit"}}`)
 			})
 			var out groq.TranscriptionResponse
-			err := c.TranscriptionRaw(t.Context(), &groq.TranscriptionRequest{Model: c.ModelID(), Filename: "a.wav", File: strings.NewReader("audio")}, &out)
+			err := c.TranscribeRaw(t.Context(), &groq.TranscriptionRequest{Model: c.ModelID(), Filename: "a.wav", File: strings.NewReader("audio")}, &out)
 			if e, ok := errors.AsType[*groq.ErrorResponse](err); !ok || e.ErrorVal.Code != "rate_limit" {
 				t.Fatalf("provider error: %v", err)
 			}
@@ -327,7 +377,7 @@ func testClientTranscriptionUpload(t *testing.T) {
 			} {
 				t.Run(name, func(t *testing.T) {
 					var out groq.TranscriptionResponse
-					if err := c.TranscriptionRaw(t.Context(), &groq.TranscriptionRequest{Model: c.ModelID(), File: doc.Src, Filename: doc.Filename, URL: doc.URL}, &out); err == nil {
+					if err := c.TranscribeRaw(t.Context(), &groq.TranscriptionRequest{Model: c.ModelID(), File: doc.Src, Filename: doc.Filename, URL: doc.URL}, &out); err == nil {
 						t.Fatal("invalid input accepted")
 					}
 				})
@@ -411,7 +461,7 @@ func testTranscriptionEarlyRetry(t *testing.T) {
 		var wg sync.WaitGroup
 		wg.Go(func() {
 			var out groq.TranscriptionResponse
-			err := c.TranscriptionRaw(t.Context(), &groq.TranscriptionRequest{Model: c.ModelID(), Filename: "speech.wav", File: src}, &out)
+			err := c.TranscribeRaw(t.Context(), &groq.TranscriptionRequest{Model: c.ModelID(), Filename: "speech.wav", File: src}, &out)
 			text := ""
 			if out.Text != nil {
 				text = *out.Text
@@ -471,7 +521,7 @@ func testTranscriptionCancelUpload(t *testing.T) {
 		done := make(chan error, 1)
 		go func() {
 			var out groq.TranscriptionResponse
-			err := c.TranscriptionRaw(ctx, &groq.TranscriptionRequest{Model: c.ModelID(), Filename: "speech.wav", File: src}, &out)
+			err := c.TranscribeRaw(ctx, &groq.TranscriptionRequest{Model: c.ModelID(), Filename: "speech.wav", File: src}, &out)
 			done <- err
 		}()
 		synctest.Wait()
@@ -496,7 +546,7 @@ func testTranscriptionCancelUpload(t *testing.T) {
 			t.Error("closed upload body remained readable")
 		}
 		if src.reads.Load() != reads {
-			t.Error("upload read caller-owned source after TranscriptionRaw returned")
+			t.Error("upload read caller-owned source after TranscribeRaw returned")
 		}
 		if _, err := reopen(); !errors.Is(err, io.ErrClosedPipe) {
 			t.Errorf("reopened finished source: %v", err)
@@ -600,7 +650,7 @@ func TestChatRequest(t *testing.T) {
 	})
 }
 
-func testClientTranscriptionRaw(t *testing.T) {
+func testClientTranscribeRaw(t *testing.T) {
 	t.Run("transport ownership", testClientTranscriptionUpload)
 	t.Parallel()
 	t.Run("valid", func(t *testing.T) {
@@ -634,7 +684,7 @@ func testClientTranscriptionRaw(t *testing.T) {
 				_, _ = io.WriteString(w, `{"text":"I love bananas.","x_groq":{"id":"request-1"},"task":"transcribe","language":"english","duration":1.5,"words":[{"word":"bananas","start":0.5,"end":1.5}],"segments":[{"id":0,"seek":0,"start":0,"end":1.5,"text":"I love bananas.","tokens":[12,34],"temperature":0.25,"avg_logprob":-0.1,"compression_ratio":1.2,"no_speech_prob":0.01}]}`)
 			})
 			var out groq.TranscriptionResponse
-			err := c.TranscriptionRaw(t.Context(), &groq.TranscriptionRequest{Model: "whisper-large-v3-turbo", Filename: "speech.wav", File: strings.NewReader("encoded speech"), ResponseFormat: groq.TranscriptionVerboseJSON, Language: "en", Prompt: "bananas", Temperature: new(0.25), TimestampGranularities: []groq.TranscriptionGranularity{groq.TranscriptionWord, groq.TranscriptionSegmentTime}}, &out)
+			err := c.TranscribeRaw(t.Context(), &groq.TranscriptionRequest{Model: "whisper-large-v3-turbo", Filename: "speech.wav", File: strings.NewReader("encoded speech"), ResponseFormat: groq.TranscriptionVerboseJSON, Language: "en", Prompt: "bananas", Temperature: new(0.25), TimestampGranularities: []groq.TranscriptionGranularity{groq.TranscriptionWord, groq.TranscriptionSegmentTime}}, &out)
 			if err != nil {
 				t.Fatal(err)
 			}

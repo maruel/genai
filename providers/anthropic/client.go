@@ -59,18 +59,6 @@ func Scoreboard() scoreboard.Score {
 	return s
 }
 
-// ProviderOptionMultipartBoundary sets a fixed multipart boundary for
-// deterministic HTTP recordings in tests. Leave unset for production use.
-type ProviderOptionMultipartBoundary string
-
-// Validate checks for invalid fields.
-func (p ProviderOptionMultipartBoundary) Validate() error {
-	if p == "" {
-		return errors.New("ProviderOptionMultipartBoundary cannot be empty")
-	}
-	return nil
-}
-
 // GenOptionText defines Anthropic specific options.
 type GenOptionText struct {
 	// MessagesToCache specifies the number of messages before the explicit cache marker.
@@ -107,9 +95,6 @@ type Client struct {
 	base.NotImplemented
 
 	impl base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, streamChunk]
-	// multipartBoundary overrides the multipart boundary for deterministic HTTP
-	// recordings. Leave empty for production use.
-	multipartBoundary string
 }
 
 // TODO: Define how bearer/workload tokens and config-file auth interact with the
@@ -124,7 +109,7 @@ type Client struct {
 // To use multiple models, create multiple clients.
 // Use one of the model from https://docs.anthropic.com/en/docs/about-claude/models/all-models
 func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
-	var apiKey, model, multipartBoundary string
+	var apiKey, model string
 	var modalities genai.Modalities
 	var preloadedModels []genai.Model
 	var wrapper func(http.RoundTripper) http.RoundTripper
@@ -148,8 +133,6 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			// No agent harness to strip.
 		case genai.ProviderOptionTransportWrapper:
 			wrapper = v
-		case ProviderOptionMultipartBoundary:
-			multipartBoundary = string(v)
 		default:
 			return nil, fmt.Errorf("unsupported option type %T", opt)
 		}
@@ -171,7 +154,6 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	}
 	// Anthropic allows Opaque fields for thinking signatures
 	c := &Client{
-		multipartBoundary: multipartBoundary,
 		impl: base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, streamChunk]{
 			GenSyncURL: "https://api.anthropic.com/v1/messages",
 			ProcessStream: func(chunks iter.Seq[streamChunk]) (iter.Seq[genai.Reply], func() (genai.Usage, [][]genai.Logprob, error)) {
@@ -367,9 +349,6 @@ func (c *Client) DeleteBatch(ctx context.Context, id string) error {
 func (c *Client) FileUpload(ctx context.Context, filename string, r io.Reader) (*FileMetadata, error) {
 	buf := bytes.Buffer{}
 	w := multipart.NewWriter(&buf)
-	if c.multipartBoundary != "" {
-		_ = w.SetBoundary(c.multipartBoundary)
-	}
 	part, err := w.CreateFormFile("file", filename)
 	if err != nil {
 		return nil, err

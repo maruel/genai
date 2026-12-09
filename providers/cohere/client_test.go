@@ -7,12 +7,15 @@
 package cohere_test
 
 import (
+	"bytes"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/providers/cohere"
 	"github.com/maruel/genai/scoreboard"
@@ -153,6 +156,63 @@ func TestClient(t *testing.T) {
 
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
 			return getClient(t, string(genai.ModelCheap))
+		})
+	})
+
+	t.Run("Transcribe", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
+			for _, tc := range []struct {
+				model, file, language string
+			}{
+				{model: "cohere-transcribe-2.0", file: "audio.wav", language: "en-US"},
+				// An empty language sends auto.
+				{model: "cohere-transcribe-2.0-nano", file: "audio.mp3"},
+			} {
+				t.Run(tc.model, func(t *testing.T) {
+					t.Parallel()
+
+					c, ok := getClient(t, tc.model).(*cohere.Client)
+					if !ok {
+						t.Fatal("not a cohere client")
+					}
+					d, err := scoreboard.TestdataFiles.ReadFile("testdata/" + tc.file)
+					if err != nil {
+						t.Fatal(err)
+					}
+					got, err := c.Transcribe(t.Context(), genai.Doc{Filename: tc.file, Src: bytes.NewReader(d)}, tc.language)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if !strings.Contains(strings.ToLower(got), "orange") {
+						t.Fatalf("transcript %q", got)
+					}
+				})
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
+			c, err := cohere.New(t.Context(), genai.ProviderOptionAPIKey("key"), genai.ProviderOptionModel("cohere-transcribe-2.0"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			internaltest.CleanupCloser(t, c)
+			for name, tc := range map[string]struct {
+				doc      genai.Doc
+				language string
+			}{
+				"language": {genai.Doc{Filename: "a.wav", Src: strings.NewReader("RIFF")}, "ru"},
+				"URL":      {genai.Doc{URL: "https://example.com/a.wav"}, ""},
+			} {
+				_, err := c.Transcribe(t.Context(), tc.doc, tc.language)
+				if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
+					t.Errorf("%s: got %v, want ErrNotSupported", name, err)
+				}
+			}
 		})
 	})
 

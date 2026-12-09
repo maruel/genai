@@ -31,6 +31,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/transcribe"
 	"github.com/maruel/genai/scoreboard"
 )
 
@@ -212,11 +213,46 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (events iter
 	return c.impl.GenStreamRaw(ctx, in)
 }
 
-// TranscriptionRaw performs a native file/URL transcription request and preserves
+// Transcribe returns the text spoken in audio with the client's model, such as
+// whisper-large-v3-turbo. audio.Src is one complete file of at most 25 MiB,
+// read from its beginning and uploaded under the document's filename.
+// audio.URL is sent for the service to fetch; it must not redirect. The
+// returned text has surrounding whitespace trimmed.
+//
+// language is a BCP 47 tag whose base language is one of the 100 languages
+// Whisper supports; another language returns [base.ErrNotSupported] before the
+// upload. An empty or "und" language detects it.
+func (c *Client) Transcribe(ctx context.Context, audio genai.Doc, language string) (string, error) {
+	if audio.IsZero() {
+		return "", errors.New("audio is required")
+	}
+	if err := audio.Validate(); err != nil {
+		return "", fmt.Errorf("audio: %w", err)
+	}
+	in := TranscriptionRequest{Model: c.impl.Model, URL: audio.URL}
+	if audio.Src != nil {
+		in.File = audio.Src
+		in.Filename = audio.GetFilename()
+	}
+	var err error
+	if in.Language, err = transcribe.Language(language, transcriptionLanguages); err != nil {
+		return "", err
+	}
+	var out TranscriptionResponse
+	if err := c.TranscribeRaw(ctx, &in, &out); err != nil {
+		return "", err
+	}
+	if out.Text == nil {
+		return "", errors.New("groq transcription response has no text")
+	}
+	return strings.TrimSpace(*out.Text), nil
+}
+
+// TranscribeRaw performs a native file/URL transcription request and preserves
 // JSON or verbose_json metadata. Uploads are limited to 25 MiB. File ownership and
 // return waits for in-flight reads, including after cancellation. Retries rewind
 // only after the preceding upload stops. The caller retains ownership of File.
-func (c *Client) TranscriptionRaw(ctx context.Context, in *TranscriptionRequest, out *TranscriptionResponse) (err error) {
+func (c *Client) TranscribeRaw(ctx context.Context, in *TranscriptionRequest, out *TranscriptionResponse) (err error) {
 	if in == nil || out == nil {
 		return errors.New("transcription request and response are required")
 	}
@@ -523,8 +559,27 @@ func processHeaders(h http.Header) []genai.RateLimit {
 
 var _ genai.Provider = &Client{}
 
+// transcriptionLanguages maps the canonical base languages Whisper accepts, as
+// listed by the service's invalid_language error, to the service's codes.
+// x/text canonicalizes tl to fil; Whisper's Norwegian is no, which covers nb.
+var transcriptionLanguages = map[string]string{
+	"af": "af", "am": "am", "ar": "ar", "as": "as", "az": "az", "ba": "ba", "be": "be", "bg": "bg",
+	"bn": "bn", "bo": "bo", "br": "br", "bs": "bs", "ca": "ca", "cs": "cs", "cy": "cy", "da": "da",
+	"de": "de", "el": "el", "en": "en", "es": "es", "et": "et", "eu": "eu", "fa": "fa", "fi": "fi",
+	"fil": "tl", "fo": "fo", "fr": "fr", "gl": "gl", "gu": "gu", "ha": "ha", "haw": "haw", "he": "he",
+	"hi": "hi", "hr": "hr", "ht": "ht", "hu": "hu", "hy": "hy", "id": "id", "is": "is", "it": "it",
+	"ja": "ja", "jv": "jv", "ka": "ka", "kk": "kk", "km": "km", "kn": "kn", "ko": "ko", "la": "la",
+	"lb": "lb", "ln": "ln", "lo": "lo", "lt": "lt", "lv": "lv", "mg": "mg", "mi": "mi", "mk": "mk",
+	"ml": "ml", "mn": "mn", "mr": "mr", "ms": "ms", "mt": "mt", "my": "my", "nb": "no", "ne": "ne",
+	"nl": "nl", "nn": "nn", "no": "no", "oc": "oc", "pa": "pa", "pl": "pl", "ps": "ps", "pt": "pt",
+	"ro": "ro", "ru": "ru", "sa": "sa", "sd": "sd", "si": "si", "sk": "sk", "sl": "sl", "sn": "sn",
+	"so": "so", "sq": "sq", "sr": "sr", "su": "su", "sv": "sv", "sw": "sw", "ta": "ta", "te": "te",
+	"tg": "tg", "th": "th", "tk": "tk", "tr": "tr", "tt": "tt", "uk": "uk", "ur": "ur", "uz": "uz",
+	"vi": "vi", "yi": "yi", "yo": "yo", "yue": "yue", "zh": "zh",
+}
+
 // transcriptionUpload owns exclusive access to the caller's seekable source
-// until TranscriptionRaw returns. A transport may finish a response before its upload
+// until TranscribeRaw returns. A transport may finish a response before its upload
 // reader stops; retries and teardown must invalidate that reader and wait for
 // any active Read before seeking or returning source ownership.
 type transcriptionUpload struct {

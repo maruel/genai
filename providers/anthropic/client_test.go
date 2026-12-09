@@ -369,7 +369,6 @@ func TestClient(t *testing.T) {
 		t.Parallel()
 		opts := []genai.ProviderOption{
 			genai.ProviderOptionPreloadedModels(cachedModels),
-			anthropic.ProviderOptionMultipartBoundary("80309819a837f26826233a299e185d0ccf3f559362092bd3278b8a045ee1"),
 		}
 		ci, err := getClientInner(t, func(h http.RoundTripper) http.RoundTripper {
 			return testRecorder.Record(t, h)

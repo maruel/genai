@@ -1126,6 +1126,8 @@ PRs are appreciated for any of the following. No need to ask! Just send a PR and
     and smoke tested but there's no abstraction layer yet
 - [x] Stateful [realtime audio sessions](realtime.go) with Gemini Live, OpenAI Realtime,
   Qwen Audio Realtime Flash, and local llama.cpp audio models, including tool calling
+- [x] Batch transcription of one audio `genai.Doc` with `Transcribe` on cohere (Transcribe 2), groq (Whisper,
+  file or URL) and ollama; no portable interface yet
 - [ ] More comprehensive file/cache abstraction
 - [ ] Tokens counting: [Anthropic](https://docs.anthropic.com/en/docs/build-with-claude/token-counting),
   [Cohere](https://docs.cohere.com/reference/tokenize), [Gemini](https://ai.google.dev/api/tokens), ...
@@ -1141,7 +1143,7 @@ I'd be delighted if you want to contribute any missing provider being added, I'm
 - [ ] [Google's Vertex AI](https://cloud.google.com/vertex-ai/docs/reference/rest): It supports much more
   features than Gemini API.
 - [ ] Groq
-    - [ ] [Speech to Text (STT)](https://console.groq.com/docs/speech-to-text)
+    - [x] [Speech to Text (STT)](https://console.groq.com/docs/speech-to-text)
     - [ ] [Text to Speech (TTS)](https://console.groq.com/docs/text-to-speech)
     - [ ] [Batch](https://console.groq.com/docs/batch)
 - [ ] [LM Studio](https://lmstudio.ai/): Easier way to run local models.

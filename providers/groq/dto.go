@@ -919,7 +919,7 @@ func (er *ErrorResponse) IsAPIError() bool {
 
 // TranscriptionRequest is the native /audio/transcriptions multipart request.
 // File is read from its beginning and remains caller-owned; do not read or seek
-// it concurrently with TranscriptionRaw. Returning waits for active source reads.
+// it concurrently with TranscribeRaw. Returning waits for active source reads.
 // Use exactly one of File (with Filename) or URL. JSON response formats are
 // supported; the endpoint's plain-text response mode is not decoded here.
 type TranscriptionRequest struct {

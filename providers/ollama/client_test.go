@@ -27,6 +27,7 @@ import (
 	"github.com/maruel/roundtrippers"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/providers/ollama"
@@ -141,7 +142,7 @@ func TestClient(t *testing.T) {
 			t.Fatal("expected WAV audio")
 		}
 		var transcript bytes.Buffer
-		if err := c.TranscriptionRaw(t.Context(), &ollama.AudioTextRequest{Model: "lfm3-audio", File: bytes.NewReader(audio.Bytes()), ResponseFormat: "verbose_json", Language: "en"}, &transcript); err != nil {
+		if err := c.TranscribeRaw(t.Context(), &ollama.AudioTextRequest{Model: "lfm3-audio", File: bytes.NewReader(audio.Bytes()), ResponseFormat: "verbose_json", Language: "en"}, &transcript); err != nil {
 			t.Fatal(err)
 		}
 		var out ollama.AudioTextResponse
@@ -158,6 +159,59 @@ func TestClient(t *testing.T) {
 		if !bytes.Contains(translation.Bytes(), []byte("transcript.text.done")) {
 			t.Fatalf("missing completed translation: %s", &translation)
 		}
+	})
+
+	t.Run("Transcribe", func(t *testing.T) {
+		t.Parallel()
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			r.Body = http.MaxBytesReader(w, r.Body, 4096)
+			if err := r.ParseMultipartForm(1024); err != nil { // #nosec G120 -- MaxBytesReader bounds this test request to 4 KiB.
+				t.Error(err)
+				return
+			}
+			defer func() { _ = r.MultipartForm.RemoveAll() }()
+			if r.URL.Path != "/v1/audio/transcriptions" || r.FormValue("model") != "lfm3-audio" || r.FormValue("language") != "pt" {
+				t.Errorf("request %s %v", r.URL.Path, r.MultipartForm.Value)
+			}
+			if f := r.MultipartForm.File["file"]; len(f) != 1 || f[0].Filename != "a.wav" {
+				t.Errorf("file part %v", f)
+			}
+			_, _ = io.WriteString(w, `{"text":" Olá. "}`)
+		}))
+		t.Cleanup(srv.Close)
+		c, err := ollama.New(t.Context(), genai.ProviderOptionRemote(srv.URL), genai.ProviderOptionModel("lfm3-audio"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
+			got, err := c.Transcribe(t.Context(), genai.Doc{Filename: "a.wav", Src: strings.NewReader("RIFF")}, "pt-BR")
+			if err != nil || got != "Olá." {
+				t.Fatalf("transcript %q, %v", got, err)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
+			src := genai.Doc{Filename: "a.wav", Src: strings.NewReader("RIFF")}
+			for name, tc := range map[string]struct {
+				doc      genai.Doc
+				language string
+			}{
+				// Unknown and private-use tags fail before the upload.
+				"unknown language": {src, "zz"},
+				"private language": {src, "x-foo"},
+				"URL":              {genai.Doc{URL: "https://example.com/a.wav"}, ""},
+			} {
+				_, err := c.Transcribe(t.Context(), tc.doc, tc.language)
+				if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
+					t.Errorf("%s: got %v, want ErrNotSupported", name, err)
+				}
+			}
+		})
 	})
 
 	t.Run("Embed", func(t *testing.T) {

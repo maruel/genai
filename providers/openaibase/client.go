@@ -350,8 +350,6 @@ func (c *Client) FileAdd(ctx context.Context, filename string, r io.ReadSeeker, 
 	}
 	buf := bytes.Buffer{}
 	w := multipart.NewWriter(&buf)
-	// We don't need this to be random, and setting it to be deterministic makes HTTP playback possible.
-	_ = w.SetBoundary("80309819a837f26826233a299e185d0ccf3f559362092bd3278b8a045ee1")
 	if err := w.WriteField("purpose", string(purpose)); err != nil {
 		return nil, err
 	}
@@ -499,7 +497,6 @@ func (c *Client) UploadPartAdd(ctx context.Context, uploadID string, data io.Rea
 	}
 	buf := bytes.Buffer{}
 	w := multipart.NewWriter(&buf)
-	_ = w.SetBoundary("80309819a837f26826233a299e185d0ccf3f559362092bd3278b8a045ee1")
 	part, err := w.CreateFormFile("data", "part")
 	if err != nil {
 		return nil, err
@@ -839,8 +836,6 @@ func (c *Client) EmbedRaw(ctx context.Context, in *EmbeddingRequest, out *Embedd
 func (c *Client) doImageEditRequest(ctx context.Context, u string, req *ImageRequest, images []genai.Doc) (*http.Response, error) {
 	buf := bytes.Buffer{}
 	w := multipart.NewWriter(&buf)
-	// Deterministic boundary makes HTTP playback possible.
-	_ = w.SetBoundary("80309819a837f26826233a299e185d0ccf3f559362092bd3278b8a045ee1")
 	writeField := func(k, v string) error {
 		if v == "" {
 			return nil

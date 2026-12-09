@@ -2,11 +2,16 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// Wire types for the Cohere chat API.
+// Wire types for the Cohere chat and audio transcription APIs.
 //
 // Reference: https://docs.cohere.com/reference/chat
 // Source: https://github.com/cohere-ai/cohere-python,
 // commit f2decac2515eab6b21c7e980f63d399df229b670 (Thinking wire types).
+//
+// Reference: https://docs.cohere.com/reference/create-audio-transcription
+// Source: https://github.com/cohere-ai/cohere-go v2.20.1,
+// commit 63f3b3809b9772ad1421b0fc445a01016af3b879: audio/transcriptions.go and
+// audio/transcriptions/raw_client.go (transcription wire types).
 
 package cohere
 
@@ -17,6 +22,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"sort"
 	"strings"
 
@@ -973,6 +979,48 @@ func (r *ModelsResponse) ToModels() []genai.Model {
 		models[i] = &r.Models[i]
 	}
 	return models
+}
+
+// TranscriptionRequest is the multipart form of
+// https://docs.cohere.com/reference/create-audio-transcription
+type TranscriptionRequest struct {
+	// Model is a transcription model, such as cohere-transcribe-2.0.
+	Model string
+	// Language is the ISO-639-1 code of the spoken language, or "auto" to
+	// detect it on models that support detection.
+	Language string
+	// Temperature is the sampling temperature, between 0 and 1. Nil keeps the
+	// service default.
+	Temperature *float64
+	// Filename names the uploaded file. The service requires one of the
+	// extensions flac, mp3, mpeg, mpga, ogg or wav and decodes the content
+	// whatever the extension.
+	Filename string
+	// File is the audio content. The service accepts at most 25 MB.
+	File io.Reader
+}
+
+// Validate checks the required fields and the temperature range.
+func (r *TranscriptionRequest) Validate() error {
+	switch {
+	case r.Model == "":
+		return errors.New("transcription model is required")
+	case r.Language == "":
+		return errors.New("transcription language is required")
+	case r.Temperature != nil && (*r.Temperature < 0 || *r.Temperature > 1):
+		return fmt.Errorf("temperature must be between 0 and 1, got %g", *r.Temperature)
+	case r.Filename == "":
+		return errors.New("transcription filename is required")
+	case r.File == nil:
+		return errors.New("transcription file is required")
+	}
+	return nil
+}
+
+// TranscriptionResponse is the response of
+// https://docs.cohere.com/reference/create-audio-transcription
+type TranscriptionResponse struct {
+	Text string `json:"text"`
 }
 
 // ErrorResponse represents an API error.

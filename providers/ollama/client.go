@@ -23,8 +23,9 @@
 // # Audio
 //
 // Install lfm3-audio with [Client.PullModel]. [Client.SpeechRaw] streams WAV or
-// PCM synthesis to a writer. [Client.TranscriptionRaw] and [Client.TranslationRaw]
-// upload WAV audio and write JSON, plain text, or SSE transcript events.
+// PCM synthesis to a writer. [Client.Transcribe] returns the text of a WAV document.
+// [Client.TranscribeRaw] and [Client.TranslationRaw] upload WAV audio and write
+// JSON, plain text, or SSE transcript events.
 // These endpoints require Ollama v0.40.14 or later. Audio endpoint controls
 // are independent of the chat API used by GenSync and GenStream.
 package ollama
@@ -52,6 +53,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/transcribe"
 	"github.com/maruel/genai/scoreboard"
 )
 
@@ -619,10 +621,46 @@ func (c *Client) SpeechRaw(ctx context.Context, in *SpeechRequest, out io.Writer
 	return c.audioRequest(ctx, "/v1/audio/speech", "application/json", bytes.NewReader(b), out)
 }
 
-// TranscriptionRaw writes JSON, text, or SSE output according to in.
+// Transcribe returns the text spoken in audio with the client's model, such as
+// lfm3-audio. audio.Src is one complete file, uploaded under the document's
+// filename; Ollama identifies the container from the content and decodes WAV.
+// A URL returns [base.ErrNotSupported]. The returned text has surrounding
+// whitespace trimmed.
+//
+// language is a BCP 47 tag; its canonical base language is sent. A malformed
+// tag, or one without an exact base language, returns [base.ErrNotSupported]
+// before the upload. Ollama has no fixed list: the server rejects a base
+// language without an ISO 639 name. An empty or "und" language leaves it to
+// the model.
+func (c *Client) Transcribe(ctx context.Context, audio genai.Doc, language string) (string, error) {
+	if audio.IsZero() {
+		return "", errors.New("audio is required")
+	}
+	if err := audio.Validate(); err != nil {
+		return "", fmt.Errorf("audio: %w", err)
+	}
+	if audio.URL != "" {
+		return "", fmt.Errorf("ollama transcription: %w", &base.ErrNotSupported{Options: []string{"audio URL"}})
+	}
+	lang, err := transcribe.Base(language)
+	if err != nil {
+		return "", err
+	}
+	var b bytes.Buffer
+	if err := c.TranscribeRaw(ctx, &AudioTextRequest{Model: c.impl.Model, File: audio.Src, Filename: audio.GetFilename(), Language: lang}, &b); err != nil {
+		return "", err
+	}
+	var out AudioTextResponse
+	if err := json.Unmarshal(b.Bytes(), &out); err != nil {
+		return "", fmt.Errorf("transcription response: %w", err)
+	}
+	return strings.TrimSpace(out.Text), nil
+}
+
+// TranscribeRaw writes JSON, text, or SSE output according to in.
 // JSON output decodes into AudioTextResponse; SSE data decodes into AudioTextEvent.
 // A failed call may have written partial output. The model must be installed.
-func (c *Client) TranscriptionRaw(ctx context.Context, in *AudioTextRequest, out io.Writer) error {
+func (c *Client) TranscribeRaw(ctx context.Context, in *AudioTextRequest, out io.Writer) error {
 	if in != nil && in.ToLanguage != "" {
 		return errors.New("to_language is only supported for translations")
 	}
@@ -630,7 +668,7 @@ func (c *Client) TranscriptionRaw(ctx context.Context, in *AudioTextRequest, out
 }
 
 // TranslationRaw translates audio to English, or ToLanguage when provided.
-// Output handling and ownership follow TranscriptionRaw.
+// Output handling and ownership follow TranscribeRaw.
 func (c *Client) TranslationRaw(ctx context.Context, in *AudioTextRequest, out io.Writer) error {
 	return c.audioText(ctx, "/v1/audio/translations", in, out)
 }
@@ -644,10 +682,6 @@ func (c *Client) audioText(ctx context.Context, path string, in *AudioTextReques
 	}
 	var b bytes.Buffer
 	w := multipart.NewWriter(&b)
-	// A stable boundary permits byte-for-byte HTTP recording playback.
-	if err := w.SetBoundary("genai-ollama-audio-80309819a837f26826233a299e185d0ccf3f559362092bd"); err != nil {
-		return err
-	}
 	fields := [][2]string{{"model", in.Model}, {"language", in.Language}, {"to_language", in.ToLanguage}, {"prompt", in.Prompt}, {"response_format", in.ResponseFormat}, {"temperature", strconv.FormatFloat(in.Temperature, 'g', -1, 64)}, {"stream", strconv.FormatBool(in.Stream)}}
 	for _, f := range fields {
 		if f[1] != "" {

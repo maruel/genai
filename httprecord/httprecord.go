@@ -11,6 +11,7 @@ package httprecord
 import (
 	"bytes"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -31,6 +32,7 @@ import (
 //   - HTTP request headers: "Authorization", "X-Api-Key", "X-Goog-Api-Key", "X-Key", "X-Request-Id".
 //   - HTTP response header: "Anthropic-Organization-Id", "Date", "Request-Id", "Set-Cookie".
 //   - Cloudflare's account ID in the URL path
+//   - Multipart boundary: playback matches a request whose boundary differs from the recording's.
 //   - Empty recordings are not saved.
 //
 // Don't forget to call Stop()!
@@ -185,6 +187,7 @@ func matchWithBody(r *http.Request, i cassette.Request) bool { //nolint:gocritic
 		}
 		_ = r.Body.Close()
 		r.Body = io.NopCloser(bytes.NewReader(b))
+		matchMultipartBoundary(r, &i)
 		// Trim trailing whitespace added by YAML literal block scalars.
 		if strings.TrimSpace(string(b)) != strings.TrimSpace(i.Body) {
 			return false
@@ -196,4 +199,31 @@ func matchWithBody(r *http.Request, i cassette.Request) bool { //nolint:gocritic
 		return false
 	}
 	return matchIgnorePort(r, i)
+}
+
+// matchMultipartBoundary rewrites the recorded multipart boundary to the live
+// request's, so a request using multipart.Writer's random boundary matches its
+// recording.
+func matchMultipartBoundary(r *http.Request, i *cassette.Request) {
+	live := multipartBoundary(r.Header.Get("Content-Type"))
+	rec := multipartBoundary(i.Headers.Get("Content-Type"))
+	if live == "" || rec == "" || live == rec {
+		return
+	}
+	n := strings.Count(i.Body, "--"+rec)
+	i.Body = strings.ReplaceAll(i.Body, "--"+rec, "--"+live)
+	if i.ContentLength > 0 {
+		i.ContentLength += int64(n * (len(live) - len(rec)))
+	}
+	h := i.Headers.Clone()
+	h.Set("Content-Type", strings.Replace(h.Get("Content-Type"), rec, live, 1))
+	i.Headers = h
+}
+
+func multipartBoundary(contentType string) string {
+	t, params, err := mime.ParseMediaType(contentType)
+	if err != nil || !strings.HasPrefix(t, "multipart/") {
+		return ""
+	}
+	return params["boundary"]
 }

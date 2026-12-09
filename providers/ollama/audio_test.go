@@ -79,7 +79,7 @@ func TestClientAudioErrors(t *testing.T) {
 	t.Run("HTTP error", func(t *testing.T) {
 		t.Parallel()
 
-		err := c.TranscriptionRaw(t.Context(), &ollama.AudioTextRequest{Model: "m", File: strings.NewReader("invalid")}, io.Discard)
+		err := c.TranscribeRaw(t.Context(), &ollama.AudioTextRequest{Model: "m", File: strings.NewReader("invalid")}, io.Discard)
 		if err == nil || !strings.Contains(err.Error(), "invalid WAV") {
 			t.Fatalf("unexpected error: %v", err)
 		}

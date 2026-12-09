@@ -742,8 +742,6 @@ func (t *ToolCall) To(out *genai.ToolCall) {
 }
 
 // MessageDelta is an assistant streaming update with text or typed content chunks.
-//
-//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type MessageDelta struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`

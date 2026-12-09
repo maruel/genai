@@ -328,8 +328,6 @@ const (
 )
 
 // MaxOutputTokens bounds one response: a token count or the "inf" sentinel.
-//
-//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type MaxOutputTokens struct {
 	// Infinite reports the "inf" sentinel.
 	Infinite bool
@@ -369,8 +367,6 @@ func (m MaxOutputTokens) MarshalJSON() ([]byte, error) {
 
 // Voice names an output voice: a built-in voice name or a custom voice
 // identifier.
-//
-//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Voice struct {
 	// Name is a built-in voice name such as "marin".
 	Name string
@@ -418,8 +414,6 @@ func (v Voice) MarshalJSON() ([]byte, error) {
 
 // ToolChoice selects how the model chooses tools: a mode string, a forced
 // function tool, or a forced MCP tool.
-//
-//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type ToolChoice struct {
 	// Mode is set for the string forms.
 	Mode ToolChoiceMode
@@ -474,8 +468,6 @@ func (t ToolChoice) MarshalJSON() ([]byte, error) {
 
 // Truncation configures conversation truncation: a strategy string or the
 // retention ratio object.
-//
-//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Truncation struct {
 	// Strategy is the truncation strategy.
 	Strategy TruncationStrategy
@@ -548,8 +540,6 @@ func tokenLimitsFor(postInstructions int64) *tokenLimits {
 
 // Tracing configures session traces: the "auto" sentinel or a granular
 // configuration. A nil *Tracing disables tracing.
-//
-//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Tracing struct {
 	// Auto requests the default trace.
 	Auto bool
@@ -625,8 +615,6 @@ type McpToolFilter struct {
 
 // McpAllowedTools lists the permitted tools of an MCP server: a name list or a
 // filter object.
-//
-//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type McpAllowedTools struct {
 	// Names is set for the name list form.
 	Names []string
@@ -668,8 +656,6 @@ func (m McpAllowedTools) MarshalJSON() ([]byte, error) {
 
 // McpRequireApproval declares which MCP tools require approval: a setting
 // string or a filter pair.
-//
-//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type McpRequireApproval struct {
 	// Setting is set for the "always" and "never" string forms.
 	Setting McpApprovalSetting

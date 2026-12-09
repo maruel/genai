@@ -44,8 +44,6 @@ import (
 // an empty object. This makes populated placeholder fields visible in tests.
 // JSON null resets the value to nil without allocating.
 // Fields that intentionally accept arbitrary JSON should use [jsontext.Value] instead.
-//
-//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type Unknown jsontext.Value
 
 // MarshalJSON implements [json.Marshaler], preserving the raw JSON value.

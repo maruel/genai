@@ -469,8 +469,6 @@ const (
 )
 
 // Citations is a collection of citations.
-//
-//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Citations []Citation
 
 // UnmarshalJSONFrom implements custom unmarshalling for Citations type

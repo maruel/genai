@@ -217,8 +217,6 @@ func (c *ChatRequestFormat) MarshalJSON() ([]byte, error) {
 //
 // It maps to the "think" field in the Ollama API, which accepts boolean
 // (true/false) or string ("low", "medium", "high") values.
-//
-//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type ReasoningEffort string
 
 // MarshalJSON implements [json.Marshaler].

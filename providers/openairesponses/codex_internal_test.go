@@ -117,7 +117,10 @@ func TestCredentialStore(t *testing.T) {
 				if in.ClientID != clientID || in.RefreshToken != "test-refresh" || in.GrantType != "refresh_token" {
 					t.Error("wrong renewal grant")
 				}
-				b, _ := json.Marshal(refreshResponse{AccessToken: fakeToken(4102444800), RefreshToken: "rotated-refresh", IDToken: fakeToken(4102444800)})
+				b, err := json.Marshal(refreshResponse{AccessToken: fakeToken(4102444800), RefreshToken: "rotated-refresh", IDToken: fakeToken(4102444800)})
+				if err != nil {
+					t.Fatal(err)
+				}
 				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(string(b))), Header: make(http.Header)}, nil
 			})}}
 			var wg sync.WaitGroup

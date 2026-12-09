@@ -233,8 +233,6 @@ func (c *ChatRequest) SetStream(stream bool) {
 //
 // When marshaling, if the contents is a single text block, it's marshaled as a string.
 // When unmarshaling, it handles both string and array formats.
-//
-//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Contents []Content
 
 // MarshalJSON implements [json.Marshaler].

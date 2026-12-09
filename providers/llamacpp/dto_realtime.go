@@ -248,8 +248,6 @@ const (
 )
 
 // MaxOutputTokens is an integer token limit or "inf".
-//
-//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type MaxOutputTokens struct {
 	Value    int64
 	Infinite bool

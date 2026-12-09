@@ -2127,8 +2127,6 @@ type ToolPermissionDecision struct {
 }
 
 // UserMessageContent is user text or user content blocks, including pasted content.
-//
-//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type UserMessageContent struct {
 	Text   string
 	Blocks []OutputUserContentBlock
@@ -3003,8 +3001,6 @@ type OutputElicitationCompleteMsg struct {
 // A body with [RoleUser] is a prompt or carries inline tool results; its content
 // is text or blocks. A role-less body is the result of the tool named by
 // OutputUserMsg.ParentToolUseID.
-//
-//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type OutputUserMessage struct {
 	Role       Role
 	Content    UserMessageContent // Set when Role is [RoleUser].
@@ -3107,8 +3103,6 @@ func (t *OutputToolUseResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 //
 // Claude Code emits content as either a plain string or an array of content
 // blocks, depending on the tool path.
-//
-//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type ToolResultPayload struct {
 	Text   string
 	Blocks []anthropic.Content

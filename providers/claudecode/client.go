@@ -320,6 +320,21 @@ func newScanner(r io.Reader) *bufio.Scanner {
 	return sc
 }
 
+// Client is a genai provider that delegates to the local `claude` CLI.
+type Client struct {
+	base.NotImplemented
+
+	exec           genai.Starter
+	starterWrapper genai.ProviderOptionStarterWrapper
+	bare           bool
+	bin            string
+	model          string
+	opts           ProviderOption
+
+	binOnce sync.Once
+	binErr  error
+}
+
 // New creates a Client for the `claude` CLI.
 //
 // The binary is located lazily on the first call to GenSync, GenStream, or
@@ -368,21 +383,6 @@ func New(_ context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		}
 	}
 	return c, nil
-}
-
-// Client is a genai provider that delegates to the local `claude` CLI.
-type Client struct {
-	base.NotImplemented
-
-	exec           genai.Starter
-	starterWrapper genai.ProviderOptionStarterWrapper
-	bare           bool
-	bin            string
-	model          string
-	opts           ProviderOption
-
-	binOnce sync.Once
-	binErr  error
 }
 
 // Close implements [io.Closer]. It currently does nothing.

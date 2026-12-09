@@ -1170,8 +1170,6 @@ func (s *Source) IsZero() bool {
 // https://docs.anthropic.com/en/api/messages#body-messages-content-citations
 //
 // https://docs.anthropic.com/en/docs/build-with-claude/citations
-//
-//nolint:recvcheck // Preserve the legacy value-receiver MarshalJSON method.
 type Citations struct {
 	Citations []Citation
 	Enabled   bool

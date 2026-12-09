@@ -162,6 +162,23 @@ func (p *ProviderOption) Validate() error {
 	return msgutil.CheckExtraArgs(p.ExtraArgs, "login", "stdio", "worker")
 }
 
+// Client is a genai provider that delegates to the local `agy acp` CLI.
+type Client struct {
+	base.NotImplemented
+
+	starterWrapper genai.ProviderOptionStarterWrapper
+	bare           bool
+	model          string
+	opts           ProviderOption
+	// env holds "KEY=value" entries added to every agy process's inherited
+	// environment.
+	env []string
+
+	binOnce sync.Once
+	binErr  error
+	bin     string
+}
+
 // New creates a Client for the `agy` CLI over ACP.
 //
 // The binary is located lazily, so New succeeds even when the CLI is not
@@ -221,23 +238,6 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		}
 	}
 	return c, nil
-}
-
-// Client is a genai provider that delegates to the local `agy acp` CLI.
-type Client struct {
-	base.NotImplemented
-
-	starterWrapper genai.ProviderOptionStarterWrapper
-	bare           bool
-	model          string
-	opts           ProviderOption
-	// env holds "KEY=value" entries added to every agy process's inherited
-	// environment.
-	env []string
-
-	binOnce sync.Once
-	binErr  error
-	bin     string
 }
 
 // Close implements [io.Closer]. It currently does nothing.

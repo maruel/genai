@@ -2,12 +2,11 @@
 # Use of this source code is governed under the Apache License, Version 2.0
 # that can be found in the LICENSE file.
 
-# golangci-lint configuration.
-
+# Static analysis and formatting rules for the Go code.
 version: "2"
 run:
-  tests: true
   allow-parallel-runners: true
+  tests: true
 linters:
   enable:
     - asasalint
@@ -71,7 +70,6 @@ linters:
     - tparallel
     - unconvert
     - unparam
-    - unused
     - usestdlibvars
     - usetesting
     - wastedassign
@@ -84,17 +82,12 @@ linters:
         settings: {}
       idiomcheck:
         type: module
-        description: Test and set idioms of the owner's Go rules.
+        description: Owner Go idioms for test helpers, sets, test defers and sleeps, method tests, typed constants and test logs.
         settings: {}
       methodfilecheck:
         type: module
         description: Methods must be declared in the same file as their receiver type, in one contiguous block.
         settings: {}
-    funcorder:
-      orders:
-        - constructor
-        - public
-        - private
     exhaustive:
       default-signifies-exhaustive: true
     gocritic:
@@ -116,7 +109,6 @@ linters:
         - name: exported
           disabled: false
   exclusions:
-    generated: lax
     rules:
       # These protocol variants and modality probes deliberately remain independent.
       - path: ^providers/anthropic/dto\.go$
@@ -128,23 +120,9 @@ linters:
       # Each server update has its own version and source contract.
       - path: ^internal/cmd/update-servers/main\.go$
         linters: [dupl]
-      - path: (.+)\.go$
-        text: should have a package comment
     paths:
-      - third_party$
-      - builtin$
       - ^examples/
 formatters:
   enable:
     - gofmt
     - goimports
-  settings:
-    gofmt:
-      # Simplify the code the way gofmt -s does.
-      simplify: true
-  exclusions:
-    generated: lax
-    paths:
-      - third_party$
-      - builtin$
-      - ^examples/

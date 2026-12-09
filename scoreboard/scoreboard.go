@@ -321,8 +321,6 @@ func (j JSONSchema) Validate() error {
 
 // TriState helps describing support when a feature "kinda work", which is frequent with LLM's inherent
 // non-determinism.
-//
-//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type TriState int8
 
 func (t TriState) String() string {
@@ -525,8 +523,6 @@ type ModalCapability struct {
 }
 
 // Reason specifies if a model Scenario supports reasoning (thinking).
-//
-//nolint:recvcheck // Preserve marshaling for non-addressable values.
 type Reason int8
 
 // Validate returns an error if the Reason is not a known value.

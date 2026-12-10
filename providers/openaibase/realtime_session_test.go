@@ -139,6 +139,7 @@ func TestConnectRealtimeSession(t *testing.T) {
 			_, _, _ = ws.Read(ctx)
 		})
 		s, err := ConnectRealtimeSession(t.Context(), http.DefaultClient, "gpt-realtime",
+			genai.IncludeReasoning,
 			&genai.RealtimeOptionAudio{InputTranscription: true},
 			&RealtimeOption{
 				Endpoint:                    "ws" + strings.TrimPrefix(endpoint, "http"),

@@ -517,6 +517,9 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			if len(o) != 0 {
 				setup.OutputModalities = Modalities(slices.Clone(o))
 			}
+		case genai.ReasoningOutput:
+			// The session decodes no reasoning event, and IncludeReasoning
+			// only requests reasoning where available.
 		case genai.RealtimeTurnDetection:
 			if o == genai.RealtimeTurnServer {
 				return nil, fmt.Errorf("llama.cpp realtime requires manual turns: %w", &base.ErrNotSupported{Options: []string{"server turns"}})

@@ -129,7 +129,7 @@ func TestClient(t *testing.T) {
 					}
 				})
 				modalities := genai.Modalities{genai.ModalityAudio, genai.ModalityText}
-				s, err := realtimeClient(t, remote).ConnectRealtime(t.Context(), modalities, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &llamacpp.RealtimeOption{MaxOutputTokens: 128, RequireToolCall: true, PingInterval: time.Hour})
+				s, err := realtimeClient(t, remote).ConnectRealtime(t.Context(), modalities, genai.IncludeReasoning, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &llamacpp.RealtimeOption{MaxOutputTokens: 128, RequireToolCall: true, PingInterval: time.Hour})
 				if err != nil {
 					t.Fatal(err)
 				}

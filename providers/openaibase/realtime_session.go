@@ -289,7 +289,8 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 				setup.Reasoning = &ReasoningConfig{Effort: e}
 			}
 		case genai.ReasoningOutput:
-			return nil, &base.ErrNotSupported{Options: []string{"IncludeReasoning"}}
+			// The session decodes no reasoning event, and IncludeReasoning
+			// only requests reasoning where available.
 		case genai.RealtimeOptionInstructions:
 			setup.Instructions = string(o)
 		case *genai.RealtimeOptionTools:

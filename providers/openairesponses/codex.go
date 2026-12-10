@@ -78,13 +78,13 @@ func prepareCodexRequest(r *Response) error {
 	add(r.Temperature != 0, "GenOptionText.Temperature")
 	add(r.TopP != 0, "GenOptionText.TopP")
 	add(r.TopLogprobs != 0, "GenOptionText.TopLogprobs")
-	add(r.MaxToolCalls != 0, "max_tool_calls")
-	add(r.Truncation != "", "truncation")
-	add(len(r.Metadata) != 0, "metadata")
-	add(r.PromptCacheRetention != "", "prompt_cache_retention")
-	add(r.SafetyIdentifier != "", "safety_identifier")
-	add(r.User != "", "user")
-	add(r.Moderation != nil, "moderation")
+	add(r.MaxToolCalls != 0, "Response.MaxToolCalls")
+	add(r.Truncation != "", "Response.Truncation")
+	add(len(r.Metadata) != 0, "Response.Metadata")
+	add(r.PromptCacheRetention != "", "Response.PromptCacheRetention")
+	add(r.SafetyIdentifier != "", "Response.SafetyIdentifier")
+	add(r.User != "", "Response.User")
+	add(r.Moderation != nil, "Response.Moderation")
 	if len(unsupported) != 0 {
 		return &base.ErrNotSupported{Options: unsupported}
 	}

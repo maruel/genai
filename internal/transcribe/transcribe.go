@@ -24,7 +24,7 @@ func Base(tag string) (string, error) {
 	}
 	t, err := language.Parse(tag)
 	if err != nil {
-		return "", fmt.Errorf("transcription language %q: %w: %w", tag, err, &base.ErrNotSupported{Options: []string{"language"}})
+		return "", fmt.Errorf("transcription language %q: %w: %w", tag, err, &base.ErrNotSupported{Options: []string{"Transcribe.language"}})
 	}
 	if t == language.Und {
 		return "", nil
@@ -32,7 +32,7 @@ func Base(tag string) (string, error) {
 	if b, c := t.Base(); c == language.Exact {
 		return b.String(), nil
 	}
-	return "", fmt.Errorf("transcription language %q: %w", tag, &base.ErrNotSupported{Options: []string{"language"}})
+	return "", fmt.Errorf("transcription language %q: %w", tag, &base.ErrNotSupported{Options: []string{"Transcribe.language"}})
 }
 
 // Language returns the service's code for the BCP 47 tag. codes maps
@@ -47,5 +47,5 @@ func Language(tag string, codes map[string]string) (string, error) {
 	if c, ok := codes[b]; ok {
 		return c, nil
 	}
-	return "", fmt.Errorf("transcription language %q: %w", tag, &base.ErrNotSupported{Options: []string{"language"}})
+	return "", fmt.Errorf("transcription language %q: %w", tag, &base.ErrNotSupported{Options: []string{"Transcribe.language"}})
 }

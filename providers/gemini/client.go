@@ -409,7 +409,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			if o == "" {
 				continue
 			}
-			conversation = append(conversation, "effort")
+			conversation = append(conversation, "EffortLevel")
 			cfg, err := thinkingConfig(c.impl.Model, o)
 			if err != nil {
 				return nil, err
@@ -419,16 +419,16 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			}
 			setup.GenerationConfig.ThinkingConfig = &cfg
 		case genai.ReasoningOutput:
-			conversation = append(conversation, "reasoning output")
+			conversation = append(conversation, "ReasoningOutput")
 			if setup.GenerationConfig.ThinkingConfig == nil {
 				setup.GenerationConfig.ThinkingConfig = &ThinkingConfig{}
 			}
 			setup.GenerationConfig.ThinkingConfig.IncludeThoughts = true
 		case genai.RealtimeOptionInstructions:
-			conversation = append(conversation, "instructions")
+			conversation = append(conversation, "RealtimeOptionInstructions")
 			setup.SystemInstruction = &LiveContent{Parts: []LivePart{{Text: string(o)}}}
 		case *genai.RealtimeOptionTools:
-			conversation = append(conversation, "tools")
+			conversation = append(conversation, "RealtimeOptionTools")
 			tools = o.Tools
 		case *genai.RealtimeOptionAudio:
 			// Gemini Live resamples input at any rate declared in the blob MIME type:
@@ -436,24 +436,24 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			inputFormat = o.InputFormat
 			inputLanguage = o.InputLanguage
 			if o.Voice != "" {
-				conversation = append(conversation, "voice")
+				conversation = append(conversation, "RealtimeOptionAudio.Voice")
 				setup.GenerationConfig.SpeechConfig = &SpeechConfig{VoiceConfig: VoiceConfig{PrebuiltVoiceConfig: PrebuiltVoiceConfig{VoiceName: o.Voice}}}
 			}
 			if o.InputTranscription {
 				setup.InputAudioTranscription = &AudioTranscriptionConfig{}
 			}
 			if o.OutputTranscription {
-				conversation = append(conversation, "output transcription")
+				conversation = append(conversation, "RealtimeOptionAudio.OutputTranscription")
 				setup.OutputAudioTranscription = &AudioTranscriptionConfig{}
 			}
 		case genai.Modalities:
-			conversation = append(conversation, "output modalities")
+			conversation = append(conversation, "Modalities")
 			if len(o) > 1 || (len(o) == 1 && o[0] != genai.ModalityAudio) {
-				return nil, fmt.Errorf("gemini live native-audio output: %w", &base.ErrNotSupported{Options: []string{"output modalities"}})
+				return nil, fmt.Errorf("gemini live native-audio output: %w", &base.ErrNotSupported{Options: []string{"Modalities"}})
 			}
 		case genai.RealtimeTurnDetection:
 			if o == genai.RealtimeTurnServer {
-				conversation = append(conversation, "server turn detection")
+				conversation = append(conversation, "RealtimeTurnDetection")
 			}
 			if o == genai.RealtimeTurnManual {
 				setup.RealtimeInputConfig.AutomaticActivityDetection = &LiveAutomaticActivityDetection{Disabled: true}
@@ -475,7 +475,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	for _, opt := range opts {
 		v, ok := opt.(*RealtimeOption)
 		if !ok {
-			return nil, fmt.Errorf("unsupported Gemini Live option %T: %w", opt, &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", opt)}})
+			return nil, fmt.Errorf("gemini live: %w", &base.ErrNotSupported{Options: []string{internal.TypeName(opt)}})
 		}
 		o = *v
 	}

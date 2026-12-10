@@ -65,13 +65,13 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 		case genai.RealtimeOptionTranscription:
 		case *genai.RealtimeOptionAudio:
 			if r := v.InputFormat.SampleRate; r != 0 && r != transcriptionRate {
-				unsupported = append(unsupported, "input sample rate")
+				unsupported = append(unsupported, "RealtimeOptionAudio.InputFormat")
 			}
 			if v.Voice != "" {
-				unsupported = append(unsupported, "voice")
+				unsupported = append(unsupported, "RealtimeOptionAudio.Voice")
 			}
 			if v.OutputTranscription {
-				unsupported = append(unsupported, "output transcription")
+				unsupported = append(unsupported, "RealtimeOptionAudio.OutputTranscription")
 			}
 			lang, err := realtime.PrimaryLanguage("OpenAI", v.InputLanguage)
 			if err != nil {
@@ -83,31 +83,31 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 		case *RealtimeOption:
 			o = *v
 			if o.InputTranscriptionModel != "" {
-				unsupported = append(unsupported, "input transcription model")
+				unsupported = append(unsupported, "RealtimeOption.InputTranscriptionModel")
 			}
 			if o.MaxOutputTokens != 0 {
-				unsupported = append(unsupported, "max output tokens")
+				unsupported = append(unsupported, "RealtimeOption.MaxOutputTokens")
 			}
 			if o.Truncation != nil {
-				unsupported = append(unsupported, "truncation")
+				unsupported = append(unsupported, "RealtimeOption.Truncation")
 			}
 			if o.AudioOutputSpeed != 0 {
-				unsupported = append(unsupported, "audio output speed")
+				unsupported = append(unsupported, "RealtimeOption.AudioOutputSpeed")
 			}
 			if o.VoiceID != "" {
-				unsupported = append(unsupported, "voice ID")
+				unsupported = append(unsupported, "RealtimeOption.VoiceID")
 			}
 			if o.Tracing != nil {
-				unsupported = append(unsupported, "tracing")
+				unsupported = append(unsupported, "RealtimeOption.Tracing")
 			}
 			if o.ParallelToolCalls != nil {
-				unsupported = append(unsupported, "parallel tool calls")
+				unsupported = append(unsupported, "RealtimeOption.ParallelToolCalls")
 			}
 			if o.ImageDetail != "" {
-				unsupported = append(unsupported, "image detail")
+				unsupported = append(unsupported, "RealtimeOption.ImageDetail")
 			}
 		default:
-			unsupported = append(unsupported, fmt.Sprintf("%T", opt))
+			unsupported = append(unsupported, internal.TypeName(opt))
 		}
 	}
 	if len(unsupported) != 0 {
@@ -206,12 +206,12 @@ func (s *transcriptionSession) Send(ctx context.Context, in genai.RealtimeInput)
 	if err := in.Validate(); err != nil {
 		return err
 	}
-	v, ok := in.(genai.RealtimeInputContent)
-	if !ok || v.Audio == nil && !v.Commit || v.Generate {
-		return fmt.Errorf("OpenAI transcription accepts only audio and commits: %w", &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", in)}})
+	v, err := realtime.TranscriptionInput("OpenAI", in)
+	if err != nil {
+		return err
 	}
 	if v.Commit && s.info.TurnDetection != genai.RealtimeTurnManual {
-		return &base.ErrNotSupported{Options: []string{"audio commit with server turn detection"}}
+		return fmt.Errorf("OpenAI audio commit requires manual turns: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Commit"}})
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

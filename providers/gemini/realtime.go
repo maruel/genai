@@ -189,8 +189,10 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 	if err := s.ws.Err(); err != nil {
 		return err
 	}
-	if v, ok := in.(genai.RealtimeInputContent); s.transcription && (!ok || v.Audio == nil && !v.Commit || v.Generate) {
-		return fmt.Errorf("gemini live transcription accepts only audio and commits: %w", &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", in)}})
+	if s.transcription {
+		if _, err := realtime.TranscriptionInput("gemini live", in); err != nil {
+			return err
+		}
 	}
 	if u, ok := in.(genai.RealtimeUpdate); ok {
 		update, tools, choice, err := s.updateMessage(&u)
@@ -238,7 +240,7 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 			}
 		case v.ToolResults != nil:
 			if !s.info.Capabilities.ToolResults {
-				return &base.ErrNotSupported{Options: []string{"tool results"}}
+				return &base.ErrNotSupported{Options: []string{"RealtimeInputContent.ToolResults"}}
 			}
 			// A result batch is validated atomically while protected from cancellation.
 			s.toolMu.Lock()
@@ -296,7 +298,7 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 			msgs = append(msgs, LiveClientMessage{ClientContent: &LiveClientContent{Turns: []LiveContent{{Role: "user", Parts: []LivePart{{Text: v.Text}}}}, TurnComplete: v.Generate}})
 		}
 	default:
-		return &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", in)}}
+		return &base.ErrNotSupported{Options: []string{internal.TypeName(in)}}
 	}
 	frames := make([][]byte, len(msgs))
 	for i := range msgs {
@@ -328,7 +330,7 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 // video.
 func inlineDoc(d *genai.Doc, limit int64) (*LiveBlob, error) {
 	if d.URL != "" {
-		return nil, &base.ErrNotSupported{Options: []string{"remote documents"}}
+		return nil, &base.ErrNotSupported{Options: []string{"Doc.URL"}}
 	}
 	mimeType, data, err := d.Read(limit)
 	if err != nil {
@@ -636,31 +638,31 @@ func (s *RealtimeSession) updateMessage(u *genai.RealtimeUpdate) (LiveContextUpd
 	var options []string
 	c := &s.info.Capabilities.Update
 	if u.Instructions != nil && !c.Instructions {
-		options = append(options, "instructions")
+		options = append(options, "RealtimeUpdate.Instructions")
 	}
 	if u.Tools != nil && !c.Tools {
-		options = append(options, "tools")
+		options = append(options, "RealtimeUpdate.Tools")
 	}
 	if u.ToolChoice != nil {
 		if *u.ToolChoice == genai.ToolCallRequired {
 			if !c.ToolChoiceRequired {
-				options = append(options, "required tool choice")
+				options = append(options, "RealtimeUpdate.ToolChoice")
 			}
 		} else if !c.ToolChoice {
-			options = append(options, "tool choice")
+			options = append(options, "RealtimeUpdate.ToolChoice")
 		}
 	}
 	if u.MaxOutputTokens != nil && !c.MaxOutputTokens {
-		options = append(options, "max output tokens")
+		options = append(options, "RealtimeUpdate.MaxOutputTokens")
 	}
 	if u.OutputModalities != nil && !c.OutputModalities {
-		options = append(options, "output modalities")
+		options = append(options, "RealtimeUpdate.OutputModalities")
 	}
 	if u.TurnDetection != nil && !c.TurnDetection {
-		options = append(options, "turn detection")
+		options = append(options, "RealtimeUpdate.TurnDetection")
 	}
 	if u.Voice != nil && !c.VoiceBeforeOutput {
-		options = append(options, "voice")
+		options = append(options, "RealtimeUpdate.Voice")
 	}
 	if len(options) != 0 {
 		return LiveContextUpdate{}, nil, genai.ToolCallAny, &base.ErrNotSupported{Options: options}
@@ -674,11 +676,17 @@ func (s *RealtimeSession) updateMessage(u *genai.RealtimeUpdate) (LiveContextUpd
 	if u.ToolChoice != nil {
 		choice = *u.ToolChoice
 		if choice == genai.ToolCallRequired {
-			return LiveContextUpdate{}, nil, genai.ToolCallAny, &base.ErrNotSupported{Options: []string{"required tool choice"}}
+			return LiveContextUpdate{}, nil, genai.ToolCallAny, &base.ErrNotSupported{Options: []string{"RealtimeUpdate.ToolChoice"}}
 		}
 	}
-	if u.MaxOutputTokens != nil || u.OutputModalities != nil {
-		return LiveContextUpdate{}, nil, genai.ToolCallAny, &base.ErrNotSupported{Options: []string{"Gemini Live output configuration"}}
+	if u.MaxOutputTokens != nil {
+		options = append(options, "RealtimeUpdate.MaxOutputTokens")
+	}
+	if u.OutputModalities != nil {
+		options = append(options, "RealtimeUpdate.OutputModalities")
+	}
+	if len(options) != 0 {
+		return LiveContextUpdate{}, nil, genai.ToolCallAny, &base.ErrNotSupported{Options: options}
 	}
 	ctx := LiveContextUpdate{}
 	if u.Instructions != nil {

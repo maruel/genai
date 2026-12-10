@@ -474,10 +474,10 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		case genai.RealtimeOptionTranscription:
 			transcription = true
 		case genai.RealtimeOptionInstructions:
-			conversation = append(conversation, "instructions")
+			conversation = append(conversation, "RealtimeOptionInstructions")
 			setup.Instructions = string(o)
 		case *genai.RealtimeOptionTools:
-			conversation = append(conversation, "tools")
+			conversation = append(conversation, "RealtimeOptionTools")
 			if err := setup.Tools.Init(o.Tools); err != nil {
 				return nil, err
 			}
@@ -486,29 +486,29 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			if o.InputLanguage != "" {
 				// Neither session type passes it to the model; see
 				// RealtimeOptionTranscription above.
-				return nil, fmt.Errorf("llama.cpp realtime input language: %w", &base.ErrNotSupported{Options: []string{"input language"}})
+				return nil, fmt.Errorf("llama.cpp realtime input language: %w", &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputLanguage"}})
 			}
 			if o.InputTranscription {
-				conversationOnly = append(conversationOnly, "input transcription")
+				conversationOnly = append(conversationOnly, "RealtimeOptionAudio.InputTranscription")
 			}
 			if o.OutputTranscription {
-				conversationOnly = append(conversationOnly, "output transcription")
+				conversationOnly = append(conversationOnly, "RealtimeOptionAudio.OutputTranscription")
 			}
 			if o.Voice != "" {
-				conversation = append(conversation, "voice")
+				conversation = append(conversation, "RealtimeOptionAudio.Voice")
 			}
 			if r := o.InputFormat.SampleRate; r != 0 {
 				if r < minInputRate || r > maxInputRate {
-					return nil, fmt.Errorf("llama.cpp realtime input rate must be between %d and %d Hz: %w", minInputRate, maxInputRate, &base.ErrNotSupported{Options: []string{"input sample rate"}})
+					return nil, fmt.Errorf("llama.cpp realtime input rate must be between %d and %d Hz: %w", minInputRate, maxInputRate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputFormat"}})
 				}
 				setup.Audio.Input.Format = AudioFormat{Type: AudioPCM, Rate: r}
 			}
 			setup.Audio.Output.Voice = o.Voice
 		case genai.Modalities:
-			conversation = append(conversation, "output modalities")
+			conversation = append(conversation, "Modalities")
 			for i, m := range o {
 				if m != genai.ModalityAudio && m != genai.ModalityText {
-					return nil, fmt.Errorf("realtime option %T: unsupported realtime output modality %q: %w", opt, m, &base.ErrNotSupported{Options: []string{string(m)}})
+					return nil, fmt.Errorf("llama.cpp realtime output modality %q: %w", m, &base.ErrNotSupported{Options: []string{"Modalities"}})
 				}
 				if slices.Contains(o[:i], m) {
 					return nil, fmt.Errorf("realtime option %T: duplicate output modality %q", opt, m)
@@ -522,7 +522,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			// only requests reasoning where available.
 		case genai.RealtimeTurnDetection:
 			if o == genai.RealtimeTurnServer {
-				return nil, fmt.Errorf("llama.cpp realtime requires manual turns: %w", &base.ErrNotSupported{Options: []string{"server turns"}})
+				return nil, fmt.Errorf("llama.cpp realtime requires manual turns: %w", &base.ErrNotSupported{Options: []string{"RealtimeTurnDetection"}})
 			}
 		default:
 			providerOpts = append(providerOpts, opt)
@@ -538,14 +538,14 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	for _, opt := range opts {
 		v, ok := opt.(*RealtimeOption)
 		if !ok {
-			return nil, fmt.Errorf("unsupported llama.cpp realtime option %T: %w", opt, &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", opt)}})
+			return nil, fmt.Errorf("llama.cpp realtime: %w", &base.ErrNotSupported{Options: []string{internal.TypeName(opt)}})
 		}
 		o = *v
 		if o.MaxOutputTokens != 0 {
-			conversation = append(conversation, "max output tokens")
+			conversation = append(conversation, "RealtimeOption.MaxOutputTokens")
 		}
 		if o.RequireToolCall {
-			conversation = append(conversation, "required tool call")
+			conversation = append(conversation, "RealtimeOption.RequireToolCall")
 		}
 	}
 	if transcription && len(conversation) != 0 {
@@ -619,7 +619,14 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 					return nil, errors.Join(err, ws.Close())
 				}
 			} else if slices.Contains(setup.OutputModalities, genai.ModalityAudio) || setup.Audio.Output.Voice != "" {
-				return nil, errors.Join(fmt.Errorf("llama.cpp model generates no audio: %w", &base.ErrNotSupported{Options: []string{"audio output"}}), ws.Close())
+				var opts []string
+				if slices.Contains(setup.OutputModalities, genai.ModalityAudio) {
+					opts = append(opts, "Modalities")
+				}
+				if setup.Audio.Output.Voice != "" {
+					opts = append(opts, "RealtimeOptionAudio.Voice")
+				}
+				return nil, errors.Join(fmt.Errorf("llama.cpp model generates no audio: %w", &base.ErrNotSupported{Options: opts}), ws.Close())
 			}
 			want = &setup
 			in := want.Audio.Input.Format
@@ -723,7 +730,7 @@ func (c *Client) Embed(ctx context.Context, in *genai.EmbeddingRequest) (*genai.
 	var raw EmbeddingResponse
 	if err := c.EmbedRaw(ctx, &req, &raw); err != nil {
 		if e, ok := errors.AsType[*ErrorResponse](err); ok && e.ErrorVal.Code == http.StatusBadRequest && e.ErrorVal.Type == "invalid_request_error" && e.ErrorVal.Message == "Pooling type 'none' is not OAI compatible. Please use a different pooling type" {
-			return nil, fmt.Errorf("llama.cpp embeddings require pooling: %w", &base.ErrNotSupported{Options: []string{"llama-server --pooling none"}})
+			return nil, fmt.Errorf("llama.cpp embeddings require pooling: %w", &base.ErrNotSupported{})
 		}
 		if e, ok := errors.AsType[*ErrorResponse](err); ok && hasDoc && e.ErrorVal.Code == http.StatusInternalServerError && e.ErrorVal.Type == "server_error" && strings.HasSuffix(e.ErrorVal.Message, " input is not supported - hint: if this is unexpected, you may need to provide the mmproj") {
 			return nil, fmt.Errorf("llama.cpp embeddings require a multimodal projector: %w", &base.ErrNotSupported{Options: []string{"Request.Doc"}})

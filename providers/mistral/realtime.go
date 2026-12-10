@@ -10,14 +10,12 @@ import (
 	"context"
 	"encoding/json/v2"
 	"errors"
-	"fmt"
 	"iter"
 	"net/url"
 	"strconv"
 	"sync"
 
 	"github.com/maruel/genai"
-	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/realtime"
 )
@@ -77,9 +75,9 @@ func (s *realtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 	if err := in.Validate(); err != nil {
 		return err
 	}
-	v, ok := in.(genai.RealtimeInputContent)
-	if !ok || v.Audio == nil && !v.Commit || v.Generate {
-		return fmt.Errorf("mistral transcription accepts only audio and commits: %w", &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", in)}})
+	v, err := realtime.TranscriptionInput("mistral", in)
+	if err != nil {
+		return err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

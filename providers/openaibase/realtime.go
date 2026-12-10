@@ -290,11 +290,11 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 				msgs = append(msgs, ClientMessage{Type: EventAudioAppend, Audio: v.Audio})
 			}
 			if v.Commit && s.info.TurnDetection != genai.RealtimeTurnManual {
-				return &base.ErrNotSupported{Options: []string{"audio commit with server turn detection"}}
+				return fmt.Errorf("OpenAI audio commit requires manual turns: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Commit"}})
 			}
 			if (v.Commit || (v.Audio != nil && v.Generate)) && s.info.TurnDetection == genai.RealtimeTurnManual {
 				if !s.info.Capabilities.AudioCommit {
-					return &base.ErrNotSupported{Options: []string{"audio commit"}}
+					return &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Commit"}}
 				}
 				msgs = append(msgs, ClientMessage{Type: EventAudioCommit})
 			}
@@ -303,7 +303,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 				return errors.New("realtime tool batch exceeds limit")
 			}
 			if !s.info.Capabilities.ToolResults {
-				return &base.ErrNotSupported{Options: []string{"tool results"}}
+				return &base.ErrNotSupported{Options: []string{"RealtimeInputContent.ToolResults"}}
 			}
 			var batch string
 			for i := range v.ToolResults {
@@ -347,7 +347,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 		}
 	case genai.RealtimeCancel:
 		if !s.info.Capabilities.CancelResponse {
-			return &base.ErrNotSupported{Options: []string{"cancel"}}
+			return &base.ErrNotSupported{Options: []string{"RealtimeCancel"}}
 		}
 		if v.ResponseID != "" && v.ResponseID != s.current {
 			return errors.New("realtime cancel target must be the current observed response")
@@ -359,14 +359,14 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 		msgs = append(msgs, msg)
 	case genai.RealtimeTruncate:
 		if !s.info.Capabilities.Truncate {
-			return &base.ErrNotSupported{Options: []string{"truncate"}}
+			return &base.ErrNotSupported{Options: []string{"RealtimeTruncate"}}
 		}
 		if v.ContentIndex != 0 {
 			return errors.New("OpenAI audio truncation requires content index zero")
 		}
 		msgs = append(msgs, ClientMessage{Type: EventTruncate, ItemID: v.ItemID, ContentIndex: &v.ContentIndex, AudioEndMS: &v.AudioEndMS})
 	default:
-		return &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", in)}}
+		return &base.ErrNotSupported{Options: []string{internal.TypeName(in)}}
 	}
 	if generate {
 		msgs = append(msgs, ClientMessage{Type: EventCreate})
@@ -405,7 +405,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 // follows it.
 func docContent(d *genai.Doc, text string, detail ImageDetail) ([]Content, error) {
 	if d.URL != "" {
-		return nil, &base.ErrNotSupported{Options: []string{"remote documents"}}
+		return nil, &base.ErrNotSupported{Options: []string{"Doc.URL"}}
 	}
 	mimeType, data, err := d.Read(maxDocBytes)
 	if err != nil {
@@ -1001,31 +1001,31 @@ func (s *Session) updateLocked(u *genai.RealtimeUpdate) (*SessionUpdateMessage, 
 	var options []string
 	c := &s.info.Capabilities.Update
 	if u.Instructions != nil && !c.Instructions {
-		options = append(options, "instructions")
+		options = append(options, "RealtimeUpdate.Instructions")
 	}
 	if u.Tools != nil && !c.Tools {
-		options = append(options, "tools")
+		options = append(options, "RealtimeUpdate.Tools")
 	}
 	if u.ToolChoice != nil {
 		if *u.ToolChoice == genai.ToolCallRequired {
 			if !c.ToolChoiceRequired {
-				options = append(options, "required tool choice")
+				options = append(options, "RealtimeUpdate.ToolChoice")
 			}
 		} else if !c.ToolChoice {
-			options = append(options, "tool choice")
+			options = append(options, "RealtimeUpdate.ToolChoice")
 		}
 	}
 	if u.MaxOutputTokens != nil && !c.MaxOutputTokens {
-		options = append(options, "max output tokens")
+		options = append(options, "RealtimeUpdate.MaxOutputTokens")
 	}
 	if u.OutputModalities != nil && !c.OutputModalities {
-		options = append(options, "output modalities")
+		options = append(options, "RealtimeUpdate.OutputModalities")
 	}
 	if u.TurnDetection != nil && !c.TurnDetection {
-		options = append(options, "turn detection")
+		options = append(options, "RealtimeUpdate.TurnDetection")
 	}
 	if u.Voice != nil && !c.VoiceBeforeOutput {
-		options = append(options, "voice")
+		options = append(options, "RealtimeUpdate.Voice")
 	}
 	if len(options) != 0 {
 		return nil, nil, &base.ErrNotSupported{Options: options}

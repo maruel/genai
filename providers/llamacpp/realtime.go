@@ -320,7 +320,7 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 		}
 		msgs = append(msgs, msg)
 	default:
-		return &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", in)}}
+		return &base.ErrNotSupported{Options: []string{internal.TypeName(in)}}
 	}
 	if generate {
 		msgs = append(msgs, s.createMessageLocked())
@@ -423,7 +423,7 @@ func (s *RealtimeSession) validateLocked(in genai.RealtimeInput) error {
 		case v.Audio != nil || v.Commit:
 			generate = v.Generate
 			if v.Commit && s.info.TurnDetection == genai.RealtimeTurnManual && !s.info.Capabilities.AudioCommit {
-				return &base.ErrNotSupported{Options: []string{"audio commit"}}
+				return &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Commit"}}
 			}
 			if v.Commit && s.info.TurnDetection == genai.RealtimeTurnManual && len(v.Audio) == 0 && !s.audio {
 				return errors.New("llama.cpp cannot commit an empty audio buffer")
@@ -437,14 +437,14 @@ func (s *RealtimeSession) validateLocked(in genai.RealtimeInput) error {
 			}
 		case v.ToolResults != nil:
 			if !s.info.Capabilities.ToolResults {
-				return &base.ErrNotSupported{Options: []string{"tool results"}}
+				return &base.ErrNotSupported{Options: []string{"RealtimeInputContent.ToolResults"}}
 			}
 			generate = true
 			if s.turn {
 				return errors.New("llama.cpp tool results cannot follow a new user turn")
 			}
 		case !v.Doc.IsZero():
-			return &base.ErrNotSupported{Options: []string{"document input"}}
+			return &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Doc"}}
 		default:
 			generate = v.Generate
 			if v.Text == "" && !s.turn && !s.results {
@@ -460,7 +460,7 @@ func (s *RealtimeSession) validateLocked(in genai.RealtimeInput) error {
 		}
 	case genai.RealtimeCancel:
 		if !s.info.Capabilities.CancelResponse {
-			return &base.ErrNotSupported{Options: []string{"cancel"}}
+			return &base.ErrNotSupported{Options: []string{"RealtimeCancel"}}
 		}
 		if v.ResponseID == "" && s.current == "" && !s.generationPending {
 			return ErrNoActiveResponse
@@ -468,10 +468,10 @@ func (s *RealtimeSession) validateLocked(in genai.RealtimeInput) error {
 	case genai.RealtimeUpdate:
 	case genai.RealtimeTruncate:
 		if !s.info.Capabilities.Truncate {
-			return &base.ErrNotSupported{Options: []string{"truncate"}}
+			return &base.ErrNotSupported{Options: []string{"RealtimeTruncate"}}
 		}
 	default:
-		return &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", in)}}
+		return &base.ErrNotSupported{Options: []string{internal.TypeName(in)}}
 	}
 	if generate {
 		if s.generationPending || s.current != "" {
@@ -745,31 +745,31 @@ func (s *RealtimeSession) updateLocked(u *genai.RealtimeUpdate) (*SessionUpdateM
 	var options []string
 	c := &s.info.Capabilities.Update
 	if u.Instructions != nil && !c.Instructions {
-		options = append(options, "instructions")
+		options = append(options, "RealtimeUpdate.Instructions")
 	}
 	if u.Tools != nil && !c.Tools {
-		options = append(options, "tools")
+		options = append(options, "RealtimeUpdate.Tools")
 	}
 	if u.ToolChoice != nil {
 		if *u.ToolChoice == genai.ToolCallRequired {
 			if !c.ToolChoiceRequired {
-				options = append(options, "required tool choice")
+				options = append(options, "RealtimeUpdate.ToolChoice")
 			}
 		} else if !c.ToolChoice {
-			options = append(options, "tool choice")
+			options = append(options, "RealtimeUpdate.ToolChoice")
 		}
 	}
 	if u.MaxOutputTokens != nil && !c.MaxOutputTokens {
-		options = append(options, "max output tokens")
+		options = append(options, "RealtimeUpdate.MaxOutputTokens")
 	}
 	if u.OutputModalities != nil && !c.OutputModalities {
-		options = append(options, "output modalities")
+		options = append(options, "RealtimeUpdate.OutputModalities")
 	}
 	if u.TurnDetection != nil && !c.TurnDetection {
-		options = append(options, "turn detection")
+		options = append(options, "RealtimeUpdate.TurnDetection")
 	}
 	if u.Voice != nil && !c.VoiceBeforeOutput {
-		options = append(options, "voice")
+		options = append(options, "RealtimeUpdate.Voice")
 	}
 	if len(options) != 0 {
 		return nil, nil, &base.ErrNotSupported{Options: options}
@@ -802,7 +802,7 @@ func (s *RealtimeSession) updateLocked(u *genai.RealtimeUpdate) (*SessionUpdateM
 	}
 	if u.OutputModalities != nil {
 		if s.info.OutputFormat == (genai.AudioFormat{}) && slices.Contains(*u.OutputModalities, genai.ModalityAudio) {
-			return nil, nil, &base.ErrNotSupported{Options: []string{"audio output"}}
+			return nil, nil, &base.ErrNotSupported{Options: []string{"RealtimeUpdate.OutputModalities"}}
 		}
 		upd.OutputModalities = Modalities(*u.OutputModalities)
 	}

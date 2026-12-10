@@ -30,5 +30,5 @@ func PrimaryLanguage(provider, tag string) (string, error) {
 	if s := b.String(); len(s) == 2 {
 		return s, nil
 	}
-	return "", fmt.Errorf("%s realtime input language %q has no ISO-639-1 code: %w", provider, tag, &base.ErrNotSupported{Options: []string{"input language"}})
+	return "", fmt.Errorf("%s realtime input language %q has no ISO-639-1 code: %w", provider, tag, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputLanguage"}})
 }

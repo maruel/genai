@@ -19,6 +19,7 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/realtime"
 )
 
@@ -299,7 +300,7 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 			}
 		case *genai.RealtimeOptionAudio:
 			if r := o.InputFormat.SampleRate; r != 0 && r != setup.Audio.Input.Format.Rate {
-				return nil, fmt.Errorf("OpenAI realtime input is PCM16 at %d Hz: %w", setup.Audio.Input.Format.Rate, &base.ErrNotSupported{Options: []string{"input sample rate"}})
+				return nil, fmt.Errorf("OpenAI realtime input is PCM16 at %d Hz: %w", setup.Audio.Input.Format.Rate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputFormat"}})
 			}
 			setup.Audio.Output.Voice.Name = o.Voice
 			inputLanguage = o.InputLanguage
@@ -336,7 +337,7 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 	for _, opt := range opts {
 		v, ok := opt.(*RealtimeOption)
 		if !ok {
-			return nil, fmt.Errorf("unsupported OpenAI realtime option %T: %w", opt, &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", opt)}})
+			return nil, fmt.Errorf("OpenAI realtime: %w", &base.ErrNotSupported{Options: []string{internal.TypeName(opt)}})
 		}
 		o = *v
 	}
@@ -360,7 +361,7 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 		setup.OutputModalities = Modalities{genai.ModalityAudio}
 	}
 	if len(setup.OutputModalities) > 1 {
-		return nil, fmt.Errorf("OpenAI realtime accepts audio or text output, not both: %w", &base.ErrNotSupported{Options: []string{"mixed output modalities"}})
+		return nil, fmt.Errorf("OpenAI realtime accepts audio or text output, not both: %w", &base.ErrNotSupported{Options: []string{"Modalities"}})
 	}
 	textOutput := setup.OutputModalities[0] == genai.ModalityText
 	if o.VoiceID != "" && setup.Audio.Output.Voice.Name != "" {
@@ -369,8 +370,23 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 	if o.VoiceID != "" {
 		setup.Audio.Output.Voice = Voice{ID: o.VoiceID}
 	}
-	if textOutput && (outputTranscription || setup.Audio.Output.Voice != (Voice{}) || o.AudioOutputSpeed != 0) {
-		return nil, fmt.Errorf("OpenAI text output cannot request audio voice, speed or transcription: %w", &base.ErrNotSupported{Options: []string{"voice, speed or output transcription with text output"}})
+	if textOutput {
+		var audioOpts []string
+		if outputTranscription {
+			audioOpts = append(audioOpts, "RealtimeOptionAudio.OutputTranscription")
+		}
+		if setup.Audio.Output.Voice.Name != "" {
+			audioOpts = append(audioOpts, "RealtimeOptionAudio.Voice")
+		}
+		if o.VoiceID != "" {
+			audioOpts = append(audioOpts, "RealtimeOption.VoiceID")
+		}
+		if o.AudioOutputSpeed != 0 {
+			audioOpts = append(audioOpts, "RealtimeOption.AudioOutputSpeed")
+		}
+		if len(audioOpts) != 0 {
+			return nil, fmt.Errorf("OpenAI text output cannot request audio voice, speed or transcription: %w", &base.ErrNotSupported{Options: audioOpts})
+		}
 	}
 	if o.AudioOutputSpeed != 0 {
 		setup.Audio.Output.Speed = new(o.AudioOutputSpeed)

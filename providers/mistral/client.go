@@ -267,10 +267,10 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			transcription = true
 		case *genai.RealtimeOptionAudio:
 			if v.Voice != "" {
-				unsupported = append(unsupported, "voice")
+				unsupported = append(unsupported, "RealtimeOptionAudio.Voice")
 			}
 			if v.OutputTranscription {
-				unsupported = append(unsupported, "output transcription")
+				unsupported = append(unsupported, "RealtimeOptionAudio.OutputTranscription")
 			}
 			if r := v.InputFormat.SampleRate; r != 0 {
 				cfg.AudioFormat.SampleRate = r
@@ -282,16 +282,16 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			cfg.Language = lang
 		case genai.RealtimeTurnDetection:
 			if v == genai.RealtimeTurnServer {
-				unsupported = append(unsupported, "server turns")
+				unsupported = append(unsupported, "RealtimeTurnDetection")
 			}
 		case *RealtimeOption:
 			o = *v
 		default:
-			unsupported = append(unsupported, fmt.Sprintf("%T", opt))
+			unsupported = append(unsupported, internal.TypeName(opt))
 		}
 	}
 	if !transcription {
-		return nil, fmt.Errorf("mistral realtime only transcribes: %w", &base.ErrNotSupported{Options: []string{"conversation"}})
+		return nil, fmt.Errorf("mistral realtime only transcribes: %w", &base.ErrNotSupported{})
 	}
 	if len(unsupported) != 0 {
 		return nil, fmt.Errorf("mistral realtime transcription: %w", &base.ErrNotSupported{Options: unsupported})

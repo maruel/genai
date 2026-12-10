@@ -88,7 +88,7 @@ func newTranscriptionSession(conn *TranscriptionConn, format genai.AudioFormat) 
 		return nil, errors.Join(err, conn.Close())
 	}
 	if format.SampleRate != 0 && format != native {
-		return nil, errors.Join(fmt.Errorf("llama.cpp transcription input is PCM16 at %d Hz: %w", native.SampleRate, &base.ErrNotSupported{Options: []string{"input sample rate"}}), conn.Close())
+		return nil, errors.Join(fmt.Errorf("llama.cpp transcription input is PCM16 at %d Hz: %w", native.SampleRate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputFormat"}}), conn.Close())
 	}
 	info := genai.RealtimeSessionInfo{
 		ID:              conn.Initial.Session.ID,
@@ -126,9 +126,9 @@ func (s *transcriptionSession) Send(ctx context.Context, in genai.RealtimeInput)
 	if err := in.Validate(); err != nil {
 		return err
 	}
-	v, ok := in.(genai.RealtimeInputContent)
-	if !ok || v.Audio == nil && !v.Commit || v.Generate {
-		return fmt.Errorf("llama.cpp transcription accepts only audio and commits: %w", &base.ErrNotSupported{Options: []string{fmt.Sprintf("%T", in)}})
+	v, err := realtime.TranscriptionInput("llama.cpp", in)
+	if err != nil {
+		return err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

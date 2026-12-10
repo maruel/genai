@@ -659,7 +659,8 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 			}
 			c.ReasoningEffort = e
 		case genai.ReasoningOutput:
-			unsupported = append(unsupported, "IncludeReasoning")
+			// Chat Completions returns no reasoning, and IncludeReasoning only
+			// requests reasoning where available.
 		case *genai.GenOptionText:
 			u, err := c.initOptionsText(v, model)
 			unsupported = append(unsupported, u...)
@@ -727,7 +728,7 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 	if len(c.Tools) != 0 {
 		switch {
 		case toolsNeedResponses:
-			unsupported = append(unsupported, "GenOptionTools (requires Responses API)")
+			unsupported = append(unsupported, "GenOptionTools")
 		case toolsNeedNoReasoning:
 			if c.ReasoningEffort == "" {
 				c.ReasoningEffort = ReasoningEffortNone
@@ -738,7 +739,7 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 	}
 	hasAudioVideoInput := openaibase.HasInputWithMimePrefix(msgs, "audio/") || openaibase.HasInputWithMimePrefix(msgs, "video/")
 	if (gpt6 || strings.HasPrefix(model, "gpt-5.6")) && hasAudioVideoInput {
-		unsupported = append(unsupported, "audio/video input")
+		unsupported = append(unsupported, "Request.Doc")
 	}
 	if sp != "" {
 		// Starting with o1.

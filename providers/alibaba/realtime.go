@@ -21,6 +21,7 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/realtime"
 )
 
@@ -99,7 +100,7 @@ func (s *realtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 	case *genai.RealtimeCancel:
 		return s.cancelResponse(ctx, v.ResponseID)
 	default:
-		return &base.ErrNotSupported{Options: []string{fmt.Sprintf("alibaba realtime input %T", in)}}
+		return fmt.Errorf("alibaba realtime: %w", &base.ErrNotSupported{Options: []string{internal.TypeName(in)}})
 	}
 }
 
@@ -170,7 +171,7 @@ func (s *realtimeSession) setup(ctx context.Context, cfg *realtimeConfig) error 
 
 func (s *realtimeSession) cancelResponse(ctx context.Context, id string) error {
 	if id != "" {
-		return &base.ErrNotSupported{Options: []string{"alibaba realtime cancel by response ID"}}
+		return fmt.Errorf("alibaba realtime cancels only the active response: %w", &base.ErrNotSupported{Options: []string{"RealtimeCancel.ResponseID"}})
 	}
 	return s.write(ctx, &realtimeClientMessage{Type: "response.cancel"})
 }
@@ -178,13 +179,17 @@ func (s *realtimeSession) cancelResponse(ctx context.Context, id string) error {
 func (s *realtimeSession) sendContent(ctx context.Context, v *genai.RealtimeInputContent) error {
 	switch {
 	case !v.Doc.IsZero():
-		return &base.ErrNotSupported{Options: []string{"alibaba realtime document input"}}
+		return fmt.Errorf("alibaba realtime: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Doc"}})
 	case len(v.ToolResults) != 0:
 		return s.sendToolResults(ctx, v.ToolResults)
 	case v.Audio != nil || v.Commit:
 		commit := v.Commit || v.Generate
 		if commit && !s.info.Capabilities.AudioCommit {
-			return &base.ErrNotSupported{Options: []string{"alibaba realtime explicit audio turn with server VAD"}}
+			opt := "RealtimeInputContent.Commit"
+			if !v.Commit {
+				opt = "RealtimeInputContent.Generate"
+			}
+			return fmt.Errorf("alibaba realtime audio turns require manual turns: %w", &base.ErrNotSupported{Options: []string{opt}})
 		}
 		if len(v.Audio) != 0 {
 			if err := s.write(ctx, &realtimeClientMessage{Type: "input_audio_buffer.append", Audio: v.Audio}); err != nil {
@@ -210,7 +215,7 @@ func (s *realtimeSession) sendContent(ctx context.Context, v *genai.RealtimeInpu
 
 func (s *realtimeSession) sendToolResults(ctx context.Context, results []genai.ToolCallResult) error {
 	if !s.info.Capabilities.ToolResults {
-		return &base.ErrNotSupported{Options: []string{"alibaba realtime tool results"}}
+		return fmt.Errorf("alibaba realtime: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.ToolResults"}})
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -173,10 +173,11 @@ type ErrAPI interface {
 // ErrNotSupported is returned when a method or option is not implemented because the provider doesn't support
 // it.
 //
-// If the API doesn't support an option, the option will be added to the Options field.
-//
-// For example:
-//   - Anthropic doesn't support Seed. In this case, Options will contain "GenOptionText.Seed".
+// Options names each rejected option, input or argument by its Go identifier without the package: a type
+// ("GenOptionSeed", "RealtimeCancel") or a type and field ("GenOptionText.Seed",
+// "RealtimeOptionAudio.InputLanguage", "RealtimeInputContent.Commit"). A provider's own types use the same form
+// ("RealtimeOption.MaxOutputTokens"); a method argument is the method and parameter ("Transcribe.language").
+// Options is empty when the provider, model or server lacks the whole capability.
 //
 //nolint:errname // Preserve the exported API and provider wire type name.
 type ErrNotSupported struct {

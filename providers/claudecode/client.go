@@ -961,11 +961,11 @@ func docToInputBlock(doc genai.Doc) (InputContentBlock, error) {
 	// because a CLI is unlikely to gain both at once.
 	// TODO: retest whether Claude Code accepts audio.
 	if strings.HasPrefix(mimeType, "audio/") {
-		return InputContentBlock{}, &base.ErrNotSupported{Options: []string{"audio input"}}
+		return InputContentBlock{}, fmt.Errorf("claude code audio input: %w", &base.ErrNotSupported{Options: []string{"Request.Doc"}})
 	}
 	// TODO: retest whether Claude Code accepts video.
 	if strings.HasPrefix(mimeType, "video/") {
-		return InputContentBlock{}, &base.ErrNotSupported{Options: []string{"video input"}}
+		return InputContentBlock{}, fmt.Errorf("claude code video input: %w", &base.ErrNotSupported{Options: []string{"Request.Doc"}})
 	}
 	if doc.URL != "" {
 		kind := "image"

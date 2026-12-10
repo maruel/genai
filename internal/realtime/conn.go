@@ -2,8 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// Package realtime provides cancellable WebSocket I/O with bounded reads for
-// realtime providers.
+// Package realtime provides cancellable WebSocket I/O with bounded reads and
+// input checks for realtime providers.
 package realtime
 
 import (

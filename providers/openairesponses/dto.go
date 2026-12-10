@@ -1054,7 +1054,7 @@ func (r *Response) Init(msgs genai.Messages, model string, opts ...genai.GenOpti
 	}
 	hasAudioVideoInput := openaibase.HasInputWithMimePrefix(msgs, "audio/") || openaibase.HasInputWithMimePrefix(msgs, "video/")
 	if strings.HasPrefix(model, "gpt-5.6") && hasAudioVideoInput {
-		unsupported = append(unsupported, "audio/video input")
+		unsupported = append(unsupported, "Request.Doc")
 	}
 
 	for i := range msgs {

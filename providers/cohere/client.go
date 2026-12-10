@@ -233,7 +233,7 @@ func (c *Client) Transcribe(ctx context.Context, audio genai.Doc, language strin
 		return "", fmt.Errorf("audio: %w", err)
 	}
 	if audio.URL != "" {
-		return "", fmt.Errorf("cohere transcription: %w", &base.ErrNotSupported{Options: []string{"audio URL"}})
+		return "", fmt.Errorf("cohere transcription: %w", &base.ErrNotSupported{Options: []string{"Doc.URL"}})
 	}
 	lang, err := transcribe.Language(language, transcriptionLanguages)
 	if err != nil {

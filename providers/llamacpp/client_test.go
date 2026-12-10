@@ -484,11 +484,11 @@ func TestClient(t *testing.T) {
 					opt     genai.RealtimeOption
 					options []string
 				}{
-					{"input transcription", &genai.RealtimeOptionAudio{InputTranscription: true}, []string{"input transcription"}},
-					{"output transcription", &genai.RealtimeOptionAudio{OutputTranscription: true}, []string{"output transcription"}},
-					{"server turns", genai.RealtimeTurnServer, nil},
-					{"output modality", genai.Modalities{genai.ModalityImage}, nil},
-					{"input rate", &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 4000}}, []string{"input sample rate"}},
+					{"input transcription", &genai.RealtimeOptionAudio{InputTranscription: true}, []string{"RealtimeOptionAudio.InputTranscription"}},
+					{"output transcription", &genai.RealtimeOptionAudio{OutputTranscription: true}, []string{"RealtimeOptionAudio.OutputTranscription"}},
+					{"server turns", genai.RealtimeTurnServer, []string{"RealtimeTurnDetection"}},
+					{"output modality", genai.Modalities{genai.ModalityImage}, []string{"Modalities"}},
+					{"input rate", &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 4000}}, []string{"RealtimeOptionAudio.InputFormat"}},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
 						t.Parallel()

@@ -249,7 +249,7 @@ func (c *Client) HTTPClient() *http.Client {
 // See https://docs.qwencloud.com/api-reference/qwen-audio-realtime/websocket-access.
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	if !c.Capabilities().Realtime {
-		return nil, &base.ErrNotSupported{Options: []string{"alibaba realtime in US (Virginia)"}}
+		return nil, fmt.Errorf("alibaba realtime is unavailable in US (Virginia): %w", &base.ErrNotSupported{})
 	}
 	endpoint := realtimeIntlEndpoint
 	if c.backend == BackendCN {
@@ -293,11 +293,11 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			case len(o) == 1 && o[0] == genai.ModalityText:
 				cfg.Modalities = o
 			default:
-				return nil, &base.ErrNotSupported{Options: []string{"alibaba realtime output modalities"}}
+				return nil, fmt.Errorf("alibaba realtime: %w", &base.ErrNotSupported{Options: []string{"Modalities"}})
 			}
 		case *genai.RealtimeOptionAudio:
 			if o.InputFormat.SampleRate != 0 && o.InputFormat.SampleRate != realtimeInputRate {
-				return nil, &base.ErrNotSupported{Options: []string{"alibaba realtime input sample rate"}}
+				return nil, fmt.Errorf("alibaba realtime input is PCM16 at %d Hz: %w", realtimeInputRate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputFormat"}})
 			}
 			cfg.Voice = o.Voice
 			outputTranscript = o.OutputTranscription
@@ -315,16 +315,26 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 					return nil, err
 				}
 			}
+		case genai.ReasoningOutput:
+			// The session decodes no reasoning event, and IncludeReasoning
+			// only requests reasoning where available.
 		default:
-			return nil, &base.ErrNotSupported{Options: []string{fmt.Sprintf("alibaba realtime option %T", opt)}}
+			return nil, fmt.Errorf("alibaba realtime: %w", &base.ErrNotSupported{Options: []string{internal.TypeName(opt)}})
 		}
 	}
 	if c.impl.Model != realtimeFlash {
-		return nil, &base.ErrNotSupported{Options: []string{"alibaba realtime model " + c.impl.Model}}
+		return nil, fmt.Errorf("alibaba realtime model %q: %w", c.impl.Model, &base.ErrNotSupported{})
 	}
 	audio := slices.Contains(cfg.Modalities, genai.ModalityAudio)
 	if !audio && (outputTranscript || cfg.Voice != "") {
-		return nil, &base.ErrNotSupported{Options: []string{"alibaba realtime voice or output transcription without audio output"}}
+		var audioOpts []string
+		if outputTranscript {
+			audioOpts = append(audioOpts, "RealtimeOptionAudio.OutputTranscription")
+		}
+		if cfg.Voice != "" {
+			audioOpts = append(audioOpts, "RealtimeOptionAudio.Voice")
+		}
+		return nil, fmt.Errorf("alibaba realtime text output cannot request voice or output transcription: %w", &base.ErrNotSupported{Options: audioOpts})
 	}
 	ws, err := realtime.Dial(ctx, endpoint+"?model="+realtimeFlash, c.HTTPClient(), 4<<20, 0, 0)
 	if err != nil {

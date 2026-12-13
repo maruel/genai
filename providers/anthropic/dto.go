@@ -2037,6 +2037,7 @@ type ServerToolsCapability struct {
 
 // ModelCapabilities describes model capability information.
 type ModelCapabilities struct {
+	AsyncTools        CapabilitySupport           `json:"async_tools"`
 	Batch             CapabilitySupport           `json:"batch"`
 	Citations         CapabilitySupport           `json:"citations"`
 	CodeExecution     CapabilitySupport           `json:"code_execution"`

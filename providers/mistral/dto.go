@@ -864,6 +864,7 @@ type Model struct {
 	DeprecationReplacementModel    string                          `json:"deprecation_replacement_model,omitzero"`
 	DefaultModelTemperature        float64                         `json:"default_model_temperature"`
 	BillingModelName               string                          `json:"billing_model_name,omitzero"`
+	ReleasedAt                     string                          `json:"released_at,omitzero"`
 	Type                           string                          `json:"type"` // "base"
 	AudioTranscriptionCapabilities *AudioTranscriptionCapabilities `json:"audio_transcription_capabilities,omitzero"`
 	AudioSpeechCapabilities        *AudioSpeechCapabilities        `json:"audio_speech_capabilities,omitzero"`

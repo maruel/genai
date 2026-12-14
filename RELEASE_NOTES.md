@@ -20,3 +20,17 @@
   `genai.IncludeReasoning` and return no reasoning. alibaba realtime failed
   with `*base.ErrNotSupported`; openaichat reported `IncludeReasoning` as an
   unsupported option.
+- Breaking: genai uses roundtrippers v0.7.0. A custom `roundtrippers.RetryPolicy`
+  passed through `genai.ProviderOptionTransportWrapper` must update its methods:
+  `ShouldRetry` receives the request instead of its context, and `Backoff`
+  receives the response and returns `false` to give up.
+- All HTTP providers: a request returns the last error immediately when
+  `Retry-After` exceeds the 60 seconds retry budget of `base.DefaultTransport` or
+  the context deadline, instead of sleeping. Read the requested delay with
+  `LastResponseHeaders`.
+- All HTTP providers: `GET` requests, such as `ListModels`, are retried after HTTP
+  500 and lost connections. Generation requests are not, because the server may
+  have processed them.
+- All HTTP providers: API keys are no longer sent when a redirect leaves the
+  scheme, host or port of the request. Configure the final `https://` URL of a
+  server that redirects from `http://`.

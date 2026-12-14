@@ -547,11 +547,11 @@ type exponentialBackoff struct {
 	roundtrippers.ExponentialBackoff
 }
 
-func (e *exponentialBackoff) ShouldRetry(ctx context.Context, start time.Time, try int, err error, resp *http.Response) bool {
+func (e *exponentialBackoff) ShouldRetry(req *http.Request, start time.Time, try int, err error, resp *http.Response) bool {
 	if resp != nil && resp.StatusCode == http.StatusPaymentRequired {
 		return true
 	}
-	return e.ExponentialBackoff.ShouldRetry(ctx, start, try, err, resp)
+	return e.ExponentialBackoff.ShouldRetry(req, start, try, err, resp)
 }
 
 func yieldNoFragment(yield func(genai.Reply) bool) {

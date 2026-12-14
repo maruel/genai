@@ -1522,14 +1522,13 @@ func TestClient(t *testing.T) {
 					defer func() { _ = r.Body.Close() }()
 					calls++
 					reopen = r.GetBody
-					r.GetBody = func() (io.ReadCloser, error) {
-						body, err := reopen()
-						abandoned = body
-						return body, err
+					// Abandon a replay body without closing it; only cancellation can revoke it.
+					var err error
+					if abandoned, err = reopen(); err != nil {
+						return nil, err
 					}
 					return speechResponse(r, http.StatusServiceUnavailable, "application/json", `{"error":{"code":503,"status":"UNAVAILABLE","message":"retry"}}`), nil
 				}), TimeAfter: func(time.Duration) <-chan time.Time {
-					// Retry has opened a new body, but has not handed it to the transport.
 					cancel()
 					return make(chan time.Time)
 				}}

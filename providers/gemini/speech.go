@@ -133,10 +133,9 @@ func spoolInteractionRequest(ctx context.Context, in *InteractionRequest) (_ *in
 
 // interactionUpload retains the private spool until the call and all HTTP bodies
 // release it. Its lock serializes file reads, body closes, admission and cleanup.
-// Cancellation revokes every reader. roundtrippers v0.5.1 Retry acquires GetBody
-// before its backoff select and can return on cancellation without closing that
-// unhanded body. Revocation closes that ownership gap without waiting forever
-// for a transport that never received it. Normal early responses retain readers.
+// Cancellation revokes every reader, so a replay body that a transport opened
+// through GetBody and never closed cannot leak the spool. Normal early responses
+// retain readers.
 type interactionUpload struct {
 	ctx  context.Context
 	file *os.File

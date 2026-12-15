@@ -31,10 +31,10 @@ type InteractionRequest struct {
 	PreviousInteractionID string                       `json:"previous_interaction_id,omitzero"`
 	Labels                map[string]string            `json:"labels,omitzero"`
 	// ContinuationToken resumes decoding of an interaction whose status is
-	// [InteractionRequiresContinuation]. Pass [InteractionResponse].ContinuationToken
+	// [InteractionRequiresContinuation]. Pass [InteractionResponse.ContinuationToken]
 	// back unchanged. Per go-genai v1.80.0 interactions/continuation.go
 	// hopRequest, a stored interaction (Store unset or true) resumes with
-	// PreviousInteractionID set to [InteractionResponse].ID and no Input, and
+	// PreviousInteractionID set to [InteractionResponse.ID] and no Input, and
 	// Store false resends the original Input; per its
 	// incompleteContinuationWarning, each resume request re-bills the input
 	// tokens.
@@ -116,9 +116,9 @@ const (
 )
 
 // InteractionContent is a text/audio content block or streamed content delta.
-// [InteractionContent].Data is base64-encoded audio. [InteractionContent].Source
-// is a Go-only alternative, mutually exclusive with [InteractionContent].Data
-// and [InteractionContent].URI: an encoded audio file, rewound and consumed
+// [InteractionContent.Data] is base64-encoded audio. [InteractionContent.Source]
+// is a Go-only alternative, mutually exclusive with [InteractionContent.Data]
+// and [InteractionContent.URI]: an encoded audio file, rewound and consumed
 // synchronously by each request. Its position changes; the caller retains
 // ownership and must close it. HTTP retries use independent private spooled
 // readers and never read it again, but [Client.Interaction] and
@@ -183,7 +183,7 @@ const (
 )
 
 // InteractionGenerationConfig configures speech generation or transcription.
-// SpeechConfig uses the native array form; the legacy speakers-object form is
+// [SpeechConfig] uses the native array form; the legacy speakers-object form is
 // not implemented. Deprecated sampling settings and unrelated tools are omitted.
 type InteractionGenerationConfig struct {
 	SpeechConfig        []InteractionSpeechConfig       `json:"speech_config,omitzero"`
@@ -253,7 +253,7 @@ func (s InteractionState) resumable() bool {
 // InteractionResponse is a speech-scoped interaction resource. Lifecycle events
 // contain partial resources and may omit fields present in batch responses.
 // Text is in Steps, not the official SDK's derived output_text convenience field.
-// [InteractionResponse].ContinuationToken is set when [InteractionResponse].Status
+// [InteractionResponse.ContinuationToken] is set when [InteractionResponse.Status]
 // is [InteractionRequiresContinuation].
 type InteractionResponse struct {
 	ID                    string                       `json:"id,omitzero"`
@@ -271,7 +271,7 @@ type InteractionResponse struct {
 	Labels                map[string]string            `json:"labels,omitzero"`
 	// ContinuationIDs lists, in order, the IDs of the interactions that
 	// [Client.Interaction] merged into this response; the last one is
-	// [InteractionResponse].ID.
+	// [InteractionResponse.ID].
 	ContinuationIDs []string `json:"continuation_ids,omitzero"`
 }
 
@@ -403,13 +403,13 @@ const (
 )
 
 // InteractionEvent is a speech-scoped SSE event. Fields are selected by
-// [InteractionEvent.EventType]: lifecycle uses [InteractionEvent].Interaction;
-// step.start uses [InteractionEvent].Step; step.delta uses
-// [InteractionEvent].Delta; step.stop uses [InteractionEvent].StepUsage; status
-// updates use [InteractionEvent].Status, [InteractionEvent].InteractionID,
-// [InteractionEvent].Usage and [InteractionEvent].ContinuationToken; errors use
-// [InteractionEvent].Error. [InteractionEvent].Index preserves the step index and
-// [InteractionEvent].EventID the provider's stream resume token. A status
+// [InteractionEvent.EventType]: lifecycle uses [InteractionEvent.Interaction];
+// step.start uses [InteractionEvent.Step]; step.delta uses
+// [InteractionEvent.Delta]; step.stop uses [InteractionEvent.StepUsage]; status
+// updates use [InteractionEvent.Status], [InteractionEvent.InteractionID],
+// [InteractionEvent.Usage] and [InteractionEvent.ContinuationToken]; errors use
+// [InteractionEvent.Error]. [InteractionEvent.Index] preserves the step index and
+// [InteractionEvent.EventID] the provider's stream resume token. A status
 // update's continuation token resumes decoding from the latest checkpoint after
 // a disconnected stream.
 type InteractionEvent struct {
@@ -488,7 +488,7 @@ type InteractionEventMetadata struct {
 }
 
 // InteractionError is an error reported within an Interactions speech response.
-// HTTP failures retain the provider's ErrorResponse type.
+// HTTP failures retain the provider's [ErrorResponse] type.
 type InteractionError struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`

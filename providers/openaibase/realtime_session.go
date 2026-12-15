@@ -34,7 +34,7 @@ type RealtimeOption struct {
 	Endpoint string
 	// InputTranscriptionModel is required when InputTranscription is requested.
 	// It is explicit because transcription model availability changes separately
-	// from realtime models. [genai.RealtimeOptionAudio].InputLanguage is reduced to its
+	// from realtime models. [genai.RealtimeOptionAudio.InputLanguage] is reduced to its
 	// ISO-639-1 primary language, such as fr for fr-CA.
 	InputTranscriptionModel string
 	// InputTranscriptionPrompt guides input audio transcription.
@@ -60,7 +60,7 @@ type RealtimeOption struct {
 	// Zero leaves the provider default (1.0).
 	AudioOutputSpeed float64
 	// VoiceID selects a custom voice identifier ({"id":"voice_..."}). Cannot be
-	// combined with [genai.RealtimeOptionAudio].Voice.
+	// combined with [genai.RealtimeOptionAudio.Voice].
 	VoiceID string
 	// MaxOutputTokens bounds each model response; zero leaves the provider default.
 	MaxOutputTokens int64
@@ -219,7 +219,7 @@ var _ genai.RealtimeOption = (*RealtimeOption)(nil)
 // PCM16LE at 24 kHz. No model-list request occurs. Audio output includes its
 // transcript; text-only output is a separate modality and cannot request an
 // audio voice or output transcription. Input transcription needs an explicit
-// model in RealtimeOption and is asynchronous guidance, not an exact record.
+// model in [RealtimeOption] and is asynchronous guidance, not an exact record.
 // The caller owns tools and playback.
 //
 // Server VAD is the default and automatically generates and interrupts

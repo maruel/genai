@@ -160,7 +160,7 @@ type ChatRequest struct {
 
 	Tools      []Tool `json:"tools,omitzero"`
 	ToolChoice string `json:"tool_choice,omitzero"` // Default: "auto"; "none", "required"
-	// ToolChoiceObject selects a function or an allowlist. Leave ToolChoice empty when set.
+	// ToolChoiceObject selects a function or an allowlist. Leave [ToolChoice] empty when set.
 	ToolChoiceObject    *ChatToolChoice `json:"-"`
 	Stop                []string        `json:"stop,omitzero"`
 	ParallelToolCalls   bool            `json:"parallel_tool_calls,omitzero"`
@@ -403,7 +403,7 @@ type ChatToolChoice struct {
 	AllowedTools *ChatAllowedTools  `json:"allowed_tools,omitzero"`
 }
 
-// ChatToolName identifies a function declared in ChatRequest.Tools.
+// ChatToolName identifies a function declared in [ChatRequest.Tools].
 type ChatToolName struct {
 	Name string `json:"name"`
 }
@@ -538,7 +538,7 @@ func (f FinishReason) ToFinishReason() genai.FinishReason {
 	}
 }
 
-// Valid FinishReason values.
+// Valid [FinishReason] values.
 const (
 	FinishedStop      FinishReason = "stop"
 	FinishedLength    FinishReason = "length"
@@ -550,7 +550,7 @@ const (
 // See https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md
 type ReasoningFormat string
 
-// Valid ReasoningFormat values.
+// Valid [ReasoningFormat] values.
 const (
 	ReasoningFormatAuto           ReasoningFormat = "auto"
 	ReasoningFormatDeepSeek       ReasoningFormat = "deepseek"
@@ -607,7 +607,7 @@ type TokenizeResponse struct {
 }
 
 // Token is a vocabulary entry. Piece is set only when
-// TokenizeRequest.WithPieces is set; the server sends a piece that is not
+// [TokenizeRequest.WithPieces] is set; the server sends a piece that is not
 // valid UTF-8 as its bytes.
 type Token struct {
 	ID    int64
@@ -865,7 +865,7 @@ func (s StopType) ToFinishReason() genai.FinishReason {
 	}
 }
 
-// Valid StopType values.
+// Valid [StopType] values.
 const (
 	StopEOS   StopType = "eos"
 	StopLimit StopType = "limit"

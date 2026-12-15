@@ -23,7 +23,7 @@ import (
 	"github.com/maruel/genai/scoreboard"
 )
 
-// RealtimeSessionFactory opens the realtime session RunRealtime qualifies.
+// RealtimeSessionFactory opens the realtime session [RunRealtime] qualifies.
 //
 // The factory owns model selection, credentials, instructions and provider
 // options. probe identifies the probe that will use the session. tools lists the
@@ -63,7 +63,7 @@ type RealtimeProbeResult struct {
 	Reason string
 }
 
-// RealtimeReport reports what RunRealtime observed.
+// RealtimeReport reports what [RunRealtime] observed.
 type RealtimeReport struct {
 	// Info describes the qualified session. It is not reported when the setup
 	// probe failed.
@@ -282,7 +282,7 @@ func RealtimeSupported(ctx context.Context, c genai.Provider) (ok bool, reason s
 // non-cumulative usage; usage is partial when the run fails. Realtime sessions
 // are WebSocket conversations, not HTTP requests; provider tests record them
 // separately. Audio turns are paced at playback speed unless the session
-// reports through RealtimeReplay that it replays a recording.
+// reports through [RealtimeReplay] that it replays a recording.
 // A previously recorded tool result must keep passing. A model that never
 // recorded one records a failed audio probe instead of failing the run. A Flaky
 // result stays Flaky across later passes and failures.

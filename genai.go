@@ -83,7 +83,7 @@ type Provider interface {
 	GenStream(ctx context.Context, msgs Messages, opts ...GenOption) (iter.Seq[Reply], func() (Result, error))
 	// SystemOne answers typed questions about a state without text generation or streaming.
 	// It uses the client's configured model. The request is not modified.
-	// Requires [ProviderCapabilities].SystemOne. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities.SystemOne]. Returns base.ErrNotSupported otherwise.
 	SystemOne(ctx context.Context, req *SystemOneRequest) (*SystemOneResponse, error)
 	// Embed returns one vector per input request in order using the configured model.
 	// Configure an explicit embedding model; automatic generation model selection
@@ -105,17 +105,17 @@ type Provider interface {
 
 	// GenAsync requests a generation and returns a pending job that can be polled.
 	//
-	// Requires [ProviderCapabilities].GenAsync to be set. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities.GenAsync] to be set. Returns base.ErrNotSupported otherwise.
 	GenAsync(ctx context.Context, msgs Messages, opts ...GenOption) (Job, error)
 	// PokeResult requests the state of the job.
 	//
-	// When the job is still pending, [Result].Usage.FinishReason is [Pending].
+	// When the job is still pending, [Result.Usage].FinishReason is [Pending].
 	//
-	// Requires [ProviderCapabilities].GenAsync to be set. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities.GenAsync] to be set. Returns base.ErrNotSupported otherwise.
 	PokeResult(ctx context.Context, job Job) (Result, error)
 	// CacheAddRequest caches a request.
 	//
-	// Requires [ProviderCapabilities].Caching to be set. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities.Caching] to be set. Returns base.ErrNotSupported otherwise.
 	//
 	// # Warning
 	//
@@ -123,7 +123,7 @@ type Provider interface {
 	CacheAddRequest(ctx context.Context, msgs Messages, name, displayName string, ttl time.Duration, opts ...GenOption) (string, error)
 	// CacheList lists the caches entries.
 	//
-	// Requires [ProviderCapabilities].Caching to be set. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities.Caching] to be set. Returns base.ErrNotSupported otherwise.
 	//
 	// # Warning
 	//
@@ -131,7 +131,7 @@ type Provider interface {
 	CacheList(ctx context.Context) ([]CacheEntry, error)
 	// CacheDelete deletes a cache entry.
 	//
-	// Requires [ProviderCapabilities].Caching to be set. Returns base.ErrNotSupported otherwise.
+	// Requires [ProviderCapabilities.Caching] to be set. Returns base.ErrNotSupported otherwise.
 	//
 	// # Warning
 	//
@@ -146,7 +146,7 @@ type ProviderCapabilities struct {
 	// [Provider.ConnectRealtime] and reported through [RealtimeSession.Info].
 	Realtime bool
 	// Embed indicates that the client implements the embedding endpoint, independent
-	// of its configured model. [scoreboard.Score].Embedding reports qualified support;
+	// of its configured model. [scoreboard.Score.Embedding] reports qualified support;
 	// a missing measurement means unknown, not unsupported.
 	Embed bool
 	// SystemOne indicates the provider implements typed decision inference.
@@ -380,7 +380,7 @@ func (u *Usage) Add(r *Usage) {
 // RateLimitType defines the type of rate limit.
 type RateLimitType int32
 
-// RateLimitType values.
+// [RateLimitType] values.
 const (
 	Requests RateLimitType = iota + 1
 	Tokens
@@ -389,7 +389,7 @@ const (
 // RateLimitPeriod defines the time period for a rate limit.
 type RateLimitPeriod int32
 
-// RateLimitPeriod values.
+// [RateLimitPeriod] values.
 const (
 	PerOther RateLimitPeriod = iota // For non-standard periods
 	PerMinute
@@ -465,11 +465,11 @@ const (
 	// [FinishedStopSequence].
 	FinishedStop FinishReason = "stop"
 	// FinishedLength means the model reached the maximum number of tokens allowed as set in
-	// [GenOptionText].MaxTokens or as limited by the provider.
+	// [GenOptionText.MaxTokens] or as limited by the provider.
 	FinishedLength FinishReason = "length"
 	// FinishedToolCalls means the model called one or multiple tools and needs the replies to continue the turn.
 	FinishedToolCalls FinishReason = "tool_calls"
-	// FinishedStopSequence means the model stopped because it saw a stop word as listed in [GenOptionText].Stop.
+	// FinishedStopSequence means the model stopped because it saw a stop word as listed in [GenOptionText.Stop].
 	FinishedStopSequence FinishReason = "stop"
 	// FinishedContentFilter means the model stopped because the reply got caught by a content filter.
 	FinishedContentFilter FinishReason = "content_filter"
@@ -515,7 +515,7 @@ type Message struct {
 	// models can emit multiple tool calls at once.
 	Replies []Reply `json:"reply,omitzero"`
 
-	// ToolCallResult is the result for a tool call that the LLM requested to make.
+	// [ToolCallResult] is the result for a tool call that the LLM requested to make.
 	//
 	// These messages are generated by the "computer".
 	ToolCallResults []ToolCallResult `json:"tool_call_results,omitzero"`
@@ -606,12 +606,12 @@ func (m *Message) Reasoning() string {
 
 // Decode decodes the JSON message into the struct.
 //
-// For generation replies, request JSON with ReplyAsJSON or DecodeAs in GenOptionText.
+// For generation replies, request JSON with ReplyAsJSON or DecodeAs in [GenOptionText].
 // It uses encoding/json/v2 defaults: field names match exactly, unknown members
 // are rejected and numbers decoded into any are float64.
 //
 // Note: this doesn't verify the type is the same as specified in
-// GenOptionText.DecodeAs.
+// [GenOptionText.DecodeAs].
 func (m *Message) Decode(x any) error {
 	s := m.String()
 	if s == "" {
@@ -623,7 +623,7 @@ func (m *Message) Decode(x any) error {
 	return nil
 }
 
-// DoToolCalls processes all the ToolCall in the Reply if any.
+// DoToolCalls processes all the [ToolCall] in the Reply if any.
 //
 // Returns a Message to be added back to the list of messages, only if msg.IsZero() is true.
 func (m *Message) DoToolCalls(ctx context.Context, tools []ToolDef) (Message, error) {
@@ -1138,9 +1138,9 @@ func (t *ToolCall) Validate() error {
 	return nil
 }
 
-// Call invokes the ToolDef.Callback with arguments from the ToolCall, returning the result string.
+// Call invokes the [ToolDef.Callback] with arguments from the ToolCall, returning the result string.
 //
-// It decodes ToolCall.Arguments using the callback input type and the same
+// It decodes [ToolCall.Arguments] using the callback input type and the same
 // JSON field matching and number handling as [Message.Decode].
 func (t *ToolCall) Call(ctx context.Context, tools []ToolDef) (string, error) {
 	i := 0

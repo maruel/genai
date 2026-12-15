@@ -81,7 +81,7 @@ type Client struct {
 
 // New creates a new client to talk to the Cloudflare Workers AI platform API.
 //
-// If AccountID is not provided, it tries to load it from the CLOUDFLARE_ACCOUNT_ID environment variable.
+// If [AccountID] is not provided, it tries to load it from the CLOUDFLARE_ACCOUNT_ID environment variable.
 // If ProviderOptionAPIKey is not provided, it tries to load it from the CLOUDFLARE_API_KEY environment variable.
 // If none is found, it will still return a client coupled with an [base.ErrAPIKeyRequired] error.
 // Get your account ID and API key at https://dash.cloudflare.com/profile/api-tokens

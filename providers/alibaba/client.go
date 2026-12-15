@@ -79,7 +79,7 @@ type Client struct {
 // DASHSCOPE_API_KEY_US, DASHSCOPE_API_KEY_CN (auto-selecting the backend),
 // then DASHSCOPE_API_KEY.
 //
-// ProviderOptionBackend selects a named regional endpoint (e.g. BackendUS).
+// [ProviderOptionBackend] selects a named regional endpoint (e.g. BackendUS).
 // When set, the matching DASHSCOPE_API_KEY_<region> is tried first.
 // ProviderOptionRemote overrides all other endpoint selection with a full URL.
 func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {

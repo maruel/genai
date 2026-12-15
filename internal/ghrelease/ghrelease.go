@@ -92,7 +92,7 @@ type Asset struct {
 	URL  string `json:"browser_download_url"`
 }
 
-// Release is the result of GetLatestRelease.
+// Release is the result of [GetLatestRelease].
 type Release struct {
 	TagName string  `json:"tag_name"`
 	Assets  []Asset `json:"assets"`
@@ -205,7 +205,7 @@ func ExtractArchive(archivePath, dstDir string, wantedFiles []string, preserveDi
 // directly from the HTTP response without writing to disk. For .zip, a
 // temporary file is used since the format requires random access.
 //
-// The archive format is determined from the url suffix. See ExtractArchive
+// The archive format is determined from the url suffix. See [ExtractArchive]
 // for details on wantedFiles and preserveDir.
 func DownloadAndExtract(ctx context.Context, hc *http.Client, url, dstDir string, wantedFiles []string, preserveDir bool) error {
 	resp, err := doGet(ctx, hc, url)

@@ -126,7 +126,7 @@ type FakeSession struct {
 	ended  chan struct{}
 }
 
-// NewFakeSession returns a FakeSession that reports info and queues no event.
+// NewFakeSession returns a [FakeSession] that reports info and queues no event.
 func NewFakeSession(info genai.RealtimeSessionInfo) *FakeSession { //nolint:gocritic // hugeParam: callers build the info value they assert on.
 	return &FakeSession{
 		SessionInfo: info,

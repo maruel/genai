@@ -469,7 +469,7 @@ type ChoiceMessage struct {
 	Refusal      base.Unknown `json:"refusal"`
 	Role         string       `json:"role"`
 	// Some models echo an OpenAI-compatible tool_calls list in the message. The tool calls are converted from
-	// MessageResponse.ToolCalls, this is only declared so strict decoding accepts it.
+	// [MessageResponse.ToolCalls], this is only declared so strict decoding accepts it.
 	ToolCalls []ToolCall `json:"tool_calls,omitzero"`
 }
 

@@ -380,7 +380,7 @@ func (t *TriState) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// TriState values for feature support.
+// [TriState] values for feature support.
 const (
 	// False means the feature is not supported.
 	False TriState = 0

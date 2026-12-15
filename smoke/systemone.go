@@ -21,7 +21,7 @@ import (
 )
 
 // RunSystemOne qualifies typed decisions and text, JSON and image states.
-// ProviderFactory must never fail. Unsupported inputs are omitted from the result;
+// [ProviderFactory] must never fail. Unsupported inputs are omitted from the result;
 // transport failures and malformed responses abort qualification.
 func RunSystemOne(ctx context.Context, pf ProviderFactory) (scoreboard.SystemOne, genai.Usage, error) {
 	c := pf("")

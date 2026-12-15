@@ -87,7 +87,7 @@ type modelEffortData struct {
 	Max    bool `json:"max"`
 }
 
-//nolint:tparallel // The parent owns a shared recording fixture and its cleanup.
+//nolint:paralleltest,tparallel // The parent owns a shared recording fixture and its cleanup.
 func TestClient(t *testing.T) {
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {

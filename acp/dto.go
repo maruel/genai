@@ -79,7 +79,7 @@ const (
 // NewParams returns a pointer to a new zero params DTO for the request or
 // notification m, or nil when this package does not type m.
 // session/set_config_option returns the string-valued form;
-// SetSessionBooleanConfigOptionParams is the boolean form.
+// [SetSessionBooleanConfigOptionParams] is the boolean form.
 func NewParams(m Method) any {
 	switch m {
 	case MethodAuthenticate:
@@ -869,7 +869,7 @@ type AgentCapabilities struct {
 	Providers           base.Unknown        `json:"providers,omitzero"`
 	SessionCapabilities SessionCapabilities `json:"sessionCapabilities,omitzero"`
 	// LoadSessionSnake and SessionCapabilitiesSnake repeat LoadSession and
-	// SessionCapabilities; agy 1.5.9 sends both spellings.
+	// [SessionCapabilities]; agy 1.5.9 sends both spellings.
 	LoadSessionSnake         bool                `json:"load_session,omitzero"`
 	SessionCapabilitiesSnake SessionCapabilities `json:"session_capabilities,omitzero"`
 	Meta                     jsontext.Value      `json:"_meta,omitzero"`
@@ -894,7 +894,7 @@ type SessionCapabilities struct {
 	Close                 MarkerCapabilities `json:"close,omitzero"`
 	Fork                  MarkerCapabilities `json:"fork,omitzero"`
 	List                  MarkerCapabilities `json:"list,omitzero"`
-	// Load is sent by agy 1.5.9 beside [AgentCapabilities].LoadSession.
+	// Load is sent by agy 1.5.9 beside [AgentCapabilities.LoadSession].
 	Load   MarkerCapabilities `json:"load,omitzero"`
 	Resume MarkerCapabilities `json:"resume,omitzero"`
 	Meta   jsontext.Value     `json:"_meta,omitzero"`
@@ -994,7 +994,7 @@ type SessionConfigOption struct {
 }
 
 // ConfigOptionValue is a selectable value or a group of values in a
-// SessionConfigOption. A group carries Group and a non-empty Options list.
+// [SessionConfigOption]. A group carries Group and a non-empty Options list.
 type ConfigOptionValue struct {
 	Value       string              `json:"value,omitzero"`
 	Name        string              `json:"name"`
@@ -1074,7 +1074,7 @@ type PromptUsage struct {
 // ACP's inputTokens excludes cachedReadTokens and cachedWriteTokens. Most ACP
 // servers exclude thoughtTokens from outputTokens, while agy includes
 // thoughtTokens in outputTokens; totalTokens distinguishes the two.
-// [genai.Usage].InputTokens is the whole prompt and OutputTokens includes the
+// [genai.Usage.InputTokens] is the whole prompt and OutputTokens includes the
 // reasoning tokens.
 func (u *PromptUsage) To(out *genai.Usage) {
 	in := u.InputTokens + u.CachedReadTokens + u.CachedWriteTokens

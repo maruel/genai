@@ -343,8 +343,22 @@ func TestProviderBase(t *testing.T) {
 			if body.read != (1<<20)+1 || !body.closed {
 				t.Fatalf("body read = %d, closed = %t", body.read, body.closed)
 			}
-			if c.LastResponseHeaders().Get("Retry-After") != "30" {
+			if c.LastResponseHeaders().Get("Retry-After") != "30" || herr.Header.Get("Retry-After") != "30" {
 				t.Fatal("response headers were lost")
+			}
+		})
+		t.Run("headers", func(t *testing.T) {
+			t.Parallel()
+
+			// Required behavior: a rate-limited caller reads Retry-After from the error. No recording asserts it.
+			c := ProviderBase[*decodeAPIError]{}
+			err := c.DecodeError("https://example.test", &http.Response{
+				StatusCode: http.StatusTooManyRequests,
+				Header:     http.Header{"Retry-After": {"30"}},
+				Body:       io.NopCloser(strings.NewReader("slow down")),
+			})
+			if herr, ok := errors.AsType[*httpjson.Error](err); !ok || herr.Header.Get("Retry-After") != "30" {
+				t.Fatalf("error %v has no Retry-After", err)
 			}
 		})
 	})

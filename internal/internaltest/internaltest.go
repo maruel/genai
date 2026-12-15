@@ -181,7 +181,7 @@ func ValidateWordResponse(t testing.TB, resp *genai.Result, want ...string) {
 
 //
 
-// Log returns a [slog.Logger] that redirects to [testing.TB].Log() and adds it to the Context.
+// Log returns a [slog.Logger] that redirects to [testing.TB.Log] and adds it to the Context.
 func Log(tb testing.TB) (context.Context, *slog.Logger) {
 	level := &slog.LevelVar{}
 	if *superVerbose {

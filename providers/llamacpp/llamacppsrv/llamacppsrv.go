@@ -50,10 +50,10 @@ type Server struct {
 // New starts llama-server and waits until it is healthy.
 //
 // exe must be an absolute path. Config supplies the model, projector, network,
-// resource limits, extra arguments and output destination. Config.Args may
+// resource limits, extra arguments and output destination. [Config.Args] may
 // contain -hf/-hff instead of a local model.
 //
-// New does not pass -ngl by default, so the caller can set it in Config.Args.
+// New does not pass -ngl by default, so the caller can set it in [Config.Args].
 func New(ctx context.Context, exe string, cfg *Config) (*Server, error) {
 	if !filepath.IsAbs(exe) {
 		return nil, errors.New("exe must be an absolute path")
@@ -303,7 +303,7 @@ func DownloadVersion(ctx context.Context, hc *http.Client, cache, version string
 // (bNNNN) into cache and returns the path to llama-tts in a build-specific
 // directory. The release must contain llama-tts.
 //
-// Stable releases use the same cached resolution as DownloadVersion.
+// Stable releases use the same cached resolution as [DownloadVersion].
 func DownloadTTSVersion(ctx context.Context, hc *http.Client, cache, version string) (string, error) {
 	return downloadVersion(ctx, hc, cache, version, toolTTS, hasCUDA(ctx))
 }

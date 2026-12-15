@@ -18,14 +18,14 @@
 // # Safe defaults
 //
 // To minimize side-effects the provider disables all tools, slash-command
-// skills, and project/local CLAUDE.md loading by default. ProviderOption
+// skills, and project/local CLAUDE.md loading by default. [ProviderOption]
 // unlocks individual capabilities.
 //
 // # Session / multi-turn
 //
 // Each GenSync or GenStream call launches a fresh subprocess. The session ID is
 // returned inside Reply.Opaque["session_id"]. To make it resumable, set
-// ProviderOption.SessionPersistence before the first call. When the message
+// [ProviderOption.SessionPersistence] before the first call. When the message
 // history contains a previous session ID, --resume <id> is passed and only the
 // last user message is sent.
 //
@@ -35,7 +35,7 @@
 // ones, skills, and user settings, which carry user hooks, plugins, and
 // ~/.claude/CLAUDE.md. [genai.ProviderOptionBare] also replaces Claude Code's
 // default system prompt with GenOptionText.SystemPrompt, or with an empty one
-// when unset. ProviderOption capabilities the caller enables still apply. The
+// when unset. [ProviderOption] capabilities the caller enables still apply. The
 // CLI's --bare flag is not used: it restricts authentication to
 // ANTHROPIC_API_KEY, which excludes subscription logins.
 package claudecode

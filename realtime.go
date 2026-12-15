@@ -74,7 +74,7 @@ type RealtimeOption interface {
 
 // AudioFormat describes raw mono PCM16LE at SampleRate Hz. genai never
 // resamples; callers convert at the capture and playback boundaries or request
-// another input rate with RealtimeOptionAudio.InputFormat.
+// another input rate with [RealtimeOptionAudio.InputFormat].
 type AudioFormat struct {
 	SampleRate int
 }
@@ -90,7 +90,7 @@ func (f *AudioFormat) Validate() error {
 // RealtimeTurnDetection selects who decides that microphone input is complete.
 type RealtimeTurnDetection string
 
-// Validate implements RealtimeOption.
+// Validate implements [RealtimeOption].
 func (o RealtimeTurnDetection) Validate() error {
 	if o != "" && o != RealtimeTurnManual && o != RealtimeTurnServer {
 		return fmt.Errorf("unknown turn detection %q", o)
@@ -98,7 +98,7 @@ func (o RealtimeTurnDetection) Validate() error {
 	return nil
 }
 
-// RealtimeTurnDetection values. Empty selects the provider's documented default.
+// [RealtimeTurnDetection] values. Empty selects the provider's documented default.
 const (
 	RealtimeTurnManual RealtimeTurnDetection = "manual"
 	RealtimeTurnServer RealtimeTurnDetection = "server"
@@ -107,7 +107,7 @@ const (
 // RealtimeOptionInstructions supplies session instructions.
 type RealtimeOptionInstructions string
 
-// Validate implements RealtimeOption.
+// Validate implements [RealtimeOption].
 func (RealtimeOptionInstructions) Validate() error { return nil }
 
 // RealtimeOptionAudio requests voice selection, the input audio format and
@@ -123,17 +123,17 @@ type RealtimeOptionAudio struct {
 	// may force the language or only bias recognition. A provider without one
 	// returns base.ErrNotSupported.
 	InputLanguage string
-	// InputFormat requests the format of RealtimeInputContent.Audio; the
+	// InputFormat requests the format of [RealtimeInputContent.Audio]; the
 	// provider resamples it to the model rate. Zero keeps the provider's native
 	// format. A provider that cannot accept the rate returns
-	// base.ErrNotSupported. RealtimeSessionInfo.InputFormat reports the
+	// base.ErrNotSupported. [RealtimeSessionInfo.InputFormat] reports the
 	// accepted format.
 	InputFormat         AudioFormat
 	InputTranscription  bool
 	OutputTranscription bool
 }
 
-// Validate implements RealtimeOption.
+// Validate implements [RealtimeOption].
 func (o *RealtimeOptionAudio) Validate() error {
 	if o.InputFormat != (AudioFormat{}) {
 		if err := o.InputFormat.Validate(); err != nil {
@@ -150,19 +150,19 @@ func (o *RealtimeOptionAudio) Validate() error {
 
 // RealtimeOptionTranscription opens a transcription session instead of a
 // conversation: it transcribes user audio and never generates a response. It
-// accepts only RealtimeInputContent with Audio or Commit, and emits input
+// accepts only [RealtimeInputContent] with Audio or Commit, and emits input
 // transcript, error and TurnDone events.
 //
 // Commit ends the utterance: the session emits its complete transcript as a
-// final [RealtimeEventTranscriptInput], then RealtimeEventTurnDone. Each provider
+// final [RealtimeEventTranscriptInput], then [RealtimeEventTurnDone]. Each provider
 // documents whether the session accepts another utterance afterwards.
 //
-// RealtimeOptionAudio may select InputFormat and InputLanguage. Providers
+// [RealtimeOptionAudio] may select InputFormat and InputLanguage. Providers
 // reject a voice, output transcription, instructions, tools, output modalities
 // and server turn detection.
 type RealtimeOptionTranscription struct{}
 
-// Validate implements RealtimeOption.
+// Validate implements [RealtimeOption].
 func (RealtimeOptionTranscription) Validate() error { return nil }
 
 // RealtimeOptionTools declares session tools. The application owns their execution.
@@ -170,7 +170,7 @@ type RealtimeOptionTools struct {
 	Tools []ToolDef
 }
 
-// Validate implements RealtimeOption.
+// Validate implements [RealtimeOption].
 func (o *RealtimeOptionTools) Validate() error {
 	return validateRealtimeTools(o.Tools)
 }
@@ -202,10 +202,10 @@ func validateRealtimeTools(tools []ToolDef) error {
 
 // RealtimeCapabilities describes the operations this configured session accepts.
 // A false field means the provider rejects that command with
-// base.ErrNotSupported. Configured features are reported by RealtimeSessionInfo,
+// base.ErrNotSupported. Configured features are reported by [RealtimeSessionInfo],
 // not here.
 //
-// AudioCommit reports that RealtimeInputContent.Commit commits manual-turn audio.
+// AudioCommit reports that [RealtimeInputContent.Commit] commits manual-turn audio.
 // ToolResults reports that the session accepts tool result batches.
 type RealtimeCapabilities struct {
 	AudioCommit    bool
@@ -236,7 +236,7 @@ type RealtimeUpdateCapabilities struct {
 type RealtimeSessionInfo struct {
 	ID string
 	// InputFormat is the accepted format of audio input: the requested
-	// [RealtimeOptionAudio].InputFormat or the provider's native format.
+	// [RealtimeOptionAudio.InputFormat] or the provider's native format.
 	InputFormat AudioFormat
 	// OutputFormat is the native format of generated audio. It is zero when the
 	// session generates no audio, for a model without audio generation.
@@ -364,7 +364,7 @@ type RealtimeCancel struct {
 	ResponseID string
 }
 
-// Validate implements RealtimeInput.
+// Validate implements [RealtimeInput].
 func (RealtimeCancel) Validate() error { return nil }
 
 func (RealtimeCancel) realtimeInput() {}
@@ -446,7 +446,7 @@ func (RealtimeUpdate) realtimeInput() {}
 // RealtimeEventKind identifies an event emitted by a session.
 type RealtimeEventKind string
 
-// RealtimeEventKind values. Each kind defines the RealtimeEvent fields that
+// [RealtimeEventKind] values. Each kind defines the [RealtimeEvent] fields that
 // apply to it.
 const (
 	// RealtimeEventContentAudio carries one chunk of generated PCM audio at
@@ -460,7 +460,7 @@ const (
 	RealtimeEventContentReasoning RealtimeEventKind = "reasoning"
 	// RealtimeEventContentToolCalls carries complete function calls from one response.
 	// Arguments are validated JSON, and IDs are unique and nonempty. The caller
-	// executes the calls and sends the results in RealtimeInputContent.ToolResults. The
+	// executes the calls and sends the results in [RealtimeInputContent.ToolResults]. The
 	// turn cannot complete until it receives those results.
 	RealtimeEventContentToolCalls RealtimeEventKind = "tool_calls"
 	// RealtimeEventError reports a recoverable provider error. The session
@@ -513,7 +513,7 @@ const (
 	RealtimeEventTurnDone RealtimeEventKind = "turn_done"
 	// RealtimeEventUsage reports token usage for one response and may include a
 	// rate-limit snapshot. It is not cumulative; sum the token fields across
-	// events for session totals. When Usage.Limits is set, it replaces the
+	// events for session totals. When [Usage.Limits] is set, it replaces the
 	// previous limits.
 	RealtimeEventUsage RealtimeEventKind = "usage"
 )
@@ -527,7 +527,7 @@ type RealtimeProviderEvent interface {
 	RealtimeEventName() string
 }
 
-// RealtimeContent is the payload of a RealtimeEvent. The zero value means the
+// RealtimeContent is the payload of a [RealtimeEvent]. The zero value means the
 // event carries no content. At most one of Audio, Text, or ToolCalls is set.
 // Final is valid only with Text.
 type RealtimeContent struct {
@@ -571,7 +571,7 @@ func (c *RealtimeContent) Validate() error {
 }
 
 // RealtimeEvent is one normalized event. Kind identifies the event; Content
-// carries its payload. Provider-specific events use RealtimeEventProvider.
+// carries its payload. Provider-specific events use [RealtimeEventProvider].
 // Empty IDs mean unspecified. Adapters may assign session-local response
 // identities when documented provider boundaries make correlation unambiguous.
 type RealtimeEvent struct {

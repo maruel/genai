@@ -27,6 +27,7 @@ import (
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/providers/openaibase"
+	"github.com/maruel/httpjson"
 )
 
 func TestProcessStream(t *testing.T) {
@@ -56,6 +57,23 @@ func TestProcessStream(t *testing.T) {
 		}
 		if text.String() != "hello" {
 			t.Fatalf("text = %q", text.String())
+		}
+	})
+	t.Run("error_headers", func(t *testing.T) {
+		t.Parallel()
+		var pkt ResponseStreamChunkResponse
+		frame := `{"type":"error","status":429,"error":{"code":"rate_limit_exceeded","message":"slow down","headers":{"retry-after":"30"}}}`
+		if err := json.Unmarshal([]byte(frame), &pkt); err != nil {
+			t.Fatal(err)
+		}
+		fragments, finish := ProcessStream(slices.Values([]ResponseStreamChunkResponse{pkt}))
+		for f := range fragments {
+			t.Errorf("unexpected fragment %v", f)
+		}
+		_, _, err := finish()
+		herr, ok := errors.AsType[*httpjson.Error](err)
+		if !ok || herr.StatusCode != http.StatusTooManyRequests || herr.Header.Get("Retry-After") != "30" {
+			t.Fatalf("error = %#v, want HTTP 429 with Retry-After", err)
 		}
 	})
 	t.Run("parallel_tool_calls", func(t *testing.T) {

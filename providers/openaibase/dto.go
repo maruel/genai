@@ -902,7 +902,7 @@ type Batch struct {
 	CompletedAt      base.TimeS `json:"completed_at"`
 	CompletionWindow string     `json:"completion_window"` // "24h"
 	CreatedAt        base.TimeS `json:"created_at"`
-	Endpoint         string     `json:"endpoint"`      // Same as BatchRequest.Endpoint
+	Endpoint         string     `json:"endpoint"`      // Same as [BatchRequest.Endpoint]
 	ErrorFileID      string     `json:"error_file_id"` // File ID containing the outputs of requests with errors.
 	Errors           struct {
 		Object string `json:"object,omitzero"` // "list"

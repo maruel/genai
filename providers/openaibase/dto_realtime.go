@@ -724,7 +724,7 @@ type ClientMessage struct {
 	Response       *ResponseConfig `json:"response,omitzero"`
 }
 
-// SessionUpdateMessage is the session.update command payload. SessionConfig is
+// SessionUpdateMessage is the session.update command payload. [SessionConfig] is
 // the setup and acknowledgement payload; it cannot describe a partial update.
 type SessionUpdateMessage struct {
 	EventID string         `json:"event_id,omitzero"`

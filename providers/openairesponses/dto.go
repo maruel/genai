@@ -1728,8 +1728,8 @@ type ShellCallOutputChunk struct {
 // ToolOutput represents the polymorphic "output" field on tool call output items:
 // a string (function_call_output, custom_tool_call_output, local_shell_call_output,
 // apply_patch_call_output, mcp_call), a list of Content items (function_call_output,
-// custom_tool_call_output), a list of ShellCallOutputChunk items (shell_call_output),
-// or a ComputerScreenshot object (computer_call_output).
+// custom_tool_call_output), a list of [ShellCallOutputChunk] items (shell_call_output),
+// or a [ComputerScreenshot] object (computer_call_output).
 type ToolOutput struct {
 	Text       string
 	Content    []Content
@@ -1853,7 +1853,7 @@ type MessageAction struct {
 	Query   string
 	Sources []WebSearchSource
 
-	// [WebSearchActionOpenPage] and WebSearchActionFindInPage.
+	// [WebSearchActionOpenPage] and [WebSearchActionFindInPage].
 	URL     string
 	Pattern string
 
@@ -2202,7 +2202,7 @@ type ApplyPatchOperation struct {
 // Message represents a message input or output to the model.
 //
 // In OpenAI Responses API, Message is a mix of Message and Content because the tool call type is in the
-// Message.Type.
+// [Message.Type].
 type Message struct {
 	Type MessageType `json:"type,omitzero"`
 

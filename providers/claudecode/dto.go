@@ -94,7 +94,7 @@ const (
 	RoleUser      Role = "user"
 )
 
-// InputUserContent is the message body within an InputUserMsg.
+// InputUserContent is the message body within an [InputUserMsg].
 type InputUserContent struct {
 	Role    Role                `json:"role"` // [RoleUser]
 	Content []InputContentBlock `json:"content"`
@@ -121,7 +121,7 @@ type InputControlRequestMsg struct {
 // ControlSubtype is the "subtype" discriminator for control requests.
 type ControlSubtype string
 
-// ControlSubtype values for control request subtypes.
+// [ControlSubtype] values for control request subtypes.
 const (
 	ControlInitialize          ControlSubtype = "initialize"
 	ControlInterrupt           ControlSubtype = "interrupt"
@@ -250,7 +250,7 @@ const (
 // ControlCanUseToolBehavior is the can_use_tool control response behavior.
 type ControlCanUseToolBehavior string
 
-// ControlCanUseToolBehavior values.
+// [ControlCanUseToolBehavior] values.
 const (
 	ControlCanUseToolBehaviorAllow ControlCanUseToolBehavior = "allow"
 	ControlCanUseToolBehaviorDeny  ControlCanUseToolBehavior = "deny"
@@ -543,7 +543,7 @@ type JSONSchema map[string]jsontext.Value
 // HookEvent identifies a Claude Code hook event.
 type HookEvent string
 
-// HookEvent values.
+// [HookEvent] values.
 const (
 	HookPreToolUse          HookEvent = "PreToolUse"
 	HookPostToolUse         HookEvent = "PostToolUse"
@@ -769,7 +769,7 @@ type PermissionUpdate struct {
 // PermissionUpdateType is the permission update variant discriminator.
 type PermissionUpdateType string
 
-// PermissionUpdateType values.
+// [PermissionUpdateType] values.
 const (
 	PermissionUpdateAddRules          PermissionUpdateType = "addRules"
 	PermissionUpdateReplaceRules      PermissionUpdateType = "replaceRules"
@@ -788,7 +788,7 @@ type PermissionRuleValue struct {
 // PermissionBehavior is the behavior assigned to permission rules.
 type PermissionBehavior string
 
-// PermissionBehavior values.
+// [PermissionBehavior] values.
 const (
 	PermissionBehaviorAllow PermissionBehavior = "allow"
 	PermissionBehaviorDeny  PermissionBehavior = "deny"
@@ -798,7 +798,7 @@ const (
 // PermissionUpdateDestination is where a permission update should apply.
 type PermissionUpdateDestination string
 
-// PermissionUpdateDestination values.
+// [PermissionUpdateDestination] values.
 const (
 	PermissionUpdateUserSettings    PermissionUpdateDestination = "userSettings"
 	PermissionUpdateProjectSettings PermissionUpdateDestination = "projectSettings"
@@ -829,7 +829,7 @@ type JSONRPCError struct {
 // ControlResponseSubtype is the "subtype" discriminator for control responses.
 type ControlResponseSubtype string
 
-// ControlResponseSubtype values.
+// [ControlResponseSubtype] values.
 const (
 	ControlResponseSuccess ControlResponseSubtype = "success"
 	ControlResponseError   ControlResponseSubtype = "error"
@@ -1044,7 +1044,7 @@ type OutputTypeProbe struct {
 // NewOutputMsg returns a pointer to a new zero DTO for the stdout record
 // that p identifies, or nil when this package does not type it. A system
 // subtype with its own DTO gets that DTO; other known subtypes get
-// OutputSystemMsg. control_response and keep_alive share the shape of their
+// [OutputSystemMsg]. control_response and keep_alive share the shape of their
 // input counterparts.
 func NewOutputMsg(p *OutputTypeProbe) any {
 	switch p.Type {
@@ -1519,7 +1519,7 @@ type PatchWire struct {
 // TaskPatchStatus is the status field in task_updated patch objects.
 type TaskPatchStatus string
 
-// TaskPatchStatus values.
+// [TaskPatchStatus] values.
 const (
 	TaskPatchStatusCompleted TaskPatchStatus = "completed"
 	TaskPatchStatusPending   TaskPatchStatus = "pending"
@@ -1970,12 +1970,12 @@ type GlobInput struct {
 	Path    string `json:"path,omitempty"`
 }
 
-// AskUserQuestionInput is the input for the AskUserQuestion tool.
+// AskUserQuestionInput is the input for the [AskUserQuestion] tool.
 type AskUserQuestionInput struct {
 	Questions []AskUserQuestion `json:"questions"`
 }
 
-// AskUserQuestionUpdatedInput is the updated AskUserQuestion input returned
+// AskUserQuestionUpdatedInput is the updated [AskUserQuestion] input returned
 // in an approved control response.
 type AskUserQuestionUpdatedInput struct {
 	Questions []AskUserQuestion `json:"questions"`
@@ -1990,7 +1990,7 @@ type AskUserQuestion struct {
 	MultiSelect bool                    `json:"multiSelect,omitzero"`
 }
 
-// AskUserQuestionOption is a selectable option in an AskUserQuestion.
+// AskUserQuestionOption is a selectable option in an [AskUserQuestion].
 type AskUserQuestionOption struct {
 	Label       string `json:"label"`
 	Description string `json:"description,omitempty"`
@@ -2030,7 +2030,7 @@ type Skill struct {
 // SkillType identifies a loaded skill kind.
 type SkillType string
 
-// SkillType values.
+// [SkillType] values.
 const (
 	SkillAnthropic SkillType = "anthropic"
 	SkillCustom    SkillType = "custom"
@@ -2060,7 +2060,7 @@ func (c CacheMissReason) IsZero() bool {
 // CacheMissReasonType identifies why a prompt-cache prefix was missed.
 type CacheMissReasonType string
 
-// CacheMissReasonType values.
+// [CacheMissReasonType] values.
 const (
 	CacheMissReasonModelChanged            CacheMissReasonType = "model_changed"
 	CacheMissReasonSystemChanged           CacheMissReasonType = "system_changed"
@@ -2235,7 +2235,7 @@ type OutputResultMsg struct {
 	// instant.
 	CredentialExpiresAt string `json:"credential_expires_at,omitempty"`
 	// InvalidConfigFile names the config file that did not parse when
-	// StartupFailureReason is config_file_invalid.
+	// [StartupFailureReason] is config_file_invalid.
 	InvalidConfigFile InvalidConfigFile `json:"invalid_config_file,omitzero"`
 }
 
@@ -2478,7 +2478,7 @@ type MsgUsage struct {
 // To copies the usage into out, leaving the fields it does not report intact.
 //
 // Claude Code relays Anthropic's usage, whose input_tokens excludes the prompt
-// tokens read from or written to the cache. [genai.Usage].InputTokens is the
+// tokens read from or written to the cache. [genai.Usage.InputTokens] is the
 // whole prompt.
 func (m *MsgUsage) To(out *genai.Usage) {
 	in := m.InputTokens + m.CacheReadInputTokens + m.CacheCreationInputTokens
@@ -2556,7 +2556,7 @@ type IterationUsage struct {
 // IterationUsageType identifies the kind of usage iteration.
 type IterationUsageType string
 
-// IterationUsageType values.
+// [IterationUsageType] values.
 const (
 	IterationUsageMessage        IterationUsageType = "message"
 	IterationUsageCompaction     IterationUsageType = "compaction"
@@ -2610,7 +2610,7 @@ func (c ContextManagement) IsZero() bool {
 // AppliedEditType is the context management edit discriminator.
 type AppliedEditType string
 
-// AppliedEditType values returned in context management metadata.
+// [AppliedEditType] values returned in context management metadata.
 const (
 	AppliedEditClearToolUses AppliedEditType = "clear_tool_uses_20250919"
 	AppliedEditClearThinking AppliedEditType = "clear_thinking_20251015"
@@ -2996,11 +2996,11 @@ type OutputElicitationCompleteMsg struct {
 
 // ---------- output helper types ----------
 
-// OutputUserMessage is the body of an OutputUserMsg.
+// OutputUserMessage is the body of an [OutputUserMsg].
 //
 // A body with [RoleUser] is a prompt or carries inline tool results; its content
 // is text or blocks. A role-less body is the result of the tool named by
-// OutputUserMsg.ParentToolUseID.
+// [OutputUserMsg.ParentToolUseID].
 type OutputUserMessage struct {
 	Role       Role
 	Content    UserMessageContent // Set when Role is [RoleUser].

@@ -91,7 +91,7 @@ type ListModelsResponse struct {
 
 // Model is a model or an alias available to the account.
 type Model struct {
-	// Name is the model ID or alias, as accepted by SystemOneRequest.Model.
+	// Name is the model ID or alias, as accepted by [SystemOneRequest.Model].
 	Name string `json:"name"`
 	// Description documents what the model is for.
 	Description string `json:"description"`
@@ -135,7 +135,7 @@ func (er *ErrorResponse) IsAPIError() bool {
 	return true
 }
 
-// ErrorDetail is the "detail" field of an ErrorResponse.
+// ErrorDetail is the "detail" field of an [ErrorResponse].
 //
 // The API returns a string or an object describing the failure, or a list of validation errors on
 // HTTP 422.

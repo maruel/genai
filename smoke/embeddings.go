@@ -28,7 +28,7 @@ const EmbeddingProbeDimensions = 32
 // value also probes that requested size;
 // zero leaves size selection unmeasured. Only explicit unsupported-option errors
 // are negative evidence; authentication, transport and malformed output abort.
-// ProviderFactory must never fail. Failed qualification returns no Embed result.
+// [ProviderFactory] must never fail. Failed qualification returns no Embed result.
 func RunEmbeddings(ctx context.Context, pf ProviderFactory, dimensions int) (scoreboard.Embed, genai.Usage, error) {
 	u := genai.Usage{}
 	if dimensions < 0 {

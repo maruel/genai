@@ -127,7 +127,7 @@ type Starter func(ctx context.Context, args []string) (stdin io.WriteCloser, std
 
 // ProviderOptionStarterWrapper wraps the subprocess starter used by CLI-based providers.
 //
-// This is the subprocess analog of ProviderOptionTransportWrapper: it lets
+// This is the subprocess analog of [ProviderOptionTransportWrapper]: it lets
 // callers intercept process creation for recording, replay, or testing.
 type ProviderOptionStarterWrapper func(Starter) Starter
 
@@ -139,7 +139,7 @@ func (p ProviderOptionStarterWrapper) Validate() error {
 	return nil
 }
 
-// Model markers for automatic model selection. These are ProviderOptionModel values
+// Model markers for automatic model selection. These are [ProviderOptionModel] values
 // that can be passed directly to provider constructors.
 const (
 	// ModelCheap requests the provider to automatically select the cheapest model it can find.
@@ -157,7 +157,7 @@ const (
 //
 // The CLI loads no instruction files, skills, plugins, MCP servers, hooks, or
 // memories, exposes no built-in tools, and its own system prompt is replaced
-// by GenOptionText.SystemPrompt, or dropped when there is none. Options the
+// by [GenOptionText.SystemPrompt], or dropped when there is none. Options the
 // caller sets explicitly, such as tools or ExtraArgs, still apply. Each CLI
 // provider's package documentation lists what its CLI cannot strip.
 //

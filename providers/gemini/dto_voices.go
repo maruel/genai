@@ -48,7 +48,7 @@ type Voice struct {
 // VoiceType identifies how a voice was created.
 type VoiceType string
 
-// VoiceType values.
+// [VoiceType] values.
 const (
 	VoiceTypePrebuilt   VoiceType = "prebuilt"
 	VoiceTypePrompted   VoiceType = "prompted"
@@ -58,7 +58,7 @@ const (
 // VoiceGender describes perceived gender presentation in the voice catalog.
 type VoiceGender string
 
-// VoiceGender values.
+// [VoiceGender] values.
 const (
 	VoiceGenderFemale  VoiceGender = "female"
 	VoiceGenderMale    VoiceGender = "male"
@@ -68,7 +68,7 @@ const (
 // VoicePitch is the catalog's vocal pitch classification.
 type VoicePitch string
 
-// VoicePitch values.
+// [VoicePitch] values.
 const (
 	VoicePitchHigh   VoicePitch = "high"
 	VoicePitchLow    VoicePitch = "low"
@@ -113,7 +113,7 @@ type VoiceModalityTokens struct {
 // Interactions API, distinct from generateContent's uppercase Modality values.
 type ResponseModality string
 
-// ResponseModality values.
+// [ResponseModality] values.
 const (
 	ResponseModalityAudio    ResponseModality = "audio"
 	ResponseModalityDocument ResponseModality = "document"
@@ -131,7 +131,7 @@ type VoiceGroundingCount struct {
 // GroundingToolCountType identifies the grounding tool counted in voice usage.
 type GroundingToolCountType string
 
-// GroundingToolCountType values.
+// [GroundingToolCountType] values.
 const (
 	GroundingToolCountTypeGoogleMaps   GroundingToolCountType = "google_maps"
 	GroundingToolCountTypeGoogleSearch GroundingToolCountType = "google_search"

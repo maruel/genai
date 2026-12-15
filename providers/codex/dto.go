@@ -952,7 +952,7 @@ type InitializeResponse struct {
 }
 
 // Version returns the running app-server build version from UserAgent, or ""
-// when UserAgent has none. Unlike Thread.CLIVersion, which names the version
+// when UserAgent has none. Unlike [Thread.CLIVersion], which names the version
 // that created a thread, it reflects an upgrade after a resume.
 func (r *InitializeResponse) Version() string {
 	product, _, _ := strings.Cut(r.UserAgent, " ")
@@ -1539,7 +1539,7 @@ type AgentMessageDisplay struct {
 	// Mode selects the versioned display format emitted since Codex 0.171.0.
 	Mode    AgentMessageDisplayMode `json:"mode,omitzero"`
 	Version uint8                   `json:"version,omitzero"`
-	// Annotation and TrustedContacts belong to the show mode.
+	// Annotation and [TrustedContacts] belong to the show mode.
 	Annotation      *AnswerAnnotation `json:"annotation,omitzero"`
 	TrustedContacts TrustedContacts   `json:"trustedContacts,omitzero"`
 	// Replacement belongs to the hide mode.
@@ -1795,7 +1795,7 @@ type SubAgentActivityItem struct {
 	Kind          SubAgentActivityKind `json:"kind,omitzero"`
 	AgentThreadID string               `json:"agentThreadId,omitzero"`
 	AgentPath     string               `json:"agentPath,omitzero"`
-	// Model and ReasoningEffort report resolved settings at sub-agent creation.
+	// Model and [ReasoningEffort] report resolved settings at sub-agent creation.
 	Model           string          `json:"model,omitzero"`
 	ReasoningEffort ReasoningEffort `json:"reasoningEffort,omitzero"`
 }
@@ -1966,7 +1966,7 @@ type DynamicToolCallOutputContentItem struct {
 	ImageURL string                               `json:"imageUrl,omitzero"`
 }
 
-// PatchChangeKind is the discriminated kind for FileUpdateChange.
+// PatchChangeKind is the discriminated kind for [FileUpdateChange].
 type PatchChangeKind struct {
 	Type     PatchChangeKindType `json:"type"`
 	MovePath *string             `json:"movePath,omitzero"`

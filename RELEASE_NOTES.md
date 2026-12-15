@@ -34,3 +34,8 @@
 - All HTTP providers: API keys are no longer sent when a redirect leaves the
   scheme, host or port of the request. Configure the final `https://` URL of a
   server that redirects from `http://`.
+- All HTTP providers: the `*httpjson.Error` in a failed request carries the response headers. Read the requested
+  delay with `roundtrippers.ParseRetryAfter(err.Header)`, which is safe with concurrent requests, unlike
+  `LastResponseHeaders`. openairesponses WebSocket errors carry the headers that the error frame reports.
+- openairesponses with Codex authentication: `HTTPClient().CloseIdleConnections()` closes the idle connections; it
+  did nothing. `roundtrippers.Unwrap` now reaches the transport below the authentication.

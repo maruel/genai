@@ -44,7 +44,7 @@
 // # Bare
 //
 // [genai.ProviderOptionBare] passes --no-context-files, --no-extensions,
-// --no-mcp, --no-prompt-templates, --no-skills, and --no-tools. ProviderOption
+// --no-mcp, --no-prompt-templates, --no-skills, and --no-tools. [ProviderOption]
 // Skills and ExtraArgs still apply. What remains:
 //
 //   - Without GenOptionText.SystemPrompt, Pi keeps its default preamble: an

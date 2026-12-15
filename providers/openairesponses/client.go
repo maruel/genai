@@ -118,7 +118,7 @@ type Client struct {
 
 // New creates a new client to talk to the OpenAI Responses API.
 //
-// ProviderOption selects API-key authentication (default) or [AuthCodex], which reads
+// [ProviderOption] selects API-key authentication (default) or [AuthCodex], which reads
 // the existing file-backed Codex login and uses the subscription HTTP endpoint.
 // [AuthCodex] always streams with store=false and full conversation history. It
 // supports text output and function tools, without realtime, embedding, or jobs.
@@ -1151,9 +1151,13 @@ func ProcessStream(chunks iter.Seq[ResponseStreamChunkResponse]) (replies iter.S
 					// Normally this should be a BadError but that would break the smoke test.
 					finalErr = &pkt.ErrorResponse
 					if pkt.Status != 0 {
-						// The frame reports the status the HTTP path would have carried, so
+						// The frame reports the status and headers the HTTP path would have carried, so
 						// a caller reads a rejected request the same way over both wires.
-						finalErr = errors.Join(&httpjson.Error{StatusCode: pkt.Status}, finalErr)
+						h := make(http.Header, len(pkt.ErrorVal.Headers))
+						for k, v := range pkt.ErrorVal.Headers {
+							h.Set(k, v)
+						}
+						finalErr = errors.Join(&httpjson.Error{StatusCode: pkt.Status, Header: h}, finalErr)
 					}
 					return
 				case ResponseIncomplete:

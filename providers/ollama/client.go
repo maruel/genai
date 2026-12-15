@@ -658,7 +658,7 @@ func (c *Client) Transcribe(ctx context.Context, audio genai.Doc, language strin
 }
 
 // TranscribeRaw writes JSON, text, or SSE output according to in.
-// JSON output decodes into AudioTextResponse; SSE data decodes into AudioTextEvent.
+// JSON output decodes into [AudioTextResponse]; SSE data decodes into [AudioTextEvent].
 // A failed call may have written partial output. The model must be installed.
 func (c *Client) TranscribeRaw(ctx context.Context, in *AudioTextRequest, out io.Writer) error {
 	if in != nil && in.ToLanguage != "" {

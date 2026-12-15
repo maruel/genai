@@ -24,7 +24,7 @@ import (
 // It marshals to the value itself, not to an object with fields. Use nil when the field is optional and is left unset.
 //
 // It is used for state, instructions and criteria descriptions. It is meant to be sent; the API only
-// returns it in Answer.Legend, decoded back by ScoreLegend, since an interface cannot be decoded on its
+// returns it in [Answer.Legend], decoded back by [ScoreLegend], since an interface cannot be decoded on its
 // own.
 type DecisionContent interface {
 	// Validate ensures the content is valid.
@@ -33,7 +33,7 @@ type DecisionContent interface {
 	content()
 }
 
-// Text is DecisionContent that is a JSON string.
+// Text is [DecisionContent] that is a JSON string.
 type Text string
 
 // Validate implements [internal.Validatable].
@@ -47,9 +47,9 @@ func (Text) Validate() error {
 // content implements DecisionContent.
 func (Text) content() {}
 
-// Object is DecisionContent that is a JSON object.
+// Object is [DecisionContent] that is a JSON object.
 //
-// The values are any, like Reply.Opaque: they must be JSON encodable. Go has no recursive JSON
+// The values are any, like [Reply.Opaque]: they must be JSON encodable. Go has no recursive JSON
 // value type that does not require wrapping every scalar, so a nested map[string]any, []any or a struct
 // with JSON tags is passed as is. It is the equivalent of the SDKs' Mapping[str, JSONValue | None].
 type Object map[string]any
@@ -74,9 +74,9 @@ func (o Object) Validate() error {
 // content implements DecisionContent.
 func (Object) content() {}
 
-// Array is DecisionContent that is a JSON array.
+// Array is [DecisionContent] that is a JSON array.
 //
-// The values are any, like Object: they must be JSON encodable. They are not restricted to DecisionContent items.
+// The values are any, like Object: they must be JSON encodable. They are not restricted to [DecisionContent] items.
 type Array []any
 
 // Validate implements [internal.Validatable].
@@ -229,7 +229,7 @@ func (q *Question) MarshalJSON() ([]byte, error) {
 // The names are chosen by the caller. They are not sent to the model, they are only used to key the
 // answers.
 //
-// Set SystemOneRequest.Questions directly. SystemOneResponse.Answers holds the typed answers
+// Set [SystemOneRequest.Questions] directly. [SystemOneResponse.Answers] holds the typed answers
 // under the same dynamic names. Entries must not be nil.
 type Questions map[string]*Question
 
@@ -304,7 +304,7 @@ type Answer struct {
 	// Probabilities maps each option, or each level as a string key, to its probability. It is set for
 	// [QuestionChoice] and [QuestionScore].
 	Probabilities map[string]float64 `json:"probabilities,omitzero"`
-	// Legend maps each level as a string key to the description passed in [Question].Score for that level.
+	// Legend maps each level as a string key to the description passed in [Question.Score] for that level.
 	// It is set for [QuestionScore].
 	Legend ScoreLegend `json:"legend,omitzero"`
 
@@ -369,13 +369,13 @@ func (a *Answer) MarshalJSON() ([]byte, error) {
 
 // ScoreLegend is the description of each level of a score answer, keyed by the level.
 //
-// It is the Question.Score criteria of the question, echoed back by the API. The values are decoded as
+// It is the [Question.Score] criteria of the question, echoed back by the API. The values are decoded as
 // Text, Object or Array; a nil value is a level the caller left undescribed.
 type ScoreLegend map[string]DecisionContent
 
 // UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 //
-// DecisionContent is an interface, so encoding/json cannot decode it on its own; each level is decoded into the
+// [DecisionContent] is an interface, so encoding/json cannot decode it on its own; each level is decoded into the
 // variant matching its JSON token here.
 func (l *ScoreLegend) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	b, readErr := dec.ReadValue()
@@ -408,7 +408,7 @@ func (l *ScoreLegend) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// ParseDecisionContent decodes one JSON value into its DecisionContent variant.
+// ParseDecisionContent decodes one JSON value into its [DecisionContent] variant.
 //
 // The variant is picked from the JSON token, not from the Go value a decoder would produce for an any, so
 // what it accepts is unambiguous.

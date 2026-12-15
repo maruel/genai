@@ -229,7 +229,7 @@ func TestGenStreamErrors(t *testing.T) {
 	}
 }
 
-//nolint:tparallel // A helper calls t.Setenv, which forbids t.Parallel in this test chain.
+//nolint:paralleltest,tparallel // A helper calls t.Setenv, which forbids t.Parallel in this test chain.
 func TestClient(t *testing.T) {
 	home, codexHome := setupCodexSmokeHome(t)
 	testRecorder := internaltest.NewRecords()

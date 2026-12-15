@@ -507,7 +507,7 @@ type Content struct {
 	Text string `json:"text,omitzero"`
 
 	// Type == "text", "input_audio", "file": cache breakpoints. OpenRouter converts
-	// between CacheControl and PromptCacheBreakpoint for the serving provider.
+	// between CacheControl and [PromptCacheBreakpoint] for the serving provider.
 	CacheControl          *CacheControl          `json:"cache_control,omitzero"`
 	PromptCacheBreakpoint *PromptCacheBreakpoint `json:"prompt_cache_breakpoint,omitzero"`
 

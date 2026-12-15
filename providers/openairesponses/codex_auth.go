@@ -373,10 +373,12 @@ type authTransport struct {
 
 func (t *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req.URL.Scheme != "https" || req.URL.Host != "chatgpt.com" || req.URL.User != nil || (req.URL.Path != "/backend-api/codex/responses" && req.URL.Path != "/backend-api/codex/models") {
+		closeBody(req)
 		return nil, errors.New("refusing to send Codex credentials outside the subscription API")
 	}
 	tok, err := t.store.current(req.Context())
 	if err != nil {
+		closeBody(req)
 		return nil, err
 	}
 	r := req.Clone(req.Context())
@@ -385,4 +387,20 @@ func (t *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	r.Header.Set("Originator", t.appName)
 	r.Header.Set("User-Agent", t.appName)
 	return t.transport.RoundTrip(r)
+}
+
+func (t *authTransport) Unwrap() http.RoundTripper {
+	return t.transport
+}
+
+// CloseIdleConnections implements the interface used by [http.Client.CloseIdleConnections].
+func (t *authTransport) CloseIdleConnections() {
+	(&http.Client{Transport: t.transport}).CloseIdleConnections()
+}
+
+// closeBody closes the request body, which [http.RoundTripper] requires even when the request is not sent.
+func closeBody(req *http.Request) {
+	if req.Body != nil {
+		_ = req.Body.Close()
+	}
 }

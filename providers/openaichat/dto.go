@@ -601,7 +601,7 @@ type ChatRequest struct {
 	} `json:"audio,omitzero"`
 	PresencePenalty      float64             `json:"presence_penalty,omitzero"` // [-2.0, 2.0]
 	PromptCacheKey       string              `json:"prompt_cache_key,omitzero"`
-	PromptCacheRetention string              `json:"prompt_cache_retention,omitzero"` // "in_memory", "24h" (deprecated: use PromptCacheOptions.TTL)
+	PromptCacheRetention string              `json:"prompt_cache_retention,omitzero"` // "in_memory", "24h" (deprecated: use [PromptCacheOptions.TTL])
 	PromptCacheOptions   *PromptCacheOptions `json:"prompt_cache_options,omitzero"`
 	ResponseFormat       struct {
 		Type       string `json:"type,omitzero"` // "text", "json_object", "json_schema"

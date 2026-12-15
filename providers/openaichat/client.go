@@ -116,7 +116,7 @@ func (o *GenOptionAudio) Validate() error {
 //
 // It is [openaibase.Session] configured by the OpenAI adapter. Setup requires an
 // explicit model and defaults to server VAD and 24 kHz mono PCM16. Manual turns
-// send audio, commit it, then request generation. RealtimeOption controls the
+// send audio, commit it, then request generation. [RealtimeOption] controls the
 // endpoint, input transcription model and language, reasoning effort,
 // per-response output token limit and keepalive. parallel_tool_calls is enabled
 // at setup. Output audio includes its transcript; text output is a separate
@@ -588,7 +588,7 @@ func (c *Client) HTTPClient() *http.Client {
 // to acknowledge the setup. Native input and output are mono PCM16LE at 24 kHz.
 // No model-list request occurs. Audio output includes its transcript; text-only
 // output is a separate modality and cannot request an audio voice or output
-// transcription. Input transcription needs an explicit model in RealtimeOption
+// transcription. Input transcription needs an explicit model in [RealtimeOption]
 // and is asynchronous guidance, not an exact record. The caller owns tools and
 // playback.
 //

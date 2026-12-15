@@ -123,11 +123,11 @@ type GenOption struct {
 	// stream returns its error. GenSync and GenStream return a truncated reply
 	// with finish reason [genai.Pending] and do not return the token; to resume,
 	// use [Client.GenSyncRaw] or [Client.GenStreamRaw], which expose
-	// [ResponseCandidate].ContinuationToken, and resend the request with
-	// [ChatRequest].ContinuationToken. Interaction and InteractionStream end
+	// [ResponseCandidate.ContinuationToken], and resend the request with
+	// [ChatRequest.ContinuationToken]. Interaction and InteractionStream end
 	// with status [InteractionRequiresContinuation] and
-	// [InteractionResponse].ContinuationToken; resume with
-	// [InteractionRequest].ContinuationToken.
+	// [InteractionResponse.ContinuationToken]; resume with
+	// [InteractionRequest.ContinuationToken].
 	DisableContinuation bool
 }
 
@@ -362,10 +362,10 @@ func (c *Client) HTTPClient() *http.Client {
 // call is rejected in full with *[genai.RealtimeToolCallCancelledError], which lists the
 // cancelled calls. Cancelled tool IDs cannot be reused.
 //
-// RealtimeOption adds trusted proxy endpoints, idle ping timing, resumption
+// [RealtimeOption] adds trusted proxy endpoints, idle ping timing, resumption
 // handles and optional sliding-window compression. Interaction
 // status, resumption and go-away observations are RealtimeEventProvider events
-// with *InteractionStatus, *Resumption and *GoAway payloads; no replay occurs
+// with [*InteractionStatus], *Resumption and [*GoAway] payloads; no replay occurs
 // automatically. Usage snapshots cover one response. Frames and
 // unfinished transcripts are bounded to 16 MiB, and at most 1024 tool
 // correlations remain pending. A malformed recognized payload terminates the
@@ -586,15 +586,15 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 //
 // When the server stops at its per-request decode limit (finish reason
 // [FinishContinuation]), GenSync resends the same request with the returned
-// [ResponseCandidate].ContinuationToken until the model finishes, as the
+// [ResponseCandidate.ContinuationToken] until the model finishes, as the
 // official SDK does. It stops on any other finish reason, including
 // [FinishMaxTokens], on a blocked prompt, on a response that repeats the token
 // it was sent with, and when ctx is done. Each request is billed and re-bills
 // the input tokens. The result concatenates the replies and logprobs in order
 // and sums the token usage; the finish reason comes from the last response.
-// Continuation is capped; see [GenOption].DisableContinuation.
+// Continuation is capped; see [GenOption.DisableContinuation].
 //
-// A blocked prompt ([PromptFeedback].BlockReason) returns an error naming the
+// A blocked prompt ([PromptFeedback.BlockReason]) returns an error naming the
 // block reason and message. A continuation request that fails, including on a
 // blocked prompt, returns the merged result so far with a
 // [*ContinuationInterruptedError].
@@ -681,7 +681,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 //
 // When the server stops at its per-request decode limit (finish reason
 // [FinishContinuation]), GenStream resends the same request with the returned
-// [ResponseCandidate].ContinuationToken and yields the next request's fragments,
+// [ResponseCandidate.ContinuationToken] and yields the next request's fragments,
 // as the official SDK does. The intermediate finish reason is hidden. When the
 // stream drops after a checkpoint token, GenStream resumes from the latest one;
 // a stream that drops without content or a new token is resent from the same
@@ -690,7 +690,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 // chunk of a request is returned as is. It stops on the same conditions as
 // [Client.GenSync]. Each request is billed and re-bills the input tokens; the
 // result sums the token usage of every request.
-// Continuation is capped; see [GenOption].DisableContinuation.
+// Continuation is capped; see [GenOption.DisableContinuation].
 //
 // A blocked prompt fails as in [Client.GenSync]. A failure after a token was
 // received returns a [*ContinuationInterruptedError]; the fragments already
@@ -921,7 +921,7 @@ func (c *Client) CacheDelete(ctx context.Context, name string) error {
 // It requests the providers' asynchronous API and returns the job ID.
 //
 // GenAsync is only supported for models that have "predictLongRunning" reported in their
-// Model.SupportedGenerationMethods.
+// [Model.SupportedGenerationMethods].
 //
 // The resulting file is available for 48 hours. It requires the API key in the HTTP header to be fetched, so
 // use the client's HTTP client.
@@ -1536,7 +1536,7 @@ func compareVersions(a, b string) int {
 
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
 //
-// A chunk whose [ChatResponse].PromptFeedback has a block reason ends the
+// A chunk whose [ChatResponse.PromptFeedback] has a block reason ends the
 // stream with an error naming the reason and message.
 func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
@@ -1756,7 +1756,7 @@ func (c *Client) EmbedRaw(ctx context.Context, in *BatchEmbeddingRequest, out *B
 // into a private temporary file. Its lifetime extends until all transport-owned
 // request bodies close, including uploads continuing after an early response.
 // It sends exactly one request; resume an interaction with status
-// [InteractionRequiresContinuation] through [InteractionRequest].ContinuationToken.
+// [InteractionRequiresContinuation] through [InteractionRequest.ContinuationToken].
 func (c *Client) InteractionRaw(ctx context.Context, in *InteractionRequest, out *InteractionResponse) (err error) {
 	if out == nil {
 		return errors.New("interaction response is required")
@@ -1803,8 +1803,8 @@ func (c *Client) InteractionRaw(ctx context.Context, in *InteractionRequest, out
 //
 // The stream ends without error on an interaction.completed event whose status
 // is [InteractionCompleted] (or empty) or [InteractionRequiresContinuation];
-// the event's [InteractionEvent].Interaction is the final interaction. Resume
-// with [InteractionRequest].ContinuationToken. Status updates with
+// the event's [InteractionEvent.Interaction] is the final interaction. Resume
+// with [InteractionRequest.ContinuationToken]. Status updates with
 // [InteractionQueued], [InteractionInProgress], [InteractionCompleted] or
 // [InteractionRequiresContinuation] do not end the stream; any other status,
 // an error event or a final interaction with errors ends it with an error.
@@ -1821,27 +1821,27 @@ func (c *Client) InteractionStreamRaw(ctx context.Context, in *InteractionReques
 // based on go-genai v1.80.0 interactions/continuation.go Interactions.Create.
 //
 // While a response has status [InteractionRequiresContinuation], Interaction
-// sends in again with the response's [InteractionResponse].ContinuationToken.
-// With [InteractionRequest].Store unset or true, the request also sets
-// [InteractionRequest].PreviousInteractionID to the response's
-// [InteractionResponse].ID and omits [InteractionRequest].Input; with
-// [InteractionRequest].Store false, it resends [InteractionRequest].Input,
-// reading each [InteractionContent].Source again. It stops on any other status
+// sends in again with the response's [InteractionResponse.ContinuationToken].
+// With [InteractionRequest.Store] unset or true, the request also sets
+// [InteractionRequest.PreviousInteractionID] to the response's
+// [InteractionResponse.ID] and omits [InteractionRequest.Input]; with
+// [InteractionRequest.Store] false, it resends [InteractionRequest.Input],
+// reading each [InteractionContent.Source] again. It stops on any other status
 // or when a response returns the token it was sent with. Each request creates
 // an interaction on the server and re-bills the input tokens. Continuation is
-// capped; see [GenOption].DisableContinuation.
+// capped; see [GenOption.DisableContinuation].
 //
-// out merges the responses: [InteractionResponse].Steps are concatenated in
+// out merges the responses: [InteractionResponse.Steps] are concatenated in
 // order without the user_input steps that later responses repeat,
-// [InteractionResponse].Usage sums every count with
-// [InteractionUsage].InitialInputTokens from the first response,
-// [InteractionResponse].ContinuationIDs lists every interaction ID in order,
-// [InteractionResponse].PreviousInteractionID and
-// [InteractionResponse].Created come from the first response and the other
-// fields from the last. Pass its [InteractionResponse].ID as
-// [InteractionRequest].PreviousInteractionID to continue the conversation.
+// [InteractionResponse.Usage] sums every count with
+// [InteractionUsage.InitialInputTokens] from the first response,
+// [InteractionResponse.ContinuationIDs] lists every interaction ID in order,
+// [InteractionResponse.PreviousInteractionID] and
+// [InteractionResponse.Created] come from the first response and the other
+// fields from the last. Pass its [InteractionResponse.ID] as
+// [InteractionRequest.PreviousInteractionID] to continue the conversation.
 //
-// The only option is [*GenOption] with [GenOption].DisableContinuation, which
+// The only option is [*GenOption] with [GenOption.DisableContinuation], which
 // sends a single request. A failure of the first request is returned as by
 // [Client.InteractionRaw]; a later failure returns
 // [*InteractionInterruptedError] with out holding the merged responses so far.
@@ -1883,7 +1883,7 @@ func (c *Client) Interaction(ctx context.Context, in *InteractionRequest, out *I
 // interactions/continuation.go Interactions.Create. It sends the first request
 // before returning; finish has the contract of the one
 // [Client.InteractionStreamRaw] returns. Later requests are sent during
-// iteration and read in again, including each [InteractionContent].Source, so
+// iteration and read in again, including each [InteractionContent.Source], so
 // in and its Source inputs must stay valid and unmodified until finish
 // returns.
 //
@@ -1901,11 +1901,11 @@ func (c *Client) Interaction(ctx context.Context, in *InteractionRequest, out *I
 // that fails before the server answers, or that the server rejects with an API
 // error, is not retried.
 //
-// Continuation is capped; see [GenOption].DisableContinuation.
+// Continuation is capped; see [GenOption.DisableContinuation].
 //
-// The only option is [*GenOption] with [GenOption].DisableContinuation, which
+// The only option is [*GenOption] with [GenOption.DisableContinuation], which
 // sends a single request. A failure after a token newer than
-// [InteractionRequest].ContinuationToken returns
+// [InteractionRequest.ContinuationToken] returns
 // [*InteractionInterruptedError]; the events already yielded stand.
 func (c *Client) InteractionStream(ctx context.Context, in *InteractionRequest, opts ...genai.GenOption) (seq iter.Seq[InteractionEvent], wait func() error) {
 	enabled, err := interactionContinuationEnabled(opts)
@@ -2412,8 +2412,8 @@ func (c *Client) openInteractionStream(ctx context.Context, in *InteractionReque
 //
 // GenSync returns it with the result merged from the successful requests;
 // GenStream with the usage so far, after the fragments it yielded. Resume by
-// sending the original [ChatRequest] with [ChatRequest].ContinuationToken set
-// to [ContinuationInterruptedError].ContinuationToken through
+// sending the original [ChatRequest] with [ChatRequest.ContinuationToken] set
+// to [ContinuationInterruptedError.ContinuationToken] through
 // [Client.GenSyncRaw] or [Client.GenStreamRaw].
 type ContinuationInterruptedError struct {
 	// ContinuationToken is the token to resume from: for GenSync, the token the
@@ -2429,7 +2429,7 @@ func (e *ContinuationInterruptedError) Error() string {
 	return "gemini continuation interrupted: " + e.Err.Error()
 }
 
-// Unwrap returns [ContinuationInterruptedError].Err.
+// Unwrap returns [ContinuationInterruptedError.Err].
 func (e *ContinuationInterruptedError) Unwrap() error {
 	return e.Err
 }
@@ -2437,26 +2437,26 @@ func (e *ContinuationInterruptedError) Unwrap() error {
 // InteractionInterruptedError reports a [Client.Interaction] or
 // [Client.InteractionStream] call that failed after the server returned a
 // continuation token, mirroring go-genai v1.80.0
-// interactions/models/apierrors ContinuationInterruptedError.
+// interactions/models/apierrors [ContinuationInterruptedError].
 //
 // [Client.Interaction] returns it with the responses so far merged into its
 // output; [Client.InteractionStream] after the events it yielded. Resume by
 // sending the original [InteractionRequest] with
-// [InteractionRequest].ContinuationToken set to
-// [InteractionInterruptedError].ContinuationToken: with
-// [InteractionRequest].Store unset or true, also set
-// [InteractionRequest].PreviousInteractionID to
-// [InteractionInterruptedError].InteractionID and omit
-// [InteractionRequest].Input; with [InteractionRequest].Store false, resend
-// [InteractionRequest].Input.
+// [InteractionRequest.ContinuationToken] set to
+// [InteractionInterruptedError.ContinuationToken]: with
+// [InteractionRequest.Store] unset or true, also set
+// [InteractionRequest.PreviousInteractionID] to
+// [InteractionInterruptedError.InteractionID] and omit
+// [InteractionRequest.Input]; with [InteractionRequest.Store] false, resend
+// [InteractionRequest.Input].
 type InteractionInterruptedError struct {
 	// ContinuationToken is the latest token to resume from. For
 	// [Client.InteractionStream] it may be a checkpoint that precedes yielded
 	// output, which resuming generates again.
 	ContinuationToken string
 	// InteractionID is the ID of the interaction that issued
-	// [InteractionInterruptedError].ContinuationToken, empty when unknown or
-	// when [InteractionRequest].Store is false.
+	// [InteractionInterruptedError.ContinuationToken], empty when unknown or
+	// when [InteractionRequest.Store] is false.
 	InteractionID string
 	// ContinuationIDs are the IDs of the interactions the call created, in
 	// order.
@@ -2470,7 +2470,7 @@ func (e *InteractionInterruptedError) Error() string {
 	return "gemini interaction continuation interrupted: " + e.Err.Error()
 }
 
-// Unwrap returns [InteractionInterruptedError].Err.
+// Unwrap returns [InteractionInterruptedError.Err].
 func (e *InteractionInterruptedError) Unwrap() error {
 	return e.Err
 }

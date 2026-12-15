@@ -255,7 +255,7 @@ func NewEvent(t EventType) any {
 	}
 }
 
-// DeltaType is the type discriminator for AssistantMessageEvent deltas.
+// DeltaType is the type discriminator for [AssistantMessageEvent] deltas.
 type DeltaType string
 
 // Delta type constants.
@@ -1336,7 +1336,7 @@ type MessageUsage struct {
 // To copies the token counts into out, leaving the other fields intact.
 //
 // pi-ai normalizes every backend to disjoint buckets: input excludes cacheRead
-// and cacheWrite. [genai.Usage].InputTokens is the whole prompt.
+// and cacheWrite. [genai.Usage.InputTokens] is the whole prompt.
 func (u *MessageUsage) To(out *genai.Usage) {
 	out.InputTokens = u.Input + u.CacheRead + u.CacheWrite
 	out.InputCachedTokens = u.CacheRead
@@ -1438,7 +1438,7 @@ type ContentBlock struct {
 	MimeType string `json:"mimeType,omitzero"`
 }
 
-// ContentBlocks is a []ContentBlock with custom JSON unmarshaling.
+// ContentBlocks is a [][ContentBlock] with custom JSON unmarshaling.
 //
 // User messages may carry content as a plain string instead of an array of
 // blocks, so we accept both forms.
@@ -1467,7 +1467,7 @@ func (c *ContentBlocks) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // ---------- Assistant message event (delta) ----------
 
-// AssistantMessageEvent is a streaming delta inside MessageUpdateEvent.
+// AssistantMessageEvent is a streaming delta inside [MessageUpdateEvent].
 type AssistantMessageEvent struct {
 	Type         DeltaType     `json:"type"`
 	ContentIndex int           `json:"contentIndex,omitzero"`

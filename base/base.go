@@ -191,7 +191,7 @@ func (e *ErrNotSupported) Error() string {
 	return "not supported: " + strings.Join(e.Options, ", ")
 }
 
-// NotImplemented implements remote [genai.Provider] methods, all returning ErrNotSupported.
+// NotImplemented implements remote [genai.Provider] methods, all returning [ErrNotSupported].
 type NotImplemented struct{}
 
 // ConnectRealtime implements [genai.Provider].
@@ -375,6 +375,7 @@ func (c *ProviderBase[PErrorResponse]) DecodeResponse(resp *http.Response, url s
 // It handles JSON decoding of error responses and provides appropriate error messages
 // with context such as API key URLs for unauthorized errors. Error bodies are limited
 // to 1 MiB; oversized bodies retain their HTTP status and bounded diagnostic prefix.
+// The [httpjson.Error] it joins carries the response headers, such as Retry-After.
 func (c *ProviderBase[PErrorResponse]) DecodeError(url string, resp *http.Response) error {
 	c.mu.Lock()
 	c.lastResp = resp.Header
@@ -389,10 +390,10 @@ func (c *ProviderBase[PErrorResponse]) DecodeError(url string, resp *http.Respon
 		return err
 	}
 	if len(b) > maxErrorBody {
-		return errors.Join(&httpjson.Error{StatusCode: resp.StatusCode, ResponseBody: b[:maxErrorBody]}, errors.New("HTTP error response exceeds 1 MiB"))
+		return errors.Join(&httpjson.Error{StatusCode: resp.StatusCode, Header: resp.Header, ResponseBody: b[:maxErrorBody]}, errors.New("HTTP error response exceeds 1 MiB"))
 	}
 	var errs []error
-	herr := &httpjson.Error{StatusCode: resp.StatusCode, ResponseBody: b}
+	herr := &httpjson.Error{StatusCode: resp.StatusCode, Header: resp.Header, ResponseBody: b}
 	er := reflect.New(c.errorResponse).Interface().(PErrorResponse) //nolint:forcetypeassert // The reflected type comes from the corresponding generic parameter.
 	if err := internal.DecodeJSON(b, er, json.RejectUnknownMembers(!c.Lenient)); err == nil {
 		errs = append(errs, herr)
@@ -831,7 +832,7 @@ func yieldNothing[T any](yield func(T) bool) {
 // whether Close or the context requested the stop, and stop is the signal the implementation sends for it.
 //
 // ps is exec.Cmd.ProcessState after Wait. Wait leaves it nil only when waiting for the process failed
-// ([os.Process].Wait returned an error), so there is no exit status to classify and err, that failure, is
+// ([os.Process.Wait] returned an error), so there is no exit status to classify and err, that failure, is
 // returned as is.
 func ServerExit(err error, ps *os.ProcessState, requested bool, stop os.Signal) error {
 	if ps == nil {

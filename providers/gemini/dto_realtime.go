@@ -150,7 +150,7 @@ type LiveContent struct {
 //
 // Only the members the Live endpoint produces are modeled: model turns carry
 // text and inline audio, optionally tagged as thoughts. Server-side tool calls
-// arrive in LiveToolCall instead of a functionCall part.
+// arrive in [LiveToolCall] instead of a functionCall part.
 type LivePart struct {
 	Thought          bool              `json:"thought,omitzero"`
 	ThoughtSignature []byte            `json:"thoughtSignature,omitempty"`
@@ -164,14 +164,14 @@ type LiveBlob struct {
 	MIMEType string `json:"mimeType"`
 	Data     []byte `json:"data"`
 	// DisplayName labels the blob. A function response can reference it from
-	// [LiveFunctionResponse].Response, e.g. {"$ref": "<display name>"}.
+	// [LiveFunctionResponse.Response], e.g. {"$ref": "<display name>"}.
 	DisplayName string `json:"displayName,omitempty"`
 }
 
 // LiveTool is documented at https://ai.google.dev/api/generate-content#v1beta.Tool
 //
 // Only function declarations are modeled. The server-side tools are not modeled
-// because LivePart and GroundingMetadata cannot decode their results.
+// because [LivePart] and [GroundingMetadata] cannot decode their results.
 type LiveTool struct {
 	FunctionDeclarations []LiveFunctionDeclaration `json:"functionDeclarations,omitempty"`
 }
@@ -209,7 +209,7 @@ type LiveFunctionDeclaration struct {
 // LiveFunctionBehavior is documented at https://ai.google.dev/api/generate-content#FunctionDeclaration
 type LiveFunctionBehavior string
 
-// LiveFunctionBehavior values.
+// [LiveFunctionBehavior] values.
 const (
 	LiveFunctionBehaviorUnspecified LiveFunctionBehavior = "UNSPECIFIED"
 	LiveFunctionBlocking            LiveFunctionBehavior = "BLOCKING"
@@ -227,7 +227,7 @@ type LiveRealtimeInputConfig struct {
 // LiveActivityHandling is documented at https://ai.google.dev/api/live#RealtimeInputConfig.ActivityHandling
 type LiveActivityHandling string
 
-// LiveActivityHandling values.
+// [LiveActivityHandling] values.
 const (
 	LiveActivityHandlingUnspecified LiveActivityHandling = "ACTIVITY_HANDLING_UNSPECIFIED"
 	LiveActivityInterrupts          LiveActivityHandling = "START_OF_ACTIVITY_INTERRUPTS"
@@ -237,7 +237,7 @@ const (
 // LiveTurnCoverage is documented at https://ai.google.dev/api/live#RealtimeInputConfig.TurnCoverage
 type LiveTurnCoverage string
 
-// LiveTurnCoverage values.
+// [LiveTurnCoverage] values.
 const (
 	LiveTurnCoverageUnspecified   LiveTurnCoverage = "TURN_COVERAGE_UNSPECIFIED"
 	LiveTurnOnlyActivity          LiveTurnCoverage = "TURN_INCLUDES_ONLY_ACTIVITY"
@@ -257,7 +257,7 @@ type LiveAutomaticActivityDetection struct {
 // LiveStartSensitivity is documented at https://ai.google.dev/api/live#StartSensitivity
 type LiveStartSensitivity string
 
-// LiveStartSensitivity values.
+// [LiveStartSensitivity] values.
 const (
 	LiveStartSensitivityUnspecified LiveStartSensitivity = "START_SENSITIVITY_UNSPECIFIED"
 	LiveStartSensitivityHigh        LiveStartSensitivity = "START_SENSITIVITY_HIGH"
@@ -267,7 +267,7 @@ const (
 // LiveEndSensitivity is documented at https://ai.google.dev/api/live#EndSensitivity
 type LiveEndSensitivity string
 
-// LiveEndSensitivity values.
+// [LiveEndSensitivity] values.
 const (
 	LiveEndSensitivityUnspecified LiveEndSensitivity = "END_SENSITIVITY_UNSPECIFIED"
 	LiveEndSensitivityHigh        LiveEndSensitivity = "END_SENSITIVITY_HIGH"
@@ -356,7 +356,7 @@ type LiveFunctionResponsePart struct {
 	// MediaProcessing only applies to video.
 	MediaProcessing MediaProcessing      `json:"mediaProcessing,omitempty"`
 	MediaResolution *PartMediaResolution `json:"mediaResolution,omitzero"`
-	// The metadata members describe the media of InlineData or FileData; set
+	// The metadata members describe the media of InlineData or [FileData]; set
 	// the one matching its type.
 	VideoMetadata       *VideoMetadata       `json:"videoMetadata,omitzero"`
 	DocumentMetadata    *DocumentMetadata    `json:"documentMetadata,omitzero"`
@@ -371,14 +371,14 @@ type LiveFunctionResponseFileData struct {
 	FileURI  string `json:"fileUri,omitempty"`
 	MIMEType string `json:"mimeType,omitempty"`
 	// DisplayName labels the file. A function response can reference it from
-	// [LiveFunctionResponse].Response, e.g. {"$ref": "<display name>"}.
+	// [LiveFunctionResponse.Response], e.g. {"$ref": "<display name>"}.
 	DisplayName string `json:"displayName,omitempty"`
 }
 
 // LiveFunctionResponseScheduling is documented at https://ai.google.dev/api/generate-content#FunctionResponseScheduling
 type LiveFunctionResponseScheduling string
 
-// LiveFunctionResponseScheduling values.
+// [LiveFunctionResponseScheduling] values.
 const (
 	LiveSchedulingUnspecified LiveFunctionResponseScheduling = "SCHEDULING_UNSPECIFIED"
 	LiveSchedulingSilent      LiveFunctionResponseScheduling = "SILENT"
@@ -449,7 +449,7 @@ func (*InteractionStatus) RealtimeEventName() string { return "interactionStatus
 // Documented at https://ai.google.dev/api/live#InteractionStatus
 type InteractionStatusKind string
 
-// InteractionStatusKind values.
+// [InteractionStatusKind] values.
 const (
 	InteractionStatusUnspecified InteractionStatusKind = "INTERACTION_STATUS_UNSPECIFIED"
 	InteractionStatusInProgress  InteractionStatusKind = "IN_PROGRESS"
@@ -463,7 +463,7 @@ const (
 // Source: go-genai types.go (see the file header).
 type LiveTurnCompleteReason string
 
-// LiveTurnCompleteReason values.
+// [LiveTurnCompleteReason] values.
 const (
 	LiveTurnCompleteUnspecified      LiveTurnCompleteReason = "TURN_COMPLETE_REASON_UNSPECIFIED"
 	LiveTurnCompleteMalformedCall    LiveTurnCompleteReason = "MALFORMED_FUNCTION_CALL"
@@ -611,7 +611,7 @@ type LiveVADSignal struct {
 // LiveVADSignalType is a voice activity detection signal.
 type LiveVADSignalType string
 
-// LiveVADSignalType values.
+// [LiveVADSignalType] values.
 const (
 	LiveVADSignalUnspecified LiveVADSignalType = "VAD_SIGNAL_TYPE_UNSPECIFIED"
 	LiveVADSignalEOS         LiveVADSignalType = "VAD_SIGNAL_TYPE_EOS"
@@ -629,7 +629,7 @@ type LiveVoiceActivity struct {
 // LiveVoiceActivityType is a voice activity event.
 type LiveVoiceActivityType string
 
-// LiveVoiceActivityType values.
+// [LiveVoiceActivityType] values.
 const (
 	LiveVoiceActivityEnd         LiveVoiceActivityType = "ACTIVITY_END"
 	LiveVoiceActivityStart       LiveVoiceActivityType = "ACTIVITY_START"

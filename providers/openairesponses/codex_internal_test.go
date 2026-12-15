@@ -25,6 +25,7 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/internal/internaltest"
+	"github.com/maruel/roundtrippers"
 )
 
 func fakeToken(exp int64) string { return userToken(exp, "test-account", "test-user") }
@@ -39,6 +40,27 @@ func writeCredentials(t *testing.T, exp int64) string {
 		t.Fatal(err)
 	}
 	return dir
+}
+
+type closeSpy struct {
+	io.Reader
+
+	closed bool
+}
+
+func (s *closeSpy) Close() error {
+	s.closed = true
+	return nil
+}
+
+type idleSpy struct {
+	http.RoundTripper
+
+	closed bool
+}
+
+func (s *idleSpy) CloseIdleConnections() {
+	s.closed = true
 }
 
 type transportFunc func(*http.Request) (*http.Response, error)
@@ -198,6 +220,53 @@ func TestAuthTransport(t *testing.T) {
 				_ = resp.Body.Close()
 			}
 			t.Fatal("accepted foreign origin")
+		}
+	})
+	t.Run("rejected body", func(t *testing.T) {
+		t.Parallel()
+
+		for name, tc := range map[string]struct {
+			url    string
+			cancel bool
+		}{
+			"foreign origin": {url: "https://example.com/backend-api/codex/responses"},
+			"no credential":  {url: "https://chatgpt.com/backend-api/codex/responses", cancel: true},
+		} {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
+				ctx, cancel := context.WithCancel(t.Context())
+				t.Cleanup(cancel)
+				if tc.cancel {
+					cancel()
+				}
+				body := &closeSpy{Reader: strings.NewReader("{}")}
+				req, err := http.NewRequestWithContext(ctx, http.MethodPost, tc.url, body)
+				if err != nil {
+					t.Fatal(err)
+				}
+				transport := authTransport{store: &credentialStore{path: filepath.Join(t.TempDir(), "auth.json")}}
+				if resp, err := transport.RoundTrip(req); err == nil {
+					_ = resp.Body.Close()
+					t.Fatal("request accepted")
+				}
+				if !body.closed {
+					t.Error("request body left open")
+				}
+			})
+		}
+	})
+	t.Run("wrapped transport", func(t *testing.T) {
+		t.Parallel()
+
+		next := &idleSpy{}
+		transport := &authTransport{transport: next}
+		if got := roundtrippers.Unwrap(transport); got != next {
+			t.Errorf("Unwrap() = %T, want the wrapped transport", got)
+		}
+		(&http.Client{Transport: transport}).CloseIdleConnections()
+		if !next.closed {
+			t.Error("idle connections of the wrapped transport stay open")
 		}
 	})
 	t.Run("cancel", func(t *testing.T) {

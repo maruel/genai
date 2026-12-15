@@ -19,7 +19,7 @@
 //
 // agy exposes its built-in agent tools (file edits, shell commands, web
 // search, browser). By default the provider rejects permission requests;
-// ProviderOption.DangerouslySkipPermissions auto-approves them all. The
+// [ProviderOption.DangerouslySkipPermissions] auto-approves them all. The
 // provider runs each subprocess in a fresh empty temporary directory, removed
 // after the call, to contain workspace writes.
 //
@@ -32,7 +32,7 @@
 // signs out every agy process that can only read the file, such as containers
 // that mount the host's ~/.gemini. The provider therefore sets SSH_CONNECTION,
 // unless it is already set, so agy uses the file.
-// ProviderOption.KeyringTokenStorage keeps agy's own choice.
+// [ProviderOption.KeyringTokenStorage] keeps agy's own choice.
 //
 // # Session / multi-turn
 //

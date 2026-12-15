@@ -359,7 +359,7 @@ func (r *Realtime) Validate() error {
 // to confirm the accuracy.
 //
 // A scoreboard holds one section per probe suite, and one family fills each:
-// Chat holds GenSync and GenStream, Embed holds embedding, SystemOne holds typed
+// Chat holds GenSync and GenStream, Embed holds embedding, [SystemOne] holds typed
 // decisions, and Realtime holds sessions. The section is the suite, so a row carries
 // the payloads of its section alone; a row without a payload is a queue entry for
 // models that suite has not measured, unless it records a refusal.

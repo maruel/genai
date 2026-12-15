@@ -84,16 +84,16 @@ type StreamInputMessage struct {
 	Message StreamInputUserMessage `json:"message,omitzero"`
 }
 
-// StreamInputUserMessage is the message of a StreamInputMessage.
+// StreamInputUserMessage is the message of a [StreamInputMessage].
 //
 // Upstream, Content is a raw JSON value: either a string or an array of
-// StreamInputContentBlock. There is no role field.
+// [StreamInputContentBlock]. There is no role field.
 type StreamInputUserMessage struct {
 	Content []StreamInputContentBlock `json:"content,omitzero"`
 }
 
 // UnmarshalJSONFrom implements [json.UnmarshalerFrom] to accept Content as either a
-// plain string or an array of StreamInputContentBlock.
+// plain string or an array of [StreamInputContentBlock].
 func (m *StreamInputUserMessage) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var raw rawStreamInputUserMessage
 	if err := json.UnmarshalDecode(dec, &raw); err != nil {
@@ -165,8 +165,8 @@ type ExpandedCommand struct {
 type StepState string
 
 // Step states observed in agy 1.5.9. [StepDone] and [StepError] are terminal: a
-// failed tool step goes from [StepActive] to [StepError], with ToolInfo.Error set,
-// and is never followed by StepDone.
+// failed tool step goes from [StepActive] to [StepError], with [ToolInfo.Error] set,
+// and is never followed by [StepDone].
 const (
 	StepActive StepState = "ACTIVE"
 	StepDone   StepState = "DONE"
@@ -195,7 +195,7 @@ const (
 // An agent_response step emits incremental TextDelta values while ACTIVE.
 // Usage is set once, on the DONE update of a model call. agy drops the
 // localharness thinking and thinking_delta fields, so thinking text is not
-// available; only JSONUsage.ThinkingTokens reports it.
+// available; only [JSONUsage.ThinkingTokens] reports it.
 type StepUpdatePayload struct {
 	ConversationID  string       `json:"conversation_id"`
 	StepIndex       int64        `json:"step_index"`
@@ -255,7 +255,7 @@ type JSONUsage struct {
 //
 // input_tokens and total_tokens exclude cache_read_tokens: recordings show
 // cache reads above input_tokens and total_tokens = input + output.
-// [genai.Usage].InputTokens is the whole prompt.
+// [genai.Usage.InputTokens] is the whole prompt.
 func (u *JSONUsage) To(out *genai.Usage) {
 	out.InputTokens = u.InputTokens + u.CacheReadTokens
 	out.InputCachedTokens = u.CacheReadTokens
@@ -344,7 +344,7 @@ type JSONCommand struct {
 	Data jsontext.Value `json:"data,omitzero"`
 }
 
-// UsageData is the JSONCommand.Data of the `usage` command (upstream printmode.quotaJSON).
+// UsageData is the [JSONCommand.Data] of the `usage` command (upstream printmode.quotaJSON).
 // Quota pools share weekly and five-hour limits across their member models.
 type UsageData struct {
 	Description string       `json:"description,omitzero"`
@@ -370,7 +370,7 @@ type UsageBucket struct {
 	ResetTime         string   `json:"reset_time,omitzero"`
 }
 
-// ModelsData is the JSONCommand.Data of the `models` command.
+// ModelsData is the [JSONCommand.Data] of the `models` command.
 type ModelsData struct {
 	Models []Model `json:"models"`
 }

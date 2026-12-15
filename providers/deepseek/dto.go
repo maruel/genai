@@ -563,7 +563,7 @@ func (u *Usage) To(out *genai.Usage) {
 }
 
 // Validate verifies that the cache hits and misses partition the prompt.
-// [genai.Usage].InputCacheMissTokens derives the misses from this invariant.
+// [genai.Usage.InputCacheMissTokens] derives the misses from this invariant.
 func (u *Usage) Validate() error {
 	if u.PromptCacheHitTokens+u.PromptCacheMissTokens != u.PromptTokens {
 		return fmt.Errorf("prompt_cache_hit_tokens %d + prompt_cache_miss_tokens %d != prompt_tokens %d",

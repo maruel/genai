@@ -1138,8 +1138,8 @@ type Source struct {
 
 	// Type == [SourceBase64], [SourceURL], [SourceText].
 	//
-	// [Content].Type == [ContentImage]: "image/gif", "image/jpeg", "image/png", "image/webp"
-	// [Content].Type == [ContentDocument]: "application/pdf", "text/plain"
+	// [Content.Type] == [ContentImage]: "image/gif", "image/jpeg", "image/png", "image/webp"
+	// [Content.Type] == [ContentDocument]: "application/pdf", "text/plain"
 	MediaType string `json:"media_type,omitzero"`
 
 	// Type == [SourceBase64], [SourceURL], [SourceText].
@@ -1267,10 +1267,10 @@ const (
 type Citation struct {
 	Type CitationType `json:"type,omitzero"`
 
-	// [Content].Type == [CitationText], [CitationCharLocation], [CitationWebSearchResultLocation].
+	// [Content.Type] == [CitationText], [CitationCharLocation], [CitationWebSearchResultLocation].
 	CitedText string `json:"cited_text,omitzero"`
 
-	// [Content].Type == [CitationText].
+	// [Content.Type] == [CitationText].
 	DocumentIndex int64  `json:"document_index,omitzero"`
 	DocumentTitle string `json:"document_title,omitzero"`
 
@@ -1291,7 +1291,7 @@ type Citation struct {
 	Title          string `json:"title,omitzero"`
 	URL            string `json:"url,omitzero"`
 
-	// [Content].Type == [ContentDocument]
+	// [Content.Type] == [ContentDocument]
 	Enabled bool `json:"enabled,omitzero"`
 }
 
@@ -1342,12 +1342,12 @@ func (t ThinkingType) Validate() error {
 }
 
 const (
-	// ThinkingEnabled enables extended thinking with an explicit budget set via Thinking.BudgetTokens.
+	// ThinkingEnabled enables extended thinking with an explicit budget set via [Thinking.BudgetTokens].
 	ThinkingEnabled ThinkingType = "enabled"
 	// ThinkingDisabled disables extended thinking.
 	ThinkingDisabled ThinkingType = "disabled"
 	// ThinkingAdaptive lets the model decide autonomously whether and how much to think.
-	// Thinking.BudgetTokens is ignored. Use OutputConfig.Effort to control thinking depth.
+	// [Thinking.BudgetTokens] is ignored. Use [OutputConfig.Effort] to control thinking depth.
 	ThinkingAdaptive ThinkingType = "adaptive"
 )
 
@@ -1386,7 +1386,7 @@ const (
 	ToolChoiceAuto ToolChoiceType = "auto"
 	// ToolChoiceAny tells the LLM must use a tool.
 	ToolChoiceAny ToolChoiceType = "any"
-	// ToolChoiceTool tells the LLM it must use the tool named in ToolChoice.Name.
+	// ToolChoiceTool tells the LLM it must use the tool named in [ToolChoice.Name].
 	ToolChoiceTool ToolChoiceType = "tool"
 	// ToolChoiceNone tells the LLM no tool must be used.
 	ToolChoiceNone ToolChoiceType = "none"
@@ -1464,7 +1464,7 @@ type Tool struct {
 	MaxUses          int64 `json:"max_uses,omitzero"`           // Max number of fetches per request. Default is 5.
 
 	// Type == [ToolMCPToolset], with HTTP header "anthropic-beta": "mcp-client-2025-11-20".
-	MCPServerName string                   `json:"mcp_server_name,omitzero"` // Name of the MCPServer to expose.
+	MCPServerName string                   `json:"mcp_server_name,omitzero"` // Name of the [MCPServer] to expose.
 	DefaultConfig MCPToolConfig            `json:"default_config,omitzero"`  // Applies to every tool of the server.
 	Configs       map[string]MCPToolConfig `json:"configs,omitzero"`         // Overrides DefaultConfig per tool name.
 }
@@ -1806,7 +1806,7 @@ type Usage struct {
 //
 // Anthropic's input_tokens excludes the prompt tokens read from or written to
 // the cache: the whole prompt is input_tokens + cache_read_input_tokens +
-// cache_creation_input_tokens. [genai.Usage].InputTokens is the whole prompt.
+// cache_creation_input_tokens. [genai.Usage.InputTokens] is the whole prompt.
 func (u *Usage) To(out *genai.Usage) {
 	in := u.InputTokens + u.CacheReadInputTokens + u.CacheCreationInputTokens
 	out.InputTokens = in
@@ -2099,7 +2099,7 @@ func (r *ModelsResponse) ToModels() []genai.Model {
 }
 
 // CountTokensRequest is the request to the count_tokens API. It contains only the fields accepted by the
-// endpoint, which is a subset of ChatRequest.
+// endpoint, which is a subset of [ChatRequest].
 //
 // https://docs.anthropic.com/en/api/messages-count-tokens
 type CountTokensRequest struct {

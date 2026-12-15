@@ -151,7 +151,7 @@ type Schema struct {
 // FromJSONSchema populates s from a JSON Schema document.
 //
 // Accepts standard JSON Schema with lowercase type names ("string", "integer", etc.).
-// Use with [genai.GenOptionText].DecodeSchema() or [genai.ToolDef].GetInputSchema().
+// Use with [genai.GenOptionText.DecodeSchema] or [genai.ToolDef.GetInputSchema].
 func (s *Schema) FromJSONSchema(js genai.JSONSchema) error {
 	var n jsonSchemaNode
 	if err := json.Unmarshal(js, &n); err != nil {
@@ -367,7 +367,7 @@ type SafetySetting struct {
 // HarmCategory is documented at https://ai.google.dev/api/generate-content#v1beta.HarmCategory
 type HarmCategory string
 
-// HarmCategory values. The image categories and [HarmCategoryJailbreak] are
+// [HarmCategory] values. The image categories and [HarmCategoryJailbreak] are
 // documented as unsupported by the Gemini Developer API.
 const (
 	HarmCategoryCivicIntegrity        HarmCategory = "HARM_CATEGORY_CIVIC_INTEGRITY"
@@ -388,7 +388,7 @@ const (
 // Content whose harm probability reaches the threshold is blocked.
 type HarmBlockThreshold string
 
-// HarmBlockThreshold values.
+// [HarmBlockThreshold] values.
 const (
 	HarmBlockThresholdBlockLowAndAbove    HarmBlockThreshold = "BLOCK_LOW_AND_ABOVE"
 	HarmBlockThresholdBlockMediumAndAbove HarmBlockThreshold = "BLOCK_MEDIUM_AND_ABOVE"
@@ -428,7 +428,7 @@ type DynamicRetrievalConfig struct {
 // DynamicRetrievalConfigMode is documented at https://ai.google.dev/api/caching?hl=en#Mode
 type DynamicRetrievalConfigMode string
 
-// DynamicRetrievalConfigMode values.
+// [DynamicRetrievalConfigMode] values.
 const (
 	// DynamicRetrievalConfigModeDynamic retrieves only when the system decides it is necessary.
 	DynamicRetrievalConfigModeDynamic DynamicRetrievalConfigMode = "MODE_DYNAMIC"
@@ -550,7 +550,7 @@ type ChatRequest struct {
 	Labels      map[string]string `json:"labels,omitzero"`
 	ServiceTier ServiceTier       `json:"serviceTier,omitzero"`
 	// ContinuationToken resumes generation from a candidate that finished with
-	// [FinishContinuation]. Pass [ResponseCandidate].ContinuationToken back
+	// [FinishContinuation]. Pass [ResponseCandidate.ContinuationToken] back
 	// unchanged with the original request.
 	ContinuationToken []byte `json:"continuationToken,omitzero"`
 	// Store sets request logging. It is a pointer because omission uses the
@@ -736,9 +736,9 @@ type GenerationConfig struct {
 	ThinkingConfig  *ThinkingConfig `json:"thinkingConfig,omitzero"`
 	MediaResolution MediaResolution `json:"mediaResolution,omitzero"`
 	// ResponseJSONSchema is a JSON Schema document, an alternative to
-	// [GenerationConfig].ResponseSchema. It requires
-	// [GenerationConfig].ResponseMimeType and excludes
-	// [GenerationConfig].ResponseSchema.
+	// [GenerationConfig.ResponseSchema]. It requires
+	// [GenerationConfig.ResponseMimeType] and excludes
+	// [GenerationConfig.ResponseSchema].
 	ResponseJSONSchema       jsontext.Value           `json:"responseJsonSchema,omitzero"`
 	ImageConfig              ImageConfig              `json:"imageConfig,omitzero"`
 	AudioTranscriptionConfig AudioTranscriptionConfig `json:"audioTranscriptionConfig,omitzero"`
@@ -751,7 +751,7 @@ type SpeechConfig struct {
 	VoiceConfig VoiceConfig `json:"voiceConfig,omitzero"`
 	// LanguageCode is the ISO 639-1 code of the synthesized speech.
 	LanguageCode string `json:"languageCode,omitzero"`
-	// MultiSpeakerVoiceConfig is mutually exclusive with [SpeechConfig].VoiceConfig.
+	// MultiSpeakerVoiceConfig is mutually exclusive with [SpeechConfig.VoiceConfig].
 	MultiSpeakerVoiceConfig *MultiSpeakerVoiceConfig `json:"multiSpeakerVoiceConfig,omitzero"`
 	TextNormalization       TextNormalization        `json:"textNormalization,omitzero"`
 }
@@ -774,8 +774,8 @@ type SpeakerVoiceConfig struct {
 
 // VoiceConfig is documented at https://ai.google.dev/api/generate-content#VoiceConfig
 //
-// [VoiceConfig].Voice, [VoiceConfig].PrebuiltVoiceConfig and
-// [VoiceConfig].ReplicatedVoiceConfig are a union: set at most one of them.
+// [VoiceConfig.Voice], [VoiceConfig.PrebuiltVoiceConfig] and
+// [VoiceConfig.ReplicatedVoiceConfig] are a union: set at most one of them.
 type VoiceConfig struct {
 	// Voice is the speaker identifier for synthesis.
 	Voice                 string                 `json:"voice,omitempty"`
@@ -797,11 +797,11 @@ type ReplicatedVoiceConfig struct {
 	// VoiceSampleAudio is the audio sample of the cloned voice.
 	VoiceSampleAudio []byte `json:"voiceSampleAudio,omitempty"`
 	// ConsentAudio is recorded consent, in the same format as
-	// [ReplicatedVoiceConfig].VoiceSampleAudio.
+	// [ReplicatedVoiceConfig.VoiceSampleAudio].
 	ConsentAudio []byte `json:"consentAudio,omitempty"`
 	// VoiceConsentSignature is a server signature for an earlier
-	// [ReplicatedVoiceConfig].ConsentAudio. When set, the server verifies it
-	// instead of [ReplicatedVoiceConfig].ConsentAudio.
+	// [ReplicatedVoiceConfig.ConsentAudio]. When set, the server verifies it
+	// instead of [ReplicatedVoiceConfig.ConsentAudio].
 	VoiceConsentSignature *VoiceConsentSignature `json:"voiceConsentSignature,omitzero"`
 }
 
@@ -815,7 +815,7 @@ type VoiceConsentSignature struct {
 // TextNormalization controls text normalization before speech synthesis.
 type TextNormalization string
 
-// TextNormalization values.
+// [TextNormalization] values.
 const (
 	// TextNormalizationAuto decides from the model and speech mode.
 	TextNormalizationAuto TextNormalization = "AUTO"
@@ -861,7 +861,7 @@ type AudioTranscriptionConfig struct {
 // AudioTranscriptionMode selects verbatim or cleaned-up transcription.
 type AudioTranscriptionMode string
 
-// AudioTranscriptionMode values.
+// [AudioTranscriptionMode] values.
 const (
 	// AudioTranscriptionModeSmart removes disfluencies and formats the text.
 	AudioTranscriptionModeSmart AudioTranscriptionMode = "SMART"
@@ -875,7 +875,7 @@ const (
 // go-genai types.go. The values are lowercase on the wire.
 type ServiceTier string
 
-// ServiceTier values.
+// [ServiceTier] values.
 const (
 	ServiceTierFlex        ServiceTier = "flex"
 	ServiceTierPriority    ServiceTier = "priority"
@@ -1235,7 +1235,7 @@ type VideoMetadata struct {
 // Source: VideoMetadataContentLayer in go-genai types.go v1.80.0.
 type VideoContentLayer string
 
-// VideoContentLayer values.
+// [VideoContentLayer] values.
 const (
 	VideoContentLayerAudio       VideoContentLayer = "AUDIO"
 	VideoContentLayerFrames      VideoContentLayer = "FRAMES"
@@ -1259,7 +1259,7 @@ type DocumentMetadata struct {
 // Source: DocumentMetadataContentLayer in go-genai types.go v1.80.0.
 type DocumentContentLayer string
 
-// DocumentContentLayer values.
+// [DocumentContentLayer] values.
 const (
 	DocumentContentLayerPageImage   DocumentContentLayer = "PAGE_IMAGE"
 	DocumentContentLayerPageText    DocumentContentLayer = "PAGE_TEXT"
@@ -1286,7 +1286,7 @@ type SpreadsheetMetadata struct {
 // Source: SpreadsheetMetadataContentLayer in go-genai types.go v1.80.0.
 type SpreadsheetContentLayer string
 
-// SpreadsheetContentLayer values.
+// [SpreadsheetContentLayer] values.
 const (
 	SpreadsheetContentLayerData        SpreadsheetContentLayer = "DATA"
 	SpreadsheetContentLayerFormulas    SpreadsheetContentLayer = "FORMULAS"
@@ -1310,7 +1310,7 @@ type AudioMetadata struct {
 // Source: go-genai types.go v1.80.0, absent from the Gemini API reference.
 type MediaProcessing string
 
-// MediaProcessing values.
+// [MediaProcessing] values.
 const (
 	// MediaProcessingAgentic lets the model decide which frames to extract.
 	MediaProcessingAgentic MediaProcessing = "AGENTIC"
@@ -1332,7 +1332,7 @@ type PartMediaResolution struct {
 // Source: go-genai types.go v1.80.0.
 type PartMediaResolutionLevel string
 
-// PartMediaResolutionLevel values.
+// [PartMediaResolutionLevel] values.
 const (
 	PartMediaResolutionLevelHigh        PartMediaResolutionLevel = "MEDIA_RESOLUTION_HIGH"
 	PartMediaResolutionLevelLow         PartMediaResolutionLevel = "MEDIA_RESOLUTION_LOW"
@@ -1432,7 +1432,7 @@ type ResponseCandidate struct {
 	LogprobsResult        LogprobsResult         `json:"logprobsResult,omitzero"`
 	Index                 int64                  `json:"index,omitzero"`
 	// ContinuationToken is an opaque token to resume generation with
-	// [ChatRequest].ContinuationToken when FinishReason is [FinishContinuation].
+	// [ChatRequest.ContinuationToken] when [FinishReason] is [FinishContinuation].
 	// Gemini 4 models also return it on [FinishMaxTokens].
 	ContinuationToken []byte `json:"continuationToken,omitzero"`
 }
@@ -1470,8 +1470,8 @@ func (r *ResponseCandidate) To(out *genai.Message) error {
 
 // SafetyRating is documented at https://ai.google.dev/api/generate-content?hl=en#v1beta.SafetyRating
 //
-// [SafetyRating].OverwrittenThreshold, [SafetyRating].ProbabilityScore,
-// [SafetyRating].Severity and [SafetyRating].SeverityScore are documented as
+// [SafetyRating.OverwrittenThreshold], [SafetyRating.ProbabilityScore],
+// [SafetyRating.Severity] and [SafetyRating.SeverityScore] are documented as
 // unsupported by the Gemini Developer API.
 type SafetyRating struct {
 	Category             HarmCategory       `json:"category,omitzero"`
@@ -1486,7 +1486,7 @@ type SafetyRating struct {
 // HarmProbability is documented at https://ai.google.dev/api/generate-content?hl=en#HarmProbability
 type HarmProbability string
 
-// HarmProbability values.
+// [HarmProbability] values.
 const (
 	HarmProbabilityHigh        HarmProbability = "HIGH"
 	HarmProbabilityLow         HarmProbability = "LOW"
@@ -1499,7 +1499,7 @@ const (
 // unsupported by the Gemini Developer API.
 type HarmSeverity string
 
-// HarmSeverity values.
+// [HarmSeverity] values.
 const (
 	HarmSeverityHigh        HarmSeverity = "HARM_SEVERITY_HIGH"
 	HarmSeverityLow         HarmSeverity = "HARM_SEVERITY_LOW"
@@ -1532,7 +1532,7 @@ func (p *PromptFeedback) blocked() error {
 // BlockedReason is documented at https://ai.google.dev/api/generate-content?hl=en#BlockReason
 type BlockedReason string
 
-// BlockedReason values. [BlockedReasonJailbreak] and [BlockedReasonModelArmor]
+// [BlockedReason] values. [BlockedReasonJailbreak] and [BlockedReasonModelArmor]
 // are documented as unsupported by the Gemini Developer API.
 const (
 	BlockedReasonBlocklist         BlockedReason = "BLOCKLIST"
@@ -1595,7 +1595,7 @@ type ModelStatus struct {
 // ModelStage is the lifecycle stage of a model.
 type ModelStage string
 
-// ModelStage values.
+// [ModelStage] values.
 const (
 	ModelStageDeprecated           ModelStage = "DEPRECATED"
 	ModelStageExperimental         ModelStage = "EXPERIMENTAL"
@@ -1828,13 +1828,13 @@ func (f FinishReason) resumable() bool {
 	return f == "" || f == FinishUnspecified || f == FinishContinuation
 }
 
-// FinishReason values.
+// [FinishReason] values.
 const (
 	// FinishBlocklist means token generation stopped because the content contains forbidden terms.
 	FinishBlocklist FinishReason = "BLOCKLIST"
 	// FinishContinuation means the reply reached the server's per-request
 	// decode limit before completion. Resend the request with
-	// [ResponseCandidate].ContinuationToken to continue.
+	// [ResponseCandidate.ContinuationToken] to continue.
 	FinishContinuation FinishReason = "CONTINUATION"
 	// FinishEscalation means an escalation rule filtered the request.
 	FinishEscalation FinishReason = "ESCALATION"
@@ -1919,7 +1919,7 @@ func (u *UsageMetadata) To(out *genai.Usage) {
 // TrafficType is the quota a request was billed against.
 type TrafficType string
 
-// TrafficType values.
+// [TrafficType] values.
 const (
 	TrafficTypeOnDemand              TrafficType = "ON_DEMAND"
 	TrafficTypeOnDemandFlex          TrafficType = "ON_DEMAND_FLEX"
@@ -1944,7 +1944,7 @@ type ModalityTokenCount struct {
 // requested response modality.
 type MediaModality string
 
-// MediaModality values.
+// [MediaModality] values.
 const (
 	MediaModalityAudio       MediaModality = "AUDIO"
 	MediaModalityDocument    MediaModality = "DOCUMENT"

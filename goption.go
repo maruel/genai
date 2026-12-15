@@ -154,7 +154,7 @@ const (
 // Returned reasoning and native continuation state are always preserved.
 type ReasoningOutput struct{}
 
-// Validate implements GenOption and RealtimeOption.
+// Validate implements [GenOption] and [RealtimeOption].
 func (ReasoningOutput) Validate() error { return nil }
 
 // IncludeReasoning requests optional reasoning where available. It does not enable
@@ -254,9 +254,9 @@ func (o *GenOptionText) Validate() error {
 	return nil
 }
 
-// DecodeSchema returns the JSONSchema for the DecodeAs field.
+// DecodeSchema returns the [JSONSchema] for the DecodeAs field.
 //
-// If DecodeAs is a JSONSchema instance, it is returned directly. Otherwise it uses invopop/jsonschema to
+// If DecodeAs is a [JSONSchema] instance, it is returned directly. Otherwise it uses invopop/jsonschema to
 // construct the schema from the type's fields and tags.
 func (o *GenOptionText) DecodeSchema() (JSONSchema, error) {
 	if j, ok := o.DecodeAs.(JSONSchema); ok {
@@ -308,7 +308,7 @@ type GenOptionWeb struct {
 	Fetch bool
 }
 
-// Validate implements GenOption.
+// Validate implements [GenOption].
 func (o *GenOptionWeb) Validate() error {
 	return nil
 }

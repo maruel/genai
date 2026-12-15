@@ -608,7 +608,7 @@ func (d DoneReason) ToFinishReason() genai.FinishReason {
 	}
 }
 
-// DoneReason values for completion status.
+// [DoneReason] values for completion status.
 const (
 	// DoneStop means the model finished generating normally.
 	DoneStop DoneReason = "stop"

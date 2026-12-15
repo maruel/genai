@@ -97,7 +97,7 @@ func Scoreboard() scoreboard.Score {
 	return s
 }
 
-// Model is a synthetic struct combining the information from both ModelHF and ModelOpenAI.
+// Model is a synthetic struct combining the information from both [ModelHF] and [ModelOpenAI].
 type Model struct {
 	HF     ModelHF
 	OpenAI ModelOpenAI
@@ -199,7 +199,7 @@ type Client struct {
 // llama-server that inherits this process environment and its client use the same key. Set a single
 // key: llama-server accepts a comma-separated list, but the client sends the value verbatim. An empty
 // key sends no Authorization header. A key is sent as "Authorization: Bearer" on every HTTP request
-// and realtime WebSocket upgrade, including to RealtimeOption.Endpoint. Redirects to another origin
+// and realtime WebSocket upgrade, including to [RealtimeOption.Endpoint]. Redirects to another origin
 // are refused.
 //
 // Automatic model selection via ModelCheap, ModelGood, ModelSOTA is not supported. It will ask llama-server
@@ -419,7 +419,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (chunks iter
 // responses. An explicit ResponseID must match the current observed response.
 // Microphone chunks and commit can follow cancellation immediately, but the next
 // generation must wait for terminal completion. Idle cancellation returns
-// ErrNoActiveResponse without a wire write. Late audio and text are
+// [ErrNoActiveResponse] without a wire write. Late audio and text are
 // suppressed until the response finishes.
 // Cancel does not roll back prefilled audio or reconcile unheard output in model
 // history. The runtime's input_audio_buffer.clear does not remove input, so the

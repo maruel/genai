@@ -608,7 +608,7 @@ type Tool struct {
 	} `json:"function,omitzero"`
 }
 
-// Document can be used in the ChatRequest.Documents field or as a tool result. It's annoying because genai
+// Document can be used in the [ChatRequest.Documents] field or as a tool result. It's annoying because genai
 // passes documents as Content inside a Message.
 type Document struct {
 	// Or a string.
@@ -852,7 +852,7 @@ func (t *ToolCall) To(out *genai.ToolCall) {
 	}
 }
 
-// ToolCalls is a slice of ToolCall with custom unmarshalling.
+// ToolCalls is a slice of [ToolCall] with custom unmarshalling.
 type ToolCalls []ToolCall
 
 // UnmarshalJSONFrom decodes a value using the enclosing decoder's options.

@@ -30,6 +30,7 @@ import (
 	"github.com/maruel/genai/providers/huggingface"
 	"github.com/maruel/genai/providers/llamacpp"
 	"github.com/maruel/genai/providers/mistral"
+	"github.com/maruel/genai/providers/moss"
 	"github.com/maruel/genai/providers/ollama"
 	"github.com/maruel/genai/providers/openaichat"
 	"github.com/maruel/genai/providers/openaicompatible"
@@ -250,6 +251,17 @@ var All = map[string]Config{
 		Scoreboard:   mistral.Scoreboard,
 		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
 			p, err := mistral.New(ctx, opts...)
+			if p == nil {
+				return nil, err
+			}
+			return p, err
+		},
+	},
+	"moss": {
+		APIKeyEnvVar: "MOSS_API_KEY",
+		Scoreboard:   moss.Scoreboard,
+		Factory: func(ctx context.Context, opts ...genai.ProviderOption) (genai.Provider, error) {
+			p, err := moss.New(ctx, opts...)
 			if p == nil {
 				return nil, err
 			}

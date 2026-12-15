@@ -51,10 +51,16 @@ func TestMaskRealtimeAudio(t *testing.T) {
 			want: `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"AAA=","mimeType":"audio/pcm;rate=24000"}}]}}}`,
 		},
 		{
-			name: "not json",
+			name: "raw binary pcm",
 			typ:  websocket.MessageBinary,
-			in:   "binary",
-			want: "binary",
+			in:   "\x01\x02\x03\x04",
+			want: "\x00\x00",
+		},
+		{
+			name: "not json text",
+			typ:  websocket.MessageText,
+			in:   "text",
+			want: "text",
 		},
 	}
 	for _, tc := range tests {

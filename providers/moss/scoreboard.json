@@ -1,0 +1,51 @@
+{
+  "warnings": [
+    "MOSS only supports the MOSS-Live realtime voice API in this client.",
+    "Each user can keep at most 3 MOSS-Live connections open, and each connection ends after 60 minutes."
+  ],
+  "country": "CN",
+  "dashboardURL": "https://platform.moss.cn/",
+  "chat": [
+    {
+      "models": [
+        "moss-live-1.1"
+      ],
+      "wire": "http"
+    }
+  ],
+  "realtime": [
+    {
+      "models": [
+        "moss-live-1.1"
+      ],
+      "sota": true,
+      "in": {
+        "audio": {
+          "inline": true
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "session",
+      "out": {
+        "audio": {
+          "inline": true
+        }
+      },
+      "Realtime": {
+        "inputSampleRate": 16000,
+        "outputSampleRate": 24000,
+        "cancelResponse": true,
+        "tools": "true"
+      }
+    },
+    {
+      "comments": "Untested",
+      "models": [
+        "moss-live-1.1-2026-12-03"
+      ],
+      "wire": "session"
+    }
+  ]
+}

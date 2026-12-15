@@ -1,0 +1,760 @@
+// Copyright 2026 Marc-Antoine Ruel. All rights reserved.
+// Use of this source code is governed under the Apache License, Version 2.0
+// that can be found in the LICENSE file.
+
+// MOSS-Live full-duplex conversation sessions over WebSocket.
+
+package moss
+
+import (
+	"context"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"iter"
+	"maps"
+	"net/url"
+	"reflect"
+	"slices"
+	"sync"
+	"unicode/utf8"
+
+	"github.com/maruel/genai"
+	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/realtime"
+)
+
+const (
+	realtimeEndpoint = "wss://api.mosi.cn/v1/realtime"
+	// realtimeInputRate is the default upstream format: mono PCM16LE at 16 kHz
+	// without a header, sent in binary frames without the tagged-v1 prefix.
+	realtimeInputRate = 16000
+	// defaultOutputRate is the downstream PCM16 rate requested unless
+	// RealtimeOption overrides it. The server's own default is 48 kHz; 24 kHz
+	// halves the downstream bandwidth and matches other realtime providers.
+	defaultOutputRate = 24000
+	maxMessageBytes   = 4 << 20
+	// maxInstructions is the session.instructions limit in Unicode characters.
+	maxInstructions = 16000
+	// maxItemText is the conversation.item.create message limit in Unicode characters.
+	maxItemText = 8000
+	maxTools    = 128
+	// maxCalls bounds the tool call IDs a session remembers to drop the
+	// duplicates that response.done repeats. It matches the server's 2,000 item limit.
+	maxCalls = 2000
+	// maxChunks bounds the audio contexts awaiting their binary frame, as the
+	// official browser demo does.
+	maxChunks = 256
+	// maxStopped bounds the interrupted runs remembered to drop their late audio.
+	maxStopped = 16
+	// generateInstructions requests a reply through response.create, which
+	// requires a speech text, instructions or tool call IDs; it has no plain
+	// "respond" form.
+	generateInstructions = "Respond to the latest message in the conversation."
+)
+
+// RealtimeOption configures a MOSS-Live session.
+type RealtimeOption struct {
+	// Endpoint replaces wss://api.mosi.cn/v1/realtime with a trusted endpoint
+	// that receives the client's authorization. ConnectRealtime adds the model
+	// query parameter.
+	Endpoint string
+	// OutputSampleRate selects the PCM16 output rate: 16000, 24000 or 48000.
+	// Zero selects 24000.
+	OutputSampleRate int
+}
+
+// Validate implements [genai.RealtimeOption].
+func (o *RealtimeOption) Validate() error {
+	if o.Endpoint != "" {
+		u, err := url.Parse(o.Endpoint)
+		if err != nil || (u.Scheme != "ws" && u.Scheme != "wss") || u.Hostname() == "" ||
+			u.User != nil || u.ForceQuery || u.RawQuery != "" || u.Fragment != "" {
+			return errors.New("moss realtime endpoint must be an absolute ws/wss URL without credentials, query, or fragment")
+		}
+	}
+	switch o.OutputSampleRate {
+	case 0, 16000, 24000, 48000:
+		return nil
+	default:
+		return fmt.Errorf("moss realtime output sample rate %d must be 16000, 24000 or 48000", o.OutputSampleRate)
+	}
+}
+
+// stoppedRun is a run whose audio stopped. ended reports that
+// response.interrupted ended it.
+type stoppedRun struct {
+	run   string
+	ended bool
+}
+
+// realtimeConfig is the validated setup ConnectRealtime sends.
+type realtimeConfig struct {
+	voice        string
+	instructions *string
+	tools        *[]tool
+	outputRate   int
+}
+
+type realtimeSession struct {
+	ws     *realtime.Conn
+	info   genai.RealtimeSessionInfo // Immutable after setup.
+	sendMu chan struct{}
+
+	// Receive owns these fields.
+	events []genai.RealtimeEvent
+	chunks []string // Run IDs of audio contexts awaiting their binary frame.
+	// stopped lists recent runs whose audio stopped, oldest first, bounded by
+	// maxStopped; their remaining audio is dropped. An interrupted run never
+	// receives response.ended, so entries leave by eviction.
+	stopped []stoppedRun
+	outRun  string // Run of outText.
+	outText string // Output transcript delivered for outRun.
+
+	mu        sync.Mutex
+	toolNames map[string]struct{}
+	calls     map[string][]genai.ToolCall // Each pending call indexes its complete batch.
+	seen      map[string]struct{}         // Every call ID emitted, to drop repeats.
+	callRuns  map[string]string           // Unanswered call ID → the run that issued it.
+	answered  map[string][]string         // Call ID of a written result → its batch, until the server creates every item.
+	created   map[string]struct{}         // Answered call IDs whose item the server created.
+}
+
+func (s *realtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
+
+func (s *realtimeSession) Close() error { return s.ws.Close() }
+
+func (s *realtimeSession) Send(ctx context.Context, in genai.RealtimeInput) error {
+	if in == nil || (reflect.ValueOf(in).Kind() == reflect.Pointer && reflect.ValueOf(in).IsNil()) {
+		return errors.New("realtime input must not be nil")
+	}
+	if err := in.Validate(); err != nil {
+		return err
+	}
+	if err := s.lock(ctx); err != nil {
+		return err
+	}
+	defer func() { <-s.sendMu }()
+	switch v := in.(type) {
+	case genai.RealtimeInputContent:
+		return s.sendContent(ctx, &v)
+	case *genai.RealtimeInputContent:
+		return s.sendContent(ctx, v)
+	case genai.RealtimeCancel:
+		return s.write(ctx, &clientMessage{Action: "response.cancel", RunID: v.ResponseID})
+	case *genai.RealtimeCancel:
+		return s.write(ctx, &clientMessage{Action: "response.cancel", RunID: v.ResponseID})
+	case genai.RealtimeUpdate:
+		return s.update(ctx, &v)
+	case *genai.RealtimeUpdate:
+		return s.update(ctx, v)
+	default:
+		return fmt.Errorf("moss realtime: %w", &base.ErrNotSupported{Options: []string{internal.TypeName(in)}})
+	}
+}
+
+func (s *realtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
+	return func(yield func(genai.RealtimeEvent, error) bool) {
+		for {
+			if err := ctx.Err(); err != nil {
+				s.ws.Abort(err)
+			}
+			if err := s.ws.Err(); err != nil {
+				yield(genai.RealtimeEvent{}, err)
+				return
+			}
+			if len(s.events) != 0 {
+				e := s.events[0]
+				s.events[0] = genai.RealtimeEvent{}
+				s.events = s.events[1:]
+				if !yield(e, nil) {
+					return
+				}
+				continue
+			}
+			bin, data, err := s.ws.ReadMessage(ctx)
+			if err == nil {
+				if bin {
+					err = s.audio(data)
+				} else {
+					err = s.translate(ctx, data)
+				}
+			}
+			if err != nil {
+				s.ws.Abort(err)
+				yield(genai.RealtimeEvent{}, err)
+				return
+			}
+		}
+	}
+}
+
+// setup attaches a new session, then applies each setting and waits for its
+// acknowledgement, as the protocol requires before audio.
+//
+// TODO: Resume a session on a new connection. MOSS ends each connection after
+// 60 minutes, warning with session.closing (reconnect=true), and documents
+// resuming by sending attach_session with the saved session_id on a new
+// connection, then configuring media again
+// (https://platform.moss.cn/en/docs/reference/moss-live, "Reconnect"). Expose
+// the session ID as a resume handle in RealtimeOption, as gemini.RealtimeOption
+// does, then let Go Mode's realtime bridge (voicegateway/voicertc/provider.go
+// resume) use it.
+func (s *realtimeSession) setup(ctx context.Context, cfg *realtimeConfig) error {
+	if err := s.write(ctx, &attachSession{Action: "attach_session"}); err != nil {
+		return err
+	}
+	m, err := s.await(ctx, "session_attached")
+	if err != nil {
+		return err
+	}
+	if m.Data.SessionID == "" {
+		return errors.New("moss realtime session_attached omitted the session ID")
+	}
+	s.info.ID = m.Data.SessionID
+	if cfg.voice != "" {
+		if err := s.write(ctx, &clientMessage{Action: "change_voice", VoiceName: cfg.voice}); err != nil {
+			return err
+		}
+		if m, err = s.await(ctx, "voice_changed"); err != nil {
+			return err
+		}
+		if m.Data.Name != cfg.voice {
+			return errors.New("moss realtime server did not accept the requested voice")
+		}
+	}
+	if cfg.instructions != nil || cfg.tools != nil {
+		if err := s.write(ctx, &clientMessage{Action: "session.update", Session: &sessionConfig{Instructions: cfg.instructions, Tools: cfg.tools}}); err != nil {
+			return err
+		}
+		if m, err = s.await(ctx, "session.updated"); err != nil {
+			return err
+		}
+		if msg, err := m.Data.stringError(); err != nil {
+			return err
+		} else if msg != "" {
+			return fmt.Errorf("moss realtime rejected the session settings: %q", msg)
+		}
+	}
+	// Server playback acknowledges each chunk at realtime speed. The caller
+	// owns playback and genai reports no playback position.
+	out := mediaAudio{Format: "pcm16", SampleRate: cfg.outputRate}
+	if err := s.write(ctx, &clientMessage{Action: "media.configure", Output: &out, Playback: "server"}); err != nil {
+		return err
+	}
+	if m, err = s.await(ctx, "media.configured"); err != nil {
+		return err
+	}
+	if msg, err := m.Data.stringError(); err != nil {
+		return err
+	} else if msg != "" {
+		return fmt.Errorf("moss realtime rejected the media settings: %q", msg)
+	}
+	if m.Data.OutputAudio == nil || *m.Data.OutputAudio != out || m.Data.Playback != "server" ||
+		m.Data.InputAudio == nil || *m.Data.InputAudio != (mediaAudio{Format: "pcm16", SampleRate: realtimeInputRate}) {
+		return errors.New("moss realtime server did not accept the requested media settings")
+	}
+	enabled := true
+	return s.write(ctx, &clientMessage{Action: "mic_state", Enabled: &enabled})
+}
+
+// await reads until the acknowledgement action. It skips unrelated events and
+// fails on an error event.
+func (s *realtimeSession) await(ctx context.Context, action string) (serverMessage, error) {
+	for range 32 {
+		bin, data, err := s.ws.ReadMessage(ctx)
+		if err != nil {
+			return serverMessage{}, err
+		}
+		if bin {
+			return serverMessage{}, errors.New("moss realtime sent audio during setup")
+		}
+		m, err := decode(data)
+		if err != nil {
+			return m, err
+		}
+		switch m.Action {
+		case action:
+			return m, nil
+		case "error":
+			e, err := m.Data.rejection()
+			if err != nil {
+				return m, err
+			}
+			return m, e
+		}
+	}
+	return serverMessage{}, fmt.Errorf("moss realtime did not send %s", action)
+}
+
+func (s *realtimeSession) update(ctx context.Context, u *genai.RealtimeUpdate) error {
+	var unsupported []string
+	if u.ToolChoice != nil {
+		unsupported = append(unsupported, "RealtimeUpdate.ToolChoice")
+	}
+	if u.MaxOutputTokens != nil {
+		unsupported = append(unsupported, "RealtimeUpdate.MaxOutputTokens")
+	}
+	if u.OutputModalities != nil {
+		unsupported = append(unsupported, "RealtimeUpdate.OutputModalities")
+	}
+	if u.TurnDetection != nil {
+		unsupported = append(unsupported, "RealtimeUpdate.TurnDetection")
+	}
+	if u.Voice != nil {
+		unsupported = append(unsupported, "RealtimeUpdate.Voice")
+	}
+	if len(unsupported) != 0 {
+		return fmt.Errorf("moss realtime: %w", &base.ErrNotSupported{Options: unsupported})
+	}
+	cfg := sessionConfig{Instructions: u.Instructions}
+	if cfg.Instructions != nil && utf8.RuneCountInString(*cfg.Instructions) > maxInstructions {
+		return fmt.Errorf("moss realtime instructions exceed %d characters", maxInstructions)
+	}
+	var names map[string]struct{}
+	if u.Tools != nil {
+		tools, err := toTools(*u.Tools)
+		if err != nil {
+			return err
+		}
+		cfg.Tools = &tools
+		names = toolNameSet(tools)
+	}
+	if err := s.write(ctx, &clientMessage{Action: "session.update", Session: &cfg}); err != nil {
+		return err
+	}
+	if u.Tools != nil {
+		s.mu.Lock()
+		s.toolNames = names
+		s.mu.Unlock()
+	}
+	return nil
+}
+
+func (s *realtimeSession) sendContent(ctx context.Context, v *genai.RealtimeInputContent) error {
+	switch {
+	case !v.Doc.IsZero():
+		return fmt.Errorf("moss realtime: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Doc"}})
+	case len(v.ToolResults) != 0:
+		return s.sendToolResults(ctx, v.ToolResults)
+	case v.Commit:
+		return fmt.Errorf("moss realtime detects turns on the server: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Commit"}})
+	case v.Audio != nil:
+		// The server detects turns and replies on its own; Generate is ignored.
+		return s.ws.WriteBinary(ctx, v.Audio)
+	}
+	if v.Text != "" {
+		if utf8.RuneCountInString(v.Text) > maxItemText {
+			return fmt.Errorf("moss realtime text exceeds %d characters", maxItemText)
+		}
+		item := conversationItem{Type: "message", Role: "user", Content: v.Text}
+		if err := s.write(ctx, &clientMessage{Action: "conversation.item.create", Item: &item}); err != nil {
+			return err
+		}
+	}
+	if v.Generate {
+		return s.write(ctx, &clientMessage{Action: "response.create", Response: &responseRequest{Instructions: generateInstructions}})
+	}
+	return nil
+}
+
+// sendToolResults writes one output item per call. Receive requests the
+// continuation once the server created every item of the batch.
+func (s *realtimeSession) sendToolResults(ctx context.Context, results []genai.ToolCallResult) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	batch := s.calls[results[0].ID]
+	if len(batch) != len(results) {
+		return errors.New("moss realtime tool results must complete a pending call batch")
+	}
+	ordered := make([]*genai.ToolCallResult, len(batch))
+	ids := make([]string, len(batch))
+	for i := range batch {
+		j := slices.IndexFunc(results, func(r genai.ToolCallResult) bool { return r.ID == batch[i].ID && r.Name == batch[i].Name })
+		if j < 0 {
+			return errors.New("moss realtime tool result does not match a pending call")
+		}
+		ordered[i] = &results[j]
+		ids[i] = batch[i].ID
+	}
+	for _, r := range ordered {
+		item := conversationItem{Type: "function_call_output", CallID: r.ID, Output: r.Result}
+		if err := s.write(ctx, &clientMessage{Action: "conversation.item.create", Item: &item}); err != nil {
+			return err
+		}
+	}
+	if s.answered == nil {
+		s.answered = make(map[string][]string)
+	}
+	for _, id := range ids {
+		delete(s.calls, id)
+		delete(s.callRuns, id)
+		s.answered[id] = ids
+	}
+	return nil
+}
+
+// continueTools requests the reply after the server created the output item
+// of callID, once every item of its batch exists.
+func (s *realtimeSession) continueTools(ctx context.Context, callID string) error {
+	s.mu.Lock()
+	batch, ok := s.answered[callID]
+	if ok {
+		if s.created == nil {
+			s.created = make(map[string]struct{})
+		}
+		s.created[callID] = struct{}{}
+		for _, id := range batch {
+			if _, ok = s.created[id]; !ok {
+				break
+			}
+		}
+		if ok {
+			for _, id := range batch {
+				delete(s.answered, id)
+				delete(s.created, id)
+			}
+		}
+	}
+	s.mu.Unlock()
+	if !ok {
+		return nil
+	}
+	if err := s.lock(ctx); err != nil {
+		return err
+	}
+	defer func() { <-s.sendMu }()
+	return s.write(ctx, &clientMessage{Action: "response.create", Response: &responseRequest{CallIDs: batch}})
+}
+
+// audio translates one binary frame: PCM for the oldest pending audio context.
+func (s *realtimeSession) audio(data []byte) error {
+	if len(s.chunks) == 0 {
+		return errors.New("moss realtime sent audio without a context")
+	}
+	run := s.chunks[0]
+	s.chunks = s.chunks[1:]
+	if s.stoppedRun(run) != nil {
+		return nil
+	}
+	if len(data) == 0 || len(data)%2 != 0 {
+		return errors.New("invalid moss realtime PCM chunk")
+	}
+	s.events = append(s.events, genai.RealtimeEvent{Kind: genai.RealtimeEventContentAudio, ResponseID: run, Content: genai.RealtimeContent{Audio: data}})
+	return nil
+}
+
+func (s *realtimeSession) translate(ctx context.Context, data []byte) error {
+	m, err := decode(data)
+	if err != nil {
+		return err
+	}
+	d := &m.Data
+	e := genai.RealtimeEvent{ResponseID: d.RunID}
+	switch m.Action {
+	case "input.speech.started":
+		e.Kind = genai.RealtimeEventInputSpeechStart
+	case "input.speech.stopped":
+		e.Kind = genai.RealtimeEventInputSpeechEnd
+	case "input.transcript.updated":
+		if d.Text == nil {
+			return errors.New("moss realtime transcript omitted text")
+		}
+		e.Kind = genai.RealtimeEventTranscriptInputInterim
+		e.Content.Text = *d.Text
+	case "input.transcript.done":
+		if d.Text == nil {
+			return errors.New("moss realtime transcript omitted text")
+		}
+		if *d.Text == "" {
+			return nil
+		}
+		e.Kind = genai.RealtimeEventTranscriptInput
+		e.Content.Text = *d.Text
+		e.Content.Final = true
+	case "input.transcript.revised":
+		if d.Text == nil {
+			return errors.New("moss realtime transcript omitted text")
+		}
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &InputTranscriptRevised{Turn: d.Turn, Text: *d.Text, Previous: d.Previous}
+	case "output.transcript.updated", "output.transcript.done":
+		return s.outputTranscript(m.Action == "output.transcript.done", d)
+	case "response.audio.context":
+		if d.RunID == "" {
+			return errors.New("moss realtime audio context omitted its run ID")
+		}
+		if len(s.chunks) == maxChunks {
+			return errors.New("moss realtime audio context queue is full")
+		}
+		s.chunks = append(s.chunks, d.RunID)
+		return nil
+	case "response.audio.stop", "response.interrupted":
+		return s.interrupt(m.Action == "response.interrupted", d)
+	case "response.ended":
+		return s.endRun(d)
+	case "response.function_call_arguments.done":
+		calls, err := s.registerCalls(d.ResponseID, []functionCall{{Type: "function_call", CallID: d.CallID, Name: d.Name, Arguments: d.Arguments}})
+		if err != nil || len(calls) == 0 {
+			return err
+		}
+		e.Kind = genai.RealtimeEventContentToolCalls
+		e.Content.ToolCalls = calls
+	case "response.done":
+		if d.Response == nil {
+			return errors.New("moss realtime response.done omitted the response")
+		}
+		calls, err := s.registerCalls(d.Response.ID, d.Response.Output)
+		if err != nil || len(calls) == 0 {
+			return err
+		}
+		e.Kind = genai.RealtimeEventContentToolCalls
+		e.Content.ToolCalls = calls
+	case "conversation.item.created":
+		if d.Item == nil {
+			return errors.New("moss realtime conversation.item.created omitted the item")
+		}
+		if d.Item.Type == "function_call_output" {
+			return s.continueTools(ctx, d.Item.CallID)
+		}
+		return nil
+	case "session.updated":
+		// Setup consumed its own acknowledgement; this one answers an update.
+		msg, err := d.stringError()
+		if err != nil || msg == "" {
+			return err
+		}
+		e.Kind = genai.RealtimeEventError
+		e.Error = &genai.RealtimeError{Code: "session_update_rejected", Message: "MOSS realtime rejected the session update"}
+	case "error":
+		rej, err := d.rejection()
+		if err != nil {
+			return err
+		}
+		e.Kind = genai.RealtimeEventError
+		e.Error = rej
+	case "session.paused":
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &SessionPaused{Reason: d.Reason}
+	case "session.resumed":
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &SessionResumed{Reason: d.Reason, PausedMS: d.PausedMS}
+	case "session.closing":
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &SessionClosing{Reason: d.Reason, Reconnect: d.Reconnect}
+	case "session.closed":
+		if d.Usage == nil {
+			return errors.New("moss realtime session.closed omitted usage")
+		}
+		e.Kind = genai.RealtimeEventProvider
+		e.ProviderEvent = &SessionClosed{Usage: *d.Usage}
+	default:
+		// Informational events such as response.audio.started, input.completed
+		// and pong carry nothing the portable contract uses.
+		return nil
+	}
+	s.events = append(s.events, e)
+	return nil
+}
+
+// outputTranscript converts the run's cumulative transcript into deltas. A
+// revision that is not an extension waits for the final text.
+func (s *realtimeSession) outputTranscript(done bool, d *serverData) error {
+	if d.Text == nil || d.RunID == "" {
+		return errors.New("moss realtime output transcript omitted text or run ID")
+	}
+	if d.RunID != s.outRun {
+		s.outRun = d.RunID
+		s.outText = ""
+	}
+	text := *d.Text
+	e := genai.RealtimeEvent{Kind: genai.RealtimeEventTranscriptOutput, ResponseID: d.RunID}
+	switch {
+	case done:
+		s.outRun = ""
+		s.outText = ""
+		if text == "" {
+			return nil
+		}
+		e.Content.Text = text
+		e.Content.Final = true
+	case len(text) > len(s.outText) && text[:len(s.outText)] == s.outText:
+		e.Content.Text = text[len(s.outText):]
+		s.outText = text
+	default:
+		return nil
+	}
+	s.events = append(s.events, e)
+	return nil
+}
+
+// interrupt stops a run's audio. response.audio.stop and
+// response.interrupted both stop playback; the first one interrupts the run.
+// response.interrupted ends the run: MOSS sends no response.ended after it, as
+// recorded in testdata after a response.cancel.
+func (s *realtimeSession) interrupt(ended bool, d *serverData) error {
+	if d.RunID == "" {
+		return errors.New("moss realtime interruption omitted its run ID")
+	}
+	r := s.stoppedRun(d.RunID)
+	if r == nil {
+		if len(s.stopped) == maxStopped {
+			s.stopped = slices.Delete(s.stopped, 0, 1)
+		}
+		s.stopped = append(s.stopped, stoppedRun{run: d.RunID})
+		r = &s.stopped[len(s.stopped)-1]
+		s.events = append(s.events, genai.RealtimeEvent{Kind: genai.RealtimeEventInterrupted, ResponseID: d.RunID, ItemID: d.ItemID})
+	}
+	if ended && !r.ended {
+		r.ended = true
+		s.events = append(s.events,
+			genai.RealtimeEvent{Kind: genai.RealtimeEventGenerationDone, ResponseID: d.RunID},
+			genai.RealtimeEvent{Kind: genai.RealtimeEventTurnDone, ResponseID: d.RunID})
+	}
+	return nil
+}
+
+func (s *realtimeSession) stoppedRun(run string) *stoppedRun {
+	for i := range s.stopped {
+		if s.stopped[i].run == run {
+			return &s.stopped[i]
+		}
+	}
+	return nil
+}
+
+// endRun completes a run. MOSS continues a run after its tool results under
+// the same run ID and ends it once. A run that ends with unanswered calls ends
+// generation only; the turn continues after the results.
+func (s *realtimeSession) endRun(d *serverData) error {
+	if d.RunID == "" {
+		return errors.New("moss realtime response.ended omitted its run ID")
+	}
+	if r := s.stoppedRun(d.RunID); r != nil && r.ended {
+		return nil
+	}
+	e := genai.RealtimeEvent{ResponseID: d.RunID}
+	switch d.Status {
+	case "completed", "aborted":
+	case "failed":
+		e.Kind = genai.RealtimeEventError
+		e.Error = &genai.RealtimeError{Code: d.Status, Message: "MOSS realtime response failed"}
+		s.events = append(s.events, e)
+		e.Error = nil
+	default:
+		return fmt.Errorf("unknown moss realtime response status %q", d.Status)
+	}
+	e.Kind = genai.RealtimeEventGenerationDone
+	s.events = append(s.events, e)
+	s.mu.Lock()
+	pending := slices.Contains(slices.Collect(maps.Values(s.callRuns)), d.RunID)
+	s.mu.Unlock()
+	if !pending || d.Status != "completed" {
+		e.Kind = genai.RealtimeEventTurnDone
+		s.events = append(s.events, e)
+	}
+	return nil
+}
+
+// registerCalls validates new calls of run and records them as one pending
+// batch. response.done repeats calls already announced; those are dropped.
+func (s *realtimeSession) registerCalls(run string, items []functionCall) ([]genai.ToolCall, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var calls []genai.ToolCall
+	for i := range items {
+		c := &items[i]
+		if c.Type != "function_call" {
+			continue
+		}
+		if c.CallID == "" {
+			return nil, errors.New("moss realtime function call omitted its call ID")
+		}
+		if _, ok := s.seen[c.CallID]; ok {
+			continue
+		}
+		if _, ok := s.toolNames[c.Name]; !ok || !jsontext.Value(c.Arguments).IsValid() {
+			return nil, errors.New("invalid moss realtime function call")
+		}
+		if slices.ContainsFunc(calls, func(t genai.ToolCall) bool { return t.ID == c.CallID }) {
+			return nil, errors.New("duplicate moss realtime tool call ID")
+		}
+		calls = append(calls, genai.ToolCall{ID: c.CallID, Name: c.Name, Arguments: c.Arguments})
+	}
+	if len(calls) == 0 {
+		return nil, nil
+	}
+	if len(s.seen)+len(calls) > maxCalls {
+		return nil, errors.New("moss realtime tool call limit exceeded")
+	}
+	if s.seen == nil {
+		s.seen = make(map[string]struct{})
+		s.calls = make(map[string][]genai.ToolCall)
+		s.callRuns = make(map[string]string)
+	}
+	for i := range calls {
+		s.seen[calls[i].ID] = struct{}{}
+		s.calls[calls[i].ID] = calls
+		s.callRuns[calls[i].ID] = run
+	}
+	return slices.Clone(calls), nil
+}
+
+func (s *realtimeSession) lock(ctx context.Context) error {
+	select {
+	case s.sendMu <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-s.ws.Done():
+		return s.ws.Err()
+	}
+	if err := ctx.Err(); err != nil {
+		<-s.sendMu
+		return err
+	}
+	return nil
+}
+
+func (s *realtimeSession) write(ctx context.Context, m any) error {
+	data, err := json.Marshal(m)
+	if err != nil {
+		// Some commands span multiple frames. A failure leaves the peer's state
+		// uncertain even when the failing frame was never written.
+		s.ws.Abort(err)
+		return fmt.Errorf("encode moss realtime command: %w", err)
+	}
+	return s.ws.Write(ctx, data)
+}
+
+func decode(data []byte) (serverMessage, error) {
+	var m serverMessage
+	// The projection decodes only the fields the session uses; MOSS-Live sends
+	// more fields and informational events.
+	if err := json.Unmarshal(data, &m); err != nil || m.Action == "" {
+		return m, errors.New("invalid moss realtime event")
+	}
+	return m, nil
+}
+
+func toTools(defs []genai.ToolDef) ([]tool, error) {
+	if len(defs) > maxTools {
+		return nil, fmt.Errorf("moss realtime accepts at most %d tools", maxTools)
+	}
+	tools := make([]tool, len(defs))
+	for i := range defs {
+		if err := tools[i].from(&defs[i]); err != nil {
+			return nil, err
+		}
+	}
+	return tools, nil
+}
+
+func toolNameSet(tools []tool) map[string]struct{} {
+	names := make(map[string]struct{}, len(tools))
+	for i := range tools {
+		names[tools[i].Name] = struct{}{}
+	}
+	return names
+}

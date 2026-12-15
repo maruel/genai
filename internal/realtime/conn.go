@@ -111,14 +111,22 @@ func (c *Conn) Done() <-chan struct{} {
 // Read returns one owned data message. Providers decode its JSON payload.
 // Gemini uses binary messages; OpenAI uses text messages. I/O errors terminate the session.
 func (c *Conn) Read(ctx context.Context) ([]byte, error) {
+	_, data, err := c.ReadMessage(ctx)
+	return data, err
+}
+
+// ReadMessage returns one owned data message and reports whether it is
+// binary, for protocols that interleave JSON text with raw binary media, such
+// as MOSS-Live. I/O errors terminate the session.
+func (c *Conn) ReadMessage(ctx context.Context) (binary bool, data []byte, err error) {
 	if err := c.Err(); err != nil {
-		return nil, err
+		return false, nil, err
 	}
-	_, data, err := c.ws.Read(ctx)
+	typ, data, err := c.ws.Read(ctx)
 	if err != nil {
-		return nil, c.fail(ctx, err)
+		return false, nil, c.fail(ctx, err)
 	}
-	return data, nil
+	return typ == websocket.MessageBinary, data, nil
 }
 
 // WriteRaw writes one complete text message under sendMu. It rejects empty
@@ -147,13 +155,12 @@ func WriteRaw(ctx context.Context, c *Conn, sendMu chan struct{}, data []byte) e
 
 // Write writes one text message. A failed write cannot be retried safely.
 func (c *Conn) Write(ctx context.Context, data []byte) error {
-	if err := c.Err(); err != nil {
-		return err
-	}
-	if err := c.ws.Write(ctx, websocket.MessageText, data); err != nil {
-		return c.fail(ctx, err)
-	}
-	return nil
+	return c.write(ctx, websocket.MessageText, data)
+}
+
+// WriteBinary writes one binary message. A failed write cannot be retried safely.
+func (c *Conn) WriteBinary(ctx context.Context, data []byte) error {
+	return c.write(ctx, websocket.MessageBinary, data)
 }
 
 // Abort terminates the connection because a recognized provider message is invalid.
@@ -167,6 +174,16 @@ func (c *Conn) Close() error {
 	<-c.closed
 	c.wg.Wait()
 	return c.closeErr
+}
+
+func (c *Conn) write(ctx context.Context, typ websocket.MessageType, data []byte) error {
+	if err := c.Err(); err != nil {
+		return err
+	}
+	if err := c.ws.Write(ctx, typ, data); err != nil {
+		return c.fail(ctx, err)
+	}
+	return nil
 }
 
 func (c *Conn) fail(ctx context.Context, err error) error {

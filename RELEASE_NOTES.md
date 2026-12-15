@@ -1,5 +1,10 @@
 # Pending genai release notes
 
+- New provider `moss` for MOSI's MOSS-Live full-duplex voice model
+  (`moss-live-1.1`) through `ConnectRealtime`. Set `MOSS_API_KEY`. The server
+  detects turns; input is 16 kHz PCM16 and output is 24 kHz PCM16.
+  `moss.RealtimeOption` selects 16 or 48 kHz output instead and replaces the
+  WebSocket endpoint.
 - llamacpp, openaichat, openairesponses: `ConnectRealtime` accepts
   `genai.IncludeReasoning` and returns no reasoning, as the option documents
   for providers without reasoning output. It failed with

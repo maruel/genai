@@ -137,11 +137,15 @@ const realtimeAudioMarker = "AAA="
 // MaskRealtimeAudio replaces realtime PCM payloads with a two-byte marker.
 //
 // It preserves event types and ordering while removing the large base64 audio
-// blobs from recordings. Text, transcripts, tool calls and metadata are
-// unchanged. Unrecognized payloads are returned unchanged.
+// blobs from recordings. A binary message that is not JSON is raw PCM, as
+// MOSS-Live sends, and becomes two zero bytes. Text, transcripts, tool calls and
+// metadata are unchanged. Unrecognized text payloads are returned unchanged.
 func MaskRealtimeAudio(typ websocket.MessageType, data []byte) []byte {
 	v, err := decodeJSONObject(data)
 	if err != nil {
+		if typ == websocket.MessageBinary && len(data) != 0 {
+			return []byte{0, 0}
+		}
 		return data
 	}
 	if !maskRealtimeAudio(v) {

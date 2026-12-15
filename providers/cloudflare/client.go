@@ -188,7 +188,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, err
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }

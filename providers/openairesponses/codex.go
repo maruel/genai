@@ -47,7 +47,7 @@ type ProviderOption struct {
 	AppName string
 }
 
-// Validate implements genai.ProviderOption.
+// Validate implements [genai.ProviderOption].
 func (o *ProviderOption) Validate() error {
 	if err := o.Auth.Validate(); err != nil {
 		return err

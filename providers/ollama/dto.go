@@ -581,7 +581,7 @@ type Metrics struct {
 // To copies the token counts into out, leaving the other fields intact.
 //
 // prompt_eval_count includes prompt_eval_cached_count: ollama's
-// Metrics.Summary computes the uncached tokens as their difference.
+// api.Metrics.Summary computes the uncached tokens as their difference.
 func (m *Metrics) To(out *genai.Usage) {
 	out.InputTokens = m.PromptEvalCount
 	out.InputCachedTokens = m.PromptEvalCachedCount

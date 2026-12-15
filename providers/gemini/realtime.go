@@ -160,7 +160,7 @@ type RealtimeSession struct {
 // Info implements [genai.RealtimeSession].
 func (s *RealtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
 
-// Close implements io.Closer.
+// Close implements [io.Closer].
 func (s *RealtimeSession) Close() error { return s.ws.Close() }
 
 // SendRaw writes one complete client message verbatim. It bypasses portable

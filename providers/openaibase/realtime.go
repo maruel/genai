@@ -174,7 +174,7 @@ func ConnectRealtime(ctx context.Context, hc *http.Client, endpoint string, ping
 // Info implements [genai.RealtimeSession].
 func (s *Session) Info() genai.RealtimeSessionInfo { return s.info }
 
-// Close implements io.Closer.
+// Close implements [io.Closer].
 func (s *Session) Close() error { return s.ws.Close() }
 
 // SendRaw writes one complete client message verbatim. It bypasses portable

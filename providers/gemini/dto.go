@@ -113,34 +113,34 @@ type Schema struct {
 	// Optional. The format of the data. Supported formats: for NUMBER type: "float", "double"
 	// for INTEGER type: "int32", "int64" for STRING type: "email", "byte", etc
 	Format Format `json:"format,omitzero"`
-	// Optional. SCHEMA FIELDS FOR TYPE ARRAY Schema of the elements of Type.ARRAY.
+	// Optional. SCHEMA FIELDS FOR TYPE ARRAY Schema of the elements of [TypeArray].
 	Items *Schema `json:"items,omitzero"`
-	// Optional. Maximum number of the elements for Type.ARRAY.
+	// Optional. Maximum number of the elements for [TypeArray].
 	MaxItems int64 `json:"maxItems,omitzero,string"`
-	// Optional. Maximum length of the Type.STRING
+	// Optional. Maximum length of the [TypeString]
 	MaxLength int64 `json:"maxLength,omitzero,string"`
-	// Optional. Maximum number of the properties for Type.OBJECT.
+	// Optional. Maximum number of the properties for [TypeObject].
 	MaxProperties int64 `json:"maxProperties,omitzero,string"`
-	// Optional. Maximum value of the Type.INTEGER and Type.NUMBER
+	// Optional. Maximum value of the [TypeInteger] and [TypeNumber]
 	Maximum float64 `json:"maximum,omitzero"`
-	// Optional. Minimum number of the elements for Type.ARRAY.
+	// Optional. Minimum number of the elements for [TypeArray].
 	MinItems int64 `json:"minItems,omitzero,string"`
-	// Optional. SCHEMA FIELDS FOR TYPE STRING Minimum length of the Type.STRING
+	// Optional. SCHEMA FIELDS FOR TYPE STRING Minimum length of the [TypeString]
 	MinLength int64 `json:"minLength,omitzero,string"`
-	// Optional. Minimum number of the properties for Type.OBJECT.
+	// Optional. Minimum number of the properties for [TypeObject].
 	MinProperties int64 `json:"minProperties,omitzero,string"`
-	// Optional. Minimum value of the Type.INTEGER and Type.NUMBER.
+	// Optional. Minimum value of the [TypeInteger] and [TypeNumber].
 	Minimum float64 `json:"minimum,omitzero"`
 	// Optional. Indicates if the value may be null.
 	Nullable bool `json:"nullable,omitzero"`
-	// Optional. Pattern of the Type.STRING to restrict a string to a regular expression.
+	// Optional. Pattern of the [TypeString] to restrict a string to a regular expression.
 	Pattern string `json:"pattern,omitzero"`
-	// Optional. SCHEMA FIELDS FOR TYPE OBJECT Properties of Type.OBJECT.
+	// Optional. SCHEMA FIELDS FOR TYPE OBJECT Properties of [TypeObject].
 	Properties map[string]Schema `json:"properties,omitzero"`
 	// Optional. The order of the properties. Not a standard field in open API spec. Only
 	// used to support the order of the properties.
 	PropertyOrdering []string `json:"propertyOrdering,omitzero"`
-	// Optional. Required properties of Type.OBJECT.
+	// Optional. Required properties of [TypeObject].
 	Required []string `json:"required,omitzero"`
 	// Optional. The title of the Schema.
 	Title string `json:"title,omitzero"`

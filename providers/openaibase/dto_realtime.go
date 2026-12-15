@@ -22,6 +22,7 @@ import (
 	"fmt"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 )
 
@@ -1527,14 +1528,18 @@ func (m *Modalities) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 //nolint:recvcheck // JSON marshaling needs value and pointer method sets.
 type ToolList []Tool
 
-// Init converts portable tool declarations to OpenAI-wire tools.
-func (l *ToolList) Init(tools []genai.ToolDef) error {
+// Init converts portable tool declarations to OpenAI-wire tools. OpenAI
+// realtime calls block the response, so it rejects background tools.
+func (l *ToolList) Init(tools []genai.RealtimeTool) error {
 	if len(tools) > maxTools {
 		return errors.New("realtime tool declarations exceed limit")
 	}
 	decls := make([]Tool, 0, len(tools))
 	for i := range tools {
 		v := &tools[i]
+		if v.Mode != genai.RealtimeToolSync {
+			return fmt.Errorf("openai realtime tool %q: %w", v.Name, &base.ErrNotSupported{Options: []string{"RealtimeToolBackground"}})
+		}
 		schema, err := v.GetInputSchema()
 		if err != nil {
 			return err

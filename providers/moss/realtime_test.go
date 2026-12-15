@@ -157,7 +157,7 @@ func testConnectRealtime(t *testing.T) {
 			}
 		})
 		c := newClient(t)
-		tools := []genai.ToolDef{{Name: "lookup", Description: "Look up a fact.", InputSchemaOverride: jsontext.Value(`{"type":"object","properties":{"q":{"type":"string"}}}`)}}
+		tools := []genai.RealtimeTool{{Name: "lookup", Description: "Look up a fact.", InputSchemaOverride: jsontext.Value(`{"type":"object","properties":{"q":{"type":"string"}}}`)}}
 		s, err := c.ConnectRealtime(t.Context(),
 			genai.RealtimeOptionInstructions("Be brief."),
 			&genai.RealtimeOptionTools{Tools: tools},
@@ -232,6 +232,114 @@ func testConnectRealtime(t *testing.T) {
 		e = realtimetest.Receive(t, s, genai.RealtimeEventProvider)
 		if c, ok := e.ProviderEvent.(*moss.SessionClosing); !ok || !c.Reconnect || c.Reason != "duration_limit" {
 			t.Fatalf("provider event %#v", e.ProviderEvent)
+		}
+	})
+
+	t.Run("background", func(t *testing.T) {
+		t.Parallel()
+		u := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
+			realtimetest.Read(t, ctx, ws)
+			realtimetest.Write(t, ctx, ws, `{"action":"session_attached","data":{"session_id":"session-1"}}`)
+			m := realtimetest.Read(t, ctx, ws)
+			cfg, _ := m["session"].(map[string]any)
+			tools, _ := cfg["tools"].([]any)
+			if len(tools) != 2 {
+				t.Errorf("unexpected session update %#v", m)
+			} else {
+				sync, _ := tools[0].(map[string]any)
+				bg, _ := tools[1].(map[string]any)
+				if _, ok := sync["execution_mode"]; ok || sync["read_only"] != nil || bg["execution_mode"] != "async_query" || bg["read_only"] != true {
+					t.Errorf("unexpected tool modes %#v", tools)
+				}
+			}
+			realtimetest.Write(t, ctx, ws, `{"action":"session.updated","data":{"error":"","tools":["lookup","weather"]}}`)
+			realtimetest.Read(t, ctx, ws)
+			realtimetest.Write(t, ctx, ws, `{"action":"media.configured","data":{"error":"","playback":"server","input_audio":{"format":"pcm16","sample_rate":16000},"output_audio":{"format":"pcm16","sample_rate":24000}}}`)
+			realtimetest.Read(t, ctx, ws)
+			// As observed live, an async call has no type and no response.done,
+			// and its run ends before the result.
+			for _, e := range []string{
+				`{"action":"response.created","data":{"run_id":"run-1","turn_id":"1","kind":"speech"}}`,
+				`{"action":"response.function_call_arguments.done","data":{"arguments":"{\"city\":\"London\"}","arguments_sha256":"x","call_id":"call-a","execution_mode":"async_query","name":"weather","response_id":"run-hidden","revision":1,"task_id":"run-1.call_1"}}`,
+				`{"action":"response.ended","data":{"run_id":"run-1","turn_id":"1","status":"completed"}}`,
+				`{"action":"response.function_call.cancel_requested","data":{"call_id":"call-unknown","reason":"cancelled_or_superseded_or_timeout"}}`,
+				`{"action":"response.function_call.cancel_requested","data":{"call_id":"call-a","task_id":"run-1.call_1","revision":1,"reason":"cancelled_or_superseded_or_timeout"}}`,
+				`{"action":"response.function_call_arguments.done","data":{"arguments":"{\"city\":\"Paris\"}","arguments_sha256":"y","call_id":"call-b","execution_mode":"async_query","name":"weather","response_id":"run-hidden-2","revision":2,"task_id":"run-1.call_1"}}`,
+			} {
+				realtimetest.Write(t, ctx, ws, e)
+			}
+			m = realtimetest.Read(t, ctx, ws)
+			if r, _ := m["item"].(map[string]any); m["action"] != "conversation.item.create" || r["call_id"] != "call-b" {
+				t.Errorf("unexpected tool result %#v", m)
+			}
+			realtimetest.Write(t, ctx, ws, `{"action":"conversation.item.created","data":{"item":{"id":"item-b","type":"function_call_output","call_id":"call-b"}}}`)
+			m = realtimetest.Read(t, ctx, ws)
+			r, _ := m["response"].(map[string]any)
+			if ids, _ := r["call_ids"].([]any); m["action"] != "response.create" || !slices.Equal(ids, []any{"call-b"}) {
+				t.Errorf("late result did not request a reply: %#v", m)
+			}
+			for _, e := range []string{
+				`{"action":"response.created","data":{"run_id":"run-2","turn_id":"1","kind":"speech"}}`,
+				`{"action":"response.ended","data":{"run_id":"run-2","turn_id":"1","status":"completed"}}`,
+				`{"action":"response.function_call_arguments.done","data":{"arguments":"{}","call_id":"call-c","execution_mode":"async_effect","name":"weather","response_id":"run-3"}}`,
+			} {
+				realtimetest.Write(t, ctx, ws, e)
+			}
+		})
+		schema := jsontext.Value(`{"type":"object","properties":{"city":{"type":"string"}}}`)
+		s, err := newClient(t).ConnectRealtime(t.Context(),
+			&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
+				{Name: "lookup", Description: "Look up a fact.", InputSchemaOverride: schema},
+				{Name: "weather", Description: "Get the weather.", InputSchemaOverride: schema, Mode: genai.RealtimeToolBackground},
+			}},
+			&moss.RealtimeOption{Endpoint: endpoint(u)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s)
+		if e := realtimetest.Receive(t, s, genai.RealtimeEventContentToolCalls); len(e.Content.ToolCalls) != 1 || e.Content.ToolCalls[0].ID != "call-a" {
+			t.Fatalf("tool calls %+v", e.Content.ToolCalls)
+		}
+		// The turn ends while the background call is pending.
+		realtimetest.Receive(t, s, genai.RealtimeEventGenerationDone)
+		if e := realtimetest.Receive(t, s, genai.RealtimeEventTurnDone); e.ResponseID != "run-1" {
+			t.Fatalf("turn done %+v", e)
+		}
+		// The unknown call is ignored. A revision cancels the call and issues a
+		// new one.
+		if e := realtimetest.Receive(t, s, genai.RealtimeEventToolCallsCancelled); !slices.Equal(e.Content.ToolCallIDs, []string{"call-a"}) {
+			t.Fatalf("cancelled %+v", e)
+		}
+		if e := realtimetest.Receive(t, s, genai.RealtimeEventContentToolCalls); len(e.Content.ToolCalls) != 1 || e.Content.ToolCalls[0].Arguments != `{"city":"Paris"}` {
+			t.Fatalf("revised call %+v", e.Content.ToolCalls)
+		}
+		late := genai.ToolCallResult{ID: "call-a", Name: "weather", Result: "rain"}
+		valid := genai.ToolCallResult{ID: "call-b", Name: "weather", Result: "sun"}
+		for _, batch := range [][]genai.ToolCallResult{{late}, {valid, late}} {
+			err := s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: batch})
+			if cancelled, ok := errors.AsType[*genai.RealtimeToolCallCancelledError](err); !ok || !slices.Equal(cancelled.ToolCallIDs, []string{"call-a"}) {
+				t.Fatalf("cancelled result: %v", err)
+			}
+		}
+		if err := s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{late, {ID: "call-x", Name: "weather", Result: "?"}}}); err == nil {
+			t.Fatal("accepted an unknown result")
+		} else if _, ok := errors.AsType[*genai.RealtimeToolCallCancelledError](err); ok {
+			t.Fatalf("unknown result classified as cancelled: %v", err)
+		}
+		if err := s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{valid}}); err != nil {
+			t.Fatal(err)
+		}
+		// The late result starts a new run with its own turn.
+		if e := realtimetest.Receive(t, s, genai.RealtimeEventGenerationDone); e.ResponseID != "run-2" {
+			t.Fatalf("generation done %+v", e)
+		}
+		if e := realtimetest.Receive(t, s, genai.RealtimeEventTurnDone); e.ResponseID != "run-2" {
+			t.Fatalf("turn done %+v", e)
+		}
+		for _, err := range s.Receive(t.Context()) {
+			if err == nil || err.Error() != `moss realtime function call has unexpected execution mode "async_effect"` {
+				t.Fatalf("Receive() = %v", err)
+			}
 		}
 	})
 

@@ -260,7 +260,7 @@ func TestLiveTools(t *testing.T) {
 	t.Run("From", func(t *testing.T) {
 		t.Parallel()
 		var got LiveTools
-		tools := []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}}
+		tools := []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}}
 		if err := got.From(tools, LiveFunctionNonBlocking); err != nil {
 			t.Fatal(err)
 		}

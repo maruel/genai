@@ -108,6 +108,30 @@ func (s *speechSeekOnce) Seek(offset int64, whence int) (int64, error) {
 
 const liveEndpoint = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
 
+// liveRecorder records or replays the Live sessions of c under
+// testdata/<test name>.
+func liveRecorder(t testing.TB, c *gemini.Client) *internaltest.RealtimeRecorder {
+	return &internaltest.RealtimeRecorder{
+		Provider: c,
+		T:        t,
+		Target:   liveEndpoint,
+		Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
+		Updating: internaltest.UpdatingRecordings(),
+		Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
+			out := slices.Clone(opts)
+			for i, opt := range out {
+				if o, ok := opt.(*gemini.RealtimeOption); ok {
+					clone := *o
+					clone.Endpoint = endpoint
+					out[i] = &clone
+					return out
+				}
+			}
+			return append(out, &gemini.RealtimeOption{Endpoint: endpoint})
+		},
+	}
+}
+
 var thinkingModels = []string{
 	"gemini-3.8-flash",
 	"gemini-4-hydrogen",
@@ -145,6 +169,35 @@ func TestClient(t *testing.T) {
 	t.Parallel()
 
 	t.Run("ConnectLiveRaw", testClientConnectLiveRaw)
+	t.Run("BackgroundTool", func(t *testing.T) {
+		t.Parallel()
+		key := internaltest.GetEnv("GEMINI_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey(key), genai.ProviderOptionModel("gemini-3.8-live"), genai.ProviderOptionModalities{genai.ModalityAudio})
+		if err != nil {
+			t.Fatal(err)
+		}
+		schema := genai.JSONSchema(`{"type":"object","properties":{}}`)
+		// get_time stays BLOCKING beside the NON_BLOCKING background tool; the
+		// recorded setup carries both behaviors.
+		s, err := liveRecorder(t, c).ConnectRealtime(t.Context(),
+			genai.RealtimeOptionInstructions("Reply in English. When the user asks for the access code, call lookup_code and tell them it is on its way. Read the code once the result arrives."),
+			&genai.RealtimeOptionAudio{OutputTranscription: true},
+			&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
+				{Name: "get_time", Description: "Get the current time", InputSchemaOverride: schema},
+				{Name: "lookup_code", Description: "Look up the current access code", InputSchemaOverride: schema, Mode: genai.RealtimeToolBackground},
+			}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s)
+		got := internaltest.BackgroundToolTurn(t, s, "What is the access code? Call lookup_code, then tell me the code.", "lookup_code", `{"code":"violet seven"}`)
+		if !strings.Contains(strings.ToLower(got), "violet") {
+			t.Fatalf("reply %q does not contain the result", got)
+		}
+	})
 	t.Run("ConnectRealtime", func(t *testing.T) {
 		t.Parallel()
 
@@ -223,7 +276,7 @@ func TestClient(t *testing.T) {
 				}
 				_, _, _ = ws.Read(ctx)
 			})
-			s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 48000}, InputLanguage: "en-US", InputTranscription: true, OutputTranscription: true}, &gemini.RealtimeOption{Endpoint: endpoint, SessionResumption: true, Compression: &gemini.RealtimeCompression{}}, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}})
+			s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 48000}, InputLanguage: "en-US", InputTranscription: true, OutputTranscription: true}, &gemini.RealtimeOption{Endpoint: endpoint, SessionResumption: true, Compression: &gemini.RealtimeCompression{}}, &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -421,7 +474,7 @@ func TestClient(t *testing.T) {
 					}
 					realtimetest.Write(t, ctx, ws, `{"serverContent":{"generationComplete":true,"turnComplete":true,"interactionStatus":"IDLE"}}`)
 				})
-				s, err := liveClientForModel(t, "gemini-3.8-live-extended-thinking").ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint}, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}})
+				s, err := liveClientForModel(t, "gemini-3.8-live-extended-thinking").ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint}, &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -475,7 +528,7 @@ func TestClient(t *testing.T) {
 				result <- realtimetest.Read(t, ctx, ws)
 				_, _, _ = ws.Read(ctx)
 			})
-			cfg := []genai.RealtimeOption{&genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}}
+			cfg := []genai.RealtimeOption{&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}}
 			s, err := liveClient(t).ConnectRealtime(t.Context(), append([]genai.RealtimeOption{&gemini.RealtimeOption{Endpoint: endpoint}}, cfg...)...)
 			if err != nil {
 				t.Fatal(err)
@@ -538,9 +591,8 @@ func TestClient(t *testing.T) {
 			if len(remaining) != 1 || internaltest.AssertType[map[string]any](t, remaining[0])["id"] != "still-pending" {
 				t.Fatalf("rejected batch mutated wire or correlation: %+v", remaining)
 			}
-			cancelled := realtimetest.Receive(t, s, genai.RealtimeEventProvider)
-			cancel, ok := cancelled.ProviderEvent.(*gemini.ToolCallCancellation)
-			if !ok || cancelled.Kind != genai.RealtimeEventProvider || cancelled.ProviderEvent.RealtimeEventName() != "toolCallCancellation" || !reflect.DeepEqual(cancel.IDs, []string{"cancel-me"}) {
+			cancelled := realtimetest.Receive(t, s, genai.RealtimeEventToolCallsCancelled)
+			if !reflect.DeepEqual(cancelled.Content.ToolCallIDs, []string{"cancel-me"}) {
 				t.Fatalf("cancellation: %+v %+v", call, cancelled)
 			}
 			err = s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{late}})
@@ -578,7 +630,7 @@ func TestClient(t *testing.T) {
 						realtimetest.Write(t, ctx, ws, `{"toolCall":{"functionCalls":[{"id":"`+reusedID+`","name":"lookup","args":{}}]}}`)
 						_, _, _ = ws.Read(ctx)
 					})
-					s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &gemini.RealtimeOption{Endpoint: endpoint})
+					s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &gemini.RealtimeOption{Endpoint: endpoint})
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -591,7 +643,7 @@ func TestClient(t *testing.T) {
 					if err := s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: "answered", Name: "lookup", Result: "ok"}}}); err != nil {
 						t.Fatal(err)
 					}
-					realtimetest.Receive(t, s, genai.RealtimeEventProvider)
+					realtimetest.Receive(t, s, genai.RealtimeEventToolCallsCancelled)
 					for _, id := range []string{"answered", "unknown"} {
 						err := s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: id, Name: "lookup", Result: "late"}}})
 						if _, ok := errors.AsType[*genai.RealtimeToolCallCancelledError](err); err == nil || ok {
@@ -657,7 +709,7 @@ func TestClient(t *testing.T) {
 						}
 					})
 					realtimetest.Receive(t, s, genai.RealtimeEventContentToolCalls)
-					realtimetest.Receive(t, s, genai.RealtimeEventProvider)
+					realtimetest.Receive(t, s, genai.RealtimeEventToolCallsCancelled)
 					next, stop := iter.Pull2(s.Receive(t.Context()))
 					event, err, ok := next()
 					stop()
@@ -976,7 +1028,7 @@ func TestClient(t *testing.T) {
 				got <- realtimetest.Read(t, ctx, ws)
 				_, _, _ = ws.Read(ctx)
 			})
-			s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &gemini.RealtimeOption{Endpoint: endpoint})
+			s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &gemini.RealtimeOption{Endpoint: endpoint})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -2652,25 +2704,7 @@ func TestClient(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			rec := &internaltest.RealtimeRecorder{
-				Provider: c,
-				T:        t,
-				Target:   liveEndpoint,
-				Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
-				Updating: internaltest.UpdatingRecordings(),
-				Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
-					out := slices.Clone(opts)
-					for i, opt := range out {
-						if o, ok := opt.(*gemini.RealtimeOption); ok {
-							clone := *o
-							clone.Endpoint = endpoint
-							out[i] = &clone
-							return out
-						}
-					}
-					return append(out, &gemini.RealtimeOption{Endpoint: endpoint})
-				},
-			}
+			rec := liveRecorder(t, c)
 			if (model.Model == "gemini-3.8-live-extended-thinking" || model.Model == "gemini-4-live") && model.Reason {
 				// The non-thinking live model keeps its fixed latency profile.
 				return &internaltest.InjectRealtimeOptions{

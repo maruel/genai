@@ -34,7 +34,7 @@ import (
 // [RealtimeProbeTools], and for [RealtimeProbeImage] text output when the model
 // supports it or audio output with output transcription otherwise. The
 // audio-tool probe needs audio output.
-type RealtimeSessionFactory func(ctx context.Context, probe RealtimeProbe, tools []genai.ToolDef) (genai.RealtimeSession, error)
+type RealtimeSessionFactory func(ctx context.Context, probe RealtimeProbe, tools []genai.RealtimeTool) (genai.RealtimeSession, error)
 
 // RealtimeProbe identifies one core realtime probe.
 type RealtimeProbe string
@@ -301,7 +301,7 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (sc
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	report, err := RunRealtime(ctx, func(ctx context.Context, probe RealtimeProbe, tools []genai.ToolDef) (genai.RealtimeSession, error) {
+	report, err := RunRealtime(ctx, func(ctx context.Context, probe RealtimeProbe, tools []genai.RealtimeTool) (genai.RealtimeSession, error) {
 		instructions := "Follow the user's request exactly."
 		if len(tools) != 0 {
 			// LFM3-Audio and similar models need their documented text-only
@@ -441,12 +441,11 @@ const (
 )
 
 // realtimeToolDefs returns the session tools the tool probe expects.
-func realtimeToolDefs() []genai.ToolDef {
-	return []genai.ToolDef{{
+func realtimeToolDefs() []genai.RealtimeTool {
+	return []genai.RealtimeTool{{
 		Name:                realtimeToolName,
 		Description:         "Look up the current access code",
-		InputSchemaOverride: genai.JSONSchema(`{"type":"object","properties":{}}`),
-	}}
+		InputSchemaOverride: genai.JSONSchema(`{"type":"object","properties":{}}`)}}
 }
 
 // realtimeValidateInfo checks the formats, the input kinds, and the turn mode the
@@ -729,7 +728,7 @@ func realtimeToolAnswer(probe RealtimeProbe, ev *realtimeEvents, calls *genai.Re
 				}
 				text.WriteString(e.Content.Text)
 			}
-		case genai.RealtimeEventContentReasoning, genai.RealtimeEventError, genai.RealtimeEventGenerationDone, genai.RealtimeEventInputSpeechEnd, genai.RealtimeEventInputSpeechStart, genai.RealtimeEventTranscriptInput, genai.RealtimeEventTranscriptInputInterim, genai.RealtimeEventInterrupted, genai.RealtimeEventProvider, genai.RealtimeEventContentToolCalls, genai.RealtimeEventTurnDone, genai.RealtimeEventUsage:
+		case genai.RealtimeEventContentReasoning, genai.RealtimeEventError, genai.RealtimeEventGenerationDone, genai.RealtimeEventInputSpeechEnd, genai.RealtimeEventInputSpeechStart, genai.RealtimeEventTranscriptInput, genai.RealtimeEventTranscriptInputInterim, genai.RealtimeEventInterrupted, genai.RealtimeEventProvider, genai.RealtimeEventContentToolCalls, genai.RealtimeEventToolCallsCancelled, genai.RealtimeEventTurnDone, genai.RealtimeEventUsage:
 		}
 	}
 	started := false

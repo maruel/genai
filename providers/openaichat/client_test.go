@@ -177,7 +177,7 @@ func TestClient(t *testing.T) {
 						realtimetest.Write(t, ctx, ws, b)
 					}
 				})
-				s, err := realtimeClient(t).ConnectRealtime(t.Context(), genai.RealtimeTurnManual, &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "Lookup a value", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &genai.RealtimeOptionAudio{InputLanguage: "fr-CA", InputTranscription: true, OutputTranscription: true}, &openaichat.RealtimeOption{Endpoint: endpoint, InputTranscriptionModel: "gpt-realtime-whisper"})
+				s, err := realtimeClient(t).ConnectRealtime(t.Context(), genai.RealtimeTurnManual, &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "Lookup a value", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &genai.RealtimeOptionAudio{InputLanguage: "fr-CA", InputTranscription: true, OutputTranscription: true}, &openaichat.RealtimeOption{Endpoint: endpoint, InputTranscriptionModel: "gpt-realtime-whisper"})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -447,7 +447,7 @@ func TestClient(t *testing.T) {
 					t.Fatal("server VAD advertised audio commit")
 				}
 				instr := "be terse"
-				tools := []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}
+				tools := []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}
 				none := genai.ToolCallNone
 				tokens := int64(128)
 				mods := genai.Modalities{genai.ModalityText}
@@ -804,7 +804,7 @@ func TestClient(t *testing.T) {
 						realtimetest.Write(t, ctx, ws, `{"type":"response.created","response":{"id":"r"}}`)
 						realtimetest.Write(t, ctx, ws, payload)
 					})
-					s, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &openaichat.RealtimeOption{Endpoint: endpoint})
+					s, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &openaichat.RealtimeOption{Endpoint: endpoint})
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -864,7 +864,7 @@ func TestClient(t *testing.T) {
 						}
 						realtimetest.Write(t, ctx, ws, string(b))
 					})
-					if _, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &openaichat.RealtimeOption{Endpoint: endpoint}); err == nil {
+					if _, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &openaichat.RealtimeOption{Endpoint: endpoint}); err == nil {
 						t.Fatal("provider silently changed configuration")
 					}
 				})
@@ -900,7 +900,7 @@ func TestClient(t *testing.T) {
 					}
 					realtimetest.Write(t, ctx, ws, string(b))
 				})
-				s, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: want}}}, &openaichat.RealtimeOption{Endpoint: endpoint})
+				s, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", InputSchemaOverride: want}}}, &openaichat.RealtimeOption{Endpoint: endpoint})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -931,7 +931,7 @@ func TestClient(t *testing.T) {
 					}
 					realtimetest.Write(t, ctx, ws, string(b))
 				})
-				_, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object","properties":{"n":{"minimum":9007199254740992}}}`)}}}, &openaichat.RealtimeOption{Endpoint: endpoint})
+				_, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object","properties":{"n":{"minimum":9007199254740992}}}`)}}}, &openaichat.RealtimeOption{Endpoint: endpoint})
 				if err == nil {
 					t.Fatal("adjacent integers above 2^53 were treated as equal")
 				}
@@ -1070,7 +1070,7 @@ func TestClient(t *testing.T) {
 							}
 						}
 					})
-					s, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &openaichat.RealtimeOption{Endpoint: endpoint})
+					s, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}}, &openaichat.RealtimeOption{Endpoint: endpoint})
 					if err != nil {
 						t.Fatal(err)
 					}

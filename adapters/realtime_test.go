@@ -27,8 +27,8 @@ func TestRealtimeWithToolCallLoop(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	oldTools := []genai.ToolDef{{Name: "old", Description: "Old", Callback: func(context.Context, *struct{}) (string, error) { return "old", nil }}}
-	newTools := []genai.ToolDef{{Name: "lookup", Description: "Lookup", Callback: func(_ context.Context, in *struct {
+	oldTools := []genai.RealtimeTool{{Name: "old", Description: "Old", Callback: func(context.Context, *struct{}) (string, error) { return "old", nil }}}
+	newTools := []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", Callback: func(_ context.Context, in *struct {
 		Query string `json:"query"`
 	}) (string, error) {
 		return "result for " + in.Query, nil
@@ -98,7 +98,7 @@ func TestRealtimeWithToolCallLoopMissingCallback(t *testing.T) {
 		}
 		return nil
 	}
-	loop := adapters.RealtimeWithToolCallLoop(s, []genai.ToolDef{{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}})
+	loop := adapters.RealtimeWithToolCallLoop(s, []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}})
 	if err := loop.Send(t.Context(), genai.RealtimeInputContent{Text: "look up", Generate: true}); err != nil {
 		t.Fatal(err)
 	}

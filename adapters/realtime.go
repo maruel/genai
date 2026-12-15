@@ -10,7 +10,6 @@ import (
 	"context"
 	"fmt"
 	"iter"
-	"slices"
 	"sync"
 
 	"github.com/maruel/genai"
@@ -30,7 +29,7 @@ func (s *realtimeToolSession) Send(ctx context.Context, in genai.RealtimeInput) 
 	}
 	if update, ok := in.(genai.RealtimeUpdate); ok && update.Tools != nil {
 		s.mu.Lock()
-		s.tools = cloneToolDefs(*update.Tools)
+		s.tools = toolDefs(*update.Tools)
 		s.mu.Unlock()
 	}
 	return nil
@@ -62,7 +61,7 @@ func (s *realtimeToolSession) runTools(ctx context.Context, calls []genai.ToolCa
 		return nil
 	}
 	s.mu.RLock()
-	tools := cloneToolDefs(s.tools)
+	tools := s.tools
 	s.mu.RUnlock()
 	results := make([]genai.ToolCallResult, len(calls))
 	for i := range calls {
@@ -95,17 +94,19 @@ func (s *realtimeToolSession) runTools(ctx context.Context, calls []genai.ToolCa
 // RealtimeWithToolCallLoop wraps a realtime session and executes tool calls in a
 // loop. The caller still owns the event loop and decides when to stop.
 //
-// It updates its tool declarations after a successful RealtimeUpdate, so
-// later tool calls use the currently configured tools. Tools without a callback
-// are rejected when called.
-func RealtimeWithToolCallLoop(s genai.RealtimeSession, tools []genai.ToolDef) genai.RealtimeSession {
-	return &realtimeToolSession{RealtimeSession: s, tools: cloneToolDefs(tools)}
+// It runs every call as it arrives, background calls included, and blocks
+// Receive meanwhile. It updates its tool declarations after a successful
+// RealtimeUpdate, so later tool calls use the currently configured tools. Tools
+// without a callback are rejected when called.
+func RealtimeWithToolCallLoop(s genai.RealtimeSession, tools []genai.RealtimeTool) genai.RealtimeSession {
+	return &realtimeToolSession{RealtimeSession: s, tools: toolDefs(tools)}
 }
 
-func cloneToolDefs(in []genai.ToolDef) []genai.ToolDef {
-	out := slices.Clone(in)
-	for i := range out {
-		out[i].InputSchemaOverride = slices.Clone(out[i].InputSchemaOverride)
+// toolDefs copies the definitions of tools.
+func toolDefs(in []genai.RealtimeTool) []genai.ToolDef {
+	out := make([]genai.ToolDef, len(in))
+	for i := range in {
+		out[i] = in[i].ToolDef
 	}
 	return out
 }

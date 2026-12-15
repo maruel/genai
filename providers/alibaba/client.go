@@ -311,7 +311,10 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		case *genai.RealtimeOptionTools:
 			cfg.Tools = make([]Tool, len(o.Tools))
 			for i := range o.Tools {
-				if err := cfg.Tools[i].from(&o.Tools[i]); err != nil {
+				if o.Tools[i].Mode != genai.RealtimeToolSync {
+					return nil, fmt.Errorf("alibaba realtime tool %q: %w", o.Tools[i].Name, &base.ErrNotSupported{Options: []string{"RealtimeToolBackground"}})
+				}
+				if err := cfg.Tools[i].from(&o.Tools[i].ToolDef); err != nil {
 					return nil, err
 				}
 			}

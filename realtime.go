@@ -167,7 +167,7 @@ func (RealtimeOptionTranscription) Validate() error { return nil }
 
 // RealtimeOptionTools declares session tools. The application owns their execution.
 type RealtimeOptionTools struct {
-	Tools []ToolDef
+	Tools []RealtimeTool
 }
 
 // Validate implements [RealtimeOption].
@@ -175,21 +175,61 @@ func (o *RealtimeOptionTools) Validate() error {
 	return validateRealtimeTools(o.Tools)
 }
 
-func validateRealtimeTools(tools []ToolDef) error {
+// RealtimeTool declares one session tool and how its calls relate to the
+// response that issues them.
+type RealtimeTool struct {
+	ToolDef
+
+	// Mode selects synchronous or background execution. A provider that cannot
+	// run a tool in the background rejects [RealtimeToolBackground] with
+	// base.ErrNotSupported.
+	Mode RealtimeToolMode
+}
+
+// Validate checks the definition, the mode, and that the tool has a callback or
+// an object input schema.
+func (t *RealtimeTool) Validate() error {
+	if err := t.ToolDef.Validate(); err != nil {
+		return err
+	}
+	if t.Mode != RealtimeToolSync && t.Mode != RealtimeToolBackground {
+		return fmt.Errorf("tool %q has unknown mode %d", t.Name, t.Mode)
+	}
+	if t.Callback == nil && len(t.InputSchemaOverride) == 0 {
+		return fmt.Errorf("tool %q requires a callback or input schema", t.Name)
+	}
+	schema, err := t.GetInputSchema()
+	if err != nil {
+		return fmt.Errorf("tool %q schema: %w", t.Name, err)
+	}
+	var object map[string]jsontext.Value
+	if err := json.Unmarshal(schema, &object); err != nil || object == nil {
+		return fmt.Errorf("tool %q requires an object input schema", t.Name)
+	}
+	return nil
+}
+
+// RealtimeToolMode selects how a realtime tool call relates to its response.
+type RealtimeToolMode int
+
+// [RealtimeToolMode] values.
+const (
+	// RealtimeToolSync blocks the response on the call: the turn completes only
+	// after the caller sends the result. It is the zero value.
+	RealtimeToolSync RealtimeToolMode = iota
+	// RealtimeToolBackground runs a read-only call without blocking the
+	// response. The model may keep speaking and end the turn before the result
+	// arrives; the result batch then starts a new response. Declare only tools
+	// without side effects: the provider may cancel a pending call with
+	// [RealtimeEventToolCallsCancelled], and a model may call the tool again
+	// with revised arguments.
+	RealtimeToolBackground
+)
+
+func validateRealtimeTools(tools []RealtimeTool) error {
 	for i := range tools {
 		if err := tools[i].Validate(); err != nil {
 			return fmt.Errorf("tool %d: %w", i, err)
-		}
-		if tools[i].Callback == nil && len(tools[i].InputSchemaOverride) == 0 {
-			return fmt.Errorf("tool %q requires a callback or input schema", tools[i].Name)
-		}
-		schema, err := tools[i].GetInputSchema()
-		if err != nil {
-			return fmt.Errorf("tool %q schema: %w", tools[i].Name, err)
-		}
-		var object map[string]jsontext.Value
-		if err := json.Unmarshal(schema, &object); err != nil || object == nil {
-			return fmt.Errorf("tool %q requires an object input schema", tools[i].Name)
 		}
 		for j := range i {
 			if tools[j].Name == tools[i].Name {
@@ -257,8 +297,10 @@ type RealtimeInput interface {
 }
 
 // RealtimeToolCallCancelledError means a tool result batch matched one or more
-// calls the provider cancelled. The batch was rejected locally without wire
-// effects. Callers may discard the listed calls and retry the remaining results.
+// calls the provider cancelled, as reported by
+// [RealtimeEventToolCallsCancelled]. A result can race that event. The batch was
+// rejected locally without wire effects. Callers may discard the listed calls
+// and retry the remaining results.
 type RealtimeToolCallCancelledError struct {
 	// ToolCallIDs are the cancelled calls matched in the rejected batch.
 	ToolCallIDs []string
@@ -293,7 +335,11 @@ func (e *RealtimeToolCallCancelledError) Error() string {
 //
 // ToolResults answers completed calls. Send complete batches to preserve
 // parallel call order. Tool results always request a response; Generate is
-// ignored for this payload.
+// ignored for this payload. Results of [RealtimeToolSync] calls continue the
+// turn that issued them. Results of [RealtimeToolBackground] calls may arrive
+// after that turn's [RealtimeEventTurnDone]; they start a new response, which
+// ends with its own TurnDone. Results for cancelled calls fail with
+// [RealtimeToolCallCancelledError].
 type RealtimeInputContent struct {
 	// Audio appends PCM at Info().InputFormat. It may be empty only with Commit.
 	Audio []byte
@@ -301,7 +347,8 @@ type RealtimeInputContent struct {
 	Doc Doc
 	// Text adds a user text turn. It may be empty only with Generate.
 	Text string
-	// ToolResults answers completed calls. It always requests a response.
+	// ToolResults answers completed calls. It always requests a response, which
+	// starts a new one for background calls whose turn already ended.
 	ToolResults []ToolCallResult
 	// Commit commits buffered audio. Alone it does not request a reply; with
 	// Generate it commits before requesting one.
@@ -388,13 +435,13 @@ func (i RealtimeTruncate) Validate() error {
 func (RealtimeTruncate) realtimeInput() {}
 
 // RealtimeUpdate changes live session settings. A nil field is unchanged.
-// Tools may be an empty list to clear declarations. Instructions may be empty
+// Tools replaces every declaration and may be an empty list to clear them. Instructions may be empty
 // to clear them. MaxOutputTokens must be positive. TurnDetection selects manual
 // or server turns. Voice changes only before output audio on providers that
 // report VoiceBeforeOutput.
 type RealtimeUpdate struct {
 	Instructions     *string
-	Tools            *[]ToolDef
+	Tools            *[]RealtimeTool
 	ToolChoice       *ToolCallRequest
 	MaxOutputTokens  *int64
 	OutputModalities *Modalities
@@ -460,9 +507,20 @@ const (
 	RealtimeEventContentReasoning RealtimeEventKind = "reasoning"
 	// RealtimeEventContentToolCalls carries complete function calls from one response.
 	// Arguments are validated JSON, and IDs are unique and nonempty. The caller
-	// executes the calls and sends the results in [RealtimeInputContent.ToolResults]. The
-	// turn cannot complete until it receives those results.
+	// executes the calls and sends the results in [RealtimeInputContent.ToolResults].
+	// A turn with [RealtimeToolSync] calls cannot complete until it receives
+	// their results. A [RealtimeToolBackground] call does not hold the turn:
+	// GenerationDone and TurnDone may follow before its result, and the result
+	// batch starts a new response.
 	RealtimeEventContentToolCalls RealtimeEventKind = "tool_calls"
+	// RealtimeEventToolCallsCancelled reports that the provider cancelled
+	// pending calls, listed in Content.ToolCallIDs. Stop executing them and do
+	// not send their results; a result for one of them fails with
+	// [RealtimeToolCallCancelledError]. A call that already ran cannot be
+	// recalled; undo its effects when possible. A provider that revises a call's
+	// arguments cancels the call and issues a new one with its own ID. The event
+	// does not end the turn.
+	RealtimeEventToolCallsCancelled RealtimeEventKind = "tool_calls_cancelled"
 	// RealtimeEventError reports a recoverable provider error. The session
 	// remains usable.
 	RealtimeEventError RealtimeEventKind = "error"
@@ -528,8 +586,8 @@ type RealtimeProviderEvent interface {
 }
 
 // RealtimeContent is the payload of a [RealtimeEvent]. The zero value means the
-// event carries no content. At most one of Audio, Text, or ToolCalls is set.
-// Final is valid only with Text.
+// event carries no content. At most one of Audio, Text, Reasoning, ToolCalls,
+// or ToolCallIDs is set. Final is valid only with Text.
 type RealtimeContent struct {
 	// Audio is owned PCM at Info().OutputFormat for Audio events.
 	Audio []byte
@@ -544,6 +602,8 @@ type RealtimeContent struct {
 	// nonempty IDs for ToolCalls events. Providers that omit call IDs must assign
 	// session-unique IDs and preserve the original provider correlation internally.
 	ToolCalls []ToolCall
+	// ToolCallIDs lists the cancelled calls for ToolCallsCancelled events.
+	ToolCallIDs []string
 }
 
 // Validate rejects multiple payload fields or Final without Text.
@@ -561,8 +621,11 @@ func (c *RealtimeContent) Validate() error {
 	if len(c.ToolCalls) != 0 {
 		n++
 	}
+	if len(c.ToolCallIDs) != 0 {
+		n++
+	}
 	if n > 1 {
-		return errors.New("realtime content sets more than one of Audio, Text, Reasoning, or ToolCalls")
+		return errors.New("realtime content sets more than one of Audio, Text, Reasoning, ToolCalls, or ToolCallIDs")
 	}
 	if c.Final && c.Text == "" {
 		return errors.New("realtime content Final requires Text")

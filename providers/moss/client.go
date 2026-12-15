@@ -176,6 +176,13 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 // instructions and tools. A text or context message with Generate asks for a
 // reply through a fixed instruction, since MOSS-Live has no plain reply
 // request. Connections end after 60 minutes; [SessionClosing] warns first.
+//
+// [genai.RealtimeToolBackground] tools are declared async_query and read-only.
+// The model says the task is queued and its turn ends before the result; the
+// result starts a new run. response.function_call.cancel_requested becomes
+// [genai.RealtimeEventToolCallsCancelled]; a result for a cancelled call fails
+// with [genai.RealtimeToolCallCancelledError] instead of the server's
+// invalid_tool_result.
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	if !strings.HasPrefix(c.model, "moss-live-") {
 		return nil, fmt.Errorf("moss realtime model %q: %w", c.model, &base.ErrNotSupported{})
@@ -232,6 +239,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 				return nil, err
 			}
 			cfg.tools = &tools
+			cfg.toolModes = toolModes(o.Tools)
 		case genai.ReasoningOutput:
 			// The session decodes no reasoning event, and IncludeReasoning
 			// only requests reasoning where available.
@@ -258,9 +266,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			},
 		},
 	}
-	if cfg.tools != nil {
-		s.toolNames = toolNameSet(*cfg.tools)
-	}
+	s.toolModes = cfg.toolModes
 	if err := s.setup(ctx, &cfg); err != nil {
 		return nil, errors.Join(err, ws.Close())
 	}

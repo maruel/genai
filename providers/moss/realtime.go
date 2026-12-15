@@ -95,6 +95,7 @@ type realtimeConfig struct {
 	voice        string
 	instructions *string
 	tools        *[]tool
+	toolModes    map[string]genai.RealtimeToolMode
 	outputRate   int
 }
 
@@ -114,12 +115,15 @@ type realtimeSession struct {
 	outText string // Output transcript delivered for outRun.
 
 	mu        sync.Mutex
-	toolNames map[string]struct{}
-	calls     map[string][]genai.ToolCall // Each pending call indexes its complete batch.
-	seen      map[string]struct{}         // Every call ID emitted, to drop repeats.
-	callRuns  map[string]string           // Unanswered call ID → the run that issued it.
-	answered  map[string][]string         // Call ID of a written result → its batch, until the server creates every item.
-	created   map[string]struct{}         // Answered call IDs whose item the server created.
+	toolModes map[string]genai.RealtimeToolMode // Declared tool name → mode.
+	calls     map[string][]genai.ToolCall       // Each pending call indexes its complete batch.
+	seen      map[string]struct{}               // Every call ID emitted, to drop repeats.
+	// callRuns maps an unanswered sync call ID to the run that issued it; the
+	// run's turn waits for its result. Background calls never hold a turn.
+	callRuns  map[string]string
+	answered  map[string][]string // Call ID of a written result → its batch, until the server creates every item.
+	created   map[string]struct{} // Answered call IDs whose item the server created.
+	cancelled map[string]string   // Cancelled pending call ID → tool name, bounded by seen.
 }
 
 func (s *realtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
@@ -313,21 +317,21 @@ func (s *realtimeSession) update(ctx context.Context, u *genai.RealtimeUpdate) e
 	if cfg.Instructions != nil && utf8.RuneCountInString(*cfg.Instructions) > maxInstructions {
 		return fmt.Errorf("moss realtime instructions exceed %d characters", maxInstructions)
 	}
-	var names map[string]struct{}
+	var modes map[string]genai.RealtimeToolMode
 	if u.Tools != nil {
 		tools, err := toTools(*u.Tools)
 		if err != nil {
 			return err
 		}
 		cfg.Tools = &tools
-		names = toolNameSet(tools)
+		modes = toolModes(*u.Tools)
 	}
 	if err := s.write(ctx, &clientMessage{Action: "session.update", Session: &cfg}); err != nil {
 		return err
 	}
 	if u.Tools != nil {
 		s.mu.Lock()
-		s.toolNames = names
+		s.toolModes = modes
 		s.mu.Unlock()
 	}
 	return nil
@@ -362,9 +366,27 @@ func (s *realtimeSession) sendContent(ctx context.Context, v *genai.RealtimeInpu
 
 // sendToolResults writes one output item per call. Receive requests the
 // continuation once the server created every item of the batch.
+//
+// MOSS answers a result for a cancelled call with error invalid_tool_result,
+// after the session already reported the cancellation. Such a batch is rejected
+// locally instead, with every other result in it still pending.
 func (s *realtimeSession) sendToolResults(ctx context.Context, results []genai.ToolCallResult) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	var cancelled []string
+	for i := range results {
+		if name, ok := s.cancelled[results[i].ID]; ok && name == results[i].Name {
+			cancelled = append(cancelled, results[i].ID)
+		}
+	}
+	if len(cancelled) != 0 {
+		for i := range results {
+			if !slices.Contains(cancelled, results[i].ID) && !slices.ContainsFunc(s.calls[results[i].ID], func(c genai.ToolCall) bool { return c.ID == results[i].ID && c.Name == results[i].Name }) {
+				return errors.New("moss realtime tool result does not match a pending call")
+			}
+		}
+		return &genai.RealtimeToolCallCancelledError{ToolCallIDs: cancelled}
+	}
 	batch := s.calls[results[0].ID]
 	if len(batch) != len(results) {
 		return errors.New("moss realtime tool results must complete a pending call batch")
@@ -496,17 +518,36 @@ func (s *realtimeSession) translate(ctx context.Context, data []byte) error {
 	case "response.ended":
 		return s.endRun(d)
 	case "response.function_call_arguments.done":
-		calls, err := s.registerCalls(d.ResponseID, []functionCall{{Type: "function_call", CallID: d.CallID, Name: d.Name, Arguments: d.Arguments}})
+		mode := genai.RealtimeToolSync
+		switch d.ExecutionMode {
+		case "", "sync":
+		case execModeQuery:
+			mode = genai.RealtimeToolBackground
+		default:
+			return fmt.Errorf("moss realtime function call has unexpected execution mode %q", d.ExecutionMode)
+		}
+		calls, err := s.registerCalls(d.ResponseID, mode, []functionCall{{Type: "function_call", CallID: d.CallID, Name: d.Name, Arguments: d.Arguments}})
 		if err != nil || len(calls) == 0 {
 			return err
 		}
 		e.Kind = genai.RealtimeEventContentToolCalls
 		e.Content.ToolCalls = calls
+	case "response.function_call.cancel_requested":
+		// MOSS sends it after a revision or a cancellation of an async task,
+		// and documents it for a timeout; a revision then issues a new call.
+		if d.CallID == "" {
+			return errors.New("moss realtime cancel_requested omitted its call ID")
+		}
+		if !s.cancelCall(d.CallID) {
+			return nil
+		}
+		e.Kind = genai.RealtimeEventToolCallsCancelled
+		e.Content.ToolCallIDs = []string{d.CallID}
 	case "response.done":
 		if d.Response == nil {
 			return errors.New("moss realtime response.done omitted the response")
 		}
-		calls, err := s.registerCalls(d.Response.ID, d.Response.Output)
+		calls, err := s.registerCalls(d.Response.ID, genai.RealtimeToolSync, d.Response.Output)
 		if err != nil || len(calls) == 0 {
 			return err
 		}
@@ -625,9 +666,11 @@ func (s *realtimeSession) stoppedRun(run string) *stoppedRun {
 	return nil
 }
 
-// endRun completes a run. MOSS continues a run after its tool results under
-// the same run ID and ends it once. A run that ends with unanswered calls ends
-// generation only; the turn continues after the results.
+// endRun completes a run. MOSS continues a run after its sync tool results
+// under the same run ID and ends it once. A run that ends with unanswered sync
+// calls ends generation only; the turn continues after the results. A run
+// that issued a background call ends its turn: as observed live, the result
+// starts a new run once response.create names it.
 func (s *realtimeSession) endRun(d *serverData) error {
 	if d.RunID == "" {
 		return errors.New("moss realtime response.ended omitted its run ID")
@@ -658,9 +701,10 @@ func (s *realtimeSession) endRun(d *serverData) error {
 	return nil
 }
 
-// registerCalls validates new calls of run and records them as one pending
-// batch. response.done repeats calls already announced; those are dropped.
-func (s *realtimeSession) registerCalls(run string, items []functionCall) ([]genai.ToolCall, error) {
+// registerCalls validates new calls of run, which must be declared with mode,
+// and records them as one pending batch. response.done repeats calls already
+// announced; those are dropped.
+func (s *realtimeSession) registerCalls(run string, mode genai.RealtimeToolMode, items []functionCall) ([]genai.ToolCall, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var calls []genai.ToolCall
@@ -675,7 +719,7 @@ func (s *realtimeSession) registerCalls(run string, items []functionCall) ([]gen
 		if _, ok := s.seen[c.CallID]; ok {
 			continue
 		}
-		if _, ok := s.toolNames[c.Name]; !ok || !jsontext.Value(c.Arguments).IsValid() {
+		if m, ok := s.toolModes[c.Name]; !ok || m != mode || !jsontext.Value(c.Arguments).IsValid() {
 			return nil, errors.New("invalid moss realtime function call")
 		}
 		if slices.ContainsFunc(calls, func(t genai.ToolCall) bool { return t.ID == c.CallID }) {
@@ -697,9 +741,38 @@ func (s *realtimeSession) registerCalls(run string, items []functionCall) ([]gen
 	for i := range calls {
 		s.seen[calls[i].ID] = struct{}{}
 		s.calls[calls[i].ID] = calls
-		s.callRuns[calls[i].ID] = run
+		if mode == genai.RealtimeToolSync {
+			s.callRuns[calls[i].ID] = run
+		}
 	}
 	return slices.Clone(calls), nil
+}
+
+// cancelCall drops the pending call id from its batch and remembers it so that
+// a late result fails with [genai.RealtimeToolCallCancelledError]. It reports
+// whether the session issued the call.
+func (s *realtimeSession) cancelCall(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.seen[id]; !ok {
+		return false
+	}
+	batch, ok := s.calls[id]
+	if !ok {
+		return true
+	}
+	i := slices.IndexFunc(batch, func(c genai.ToolCall) bool { return c.ID == id })
+	rest := slices.Delete(slices.Clone(batch), i, i+1)
+	for j := range rest {
+		s.calls[rest[j].ID] = rest
+	}
+	if s.cancelled == nil {
+		s.cancelled = make(map[string]string)
+	}
+	s.cancelled[id] = batch[i].Name
+	delete(s.calls, id)
+	delete(s.callRuns, id)
+	return true
 }
 
 func (s *realtimeSession) lock(ctx context.Context) error {
@@ -738,7 +811,7 @@ func decode(data []byte) (serverMessage, error) {
 	return m, nil
 }
 
-func toTools(defs []genai.ToolDef) ([]tool, error) {
+func toTools(defs []genai.RealtimeTool) ([]tool, error) {
 	if len(defs) > maxTools {
 		return nil, fmt.Errorf("moss realtime accepts at most %d tools", maxTools)
 	}
@@ -751,10 +824,10 @@ func toTools(defs []genai.ToolDef) ([]tool, error) {
 	return tools, nil
 }
 
-func toolNameSet(tools []tool) map[string]struct{} {
-	names := make(map[string]struct{}, len(tools))
-	for i := range tools {
-		names[tools[i].Name] = struct{}{}
+func toolModes(defs []genai.RealtimeTool) map[string]genai.RealtimeToolMode {
+	modes := make(map[string]genai.RealtimeToolMode, len(defs))
+	for i := range defs {
+		modes[defs[i].Name] = defs[i].Mode
 	}
-	return names
+	return modes
 }

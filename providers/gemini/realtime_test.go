@@ -113,7 +113,7 @@ func TestRealtimeContextUpdate(t *testing.T) {
 		close(sent)
 	})
 	tool := genai.ToolDef{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}
-	s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.ToolDef{tool}}, &gemini.RealtimeOption{Endpoint: endpoint})
+	s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{ToolDef: tool}}}, &gemini.RealtimeOption{Endpoint: endpoint})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,11 +121,11 @@ func TestRealtimeContextUpdate(t *testing.T) {
 	instr := "be terse"
 	none := genai.ToolCallNone
 	auto := genai.ToolCallAny
-	second := genai.ToolDef{Name: "second", Description: "Second", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}
+	second := genai.RealtimeTool{Name: "second", Description: "Second", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}
 	for _, in := range []genai.RealtimeInput{
 		genai.RealtimeUpdate{Instructions: &instr},
 		genai.RealtimeUpdate{ToolChoice: &none},
-		genai.RealtimeUpdate{Tools: &[]genai.ToolDef{second}},
+		genai.RealtimeUpdate{Tools: &[]genai.RealtimeTool{second}},
 		genai.RealtimeUpdate{ToolChoice: &auto},
 	} {
 		if err := s.Send(t.Context(), in); err != nil {

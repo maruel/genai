@@ -89,6 +89,17 @@ func testConnectRealtime(t *testing.T) {
 		realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 		realtimetest.Receive(t, s, genai.RealtimeEventInputSpeechEnd)
 	})
+	t.Run("background tool", func(t *testing.T) {
+		c, err := alibaba.New(t.Context(), alibaba.BackendIntl, genai.ProviderOptionAPIKey("local-test"), genai.ProviderOptionModel(realtimeFlash))
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		tools := &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "Looks up.", InputSchemaOverride: []byte(`{"type":"object"}`), Mode: genai.RealtimeToolBackground}}}
+		if _, err := c.ConnectRealtime(t.Context(), &alibaba.RealtimeOption{Endpoint: "ws://127.0.0.1:1"}, tools); !errors.As(err, new(*base.ErrNotSupported)) {
+			t.Fatalf("expected ErrNotSupported, got %v", err)
+		}
+	})
 	t.Run("error", func(t *testing.T) {
 		for _, tc := range []struct {
 			name  string

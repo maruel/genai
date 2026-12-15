@@ -102,11 +102,17 @@ type RealtimeCompression struct {
 //     connection-scoped.
 //   - Explicit cancellation, audio commit, explicit generation and truncation
 //     are unsupported.
-//   - Tool results resume the provider automatically. Cancelled calls are
-//     reported as provider events, and a batch containing one fails with
-//     [genai.RealtimeToolCallCancelledError].
-//   - Extended-thinking models require non-blocking calls and may emit filler
-//     turns before the tool call.
+//   - Return one RealtimeInputContent batch with ToolResults. Tool results
+//     resume the provider automatically, so Generate is ignored for them.
+//     Cancelled calls are reported as [genai.RealtimeEventToolCallsCancelled];
+//     a batch containing one fails in full with
+//     [genai.RealtimeToolCallCancelledError], which lists the cancelled calls.
+//     Cancelled tool IDs cannot be reused.
+//   - Background tools are NON_BLOCKING; turnComplete may precede the result.
+//   - Standard models and gemini-4-live at the minimal thinking level use
+//     blocking calls for sync tools. Extended-thinking models, and
+//     gemini-4-live at a low, medium or high thinking level, require
+//     non-blocking calls and may emit filler turns before the tool call.
 //   - Usage snapshots cover one response. Interaction status, resumption and
 //     go-away are provider events.
 //   - Response IDs are adapter-local and span model output through turnComplete.
@@ -501,7 +507,7 @@ func (s *RealtimeSession) translate(msg *LiveServerMessage) error {
 			delete(s.tools, id)
 		}
 		s.toolMu.Unlock()
-		s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ProviderEvent: &ToolCallCancellation{IDs: c.IDs}})
+		s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventToolCallsCancelled, Content: genai.RealtimeContent{ToolCallIDs: c.IDs}})
 	}
 	if u := msg.UsageMetadata; u != nil {
 		id := ""

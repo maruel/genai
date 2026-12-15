@@ -1,0 +1,140 @@
+{"dir":"=","status":101,"headers":{"Date":["Tue, 15 Dec 2026 05:57:30 GMT"],"Eagleid":["083055a017973142499072780e"],"Server":["ESA"],"Set-Cookie":["acw_tc=083055a017973142499072780e2bf519d5f1e69d165875190de0d8ddee;path=/;HttpOnly;Max-Age=3600","cdn_sec_tc=083055a017973142499072780e2bf519d5f1e69d165875190de0d8ddee;path=/;HttpOnly;Max-Age=3600"],"Timing-Allow-Origin":["*"],"Via":["ens-cache13.l2us3[756,0,DP], ens-cache12.us24[793,0,DP], ens-cache12.us24[797,0]"],"X-Site-Cache-Status":["DYNAMIC"]}}
+{"dir":">","msg":"{\"action\":\"attach_session\",\"session_id\":null}"}
+{"dir":"<","msg":"{\"action\":\"session_attached\",\"data\":{\"actual_model_id\":\"moss-live-1.1-2026-12-03\",\"delegation\":\"none\",\"memory_scope\":\"session\",\"session_id\":\"d30a3c90-792a-48b6-8cc6-0a8241678735\"}}"}
+{"dir":">","msg":"{\"action\":\"session.update\",\"session\":{\"instructions\":\"Reply in English. When the user asks for the access code, call lookup_code and tell them it is on its way. Read the code once the result arrives.\",\"tools\":[{\"type\":\"function\",\"name\":\"lookup_code\",\"description\":\"Look up the current access code\",\"parameters\":{\"type\":\"object\",\"properties\":{}},\"execution_mode\":\"async_query\",\"read_only\":true}]}}"}
+{"dir":"<","msg":"{\"action\":\"session.updated\",\"data\":{\"error\":\"\",\"tools\":[\"lookup_code\"]}}"}
+{"dir":">","msg":"{\"action\":\"media.configure\",\"output_audio\":{\"format\":\"pcm16\",\"sample_rate\":24000},\"playback\":\"server\"}"}
+{"dir":"<","msg":"{\"action\":\"media.configured\",\"data\":{\"available\":{\"input_audio\":[\"pcm16\",\"opus\"],\"output_audio\":[\"pcm16\",\"opus\",\"mp3\"],\"profiles\":[\"low\",\"standard\"],\"video_codecs\":[\"vp9\",\"vp8\",\"h264\"]},\"error\":\"\",\"input_audio\":{\"channels\":1,\"format\":\"pcm16\",\"framing\":\"s16le\",\"sample_rate\":16000},\"output_audio\":{\"channels\":1,\"format\":\"pcm16\",\"framing\":\"s16le\",\"sample_rate\":24000},\"playback\":\"server\",\"profile\":\"custom\",\"video\":{\"interval_ms\":1000,\"jpeg_quality\":0.75,\"max_long_side\":512}}}"}
+{"dir":">","msg":"{\"action\":\"mic_state\",\"enabled\":true}"}
+{"dir":">","msg":"{\"action\":\"conversation.item.create\",\"item\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"What is the access code? Call lookup_code, then tell me the code.\"}}"}
+{"dir":">","msg":"{\"action\":\"response.create\",\"response\":{\"instructions\":\"Respond to the latest message in the conversation.\"}}"}
+{"dir":"<","msg":"{\"action\":\"conversation.item.created\",\"data\":{\"item\":{\"id\":\"item_51ca69609a31a4377b418acd\",\"role\":\"user\",\"type\":\"message\"},\"type\":\"conversation.item.created\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.created\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.function_call_arguments.done\",\"data\":{\"arguments\":\"{}\",\"arguments_sha256\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\",\"call_id\":\"a1cd8188-e2e3-435b-9025-ef437b2bcdd6\",\"execution_mode\":\"async_query\",\"item_id\":\"item_a1cd8188-e2e3-435b-9025-ef437b2bcdd6\",\"name\":\"lookup_code\",\"output_index\":0,\"response_id\":\"run-dcfebd2e-8542-43a7-bb8c-500602cc4284\",\"revision\":1,\"task_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9.call_d65d50898f8c4929b779de4a\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.started\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"1\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"2\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"3\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"4\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"5\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"6\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"7\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"8\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"9\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"text\":\"The\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"10\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"11\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"12\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"13\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"14\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"15\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"16\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"17\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"18\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"19\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"20\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"21\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"22\",\"duration_ms\":100,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"23\",\"duration_ms\":40,\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.done\",\"data\":{\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"text\":\"The access\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"text\":\"The access code\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"text\":\"The access code is\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"text\":\"The access code is on\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"text\":\"The access code is on its\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"text\":\"The access code is on its way.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"text\":\"The access code is on its way.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.done\",\"data\":{\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"text\":\"The access code is on its way.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.ended\",\"data\":{\"item_id\":\"item_5278ceb6adee339426bcb259\",\"run_id\":\"run-87834a9a-551a-42d8-b469-23ce91ab6ab9\",\"status\":\"completed\",\"turn_id\":\"1\"}}"}
+{"dir":">","msg":"{\"action\":\"conversation.item.create\",\"item\":{\"type\":\"function_call_output\",\"call_id\":\"a1cd8188-e2e3-435b-9025-ef437b2bcdd6\",\"output\":\"{\\\"code\\\":\\\"violet seven\\\"}\"}}"}
+{"dir":"<","msg":"{\"action\":\"conversation.item.created\",\"data\":{\"item\":{\"call_id\":\"a1cd8188-e2e3-435b-9025-ef437b2bcdd6\",\"id\":\"item_a1cd8188-e2e3-435b-9025-ef437b2bcdd6\",\"type\":\"function_call_output\"},\"type\":\"conversation.item.created\"}}"}
+{"dir":">","msg":"{\"action\":\"response.create\",\"response\":{\"call_ids\":[\"a1cd8188-e2e3-435b-9025-ef437b2bcdd6\"]}}"}
+{"dir":"<","msg":"{\"action\":\"response.created\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.started\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"1\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"2\",\"duration_ms\":50,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"3\",\"duration_ms\":50,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"4\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"5\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"6\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"7\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"8\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"9\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"10\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"text\":\"The\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"11\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"12\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"13\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"14\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"15\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"16\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"17\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"18\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"19\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"20\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"21\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"22\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"23\",\"duration_ms\":50,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"24\",\"duration_ms\":50,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"25\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"26\",\"duration_ms\":100,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"27\",\"duration_ms\":80,\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.done\",\"data\":{\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"text\":\"The access\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"text\":\"The access code\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"text\":\"The access code is\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"text\":\"The access code is violet\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"text\":\"The access code is violet seven.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"text\":\"The access code is violet seven.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.done\",\"data\":{\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"text\":\"The access code is violet seven.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.ended\",\"data\":{\"item_id\":\"item_4b3fbf64170339b7b25eb4ad\",\"run_id\":\"run-93cf35ea-f549-444b-b6b9-95680ac40560\",\"status\":\"completed\",\"turn_id\":\"1\"}}"}

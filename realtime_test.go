@@ -71,14 +71,17 @@ func TestRealtimeOptionTools(t *testing.T) {
 	t.Run("Validate", func(t *testing.T) {
 		t.Parallel()
 
-		tool := genai.ToolDef{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}
-		opt := func(tools ...genai.ToolDef) *genai.RealtimeOptionTools {
+		tool := genai.RealtimeTool{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}
+		background := tool
+		background.Name = "search"
+		background.Mode = genai.RealtimeToolBackground
+		opt := func(tools ...genai.RealtimeTool) *genai.RealtimeOptionTools {
 			return &genai.RealtimeOptionTools{Tools: tools}
 		}
 		t.Run("valid", func(t *testing.T) {
 			t.Parallel()
 
-			for _, v := range []*genai.RealtimeOptionTools{opt(), opt(tool)} {
+			for _, v := range []*genai.RealtimeOptionTools{opt(), opt(tool, background)} {
 				if err := v.Validate(); err != nil {
 					t.Fatal(err)
 				}
@@ -88,10 +91,11 @@ func TestRealtimeOptionTools(t *testing.T) {
 			t.Parallel()
 
 			for _, v := range []*genai.RealtimeOptionTools{
-				opt(genai.ToolDef{Name: "invalid.name"}),
+				opt(genai.RealtimeTool{Name: "invalid.name"}),
 				opt(tool, tool),
-				opt(genai.ToolDef{Name: "missing_schema"}),
-				opt(genai.ToolDef{Name: "array_schema", InputSchemaOverride: genai.JSONSchema(`[]`)}),
+				opt(genai.RealtimeTool{Name: "missing_schema"}),
+				opt(genai.RealtimeTool{Name: "array_schema", InputSchemaOverride: genai.JSONSchema(`[]`)}),
+				opt(genai.RealtimeTool{ToolDef: tool.ToolDef, Mode: genai.RealtimeToolBackground + 1}),
 			} {
 				if err := v.Validate(); err == nil {
 					t.Fatal("invalid tools accepted")
@@ -116,6 +120,7 @@ func TestRealtimeContent(t *testing.T) {
 				"text":       {Text: "hello"},
 				"final text": {Text: "hello", Final: true},
 				"tool calls": {ToolCalls: []genai.ToolCall{{ID: "call_1", Name: "clock", Arguments: "{}"}}},
+				"cancelled":  {ToolCallIDs: []string{"call_1"}},
 			} {
 				t.Run(name, func(t *testing.T) {
 					t.Parallel()
@@ -133,6 +138,7 @@ func TestRealtimeContent(t *testing.T) {
 				"audio and text":        {Audio: []byte{0, 0}, Text: "hello"},
 				"audio and tools":       {Audio: []byte{0, 0}, ToolCalls: []genai.ToolCall{{ID: "call_1", Name: "clock", Arguments: "{}"}}},
 				"text and tools":        {Text: "hello", ToolCalls: []genai.ToolCall{{ID: "call_1", Name: "clock", Arguments: "{}"}}},
+				"tools and cancelled":   {ToolCalls: []genai.ToolCall{{ID: "call_1", Name: "clock", Arguments: "{}"}}, ToolCallIDs: []string{"call_2"}},
 				"final without text":    {Final: true},
 				"final with audio":      {Audio: []byte{0, 0}, Final: true},
 				"final with tool calls": {ToolCalls: []genai.ToolCall{{ID: "call_1", Name: "clock", Arguments: "{}"}}, Final: true},
@@ -230,12 +236,12 @@ func TestRealtimeUpdate(t *testing.T) {
 	t.Parallel()
 
 	str := func(v string) *string { return &v }
-	tools := func(v []genai.ToolDef) *[]genai.ToolDef { return &v }
+	tools := func(v []genai.RealtimeTool) *[]genai.RealtimeTool { return &v }
 	choice := func(v genai.ToolCallRequest) *genai.ToolCallRequest { return &v }
 	tokens := func(v int64) *int64 { return &v }
 	mods := func(v ...genai.Modality) *genai.Modalities { m := genai.Modalities(v); return &m }
 	turn := func(v genai.RealtimeTurnDetection) *genai.RealtimeTurnDetection { return &v }
-	tool := genai.ToolDef{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}
+	tool := genai.RealtimeTool{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}
 	t.Run("Validate", func(t *testing.T) {
 		t.Parallel()
 
@@ -245,11 +251,11 @@ func TestRealtimeUpdate(t *testing.T) {
 			for name, u := range map[string]genai.RealtimeUpdate{
 				"instructions":    {Instructions: str("be terse")},
 				"clear tools":     {Tools: tools(nil)},
-				"tools":           {Tools: tools([]genai.ToolDef{tool})},
+				"tools":           {Tools: tools([]genai.RealtimeTool{tool})},
 				"tool choice":     {ToolChoice: choice(genai.ToolCallNone)},
 				"max tokens":      {MaxOutputTokens: tokens(128)},
 				"output modality": {OutputModalities: mods(genai.ModalityText)},
-				"all fields":      {Instructions: str(""), Tools: tools([]genai.ToolDef{}), ToolChoice: choice(genai.ToolCallAny), MaxOutputTokens: tokens(1), OutputModalities: mods(genai.ModalityAudio)},
+				"all fields":      {Instructions: str(""), Tools: tools([]genai.RealtimeTool{}), ToolChoice: choice(genai.ToolCallAny), MaxOutputTokens: tokens(1), OutputModalities: mods(genai.ModalityAudio)},
 				"both modalities": {OutputModalities: mods(genai.ModalityAudio, genai.ModalityText)},
 				"turn detection":  {TurnDetection: turn(genai.RealtimeTurnManual)},
 				"voice":           {Voice: str("marin")},

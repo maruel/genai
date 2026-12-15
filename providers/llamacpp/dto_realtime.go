@@ -15,10 +15,12 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"math/big"
 	"strings"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 )
 
@@ -486,15 +488,19 @@ func (m *Modalities) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 //nolint:recvcheck // JSON marshaling needs value and pointer method sets.
 type ToolList []RealtimeTool
 
-// Init converts portable tool declarations to llama.cpp wire tools.
-func (l *ToolList) Init(tools []genai.ToolDef) error {
+// Init converts portable tool declarations to llama.cpp wire tools. llama.cpp
+// realtime calls block the response, so it rejects background tools.
+func (l *ToolList) Init(tools []genai.RealtimeTool) error {
 	if len(tools) > maxRealtimeTools {
 		return errors.New("realtime tool declarations exceed limit")
 	}
 	decls := make([]RealtimeTool, 0, len(tools))
 	for i := range tools {
+		if tools[i].Mode != genai.RealtimeToolSync {
+			return fmt.Errorf("llama.cpp realtime tool %q: %w", tools[i].Name, &base.ErrNotSupported{Options: []string{"RealtimeToolBackground"}})
+		}
 		var tool RealtimeTool
-		if err := tool.From(&tools[i]); err != nil {
+		if err := tool.From(&tools[i].ToolDef); err != nil {
 			return err
 		}
 		decls = append(decls, tool)

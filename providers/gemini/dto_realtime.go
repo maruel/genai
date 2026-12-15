@@ -180,7 +180,9 @@ type LiveTool struct {
 type LiveTools []LiveTool
 
 // From converts portable tool declarations to Gemini Live declarations.
-func (t *LiveTools) From(tools []genai.ToolDef, behavior LiveFunctionBehavior) error {
+// Synchronous tools get behavior, which the model and thinking level select;
+// background tools are always NON_BLOCKING.
+func (t *LiveTools) From(tools []genai.RealtimeTool, behavior LiveFunctionBehavior) error {
 	if len(tools) == 0 {
 		*t = nil
 		return nil
@@ -192,7 +194,11 @@ func (t *LiveTools) From(tools []genai.ToolDef, behavior LiveFunctionBehavior) e
 		if err != nil {
 			return err
 		}
-		decls[i] = LiveFunctionDeclaration{Name: v.Name, Description: v.Description, ParametersJSONSchema: schema, Behavior: behavior}
+		b := behavior
+		if v.Mode == genai.RealtimeToolBackground {
+			b = LiveFunctionNonBlocking
+		}
+		decls[i] = LiveFunctionDeclaration{Name: v.Name, Description: v.Description, ParametersJSONSchema: schema, Behavior: b}
 	}
 	*t = LiveTools{{FunctionDeclarations: decls}}
 	return nil
@@ -543,18 +549,6 @@ type LiveFunctionCall struct {
 type LiveToolCallCancellation struct {
 	IDs []string `json:"ids"`
 }
-
-// ToolCallCancellation reports calls that Gemini Live cancelled. The client
-// must not execute them. If a call already ran, undo its side effects when
-// possible.
-//
-// Documented at https://ai.google.dev/api/live#BidiGenerateContentToolCallCancellation
-type ToolCallCancellation struct {
-	IDs []string
-}
-
-// RealtimeEventName implements [genai.RealtimeProviderEvent].
-func (*ToolCallCancellation) RealtimeEventName() string { return "toolCallCancellation" }
 
 // LiveUsage is documented at https://ai.google.dev/api/live#UsageMetadata
 type LiveUsage struct {

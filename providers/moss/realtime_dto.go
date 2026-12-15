@@ -55,9 +55,13 @@ type tool struct {
 	Name        string         `json:"name"`
 	Description string         `json:"description"`
 	Parameters  jsontext.Value `json:"parameters,omitzero"`
+	// ExecutionMode is empty for sync, the server default, or execModeQuery.
+	ExecutionMode string `json:"execution_mode,omitzero"`
+	// ReadOnly must be true for async_query.
+	ReadOnly bool `json:"read_only,omitzero"`
 }
 
-func (t *tool) from(d *genai.ToolDef) error {
+func (t *tool) from(d *genai.RealtimeTool) error {
 	if !toolName.MatchString(d.Name) {
 		return fmt.Errorf("moss realtime tool name %q must start with a letter or underscore, contain only letters, digits and underscores, and have at most 64 characters", d.Name)
 	}
@@ -72,8 +76,18 @@ func (t *tool) from(d *genai.ToolDef) error {
 	t.Name = d.Name
 	t.Description = d.Description
 	t.Parameters = schema
+	if d.Mode == genai.RealtimeToolBackground {
+		t.ExecutionMode = execModeQuery
+		t.ReadOnly = true
+	}
 	return nil
 }
+
+// execModeQuery is the execution_mode of a background read-only tool: the
+// model says the task is queued and ends the turn before the result. The
+// session does not declare async_effect tools, which the model never called
+// in live sessions (see AGENTS.md).
+const execModeQuery = "async_query"
 
 var toolName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
 
@@ -126,11 +140,13 @@ type serverData struct {
 	Reason   string  `json:"reason"`
 	ItemID   string  `json:"item_id"`
 
-	ResponseID string            `json:"response_id"` // The run ID.
-	CallID     string            `json:"call_id"`
-	Arguments  string            `json:"arguments"`
-	Response   *responseDone     `json:"response"`
-	Item       *conversationItem `json:"item"`
+	ResponseID string `json:"response_id"` // The run ID.
+	CallID     string `json:"call_id"`
+	Arguments  string `json:"arguments"`
+	// ExecutionMode is set on async function calls, absent on sync ones.
+	ExecutionMode string            `json:"execution_mode"`
+	Response      *responseDone     `json:"response"`
+	Item          *conversationItem `json:"item"`
 
 	Code      jsontext.Value `json:"code"`
 	Reconnect bool           `json:"reconnect"`

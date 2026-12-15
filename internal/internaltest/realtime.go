@@ -12,11 +12,13 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"iter"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 
@@ -120,6 +122,69 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 // Unwrap returns the wrapped provider.
 func (r *RealtimeRecorder) Unwrap() genai.Provider {
 	return r.Provider
+}
+
+// BackgroundToolTurn asks s for a call of the background tool with prompt and
+// requires the call's turn to end before the result; earlier filler turns do
+// not count. It then sends result and requires the reply as a new response.
+// It returns the reply's text and output transcript.
+func BackgroundToolTurn(t *testing.T, s genai.RealtimeSession, prompt, tool, result string) string {
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+	next, stop := iter.Pull2(s.Receive(ctx))
+	defer stop()
+	if err := s.Send(ctx, genai.RealtimeInputContent{Text: prompt, Generate: true}); err != nil {
+		t.Fatal(err)
+	}
+	var call genai.ToolCall
+	turnDone := false
+	for call.ID == "" || !turnDone {
+		e, err, ok := next()
+		if !ok || err != nil {
+			t.Fatalf("waiting for the background call: %v", err)
+		}
+		switch e.Kind {
+		case genai.RealtimeEventContentToolCalls:
+			if len(e.Content.ToolCalls) != 1 || e.Content.ToolCalls[0].Name != tool || call.ID != "" {
+				t.Fatalf("tool calls %+v", e.Content.ToolCalls)
+			}
+			call = e.Content.ToolCalls[0]
+		case genai.RealtimeEventTurnDone:
+			turnDone = call.ID != ""
+		case genai.RealtimeEventError:
+			t.Fatal(e.Error)
+		default:
+		}
+	}
+	if err := s.Send(ctx, genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: call.ID, Name: call.Name, Result: result}}}); err != nil {
+		t.Fatal(err)
+	}
+	// done holds final texts; delta holds the deltas a final text replaces.
+	var done, delta strings.Builder
+	for {
+		e, err, ok := next()
+		if !ok || err != nil {
+			t.Fatalf("waiting for the reply: %v", err)
+		}
+		switch e.Kind {
+		case genai.RealtimeEventContentText, genai.RealtimeEventTranscriptOutput:
+			if e.Content.Final {
+				delta.Reset()
+				done.WriteString(e.Content.Text)
+			} else {
+				delta.WriteString(e.Content.Text)
+			}
+		case genai.RealtimeEventContentToolCalls:
+			t.Fatalf("unexpected tool calls %+v", e.Content.ToolCalls)
+		case genai.RealtimeEventTurnDone:
+			if done.Len()+delta.Len() != 0 {
+				return done.String() + delta.String()
+			}
+		case genai.RealtimeEventError:
+			t.Fatal(e.Error)
+		default:
+		}
+	}
 }
 
 // replaySession marks a session that replays a recording. Consumers skip the

@@ -22,10 +22,44 @@ API key env var: `MOSS_API_KEY`.
   with a single `response.ended`. `response_id` and `response.id` in tool events equal the `run_id`.
 - Observed live: after `response.cancel` the server sends `response.audio.stop` and
   `response.interrupted` but no `response.ended`; `response.interrupted` ends the turn.
+- Async tools, `moss-live-1.1-2026-12-03`, 2026-12-15. The session declares background tools
+  `async_query`; it never declares `async_effect` and does not send `session.tool_task.*`.
+  - Observed live: an async `response.function_call_arguments.done` carries `execution_mode`, `task_id`
+    (`<run_id>.call_<hex>`), `revision` and `arguments_sha256`, and has no `type`. Its `call_id` is a UUID
+    and its `response_id` is a run ID that no other event carries. No `response.done` follows.
+  - Observed live: the model says the task is queued, then ends the turn with `response.ended` before
+    the result.
+  - Observed live: `function_call_output` alone gets `conversation.item.created` and no reply, whether it
+    arrives before or after `response.ended`. `response.create` with `call_ids` starts a new `run_id`
+    (`response.created` to `response.ended`) under the `turn_id` that called the tool, even after a later
+    turn.
+  - Observed live: `session.tool_task.updated` arrives only in reply to `session.tool_task.revise` or
+    `session.tool_task.cancel`, never on dispatch or result. States seen: `queued` (revise), `cancelled`.
+  - Observed live: `revise` needs `arguments` as a JSON object; a string gets `invalid_public_request`.
+    A revise sends `updated` (`revision` 2, `queued`), `cancel_requested` for revision 1, then
+    `function_call_arguments.done` with a new `call_id` and `revision` 2. A revise with a stale
+    `expected_revision` gets `tool_task_conflict`.
+  - Observed live: `cancel` sends `updated` (`revision` 2, `cancelled`) and `cancel_requested` for
+    revision 1. A second `cancel` with the stale `expected_revision` 1 gets the same `updated`, not
+    `tool_task_conflict`. An unknown `task_id` gets `unknown_tool_task`.
+  - Observed live: `cancel_requested.reason` is always `cancelled_or_superseded_or_timeout`, so it does
+    not tell a revision from a cancellation.
+  - Observed live: a result for a cancelled or superseded `call_id` gets `error` `invalid_tool_result`
+    without `client_event_id` and creates no item.
+  - Observed live: a spoken correction or "never mind, cancel that" did not make the model revise or
+    cancel; it claimed it had, and later narrated the late result. After a client revise to Paris, it read
+    the Paris result as London.
+  - Observed live: the model never called an `async_effect` tool in four sessions (six turns); it claimed
+    the message was sent or ignored the request. The same tool declared sync was called.
+  - Observed live: a `response.create` sent while a turn speaks starts after that turn's `response.ended`.
+  - Observed live: a text turn sent with the generic `response.create` instructions got a Chinese "let
+    me check" and no call; session instructions that name the tool made the model call it.
+  - Not observed: timeout (needs 120 s per session).
 - `GET /v1/audio/voices` lists voice IDs, mostly user-cloned community voices, so the scoreboard lists
   none.
 - The session does not implement video, persona, scenario presets, standby (`idle_timeout_s`,
-  `wake_policy`), `reply_language`, memory scopes, delegation, async tools or image content parts.
+  `wake_policy`), `reply_language`, memory scopes, delegation, `async_effect` tools, task revise or cancel,
+  or image content parts.
 - Recordings: `RECORD=failure_only go test ./providers/moss -run TestClient/Scoreboard`. Qualifying an
   untested model with `-update-scoreboard` opens an extra probe session, so re-record without the flag
-  afterwards.
+  afterwards. `TestClient/BackgroundTool` records one background call and its late result.

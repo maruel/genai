@@ -103,7 +103,7 @@ func ExampleRealtimeWithToolCallLoop() {
 			log.Printf("Close: %v", err)
 		}
 	}()
-	tools := []genai.ToolDef{GetTodayClockTime}
+	tools := []genai.RealtimeTool{{ToolDef: GetTodayClockTime}}
 	s, err := c.ConnectRealtime(ctx, &genai.RealtimeOptionTools{Tools: tools}, genai.RealtimeTurnManual)
 	if err != nil {
 		log.Print(err)

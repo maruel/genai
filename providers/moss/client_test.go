@@ -10,10 +10,12 @@ import (
 	"net/http"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/internal/internaltest"
+	"github.com/maruel/genai/internal/realtimetest"
 	"github.com/maruel/genai/providers/moss"
 	"github.com/maruel/genai/scoreboard"
 	"github.com/maruel/genai/smoke"
@@ -33,48 +35,72 @@ func TestClient(t *testing.T) {
 			}
 		})
 		getClientRT := func(t testing.TB, model scoreboard.Model, fn func(http.RoundTripper) http.RoundTripper) genai.Provider {
-			key := internaltest.GetEnv("MOSS_API_KEY")
-			if key == "" {
-				key = "<insert_api_key_here>"
-			}
-			opts := []genai.ProviderOption{genai.ProviderOptionAPIKey(key)}
+			opts := []genai.ProviderOption{}
 			if model.Model != "" {
 				opts = append(opts, genai.ProviderOptionModel(model.Model))
 			}
 			if fn != nil {
 				opts = append(opts, genai.ProviderOptionTransportWrapper(fn))
 			}
-			c, err := moss.New(t.Context(), opts...)
-			if c != nil {
-				internaltest.CleanupCloser(t, c)
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			return &internaltest.RealtimeRecorder{
-				Provider: c,
-				T:        t,
-				Target:   "wss://api.mosi.cn/v1/realtime",
-				Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
-				Updating: internaltest.UpdatingRecordings(),
-				Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
-					out := slices.Clone(opts)
-					for i, opt := range out {
-						if o, ok := opt.(*moss.RealtimeOption); ok {
-							clone := *o
-							clone.Endpoint = endpoint
-							out[i] = &clone
-							return out
-						}
-					}
-					return append(out, &moss.RealtimeOption{Endpoint: endpoint})
-				},
-			}
+			return realtimeRecorder(t, opts...)
 		}
 		smoketest.Run(t, smoke.HTTPSession(testRecorder.Records, getClientRT), moss.Scoreboard().Models(), &smoketest.RunOptions{
 			Qualify: []scoreboard.Model{{Model: "moss-live-1.1"}},
 		})
 	})
 
+	t.Run("BackgroundTool", func(t *testing.T) {
+		t.Parallel()
+		s, err := realtimeRecorder(t, genai.ProviderOptionModel("moss-live-1.1")).ConnectRealtime(t.Context(),
+			genai.RealtimeOptionInstructions("Reply in English. When the user asks for the access code, call lookup_code and tell them it is on its way. Read the code once the result arrives."),
+			&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{
+				Name: "lookup_code", Description: "Look up the current access code", InputSchemaOverride: genai.JSONSchema(`{"type":"object","properties":{}}`),
+				Mode: genai.RealtimeToolBackground,
+			}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s)
+		got := internaltest.BackgroundToolTurn(t, s, "What is the access code? Call lookup_code, then tell me the code.", "lookup_code", `{"code":"violet seven"}`)
+		if !strings.Contains(strings.ToLower(got), "violet") {
+			t.Fatalf("reply %q does not contain the result", got)
+		}
+	})
+
 	t.Run("ConnectRealtime", testConnectRealtime)
+}
+
+// realtimeRecorder returns a client that records or replays its realtime
+// sessions under testdata/<test name>.
+func realtimeRecorder(t testing.TB, opts ...genai.ProviderOption) *internaltest.RealtimeRecorder {
+	key := internaltest.GetEnv("MOSS_API_KEY")
+	if key == "" {
+		key = "<insert_api_key_here>"
+	}
+	c, err := moss.New(t.Context(), append([]genai.ProviderOption{genai.ProviderOptionAPIKey(key)}, opts...)...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &internaltest.RealtimeRecorder{
+		Provider: c,
+		T:        t,
+		Target:   "wss://api.mosi.cn/v1/realtime",
+		Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
+		Updating: internaltest.UpdatingRecordings(),
+		Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
+			out := slices.Clone(opts)
+			for i, opt := range out {
+				if o, ok := opt.(*moss.RealtimeOption); ok {
+					clone := *o
+					clone.Endpoint = endpoint
+					out[i] = &clone
+					return out
+				}
+			}
+			return append(out, &moss.RealtimeOption{Endpoint: endpoint})
+		},
+	}
 }

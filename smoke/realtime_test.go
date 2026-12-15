@@ -130,7 +130,7 @@ type fakeRealtimeFactory struct {
 	// toolErr fails a factory call that requests tools.
 	toolErr error
 	// opens records the tools requested by each factory call, in order.
-	opens [][]genai.ToolDef
+	opens [][]genai.RealtimeTool
 	// probes records the probe requested by each factory call, in order.
 	probes []smoke.RealtimeProbe
 	// sessions lists the sessions opened, in order.
@@ -153,7 +153,7 @@ func newFakeRealtimeFactory(t *testing.T) *fakeRealtimeFactory {
 	}
 }
 
-func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProbe, tools []genai.ToolDef) (genai.RealtimeSession, error) {
+func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProbe, tools []genai.RealtimeTool) (genai.RealtimeSession, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -828,7 +828,7 @@ func TestRunRealtime(t *testing.T) {
 				s.End()
 				return nil
 			}
-			f := func(context.Context, smoke.RealtimeProbe, []genai.ToolDef) (genai.RealtimeSession, error) {
+			f := func(context.Context, smoke.RealtimeProbe, []genai.RealtimeTool) (genai.RealtimeSession, error) {
 				return s, nil
 			}
 			if _, err := smoke.RunRealtime(t.Context(), f); err == nil || !strings.Contains(err.Error(), "session ended") {
@@ -1037,7 +1037,7 @@ func (p *realtimeProvider) Capabilities() genai.ProviderCapabilities {
 func (p *realtimeProvider) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	p.opens = append(p.opens, opts)
 	probe := smoke.RealtimeProbeSetup
-	var tools []genai.ToolDef
+	var tools []genai.RealtimeTool
 	for _, o := range opts {
 		switch v := o.(type) {
 		case *genai.RealtimeOptionTools:

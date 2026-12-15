@@ -63,6 +63,29 @@
   detects turns; input is 16 kHz PCM16 and output is 24 kHz PCM16.
   `moss.RealtimeOption` selects 16 or 48 kHz output instead and replaces the
   WebSocket endpoint.
+- Breaking: realtime tools declare an execution mode. `genai.RealtimeOptionTools.Tools`
+  and `genai.RealtimeUpdate.Tools` hold `genai.RealtimeTool`, which embeds
+  `genai.ToolDef` and adds `Mode`: `genai.RealtimeToolSync`, the zero value and
+  the previous behavior, or `genai.RealtimeToolBackground` for a read-only tool
+  that does not block the reply. A background call's turn may end with
+  `RealtimeEventTurnDone` before its result; sending the result starts a new
+  response. moss declares background tools `async_query` with `read_only`;
+  gemini declares them `NON_BLOCKING`.
+  alibaba, llamacpp, openaichat and openairesponses reject them with
+  `*base.ErrNotSupported` naming `RealtimeToolBackground`. Upgrade: wrap each
+  declaration, e.g. `[]genai.RealtimeTool{{ToolDef: def}}`, and pass the same
+  slice to `adapters.RealtimeWithToolCallLoop`, which now takes
+  `[]genai.RealtimeTool`. `smoke.RealtimeSessionFactory` receives
+  `[]genai.RealtimeTool`.
+- Breaking: `genai.RealtimeEventToolCallsCancelled` reports provider-cancelled
+  tool calls in `RealtimeContent.ToolCallIDs`; stop them and drop their results.
+  It replaces the gemini provider event `*gemini.ToolCallCancellation`, which is
+  removed. moss maps `response.function_call.cancel_requested`, which follows
+  the revision or cancellation of a background call, to it. A result batch for
+  a cancelled call still fails with `*genai.RealtimeToolCallCancelledError`,
+  now on moss too. Upgrade: replace a `RealtimeEventProvider` case that matches
+  `*gemini.ToolCallCancellation` and reads `IDs` with a
+  `RealtimeEventToolCallsCancelled` case that reads `Content.ToolCallIDs`.
 - llamacpp, openaichat, openairesponses: `ConnectRealtime` accepts
   `genai.IncludeReasoning` and returns no reasoning, as the option documents
   for providers without reasoning output. It failed with

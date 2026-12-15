@@ -109,7 +109,7 @@ type Provider interface {
 	GenAsync(ctx context.Context, msgs Messages, opts ...GenOption) (Job, error)
 	// PokeResult requests the state of the job.
 	//
-	// When the job is still pending, [Result.Usage].FinishReason is [Pending].
+	// When the job is still pending, the [Usage.FinishReason] of [Result.Usage] is [Pending].
 	//
 	// Requires [ProviderCapabilities.GenAsync] to be set. Returns base.ErrNotSupported otherwise.
 	PokeResult(ctx context.Context, job Job) (Result, error)

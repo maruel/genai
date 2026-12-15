@@ -229,9 +229,23 @@ func TestGenStreamErrors(t *testing.T) {
 	}
 }
 
-//nolint:paralleltest,tparallel // A helper calls t.Setenv, which forbids t.Parallel in this test chain.
+//nolint:paralleltest,tparallel // It calls t.Parallel except in a live RECORD run, which needs t.Setenv.
 func TestClient(t *testing.T) {
-	home, codexHome := setupCodexSmokeHome(t)
+	// Replays never launch codex. A live RECORD run gives codex an isolated
+	// home through t.Setenv, which forbids t.Parallel.
+	if os.Getenv("RECORD") == "" {
+		t.Parallel()
+	} else {
+		home, codexHome := setupCodexSmokeHome(t)
+		if filepath.Dir(codexHome) != home {
+			t.Fatalf("CODEX_HOME %q is not under HOME %q", codexHome, home)
+		}
+		for _, name := range []string{"AGENTS.md", "AGENTS.override.md"} {
+			if _, err := os.Stat(filepath.Join(codexHome, name)); !os.IsNotExist(err) {
+				t.Fatalf("%s copied unexpectedly: %v", name, err)
+			}
+		}
+	}
 	testRecorder := internaltest.NewRecords()
 	t.Cleanup(func() {
 		if err := testRecorder.Close(); err != nil {
@@ -244,25 +258,6 @@ func TestClient(t *testing.T) {
 
 		c := newTestClient(t, "TestClient_Capabilities")
 		internaltest.TestCapabilities(t, c)
-	})
-
-	t.Run("isolated_smoke_home", func(t *testing.T) {
-		t.Parallel()
-
-		if os.Getenv("HOME") != home {
-			t.Fatalf("HOME = %q, want %q", os.Getenv("HOME"), home)
-		}
-		if os.Getenv("CODEX_HOME") != codexHome {
-			t.Fatalf("CODEX_HOME = %q, want %q", os.Getenv("CODEX_HOME"), codexHome)
-		}
-		if filepath.Dir(codexHome) != home {
-			t.Fatalf("CODEX_HOME %q is not under HOME %q", codexHome, home)
-		}
-		for _, name := range []string{"AGENTS.md", "AGENTS.override.md"} {
-			if _, err := os.Stat(filepath.Join(codexHome, name)); !os.IsNotExist(err) {
-				t.Fatalf("%s copied unexpectedly: %v", name, err)
-			}
-		}
 	})
 
 	t.Run("Scoreboard", func(t *testing.T) {

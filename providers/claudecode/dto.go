@@ -168,28 +168,137 @@ const (
 
 // ControlReqInitialize initializes the SDK session.
 type ControlReqInitialize struct {
-	Subtype                     ControlSubtype             `json:"subtype"` // [ControlInitialize]
-	Hooks                       HooksConfig                `json:"hooks,omitempty"`
-	SDKMcpServers               []string                   `json:"sdkMcpServers,omitempty"`
-	SDKMcpServerConfigs         map[string]jsontext.Value  `json:"sdkMcpServerConfigs,omitempty"`
-	SDKMcpServerManifests       map[string]jsontext.Value  `json:"sdkMcpServerManifests,omitempty"`
-	SDKMcpServerManifestsOrigin string                     `json:"sdkMcpServerManifestsOrigin,omitempty"`
-	JSONSchema                  JSONSchema                 `json:"jsonSchema,omitempty"`
-	SystemPrompt                []string                   `json:"systemPrompt,omitempty"`
-	AppendSystemPrompt          string                     `json:"appendSystemPrompt,omitempty"`
-	Agents                      map[string]AgentDefinition `json:"agents,omitempty"`
-	PromptSuggestions           bool                       `json:"promptSuggestions,omitzero"`
-	AgentProgressSummaries      bool                       `json:"agentProgressSummaries,omitzero"`
-	SystemPromptSnapshot        bool                       `json:"systemPromptSnapshot,omitzero"`
-	PlanModeInstructions        string                     `json:"planModeInstructions,omitempty"`
-	ToolAliases                 map[string]string          `json:"toolAliases,omitempty"`
-	ExcludeDynamicSections      bool                       `json:"excludeDynamicSections,omitzero"`
-	Title                       string                     `json:"title,omitempty"`
-	Skills                      []string                   `json:"skills,omitempty"`
-	ForwardSubagentText         bool                       `json:"forwardSubagentText,omitzero"`
-	SupportedDialogKinds        []string                   `json:"supportedDialogKinds,omitempty"`
-	PerTaskStopAffordance       bool                       `json:"perTaskStopAffordance,omitzero"`
-	Plugins                     []jsontext.Value           `json:"plugins,omitempty"`
+	Subtype                     ControlSubtype                  `json:"subtype"` // [ControlInitialize]
+	Hooks                       HooksConfig                     `json:"hooks,omitempty"`
+	SDKMcpServers               []string                        `json:"sdkMcpServers,omitempty"`
+	SDKMcpServerConfigs         map[string]SDKMCPServerConfig   `json:"sdkMcpServerConfigs,omitempty"`
+	SDKMcpServerManifests       map[string]SDKMCPServerManifest `json:"sdkMcpServerManifests,omitempty"`
+	SDKMcpServerManifestsOrigin string                          `json:"sdkMcpServerManifestsOrigin,omitempty"`
+	JSONSchema                  JSONSchema                      `json:"jsonSchema,omitempty"`
+	SystemPrompt                []string                        `json:"systemPrompt,omitempty"`
+	AppendSystemPrompt          string                          `json:"appendSystemPrompt,omitempty"`
+	Agents                      map[string]AgentDefinition      `json:"agents,omitempty"`
+	PromptSuggestions           bool                            `json:"promptSuggestions,omitzero"`
+	AgentProgressSummaries      bool                            `json:"agentProgressSummaries,omitzero"`
+	SystemPromptSnapshot        bool                            `json:"systemPromptSnapshot,omitzero"`
+	PlanModeInstructions        string                          `json:"planModeInstructions,omitempty"`
+	ToolAliases                 map[string]string               `json:"toolAliases,omitempty"`
+	ExcludeDynamicSections      bool                            `json:"excludeDynamicSections,omitzero"`
+	Title                       string                          `json:"title,omitempty"`
+	Skills                      []string                        `json:"skills,omitempty"`
+	ForwardSubagentText         bool                            `json:"forwardSubagentText,omitzero"`
+	SupportedDialogKinds        []string                        `json:"supportedDialogKinds,omitempty"`
+	PerTaskStopAffordance       bool                            `json:"perTaskStopAffordance,omitzero"`
+	Plugins                     []PluginConfig                  `json:"plugins,omitempty"`
+	// AskWhenAutoModeCannotCheck sends calls that auto mode's safety check
+	// cannot judge to can_use_tool instead of refusing them.
+	AskWhenAutoModeCannotCheck bool `json:"askWhenAutoModeCannotCheck,omitzero"`
+	// MCPServers adds MCP servers by name.
+	MCPServers map[string]MCPServerConfig `json:"mcpServers,omitempty"`
+	// Settings holds flag settings, as in --settings.
+	Settings map[string]jsontext.Value `json:"settings,omitempty"`
+}
+
+// SDKMCPServerConfig configures an in-process SDK MCP server named in
+// [ControlReqInitialize.SDKMcpServers].
+type SDKMCPServerConfig struct {
+	Timeout base.DurationMS `json:"timeout,omitzero"`
+	Tools   []MCPToolPolicy `json:"tools,omitempty"`
+}
+
+// SDKMCPServerManifest holds an SDK MCP server's MCP handshake results, so
+// Claude Code can list its tools without a round trip.
+type SDKMCPServerManifest struct {
+	// InitializeResult is the MCP initialize result.
+	InitializeResult jsontext.Value `json:"initializeResult"`
+	// ToolsListResult is the MCP tools/list result.
+	ToolsListResult jsontext.Value `json:"toolsListResult,omitzero"`
+}
+
+// MCPServerType selects the transport of an [MCPServerConfig].
+type MCPServerType string
+
+// [MCPServerType] values.
+const (
+	MCPServerClaudeAIProxy MCPServerType = "claudeai-proxy"
+	MCPServerHTTP          MCPServerType = "http"
+	MCPServerSDK           MCPServerType = "sdk"
+	MCPServerSSE           MCPServerType = "sse"
+	// MCPServerStdio is also the transport when Type is empty.
+	MCPServerStdio MCPServerType = "stdio"
+)
+
+// MCPServerConfig configures one MCP server. Type selects the fields that
+// apply: Command, Args and Env for stdio; URL and Headers for sse and http;
+// URL and ID for claudeai-proxy; Name for sdk.
+type MCPServerConfig struct {
+	Type    MCPServerType     `json:"type,omitempty"`
+	Command string            `json:"command,omitempty"`
+	Args    []string          `json:"args,omitempty"`
+	Env     map[string]string `json:"env,omitempty"`
+	URL     string            `json:"url,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
+	ID      string            `json:"id,omitempty"`
+	Name    string            `json:"name,omitempty"`
+	Tools   []MCPToolPolicy   `json:"tools,omitempty"`
+	// Timeout is the tool-call timeout. Values below 1s are ignored.
+	Timeout base.DurationMS `json:"timeout,omitzero"`
+	// AlwaysLoad keeps the server's tools out of tool search when true, and
+	// defers all of them when false. Unset follows the tool search setting.
+	AlwaysLoad *bool `json:"alwaysLoad,omitzero"`
+}
+
+// MCPToolPolicy sets the permission of one MCP server tool.
+type MCPToolPolicy struct {
+	Name             string            `json:"name"`
+	PermissionPolicy MCPToolPermission `json:"permission_policy,omitempty"`
+	OrgMaxPermission MCPOrgPermission  `json:"org_max_permission,omitempty"`
+}
+
+// MCPToolPermission is the permission policy of an MCP tool.
+type MCPToolPermission string
+
+// [MCPToolPermission] values.
+const (
+	MCPToolAlwaysAllow MCPToolPermission = "always_allow"
+	MCPToolAlwaysAsk   MCPToolPermission = "always_ask"
+	MCPToolAlwaysDeny  MCPToolPermission = "always_deny"
+)
+
+// MCPOrgPermission is the most permissive policy the organization allows for
+// an MCP tool.
+type MCPOrgPermission string
+
+// [MCPOrgPermission] values.
+const (
+	MCPOrgAllow   MCPOrgPermission = "allow"
+	MCPOrgAsk     MCPOrgPermission = "ask"
+	MCPOrgBlocked MCPOrgPermission = "blocked"
+)
+
+// AgentMCPServerSpec is one MCP server entry of an [AgentDefinition]: a
+// configured server's name, or servers defined for the agent alone. It
+// marshals as a JSON string or object.
+type AgentMCPServerSpec struct {
+	Name    string
+	Servers map[string]MCPServerConfig
+}
+
+// MarshalJSON implements [json.Marshaler].
+func (a *AgentMCPServerSpec) MarshalJSON() ([]byte, error) {
+	if a.Servers != nil {
+		return json.Marshal(a.Servers)
+	}
+	return json.Marshal(a.Name)
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (a *AgentMCPServerSpec) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	*a = AgentMCPServerSpec{}
+	if dec.PeekKind() == '"' {
+		return json.UnmarshalDecode(dec, &a.Name)
+	}
+	return json.UnmarshalDecode(dec, &a.Servers)
 }
 
 // ControlReqInterrupt interrupts the currently running conversation turn.
@@ -219,7 +328,21 @@ type ControlReqCanUseTool struct {
 	ClassifierApprovable    bool                         `json:"classifier_approvable,omitzero"`
 	SuppressAlwaysAllowRule bool                         `json:"suppress_always_allow_rule,omitzero"`
 	DefaultToNo             bool                         `json:"default_to_no,omitzero"`
-	MatchedAskRule          base.Unknown                 `json:"matched_ask_rule,omitempty"`
+	MatchedAskRule          *MatchedAskRule              `json:"matched_ask_rule,omitzero"`
+	// NonBlocking reports that Claude does not wait for the answer.
+	NonBlocking bool `json:"non_blocking,omitzero"`
+	// AutoModeUnchecked reports that auto mode's safety check did not run;
+	// an allow covers this call only.
+	AutoModeUnchecked bool `json:"auto_mode_unchecked,omitzero"`
+}
+
+// MatchedAskRule is the permissions.ask rule that forced a permission prompt.
+// Treat a prompt that carries one as rule-forced, whatever its decision
+// reason. Sanitize the values before display.
+type MatchedAskRule struct {
+	Source      string `json:"source"`
+	ToolName    string `json:"tool_name"`
+	RuleContent string `json:"rule_content,omitempty"`
 }
 
 // MCPServerProvenance names the configured MCP server behind a permission request.
@@ -227,6 +350,8 @@ type ControlReqCanUseTool struct {
 type MCPServerProvenance struct {
 	Name   string `json:"name"`
 	Source string `json:"source"`
+	// BuiltIn reports a server that the host app owns.
+	BuiltIn bool `json:"built_in,omitzero"`
 }
 
 // CanUseToolDecisionReasonType identifies why Claude Code requested tool approval.
@@ -269,7 +394,7 @@ type ControlResponsePayload struct {
 // ControlReqSetPermissionMode changes the tool permission mode.
 type ControlReqSetPermissionMode struct {
 	Subtype   ControlSubtype `json:"subtype"` // [ControlSetPermissionMode]
-	Mode      string         `json:"mode"`
+	Mode      PermissionMode `json:"mode"`
 	Ultraplan bool           `json:"ultraplan,omitzero"`
 }
 
@@ -326,10 +451,29 @@ type ControlReqMcpCall struct {
 	Arguments         map[string]jsontext.Value `json:"arguments,omitempty"`
 	ExpiresAt         string                    `json:"expires_at,omitempty"`
 	TimeoutMS         base.DurationMS           `json:"timeout_ms,omitzero"`
-	InputFiles        []base.Unknown            `json:"input_files,omitempty"`
-	OutputFiles       []base.Unknown            `json:"output_files,omitempty"`
+	InputFiles        []MCPCallInputFile        `json:"input_files,omitempty"`
+	OutputFiles       []MCPCallOutputFile       `json:"output_files,omitempty"`
 	ResultNotForModel bool                      `json:"result_not_for_model,omitzero"`
 	CheckPermissions  bool                      `json:"check_permissions,omitzero"`
+	// SoftErrorResult asks for the tool's own error result instead of its text.
+	SoftErrorResult bool `json:"soft_error_result,omitzero"`
+}
+
+// MCPCallInputFile is a synced-file lane row staged for a [ControlReqMcpCall].
+// Arguments reference its path as "{{in:NAME}}".
+type MCPCallInputFile struct {
+	Name     string `json:"name"`
+	LanePath string `json:"lane_path"`
+}
+
+// MCPCallOutputFile is a synced-file lane row a [ControlReqMcpCall] writes.
+// Arguments reference its path as "{{out:NAME}}".
+type MCPCallOutputFile struct {
+	Name     string `json:"name"`
+	LanePath string `json:"lane_path"`
+	// IfMatch is the lane etag the row must still carry for the write to
+	// land. Empty writes unconditionally.
+	IfMatch string `json:"if_match,omitempty"`
 }
 
 // ControlReqFileSuggestions requests file-path completions.
@@ -394,8 +538,8 @@ type ControlReqSeedReadState struct {
 
 // ControlReqMcpSetServers replaces the set of dynamically managed MCP servers.
 type ControlReqMcpSetServers struct {
-	Subtype ControlSubtype            `json:"subtype"` // [ControlMcpSetServers]
-	Servers map[string]jsontext.Value `json:"servers"`
+	Subtype ControlSubtype             `json:"subtype"` // [ControlMcpSetServers]
+	Servers map[string]MCPServerConfig `json:"servers"`
 }
 
 // ControlReqReloadPlugins reloads plugins from disk.
@@ -545,39 +689,41 @@ type HookEvent string
 
 // [HookEvent] values.
 const (
-	HookPreToolUse          HookEvent = "PreToolUse"
-	HookPostToolUse         HookEvent = "PostToolUse"
-	HookPostToolUseFail     HookEvent = "PostToolUseFailure"
-	HookUserPromptSubmit    HookEvent = "UserPromptSubmit"
-	HookStop                HookEvent = "Stop"
-	HookSubagentStop        HookEvent = "SubagentStop"
-	HookPreCompact          HookEvent = "PreCompact"
-	HookNotification        HookEvent = "Notification"
-	HookSubagentStart       HookEvent = "SubagentStart"
-	HookPermissionRequest   HookEvent = "PermissionRequest"
-	HookPostToolBatch       HookEvent = "PostToolBatch"
-	HookUserPromptExpansion HookEvent = "UserPromptExpansion"
-	HookSessionStart        HookEvent = "SessionStart"
-	HookSessionEnd          HookEvent = "SessionEnd"
-	HookStopFailure         HookEvent = "StopFailure"
-	HookPostCompact         HookEvent = "PostCompact"
-	HookPreModelSwitch      HookEvent = "PreModelSwitch"
-	HookPostModelSwitch     HookEvent = "PostModelSwitch"
-	HookPermissionDenied    HookEvent = "PermissionDenied"
-	HookSetup               HookEvent = "Setup"
-	HookTeammateIdle        HookEvent = "TeammateIdle"
-	HookTaskCreated         HookEvent = "TaskCreated"
-	HookTaskCompleted       HookEvent = "TaskCompleted"
-	HookElicitation         HookEvent = "Elicitation"
-	HookElicitationResult   HookEvent = "ElicitationResult"
-	HookConfigChange        HookEvent = "ConfigChange"
-	HookWorktreeCreate      HookEvent = "WorktreeCreate"
-	HookWorktreeRemove      HookEvent = "WorktreeRemove"
-	HookInstructionsLoaded  HookEvent = "InstructionsLoaded"
-	HookCwdChanged          HookEvent = "CwdChanged"
-	HookFileChanged         HookEvent = "FileChanged"
-	HookDirectoryAdded      HookEvent = "DirectoryAdded"
-	HookMessageDisplay      HookEvent = "MessageDisplay"
+	HookPreToolUse           HookEvent = "PreToolUse"
+	HookPostToolUse          HookEvent = "PostToolUse"
+	HookPostToolUseFail      HookEvent = "PostToolUseFailure"
+	HookUserPromptSubmit     HookEvent = "UserPromptSubmit"
+	HookStop                 HookEvent = "Stop"
+	HookSubagentStop         HookEvent = "SubagentStop"
+	HookPreCompact           HookEvent = "PreCompact"
+	HookNotification         HookEvent = "Notification"
+	HookSubagentStart        HookEvent = "SubagentStart"
+	HookPermissionRequest    HookEvent = "PermissionRequest"
+	HookPostToolBatch        HookEvent = "PostToolBatch"
+	HookUserPromptExpansion  HookEvent = "UserPromptExpansion"
+	HookSessionStart         HookEvent = "SessionStart"
+	HookSessionEnd           HookEvent = "SessionEnd"
+	HookStopFailure          HookEvent = "StopFailure"
+	HookPostCompact          HookEvent = "PostCompact"
+	HookPreModelSwitch       HookEvent = "PreModelSwitch"
+	HookPostModelSwitch      HookEvent = "PostModelSwitch"
+	HookPermissionDenied     HookEvent = "PermissionDenied"
+	HookSetup                HookEvent = "Setup"
+	HookTeammateIdle         HookEvent = "TeammateIdle"
+	HookTaskCreated          HookEvent = "TaskCreated"
+	HookTaskCompleted        HookEvent = "TaskCompleted"
+	HookElicitation          HookEvent = "Elicitation"
+	HookElicitationResult    HookEvent = "ElicitationResult"
+	HookConfigChange         HookEvent = "ConfigChange"
+	HookWorktreeCreate       HookEvent = "WorktreeCreate"
+	HookWorktreeRemove       HookEvent = "WorktreeRemove"
+	HookInstructionsLoaded   HookEvent = "InstructionsLoaded"
+	HookCwdChanged           HookEvent = "CwdChanged"
+	HookFileChanged          HookEvent = "FileChanged"
+	HookDirectoryAdded       HookEvent = "DirectoryAdded"
+	HookMessageDisplay       HookEvent = "MessageDisplay"
+	HookInterrupt            HookEvent = "Interrupt"
+	HookPreSkillShellCommand HookEvent = "PreSkillShellCommand"
 )
 
 // HooksConfig maps hook event names to hook matcher configs.
@@ -594,28 +740,115 @@ type HookMatcherConfig struct {
 
 // AgentDefinition defines a custom subagent passed in the initialize request.
 type AgentDefinition struct {
-	Description     string   `json:"description"`
-	Prompt          string   `json:"prompt"`
-	Tools           []string `json:"tools,omitempty"`
-	DisallowedTools []string `json:"disallowedTools,omitempty"`
-	Model           string   `json:"model,omitempty"`
-	// MCPServers holds server names or name-to-config objects.
-	MCPServers                       []jsontext.Value `json:"mcpServers,omitempty"`
-	CriticalSystemReminderExperiment string           `json:"criticalSystemReminder_EXPERIMENTAL,omitempty"`
-	Skills                           []string         `json:"skills,omitempty"`
-	InitialPrompt                    string           `json:"initialPrompt,omitempty"`
-	MaxTurns                         int              `json:"maxTurns,omitzero"`
-	AutoCompactWindow                int64            `json:"autoCompactWindow,omitzero"`
-	Background                       bool             `json:"background,omitzero"`
-	OmitClaudeMd                     bool             `json:"omitClaudeMd,omitzero"`
+	Description                      string               `json:"description"`
+	Prompt                           string               `json:"prompt"`
+	Tools                            []string             `json:"tools,omitempty"`
+	DisallowedTools                  []string             `json:"disallowedTools,omitempty"`
+	Model                            string               `json:"model,omitempty"`
+	MCPServers                       []AgentMCPServerSpec `json:"mcpServers,omitempty"`
+	CriticalSystemReminderExperiment string               `json:"criticalSystemReminder_EXPERIMENTAL,omitempty"`
+	Skills                           []string             `json:"skills,omitempty"`
+	InitialPrompt                    string               `json:"initialPrompt,omitempty"`
+	MaxTurns                         int                  `json:"maxTurns,omitzero"`
+	AutoCompactWindow                int64                `json:"autoCompactWindow,omitzero"`
+	Background                       bool                 `json:"background,omitzero"`
+	OmitClaudeMd                     bool                 `json:"omitClaudeMd,omitzero"`
 	// Memory is "user", "project" or "local".
 	Memory string `json:"memory,omitempty"`
 	// Effort is an effort level name or a thinking token budget.
 	Effort          jsontext.Value `json:"effort,omitzero"`
-	PermissionMode  string         `json:"permissionMode,omitempty"`
+	PermissionMode  PermissionMode `json:"permissionMode,omitempty"`
 	Observer        string         `json:"observer,omitempty"`
 	ObserverMessage string         `json:"observerMessage,omitempty"`
 }
+
+// HookJSONOutput is the host's control response payload to a
+// [ControlReqHookCallback]. Async defers the result; the other fields then do
+// not apply.
+type HookJSONOutput struct {
+	Async bool `json:"async,omitzero"`
+	// AsyncTimeout bounds an Async hook. SDK 0.3.346 does not state its unit.
+	AsyncTimeout float64 `json:"asyncTimeout,omitzero"`
+	// Continue false stops Claude after the hook; nil keeps going.
+	Continue       *bool  `json:"continue,omitzero"`
+	SuppressOutput bool   `json:"suppressOutput,omitzero"`
+	StopReason     string `json:"stopReason,omitempty"`
+	// Decision is "approve" or "block".
+	Decision           string              `json:"decision,omitempty"`
+	SystemMessage      string              `json:"systemMessage,omitempty"`
+	TerminalSequence   string              `json:"terminalSequence,omitempty"`
+	Reason             string              `json:"reason,omitempty"`
+	HookSpecificOutput *HookSpecificOutput `json:"hookSpecificOutput,omitzero"`
+}
+
+// HookSpecificOutput is the event-specific part of a [HookJSONOutput].
+// HookEventName selects the fields that apply.
+type HookSpecificOutput struct {
+	HookEventName HookEvent `json:"hookEventName"`
+	// AdditionalContext is added to the model's context.
+	AdditionalContext string `json:"additionalContext,omitempty"`
+	// PermissionDecision applies to PreToolUse, PreModelSwitch and
+	// PreSkillShellCommand.
+	PermissionDecision       HookPermissionDecision `json:"permissionDecision,omitempty"`
+	PermissionDecisionReason string                 `json:"permissionDecisionReason,omitempty"`
+	// UpdatedInput replaces the tool or command input.
+	UpdatedInput map[string]jsontext.Value `json:"updatedInput,omitempty"`
+	// PostToolUse fields.
+	ClassifierContext    string         `json:"classifierContext,omitempty"`
+	UpdatedToolOutput    jsontext.Value `json:"updatedToolOutput,omitzero"`
+	UpdatedMCPToolOutput jsontext.Value `json:"updatedMCPToolOutput,omitzero"`
+	// SessionStart fields; SessionTitle also applies to UserPromptSubmit.
+	InitialUserMessage string `json:"initialUserMessage,omitempty"`
+	SessionTitle       string `json:"sessionTitle,omitempty"`
+	ReloadSkills       bool   `json:"reloadSkills,omitzero"`
+	// WatchPaths applies to SessionStart, CwdChanged and FileChanged.
+	WatchPaths []string `json:"watchPaths,omitempty"`
+	// SuppressOriginalPrompt applies to UserPromptSubmit and
+	// UserPromptExpansion.
+	SuppressOriginalPrompt bool `json:"suppressOriginalPrompt,omitzero"`
+	// Retry applies to PermissionDenied.
+	Retry bool `json:"retry,omitzero"`
+	// Decision applies to PermissionRequest.
+	Decision *HookPermissionRequestDecision `json:"decision,omitzero"`
+	// Action and Content apply to Elicitation and ElicitationResult.
+	Action  HookElicitationAction     `json:"action,omitempty"`
+	Content map[string]jsontext.Value `json:"content,omitempty"`
+	// DisplayContent applies to MessageDisplay.
+	DisplayContent string `json:"displayContent,omitempty"`
+	// WorktreePath applies to WorktreeCreate.
+	WorktreePath string `json:"worktreePath,omitempty"`
+}
+
+// HookPermissionDecision is a hook's verdict on a tool call.
+type HookPermissionDecision string
+
+// [HookPermissionDecision] values.
+const (
+	HookPermissionAllow HookPermissionDecision = "allow"
+	HookPermissionAsk   HookPermissionDecision = "ask"
+	HookPermissionDefer HookPermissionDecision = "defer"
+	HookPermissionDeny  HookPermissionDecision = "deny"
+)
+
+// HookPermissionRequestDecision answers a PermissionRequest hook. Allow sets
+// UpdatedInput and UpdatedPermissions; deny sets Message and Interrupt.
+type HookPermissionRequestDecision struct {
+	Behavior           ControlCanUseToolBehavior `json:"behavior"`
+	UpdatedInput       map[string]jsontext.Value `json:"updatedInput,omitempty"`
+	UpdatedPermissions []PermissionUpdate        `json:"updatedPermissions,omitempty"`
+	Message            string                    `json:"message,omitempty"`
+	Interrupt          bool                      `json:"interrupt,omitzero"`
+}
+
+// HookElicitationAction answers an MCP elicitation.
+type HookElicitationAction string
+
+// [HookElicitationAction] values.
+const (
+	HookElicitationAccept  HookElicitationAction = "accept"
+	HookElicitationCancel  HookElicitationAction = "cancel"
+	HookElicitationDecline HookElicitationAction = "decline"
+)
 
 // HookCallbackInput carries a hook callback payload from Claude Code.
 type HookCallbackInput struct {
@@ -642,9 +875,10 @@ type HookCallbackInput struct {
 	NotificationType      string                    `json:"notification_type,omitempty"`
 	PermissionSuggestions []PermissionUpdate        `json:"permission_suggestions,omitempty"`
 
-	PromptID string     `json:"prompt_id,omitempty"`
-	Effort   HookEffort `json:"effort,omitzero"`
-	Model    string     `json:"model,omitempty"`
+	PromptID      string            `json:"prompt_id,omitempty"`
+	Effort        HookEffort        `json:"effort,omitzero"`
+	Model         string            `json:"model,omitempty"`
+	ContextWindow HookContextWindow `json:"context_window,omitzero"`
 	// Source and Reason hold per-event enums, e.g. SessionStart's "startup" or
 	// "resume".
 	Source     string               `json:"source,omitempty"`
@@ -716,8 +950,21 @@ type HookCallbackInput struct {
 	CommandArgs   string `json:"command_args,omitempty"`
 	CommandSource string `json:"command_source,omitempty"`
 
+	// InvokedBy is "user", "claude" or "other" in PreSkillShellCommand.
+	InvokedBy string `json:"invoked_by,omitempty"`
+	// Via is "terminal" or "client" in Interrupt.
+	Via string `json:"via,omitempty"`
+
 	ToolCalls []HookToolCall `json:"tool_calls,omitempty"`
 }
+
+// HookContextWindow is the context window of the hook's model.
+type HookContextWindow struct {
+	ContextWindowSize int64 `json:"context_window_size"`
+}
+
+// IsZero reports whether no context window was supplied.
+func (h HookContextWindow) IsZero() bool { return h.ContextWindowSize == 0 }
 
 // HookEffort is the effort level active when a hook fired.
 type HookEffort struct {
@@ -843,12 +1090,878 @@ type InputControlResponseMsg struct {
 
 // ControlResponse is the inner response, either success or error.
 type ControlResponse struct {
-	Subtype                   ControlResponseSubtype `json:"subtype"` // [ControlResponseSuccess] or [ControlResponseError]
-	RequestID                 string                 `json:"request_id"`
-	Response                  ControlResponsePayload `json:"response,omitzero"`                     // success only
-	Error                     string                 `json:"error,omitempty"`                       // error only
-	PendingPermissionRequests base.Unknown           `json:"pending_permission_requests,omitempty"` // error only
-	PendingUserDialogRequests base.Unknown           `json:"pending_user_dialog_requests,omitempty"`
+	Subtype                    ControlResponseSubtype    `json:"subtype"` // [ControlResponseSuccess] or [ControlResponseError]
+	RequestID                  string                    `json:"request_id"`
+	Response                   ControlResponsePayload    `json:"response,omitzero"` // success only
+	Error                      string                    `json:"error,omitempty"`   // error only
+	PendingPermissionRequests  []OutputControlRequestMsg `json:"pending_permission_requests,omitempty"`
+	PendingUserDialogRequests  []OutputControlRequestMsg `json:"pending_user_dialog_requests,omitempty"`
+	PendingElicitationRequests []OutputControlRequestMsg `json:"pending_elicitation_requests,omitempty"`
+}
+
+// OutputControlResponseMsg is Claude Code's response to a control request the
+// host sent (type:"control_response"). Decode Response.Response with the DTO
+// [NewControlResponse] returns for the request's subtype.
+type OutputControlResponseMsg struct {
+	Type     OutputType                `json:"type"` // [OutputControlResponse]
+	Response OutputControlResponseBody `json:"response"`
+}
+
+// OutputControlResponseBody is the inner response, either success or error.
+type OutputControlResponseBody struct {
+	Subtype   ControlResponseSubtype `json:"subtype"` // [ControlResponseSuccess] or [ControlResponseError]
+	RequestID string                 `json:"request_id"`
+	// Response is the success payload; its type depends on the request.
+	Response                   jsontext.Value            `json:"response,omitzero"`
+	Error                      string                    `json:"error,omitempty"`
+	PendingPermissionRequests  []OutputControlRequestMsg `json:"pending_permission_requests,omitempty"`
+	PendingUserDialogRequests  []OutputControlRequestMsg `json:"pending_user_dialog_requests,omitempty"`
+	PendingElicitationRequests []OutputControlRequestMsg `json:"pending_elicitation_requests,omitempty"`
+}
+
+// NewControlResponse returns a pointer to a new zero DTO for the success
+// payload of a control request with subtype s, or nil when this package does
+// not type it.
+func NewControlResponse(s ControlSubtype) any {
+	switch s {
+	case ControlInitialize:
+		return &ControlInitializeResponse{}
+	case ControlInterrupt:
+		return &ControlInterruptResponse{}
+	case ControlSetPermissionMode:
+		return &ControlSetPermissionModeResponse{}
+	case ControlMcpStatus:
+		return &ControlMcpStatusResponse{}
+	case ControlGetContextUsage:
+		return &ControlGetContextUsageResponse{}
+	case ControlGetUsage:
+		return &ControlGetUsageResponse{}
+	case ControlGetTaskOutput:
+		return &ControlGetTaskOutputResponse{}
+	case ControlReloadPlugins:
+		return &ControlReloadPluginsResponse{}
+	case ControlReloadSkills:
+		return &ControlReloadSkillsResponse{}
+	case ControlReloadOutputStyles:
+		return &ControlReloadOutputStylesResponse{}
+	case ControlMcpReadResource:
+		return &ControlMcpReadResourceResponse{}
+	case ControlGetHooksListing:
+		return &ControlGetHooksListingResponse{}
+	case ControlReadFile:
+		return &ControlReadFileResponse{}
+	case ControlListPermissionRules:
+		return &ControlListPermissionRulesResponse{}
+	default:
+		return nil
+	}
+}
+
+// ControlInitializeResponse is the success payload of an initialize request.
+type ControlInitializeResponse struct {
+	Commands               []CommandWire          `json:"commands"`
+	Agents                 []AgentInfo            `json:"agents"`
+	OutputStyle            string                 `json:"output_style"`
+	AvailableOutputStyles  []string               `json:"available_output_styles"`
+	Models                 []ModelInfo            `json:"models"`
+	Account                AccountInfo            `json:"account"`
+	ResumesDeferredTool    bool                   `json:"resumes_deferred_tool,omitzero"`
+	HooksApplied           bool                   `json:"hooks_applied,omitzero"`
+	HookOnFailureSupported bool                   `json:"hook_on_failure_supported,omitzero"`
+	PluginsApplied         bool                   `json:"plugins_applied,omitzero"`
+	SettingsApplied        bool                   `json:"settings_applied,omitzero"`
+	MCPServersApplied      bool                   `json:"mcp_servers_applied,omitzero"`
+	SDKMcpManifestsParked  map[string]string      `json:"sdk_mcp_manifests_parked,omitempty"`
+	Version                string                 `json:"claude_code_version,omitempty"`
+	FastModeState          string                 `json:"fast_mode_state,omitempty"`
+	FastModeDisabledReason FastModeDisabledReason `json:"fast_mode_disabled_reason,omitempty"`
+
+	// Runtime CLI fields not declared by SDK 0.3.346.
+	AnalyticsDisabled               bool                   `json:"analytics_disabled,omitzero"`
+	Capabilities                    []string               `json:"capabilities,omitempty"`
+	CurrentPermissionMode           PermissionMode         `json:"current_permission_mode,omitempty"`
+	FeedbackMode                    InitializeFeedbackMode `json:"feedback_mode,omitzero"`
+	HooksWhenUnansweredKept         int                    `json:"hooks_when_unanswered_kept,omitzero"`
+	HostWordedAskRules              bool                   `json:"host_worded_ask_rules,omitzero"`
+	HostWordedAsks                  bool                   `json:"host_worded_asks,omitzero"`
+	IDERCAutoEnableGate             bool                   `json:"ide_rc_auto_enable_gate,omitzero"`
+	OtherHookAskOutranksHost        bool                   `json:"other_hook_ask_outranks_host,omitzero"`
+	PID                             int                    `json:"pid,omitzero"`
+	RemoteControlAutoConnectDefault bool                   `json:"remote_control_auto_connect_default,omitzero"`
+	RemoteControlAutoEnable         bool                   `json:"remote_control_auto_enable,omitzero"`
+	RemoteControlAutoOnByDefault    bool                   `json:"remote_control_auto_on_by_default,omitzero"`
+	RemoteControlAvailable          bool                   `json:"remote_control_available,omitzero"`
+	SandboxEnabled                  bool                   `json:"sandbox_enabled,omitzero"`
+	// SessionState is an open set; observed states are "idle" and "running".
+	SessionState                string                  `json:"session_state,omitempty"`
+	StoredLoginOrganizationUUID string                  `json:"stored_login_organization_uuid,omitempty"`
+	UserOutputStylesDir         string                  `json:"user_output_styles_dir,omitempty"`
+	WorkInFlight                *InitializeWorkInFlight `json:"work_in_flight,omitzero"`
+}
+
+// InitializeFeedbackMode is how the CLI collects product feedback. Kind is an
+// open set; "post" is observed.
+type InitializeFeedbackMode struct {
+	Kind string `json:"kind"`
+}
+
+// IsZero reports whether no feedback mode was supplied.
+func (f InitializeFeedbackMode) IsZero() bool { return f.Kind == "" }
+
+// InitializeWorkInFlight reports the work a revived CLI still owns.
+type InitializeWorkInFlight struct {
+	BackgroundTasks int  `json:"background_tasks"`
+	SessionCrons    int  `json:"session_crons"`
+	Busy            bool `json:"busy"`
+}
+
+// AgentInfo is an available subagent.
+type AgentInfo struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Model       string `json:"model,omitempty"`
+}
+
+// ModelInfo is a model the CLI offers.
+type ModelInfo struct {
+	Value                    string   `json:"value"`
+	ResolvedModel            string   `json:"resolvedModel,omitempty"`
+	DisplayName              string   `json:"displayName"`
+	Description              string   `json:"description"`
+	SupportsEffort           bool     `json:"supportsEffort,omitzero"`
+	SupportedEffortLevels    []Effort `json:"supportedEffortLevels,omitempty"`
+	SupportsAdaptiveThinking bool     `json:"supportsAdaptiveThinking,omitzero"`
+	SupportsFastMode         bool     `json:"supportsFastMode,omitzero"`
+	SupportsAutoMode         bool     `json:"supportsAutoMode,omitzero"`
+	// Runtime CLI fields not declared by SDK 0.3.346.
+	SupportsThinkingOff bool `json:"supportsThinkingOff,omitzero"`
+	Overflow            bool `json:"overflow,omitzero"`
+}
+
+// AccountInfo describes the signed-in account.
+type AccountInfo struct {
+	Email            string `json:"email,omitempty"`
+	Organization     string `json:"organization,omitempty"`
+	SubscriptionType string `json:"subscriptionType,omitempty"`
+	TokenSource      string `json:"tokenSource,omitempty"`
+	APIKeySource     string `json:"apiKeySource,omitempty"`
+	// APIProvider is "firstParty", "bedrock", "vertex", "foundry",
+	// "anthropicAws", "anthropicGoogleCloud", "mantle" or "gateway".
+	APIProvider string `json:"apiProvider,omitempty"`
+}
+
+// ControlInterruptResponse is the success payload of an interrupt request.
+// Older CLIs send an empty payload.
+type ControlInterruptResponse struct {
+	// StillQueued lists the UUIDs of async user messages that survive the
+	// interrupt and will run unless cancelled. Ignore unknown UUIDs.
+	StillQueued []string `json:"still_queued"`
+	// Cancelled lists the UUIDs the interrupt cancelled when the request set
+	// cancel_queued.
+	Cancelled []string `json:"cancelled,omitempty"`
+}
+
+// PermissionMode controls how Claude Code handles tool permission prompts.
+type PermissionMode string
+
+// [PermissionMode] values.
+const (
+	PermissionModeAcceptEdits       PermissionMode = "acceptEdits"
+	PermissionModeAuto              PermissionMode = "auto"
+	PermissionModeBypassPermissions PermissionMode = "bypassPermissions"
+	PermissionModeDefault           PermissionMode = "default"
+	PermissionModeDontAsk           PermissionMode = "dontAsk"
+	PermissionModePlan              PermissionMode = "plan"
+)
+
+// ControlSetPermissionModeResponse is the success payload of a
+// set_permission_mode request.
+type ControlSetPermissionModeResponse struct {
+	// Mode is the mode now in effect, which can differ from the requested
+	// one. Hosts other than `claude -p` can leave it empty.
+	Mode PermissionMode `json:"mode,omitempty"`
+}
+
+// ControlMcpStatusResponse is the success payload of an mcp_status request.
+type ControlMcpStatusResponse struct {
+	MCPServers []MCPServerStatus `json:"mcpServers"`
+}
+
+// MCPConnectionStatus is the connection state of an MCP server.
+type MCPConnectionStatus string
+
+// [MCPConnectionStatus] values.
+const (
+	MCPConnectionConnected MCPConnectionStatus = "connected"
+	MCPConnectionDisabled  MCPConnectionStatus = "disabled"
+	MCPConnectionFailed    MCPConnectionStatus = "failed"
+	MCPConnectionNeedsAuth MCPConnectionStatus = "needs-auth"
+	MCPConnectionPending   MCPConnectionStatus = "pending"
+)
+
+// MCPServerStatus reports one MCP server connection.
+type MCPServerStatus struct {
+	Name   string              `json:"name"`
+	Status MCPConnectionStatus `json:"status"`
+	// ServerInfo is set when connected.
+	ServerInfo *MCPServerInfo `json:"serverInfo,omitzero"`
+	// Error is set when Status is failed.
+	Error string `json:"error,omitempty"`
+	// Config is a stdio, sse, http, sdk or claudeai-proxy configuration.
+	Config *MCPServerConfig `json:"config,omitzero"`
+	// Scope is an open set, such as project, user, local, claudeai or managed.
+	Scope string `json:"scope,omitempty"`
+	// Source is sdk, plugin or the configuration scope. Key trust on it, not
+	// on Name.
+	Source string `json:"source,omitempty"`
+	// Tools is set when connected.
+	Tools []MCPServerTool `json:"tools,omitempty"`
+}
+
+// MCPServerInfo is the name and version an MCP server reports.
+type MCPServerInfo struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// MCPServerTool is a tool an MCP server provides.
+type MCPServerTool struct {
+	Name        string              `json:"name"`
+	Description string              `json:"description,omitempty"`
+	Annotations *MCPToolAnnotations `json:"annotations,omitzero"`
+	// Meta holds the validated MCP Apps members of the tool's _meta: "ui" and
+	// the deprecated "ui/resourceUri".
+	Meta map[string]jsontext.Value `json:"_meta,omitempty"`
+}
+
+// MCPToolAnnotations are the MCP tool behavior hints. Nil means the server
+// gave no hint.
+type MCPToolAnnotations struct {
+	ReadOnly    *bool `json:"readOnly,omitzero"`
+	Destructive *bool `json:"destructive,omitzero"`
+	OpenWorld   *bool `json:"openWorld,omitzero"`
+}
+
+// ControlGetContextUsageResponse is the success payload of a
+// get_context_usage request.
+type ControlGetContextUsageResponse struct {
+	Categories           []ControlContextCategory   `json:"categories"`
+	TotalTokens          int64                      `json:"totalTokens"`
+	MaxTokens            int64                      `json:"maxTokens"`
+	RawMaxTokens         int64                      `json:"rawMaxTokens"`
+	Percentage           float64                    `json:"percentage"`
+	GridRows             [][]ControlContextGridCell `json:"gridRows"`
+	Model                string                     `json:"model"`
+	MemoryFiles          []ContextMemoryFile        `json:"memoryFiles"`
+	MCPTools             []ControlContextMCPTool    `json:"mcpTools"`
+	MCPInstructions      []ControlContextServer     `json:"mcpInstructions,omitempty"`
+	DeferredBuiltinTools []ControlContextBuiltin    `json:"deferredBuiltinTools,omitempty"`
+	SystemTools          []ContextNamedTokens       `json:"systemTools,omitempty"`
+	SystemPromptSections []ContextNamedTokens       `json:"systemPromptSections,omitempty"`
+	Agents               []ControlContextAgent      `json:"agents"`
+	SlashCommands        *ControlContextCommands    `json:"slashCommands,omitzero"`
+	Skills               *ControlContextSkills      `json:"skills,omitzero"`
+	AutoCompactThreshold int64                      `json:"autoCompactThreshold,omitzero"`
+	IsAutoCompactEnabled bool                       `json:"isAutoCompactEnabled"`
+	MessageBreakdown     *ControlContextMessages    `json:"messageBreakdown,omitzero"`
+	// APIUsage is the last API response's usage; nil before the first one.
+	APIUsage *ContextAPIUsage `json:"apiUsage"`
+}
+
+// ContextCategoryID identifies a context usage row. Treat unknown values as
+// absent.
+type ContextCategoryID string
+
+// [ContextCategoryID] values.
+const (
+	ContextCategoryAutocompactBuffer   ContextCategoryID = "autocompact_buffer"
+	ContextCategoryCompactBuffer       ContextCategoryID = "compact_buffer"
+	ContextCategoryCustomAgents        ContextCategoryID = "custom_agents"
+	ContextCategoryFreeSpace           ContextCategoryID = "free_space"
+	ContextCategoryMCPInstructions     ContextCategoryID = "mcp_instructions"
+	ContextCategoryMCPTools            ContextCategoryID = "mcp_tools"
+	ContextCategoryMCPToolsDeferred    ContextCategoryID = "mcp_tools_deferred"
+	ContextCategoryMemoryFiles         ContextCategoryID = "memory_files"
+	ContextCategoryMessages            ContextCategoryID = "messages"
+	ContextCategorySkills              ContextCategoryID = "skills"
+	ContextCategorySystemPrompt        ContextCategoryID = "system_prompt"
+	ContextCategorySystemTools         ContextCategoryID = "system_tools"
+	ContextCategorySystemToolsDeferred ContextCategoryID = "system_tools_deferred"
+)
+
+// ContextCategoryKind classifies a context usage row.
+type ContextCategoryKind string
+
+// [ContextCategoryKind] values.
+const (
+	// ContextCategoryKindBuffer is the compaction reserve.
+	ContextCategoryKindBuffer ContextCategoryKind = "buffer"
+	// ContextCategoryKindDeferred is out-of-window tool schemas.
+	ContextCategoryKindDeferred ContextCategoryKind = "deferred"
+	// ContextCategoryKindFree is the remaining window.
+	ContextCategoryKindFree ContextCategoryKind = "free"
+	// ContextCategoryKindUsed is content occupying the window.
+	ContextCategoryKindUsed ContextCategoryKind = "used"
+)
+
+// ControlContextCategory is one context usage row. Match rows on ID and
+// classify them on Kind, never on Name.
+type ControlContextCategory struct {
+	ID         ContextCategoryID   `json:"id,omitempty"`
+	Name       string              `json:"name"`
+	Tokens     int64               `json:"tokens"`
+	Color      string              `json:"color"`
+	IsDeferred bool                `json:"isDeferred,omitzero"`
+	Kind       ContextCategoryKind `json:"kind"`
+}
+
+// ControlContextGridCell is one square of the /context usage grid.
+type ControlContextGridCell struct {
+	Color        string  `json:"color"`
+	IsFilled     bool    `json:"isFilled"`
+	CategoryName string  `json:"categoryName"`
+	Tokens       int64   `json:"tokens"`
+	Percentage   float64 `json:"percentage"`
+	// SquareFullness is the filled fraction of the square.
+	SquareFullness float64 `json:"squareFullness"`
+}
+
+// ControlContextMCPTool reports schema tokens consumed by one MCP tool.
+type ControlContextMCPTool struct {
+	Name string `json:"name"`
+	// ServerName is normalized.
+	ServerName string `json:"serverName"`
+	Tokens     int64  `json:"tokens"`
+	IsLoaded   bool   `json:"isLoaded,omitzero"`
+}
+
+// ControlContextServer reports one MCP server's estimated share of the
+// mcp_instructions row.
+type ControlContextServer struct {
+	// ServerName is as mcp_status reports it, not normalized.
+	ServerName string `json:"serverName"`
+	Tokens     int64  `json:"tokens"`
+}
+
+// ControlContextBuiltin reports schema tokens of one deferred built-in tool.
+type ControlContextBuiltin struct {
+	Name     string `json:"name"`
+	Tokens   int64  `json:"tokens"`
+	IsLoaded bool   `json:"isLoaded"`
+}
+
+// ContextNamedTokens reports tokens consumed by one named item.
+type ContextNamedTokens struct {
+	Name   string `json:"name"`
+	Tokens int64  `json:"tokens"`
+}
+
+// ControlContextAgent reports tokens consumed by one custom agent definition.
+type ControlContextAgent struct {
+	AgentType string `json:"agentType"`
+	Source    string `json:"source"`
+	// PluginID is the providing plugin's name and marketplace.
+	PluginID string `json:"pluginId,omitempty"`
+	// Path is absolute on the machine the CLI runs on.
+	Path   string `json:"path,omitempty"`
+	Tokens int64  `json:"tokens"`
+}
+
+// ControlContextCommands reports tokens consumed by slash command listings.
+type ControlContextCommands struct {
+	TotalCommands    int64 `json:"totalCommands"`
+	IncludedCommands int64 `json:"includedCommands"`
+	Tokens           int64 `json:"tokens"`
+}
+
+// ControlContextSkills reports tokens consumed by skill listings.
+type ControlContextSkills struct {
+	TotalSkills      int64                 `json:"totalSkills"`
+	IncludedSkills   int64                 `json:"includedSkills"`
+	Tokens           int64                 `json:"tokens"`
+	SkillFrontmatter []ControlContextSkill `json:"skillFrontmatter"`
+}
+
+// ControlContextSkill reports tokens consumed by one skill's frontmatter.
+type ControlContextSkill struct {
+	Name   string `json:"name"`
+	Source string `json:"source"`
+	// PluginName is not unique across marketplaces; PluginID is.
+	PluginName string `json:"pluginName,omitempty"`
+	PluginID   string `json:"pluginId,omitempty"`
+	// Path is absolute on the machine the CLI runs on.
+	Path   string `json:"path,omitempty"`
+	Tokens int64  `json:"tokens"`
+}
+
+// ControlContextMessages splits the messages row by content type.
+type ControlContextMessages struct {
+	ToolCallTokens          int64                     `json:"toolCallTokens"`
+	ToolResultTokens        int64                     `json:"toolResultTokens"`
+	AttachmentTokens        int64                     `json:"attachmentTokens"`
+	AssistantMessageTokens  int64                     `json:"assistantMessageTokens"`
+	UserMessageTokens       int64                     `json:"userMessageTokens"`
+	RedirectedContextTokens int64                     `json:"redirectedContextTokens"`
+	UnattributedTokens      int64                     `json:"unattributedTokens"`
+	ToolCallsByType         []ControlContextToolCalls `json:"toolCallsByType"`
+	AttachmentsByType       []ContextNamedTokens      `json:"attachmentsByType"`
+}
+
+// ControlContextToolCalls reports tokens consumed by one tool's calls and
+// results.
+type ControlContextToolCalls struct {
+	Name         string `json:"name"`
+	CallTokens   int64  `json:"callTokens"`
+	ResultTokens int64  `json:"resultTokens"`
+}
+
+// ContextAPIUsage is the token usage of an API response.
+type ContextAPIUsage struct {
+	InputTokens              int64 `json:"input_tokens"`
+	OutputTokens             int64 `json:"output_tokens"`
+	CacheCreationInputTokens int64 `json:"cache_creation_input_tokens"`
+	CacheReadInputTokens     int64 `json:"cache_read_input_tokens"`
+}
+
+// ControlGetUsageResponse is the success payload of a get_usage request. The
+// SDK marks the shape experimental.
+type ControlGetUsageResponse struct {
+	Session SessionUsageReport `json:"session"`
+	// SubscriptionType is "pro", "max", "team" or "enterprise"; nil for API
+	// key and third-party provider sessions.
+	SubscriptionType *string `json:"subscription_type"`
+	// RateLimitsAvailable is false when plan rate limits do not apply;
+	// RateLimits is then nil.
+	RateLimitsAvailable bool            `json:"rate_limits_available"`
+	RateLimits          *PlanRateLimits `json:"rate_limits"`
+	// Behaviors is nil for non-subscriber sessions, when the scan fails or
+	// when the request set skip_behaviors.
+	Behaviors *UsageBehaviors `json:"behaviors"`
+}
+
+// PlanRateLimits reports claude.ai plan rate-limit windows.
+type PlanRateLimits struct {
+	FiveHour          *PlanRateLimitWindow `json:"five_hour,omitzero"`
+	SevenDay          *PlanRateLimitWindow `json:"seven_day,omitzero"`
+	SevenDayOAuthApps *PlanRateLimitWindow `json:"seven_day_oauth_apps,omitzero"`
+	SevenDayOpus      *PlanRateLimitWindow `json:"seven_day_opus,omitzero"`
+	SevenDaySonnet    *PlanRateLimitWindow `json:"seven_day_sonnet,omitzero"`
+	// ModelScoped lists per-model weekly windows. Nil means unknown; empty
+	// means the server listed none.
+	ModelScoped []PlanModelRateLimit `json:"model_scoped,omitzero"`
+	ExtraUsage  *ExtraUsageReport    `json:"extra_usage,omitzero"`
+}
+
+// PlanRateLimitWindow is the utilization of one rate-limit window.
+type PlanRateLimitWindow struct {
+	// Utilization is the percentage of the window used, 0-100. Use it to
+	// tell whether the limit is reached.
+	Utilization *float64 `json:"utilization"`
+	// UtilizationPrecise is Utilization to one decimal, for display.
+	UtilizationPrecise *float64 `json:"utilization_precise,omitzero"`
+	// ResetsAt is an ISO 8601 timestamp.
+	ResetsAt *string `json:"resets_at"`
+}
+
+// PlanModelRateLimit is the weekly rate-limit window of one model bucket.
+type PlanModelRateLimit struct {
+	// DisplayName is the server's label for the model bucket.
+	DisplayName string `json:"display_name"`
+	// Utilization is the percentage of the window used, 0-100.
+	Utilization        *float64 `json:"utilization"`
+	UtilizationPrecise *float64 `json:"utilization_precise,omitzero"`
+	// ResetsAt is an ISO 8601 timestamp.
+	ResetsAt *string `json:"resets_at"`
+}
+
+// UsageBehaviors attributes local usage from a scan of this machine's
+// transcripts. It excludes other devices and claude.ai.
+type UsageBehaviors struct {
+	// Day covers the last 24 hours.
+	Day UsageBehaviorWindow `json:"day"`
+	// Week covers the last 7 days.
+	Week UsageBehaviorWindow `json:"week"`
+}
+
+// UsageBehaviorWindow attributes local usage in one time window. Pct values
+// are shares of the weighted local usage, 0-100.
+type UsageBehaviorWindow struct {
+	RequestCount int64 `json:"request_count"`
+	SessionCount int64 `json:"session_count"`
+	// Behaviors overlap; their percentages do not sum to 100.
+	Behaviors []UsageBehavior `json:"behaviors"`
+	// Recommendations is ordered by largest share first.
+	Recommendations []UsageRecommendation `json:"recommendations,omitempty"`
+	// Fix is nil when nothing can be fixed in the answering session.
+	Fix        *UsageFix    `json:"fix,omitzero"`
+	Agents     []UsageShare `json:"agents"`
+	Skills     []UsageShare `json:"skills"`
+	Plugins    []UsageShare `json:"plugins"`
+	MCPServers []UsageShare `json:"mcp_servers"`
+}
+
+// UsageBehaviorKey identifies a usage behavior.
+type UsageBehaviorKey string
+
+// [UsageBehaviorKey] values.
+const (
+	UsageBehaviorAlwaysOnContext  UsageBehaviorKey = "always_on_context"
+	UsageBehaviorCacheMiss        UsageBehaviorKey = "cache_miss"
+	UsageBehaviorCron             UsageBehaviorKey = "cron"
+	UsageBehaviorHighParallel     UsageBehaviorKey = "high_parallel"
+	UsageBehaviorLargeToolResults UsageBehaviorKey = "large_tool_results"
+	UsageBehaviorLongContext      UsageBehaviorKey = "long_context"
+	UsageBehaviorMaxEffort        UsageBehaviorKey = "max_effort"
+	UsageBehaviorSubagentHeavy    UsageBehaviorKey = "subagent_heavy"
+	UsageBehaviorWorkflow         UsageBehaviorKey = "workflow"
+)
+
+// UsageBehavior is the share of local usage that exhibits one behavior.
+type UsageBehavior struct {
+	Key UsageBehaviorKey `json:"key"`
+	Pct float64          `json:"pct"`
+	// Count is the number of requests that exhibit the behavior.
+	Count int64 `json:"count"`
+}
+
+// UsageRecommendation is a change worded for display.
+type UsageRecommendation struct {
+	// Key is a [UsageBehaviorKey], or "agent", "skill", "plugin" or
+	// "mcp_server" for a named source.
+	Key string  `json:"key"`
+	Pct float64 `json:"pct"`
+	// Title says what to do, verb first.
+	Title  string `json:"title"`
+	Detail string `json:"detail,omitempty"`
+}
+
+// UsageFix is what one "fix" action does.
+type UsageFix struct {
+	// Keys are the recommendations it covers.
+	Keys []string `json:"keys"`
+	// Messages are user messages to send in order at priority "later".
+	Messages []string `json:"messages"`
+}
+
+// UsageShare is the share of local usage attributed to one named source.
+type UsageShare struct {
+	Name string  `json:"name"`
+	Pct  float64 `json:"pct"`
+}
+
+// ControlGetTaskOutputResponse is the success payload of a get_task_output
+// request.
+type ControlGetTaskOutputResponse struct {
+	// Output is the end of the output, at most 8 KiB, decoded as UTF-8 and
+	// with escape sequences intact.
+	Output     string `json:"output"`
+	TotalBytes int64  `json:"total_bytes"`
+	// Truncated is true when Output holds only the end of a longer output.
+	Truncated bool `json:"truncated"`
+}
+
+// ControlReloadPluginsResponse is the success payload of a reload_plugins
+// request.
+type ControlReloadPluginsResponse struct {
+	Commands   []CommandWire     `json:"commands"`
+	Agents     []AgentInfo       `json:"agents"`
+	Plugins    []LoadedPlugin    `json:"plugins"`
+	MCPServers []MCPServerStatus `json:"mcpServers"`
+	ErrorCount int64             `json:"error_count"`
+	// Held is set when the request asked to hold on cache impact. True means
+	// the reload was not applied and the lists describe the current session.
+	Held *bool `json:"held,omitzero"`
+	// CacheImpact is set only when Held is true.
+	CacheImpact *PluginCacheImpact `json:"cache_impact,omitzero"`
+}
+
+// LoadedPlugin is a plugin loaded in the session.
+type LoadedPlugin struct {
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+	Source string `json:"source,omitempty"`
+	// Version is verbatim from the plugin manifest; validate before trusting.
+	Version string `json:"version,omitempty"`
+}
+
+// LSPToolChange is how a reload would change the LSP tool. The may- forms
+// mean the preview could not see the whole pending plugin set.
+type LSPToolChange string
+
+// [LSPToolChange] values.
+const (
+	LSPToolAdds      LSPToolChange = "adds"
+	LSPToolMayAdd    LSPToolChange = "may-add"
+	LSPToolMayRemove LSPToolChange = "may-remove"
+	LSPToolRemoves   LSPToolChange = "removes"
+)
+
+// PluginCacheImpact is what a held plugin reload would change in the tool
+// list.
+type PluginCacheImpact struct {
+	// MCPServersAdded and MCPServersRemoved hold plugin-authored
+	// plugin:<plugin>:<server> names; validate before display.
+	MCPServersAdded   []string `json:"mcp_servers_added"`
+	MCPServersRemoved []string `json:"mcp_servers_removed"`
+	// LSPToolChange is nil when the LSP tool is unaffected.
+	LSPToolChange *LSPToolChange `json:"lsp_tool_change"`
+}
+
+// ControlReloadSkillsResponse is the success payload of a reload_skills
+// request.
+type ControlReloadSkillsResponse struct {
+	Skills []CommandWire `json:"skills"`
+}
+
+// ControlReloadOutputStylesResponse is the success payload of a
+// reload_output_styles request.
+type ControlReloadOutputStylesResponse struct {
+	// AvailableOutputStyles lists built-in and custom styles in initialize
+	// response order.
+	AvailableOutputStyles []string `json:"available_output_styles"`
+}
+
+// ControlMcpReadResourceResponse is the MCP resources/read result of an
+// mcp_read_resource request. Its content is untrusted.
+type ControlMcpReadResourceResponse struct {
+	Contents []MCPResourceContent `json:"contents"`
+}
+
+// MCPResourceContent is one item of an MCP resource.
+type MCPResourceContent struct {
+	URI      string `json:"uri"`
+	MimeType string `json:"mimeType,omitempty"`
+	Text     string `json:"text,omitempty"`
+	// Blob is the binary content, base64 on the wire.
+	Blob []byte `json:"blob,omitempty"`
+	// Meta is the item's _meta less CLI-reserved keys.
+	Meta map[string]jsontext.Value `json:"_meta,omitempty"`
+}
+
+// ControlGetHooksListingResponse is the success payload of a
+// get_hooks_listing request: the hooks the /hooks menu renders, with
+// control characters revealed in display strings.
+type ControlGetHooksListingResponse struct {
+	// Events lists events with at least one hook, in lifecycle order.
+	Events []HookListingEvent `json:"events"`
+	// Hooks is ordered by event lifecycle, then matcher priority.
+	Hooks []HookListingEntry `json:"hooks"`
+	// EventCatalog lists every hook event in lifecycle order.
+	EventCatalog []HookCatalogEvent `json:"eventCatalog"`
+	Policy       HookListingPolicy  `json:"policy"`
+	// SafeMode is set only under --safe-mode.
+	SafeMode *HookListingSafeMode `json:"safeMode,omitzero"`
+	// BareMode is set only under --bare or CLAUDE_CODE_SIMPLE.
+	BareMode *HookListingBareMode `json:"bareMode,omitzero"`
+	// Errors lists settings files skipped by the merge; their hooks neither
+	// run nor appear.
+	Errors []SettingsParseError `json:"errors,omitempty"`
+}
+
+// HookListingEvent is a hook event with at least one listed hook.
+type HookListingEvent struct {
+	Name HookEvent `json:"name"`
+	// Summary is one line.
+	Summary         string `json:"summary"`
+	SupportsMatcher bool   `json:"supportsMatcher"`
+	HookCount       int64  `json:"hookCount"`
+}
+
+// HookListingEntry is one listed hook.
+type HookListingEntry struct {
+	Event HookEvent `json:"event"`
+	// Matcher is empty when the entry has none.
+	Matcher string `json:"matcher"`
+	// Source is the raw source name, such as userSettings, sessionHook or
+	// pluginHook.
+	Source      string `json:"source"`
+	SourceLabel string `json:"sourceLabel"`
+	PluginName  string `json:"pluginName,omitempty"`
+	// Type is an open set, such as command, prompt, agent, http or mcp_tool.
+	Type string `json:"type"`
+	// DisplayText is the one-line row label: StatusMessage when set, else
+	// CommandText.
+	DisplayText string `json:"displayText"`
+	// CommandText is the literal command, prompt or URL that runs.
+	CommandText string `json:"commandText"`
+	// ContentLabel labels CommandText, such as Command, Prompt or URL.
+	ContentLabel     string         `json:"contentLabel"`
+	Condition        string         `json:"condition,omitempty"`
+	Timeout          base.DurationS `json:"timeout,omitzero"`
+	StatusMessage    string         `json:"statusMessage,omitempty"`
+	RunsOnce         bool           `json:"runsOnce,omitzero"`
+	RunsInBackground bool           `json:"runsInBackground,omitzero"`
+	// Disabled is true when the session's mode or policy keeps the hook from
+	// running.
+	Disabled bool `json:"disabled,omitzero"`
+	// Editable is set only on rows from a settings file the session may
+	// write.
+	Editable *HookListingEditable `json:"editable,omitzero"`
+}
+
+// HookListingEditable is a hook entry as stored, without display escaping.
+type HookListingEditable struct {
+	// Matcher is empty when the entry has none.
+	Matcher string                    `json:"matcher"`
+	Config  map[string]jsontext.Value `json:"config"`
+	// HeadersRedacted is true when HTTP header values are blanked. A replace
+	// that sends no headers keeps the stored ones.
+	HeadersRedacted bool `json:"headersRedacted,omitzero"`
+}
+
+// HookCatalogEvent describes a hook event for an add-hook form.
+type HookCatalogEvent struct {
+	Name            HookEvent `json:"name"`
+	Summary         string    `json:"summary"`
+	SupportsMatcher bool      `json:"supportsMatcher"`
+}
+
+// HookListingPolicy is the managed hook policy state.
+type HookListingPolicy struct {
+	// DisabledByPolicy is managed disableAllHooks: nothing runs.
+	DisabledByPolicy bool `json:"disabledByPolicy"`
+	// ManagedOnly is managed allowManagedHooksOnly: non-managed hooks are
+	// blocked and managed hooks are not listed.
+	ManagedOnly bool `json:"managedOnly"`
+	// PluginOnly is managed strictPluginOnlyCustomization.
+	PluginOnly bool `json:"pluginOnly"`
+	// AllDisabled is the effective disableAllHooks from any source.
+	AllDisabled bool `json:"allDisabled"`
+	// PolicyHookCount counts hooks in managed settings.
+	PolicyHookCount int64 `json:"policyHookCount"`
+	// PolicyUnreadable is true when a managed settings source exists but
+	// could not be read; hosts lock hook editing.
+	PolicyUnreadable bool `json:"policyUnreadable,omitzero"`
+}
+
+// HookListingSafeMode reports hook state under --safe-mode.
+type HookListingSafeMode struct {
+	ManagedHooksStillApply bool `json:"managedHooksStillApply"`
+	// ExitHint says how to leave safe mode.
+	ExitHint string `json:"exitHint"`
+}
+
+// HookListingBareMode reports hook state under bare mode.
+type HookListingBareMode struct {
+	// ExitHint says how to leave bare mode.
+	ExitHint string `json:"exitHint"`
+}
+
+// SettingsParseError is a settings file that failed to parse or validate.
+// Claude Code skips the file and its rules.
+type SettingsParseError struct {
+	File string `json:"file,omitempty"`
+	// Path is the dot-notation path to the bad field; empty for whole-file
+	// errors.
+	Path    string `json:"path"`
+	Message string `json:"message"`
+}
+
+// ControlReadFileResponse is the success payload of a read_file request.
+type ControlReadFileResponse struct {
+	Contents  string `json:"contents"`
+	AbsPath   string `json:"absPath"`
+	Truncated bool   `json:"truncated,omitzero"`
+	// Encoding is empty for UTF-8.
+	Encoding FileEncoding `json:"encoding,omitempty"`
+	// Lossy is set on UTF-8 answers. True means Contents has U+FFFD in place
+	// of invalid bytes. Nil means unknown.
+	Lossy *bool `json:"lossy,omitzero"`
+}
+
+// FileEncoding is the encoding of file contents.
+type FileEncoding string
+
+// [FileEncoding] values.
+const (
+	FileEncodingBase64 FileEncoding = "base64"
+	FileEncodingUTF8   FileEncoding = "utf-8"
+)
+
+// ControlListPermissionRulesResponse is the success payload of a
+// list_permission_rules request.
+type ControlListPermissionRulesResponse struct {
+	State PermissionRulesState `json:"state"`
+}
+
+// PermissionRulesState is the session's live permission rules, as
+// /permissions lists them.
+type PermissionRulesState struct {
+	Rules                []PermissionRuleEntry          `json:"rules"`
+	WorkspaceDirectories []PermissionWorkspaceDirectory `json:"workspaceDirectories"`
+	OriginalCwd          string                         `json:"originalCwd"`
+	// ManagedOnly is true when managed settings pin
+	// allowManagedPermissionRulesOnly.
+	ManagedOnly bool `json:"managedOnly"`
+	// Errors lists skipped settings files; their rules are not listed.
+	Errors []SettingsParseError `json:"errors,omitempty"`
+	// Withheld is true when the answer was cut because the connection stores
+	// its answers.
+	Withheld bool `json:"withheld,omitzero"`
+}
+
+// PermissionRuleSource is where a permission rule comes from.
+type PermissionRuleSource string
+
+// [PermissionRuleSource] values.
+const (
+	PermissionRuleCLIArg          PermissionRuleSource = "cliArg"
+	PermissionRuleCommand         PermissionRuleSource = "command"
+	PermissionRuleFlagSettings    PermissionRuleSource = "flagSettings"
+	PermissionRuleHostCredential  PermissionRuleSource = "hostCredential"
+	PermissionRuleLocalSettings   PermissionRuleSource = "localSettings"
+	PermissionRuleMCPMount        PermissionRuleSource = "mcpMount"
+	PermissionRuleMCPServerPolicy PermissionRuleSource = "mcpServerPolicy"
+	PermissionRulePolicySettings  PermissionRuleSource = "policySettings"
+	PermissionRuleProjectSettings PermissionRuleSource = "projectSettings"
+	PermissionRuleSession         PermissionRuleSource = "session"
+	PermissionRuleToolsNarrowing  PermissionRuleSource = "toolsNarrowing"
+	PermissionRuleUserSettings    PermissionRuleSource = "userSettings"
+)
+
+// PermissionRuleEditability is where a permission rule lives.
+type PermissionRuleEditability string
+
+// [PermissionRuleEditability] values.
+const (
+	// PermissionRulePersistent is saved in a settings file.
+	PermissionRulePersistent PermissionRuleEditability = "persistent"
+	// PermissionRuleReadonly is every other source.
+	PermissionRuleReadonly PermissionRuleEditability = "readonly"
+	// PermissionRuleSessionOnly is in memory for the rest of the session.
+	PermissionRuleSessionOnly PermissionRuleEditability = "session"
+)
+
+// PermissionRuleEntry is one permission rule with its provenance.
+type PermissionRuleEntry struct {
+	Behavior PermissionBehavior   `json:"behavior"`
+	Source   PermissionRuleSource `json:"source"`
+	// Rule is the stored rule verbatim. It can carry invisible or control
+	// characters; escape it at display.
+	Rule string `json:"rule"`
+	// Description is nil where the terminal shows no subtitle.
+	Description *PermissionRuleDescription `json:"description,omitzero"`
+	Editability PermissionRuleEditability  `json:"editability"`
+	// NotInEffect is true for a non-policy rule that managed settings make
+	// the session ignore.
+	NotInEffect bool `json:"notInEffect,omitzero"`
+}
+
+// PermissionRuleDescription is the plain-language reading of a rule. Prefix
+// and Suffix are fixed words; Emphasis is rule content to escape and render
+// in bold.
+type PermissionRuleDescription struct {
+	Prefix   string `json:"prefix"`
+	Emphasis string `json:"emphasis,omitempty"`
+	Suffix   string `json:"suffix,omitempty"`
+}
+
+// PermissionWorkspaceDirectory is an additional working directory in the
+// permission scope.
+type PermissionWorkspaceDirectory struct {
+	Path string `json:"path"`
+	// Source is a settings source, "cliArg" or "session".
+	Source string `json:"source"`
 }
 
 // ---------- keep alive / env vars ----------
@@ -932,6 +2045,8 @@ const (
 	// OutputCommandLifecycle reports the fate of a queued command. The
 	// runtime CLI emits it; SDK 0.3.325 does not declare it.
 	OutputCommandLifecycle OutputType = "command_lifecycle"
+	// OutputActiveGoal reports the /goal Stop hook's verdict on the goal.
+	OutputActiveGoal OutputType = "active_goal"
 
 	// Control protocol types.
 
@@ -1072,10 +2187,12 @@ func NewOutputMsg(p *OutputTypeProbe) any {
 		return &OutputConversationResetMsg{}
 	case OutputCommandLifecycle:
 		return &OutputCommandLifecycleMsg{}
+	case OutputActiveGoal:
+		return &OutputActiveGoalMsg{}
 	case OutputControlRequest:
 		return &OutputControlRequestMsg{}
 	case OutputControlResponse:
-		return &InputControlResponseMsg{}
+		return &OutputControlResponseMsg{}
 	case OutputControlCancelRequest:
 		return &OutputControlCancelRequestMsg{}
 	case OutputKeepAlive:
@@ -1168,7 +2285,7 @@ type OutputInitMsg struct {
 	FastModeDisabledReason FastModeDisabledReason `json:"fast_mode_disabled_reason,omitempty"`
 	MCPServers             []InitMCPServer        `json:"mcp_servers,omitempty"`
 	OutputStyle            string                 `json:"output_style,omitempty"`
-	PermissionMode         string                 `json:"permissionMode,omitempty"`
+	PermissionMode         PermissionMode         `json:"permissionMode,omitempty"`
 	Plugins                []InitPlugin           `json:"plugins,omitempty,omitzero"`
 	Skills                 []string               `json:"skills,omitempty"`
 	SlashCommands          []string               `json:"slash_commands,omitempty"`
@@ -1185,6 +2302,16 @@ type OutputInitMsg struct {
 
 	AnalyticsDisabled       bool `json:"analytics_disabled,omitzero"`
 	ProductFeedbackDisabled bool `json:"product_feedback_disabled,omitzero"`
+
+	// AutoModeOffBy names what turned auto mode off, such as
+	// "auto_mode_settings". Runtime CLI field not declared by SDK 0.3.346.
+	AutoModeOffBy string `json:"auto_mode_off_by,omitempty"`
+	// SandboxEnabled reports whether the CLI sandbox is active.
+	// Runtime CLI field not declared by SDK 0.3.346.
+	SandboxEnabled bool `json:"sandbox_enabled,omitzero"`
+	// WrittenAt is when the CLI wrote the record. Runtime CLI field not
+	// declared by SDK 0.3.346.
+	WrittenAt string `json:"written_at,omitempty"`
 
 	// ServedByAnthropic reports whether model requests go directly to
 	// Anthropic's API. Nil means the CLI could not determine the route.
@@ -1313,6 +2440,16 @@ type OutputSystemMsg struct {
 	// OwnedBySubagent reports a task_started task launched by a subagent.
 	// Runtime CLI field not declared by SDK 0.3.325.
 	OwnedBySubagent bool `json:"owned_by_subagent,omitzero"`
+	// Runtime CLI task fields not declared by SDK 0.3.346: a task_notification's
+	// run duration and report message UUIDs, and whether a task_started agent
+	// accepts SendMessage.
+	TaskDuration       base.DurationMS `json:"duration_ms,omitzero"`
+	ReportMessageUUIDs []string        `json:"report_message_uuids,omitempty"`
+	AcceptsMessages    bool            `json:"accepts_messages,omitzero"`
+	// Awaited marks a task the parent turn waits for; WaitingTaskIDs lists
+	// them in background_tasks_changed.
+	Awaited        bool     `json:"awaited,omitzero"`
+	WaitingTaskIDs []string `json:"waiting_task_ids,omitempty"`
 
 	// api_retry fields.
 	Attempt     int             `json:"attempt,omitzero"`
@@ -1338,17 +2475,18 @@ type OutputSystemMsg struct {
 	RetractedMessageUUIDs  []string `json:"retracted_message_uuids,omitempty"`
 
 	// Other optional fields.
-	PermissionMode      string              `json:"permissionMode,omitempty"`
-	Commands            []CommandWire       `json:"commands,omitempty"`
-	CompactMetadata     CompactMetadataWire `json:"compact_metadata,omitzero"`
-	CompactResult       string              `json:"compact_result,omitempty"`
-	CompactError        string              `json:"compact_error,omitempty"`
-	CompactOutputChars  int64               `json:"compact_output_chars,omitzero"`
-	LogicalParentUUID   string              `json:"logical_parent_uuid,omitempty"`
-	NoResponse          RetryNoResponse     `json:"no_response,omitzero"`
-	Prompt              jsontext.Value      `json:"prompt,omitzero"`
-	Reason              string              `json:"reason,omitempty"`
-	Key                 jsontext.Value      `json:"key,omitzero"`
+	PermissionMode     PermissionMode      `json:"permissionMode,omitempty"`
+	Commands           []CommandWire       `json:"commands,omitempty"`
+	CompactMetadata    CompactMetadataWire `json:"compact_metadata,omitzero"`
+	CompactResult      string              `json:"compact_result,omitempty"`
+	CompactError       string              `json:"compact_error,omitempty"`
+	CompactOutputChars int64               `json:"compact_output_chars,omitzero"`
+	LogicalParentUUID  string              `json:"logical_parent_uuid,omitempty"`
+	NoResponse         RetryNoResponse     `json:"no_response,omitzero"`
+	Prompt             jsontext.Value      `json:"prompt,omitzero"`
+	Reason             string              `json:"reason,omitempty"`
+	// Key names the transcript a [SystemMirrorError] failed to write.
+	Key                 *SessionKey         `json:"key,omitzero"`
 	Text                string              `json:"text,omitempty"`
 	Priority            string              `json:"priority,omitempty"`
 	Color               string              `json:"color,omitempty"`
@@ -1379,6 +2517,18 @@ type OutputSystemMsg struct {
 	// thinking_tokens fields.
 	EstimatedTokens      int64 `json:"estimated_tokens,omitzero"`
 	EstimatedTokensDelta int64 `json:"estimated_tokens_delta,omitzero"`
+
+	// WrittenAt is when the CLI wrote the record. Runtime CLI field not
+	// declared by SDK 0.3.346.
+	WrittenAt string `json:"written_at,omitempty"`
+}
+
+// SessionKey names a session transcript in a session store.
+type SessionKey struct {
+	ProjectKey string `json:"projectKey"`
+	SessionID  string `json:"sessionId"`
+	// Subpath names a subagent transcript within the session.
+	Subpath string `json:"subpath,omitempty"`
 }
 
 // OutputVCSStateChangedMsg reports a version-control state change.
@@ -1390,6 +2540,9 @@ type OutputVCSStateChangedMsg struct {
 	Cwd       string        `json:"cwd"`
 	UUID      string        `json:"uuid"`
 	SessionID string        `json:"session_id"`
+	// WrittenAt is when the CLI wrote the record. Runtime CLI field not
+	// declared by SDK 0.3.346.
+	WrittenAt string `json:"written_at,omitempty"`
 }
 
 // OutputDevIntentMsg reports the kind of app development a session shows.
@@ -1401,6 +2554,9 @@ type OutputDevIntentMsg struct {
 	Trigger   DevIntentTrigger `json:"trigger,omitempty"`
 	UUID      string           `json:"uuid"`
 	SessionID string           `json:"session_id"`
+	// WrittenAt is when the CLI wrote the record. Runtime CLI field not
+	// declared by SDK 0.3.346.
+	WrittenAt string `json:"written_at,omitempty"`
 }
 
 // DevIntentKind is the kind of development a dev_intent message reports.
@@ -1599,6 +2755,10 @@ type TaskWire struct {
 	TaskType     string `json:"task_type"`
 	Description  string `json:"description"`
 	Ambient      bool   `json:"ambient,omitzero"`
+	// Runtime CLI fields not declared by SDK 0.3.346.
+	StartTime       base.TimeMS `json:"start_time,omitzero"`
+	AcceptsMessages bool        `json:"accepts_messages,omitzero"`
+	Awaited         bool        `json:"awaited,omitzero"`
 }
 
 // MCPResourceLink is a file-like resource returned by an MCP task.
@@ -1627,6 +2787,11 @@ type CommandWire struct {
 	Aliases      []string `json:"aliases,omitempty"`
 	Builtin      bool     `json:"builtin,omitzero"`
 	Plugin       string   `json:"plugin,omitempty"`
+	// Runtime CLI fields not declared by SDK 0.3.346. DescriptionEnding is
+	// the source suffix of Description, such as " (user)".
+	DescriptionEnding string `json:"descriptionEnding,omitempty"`
+	MenuDescription   string `json:"menuDescription,omitempty"`
+	HostLineRunsOwn   bool   `json:"hostLineRunsOwn,omitzero"`
 }
 
 // ---------- assistant ----------
@@ -1664,6 +2829,9 @@ type OutputAssistantMsg struct {
 	APIError              string            `json:"api_error,omitempty"`
 	APIErrorOrigin        string            `json:"api_error_origin,omitempty"`
 	APIErrorParams        APIErrorParams    `json:"api_error_params,omitzero"`
+	// APIErrorType is the API error's type, such as "rate_limit_error".
+	// Runtime CLI field not declared by SDK 0.3.346.
+	APIErrorType string `json:"api_error_type,omitempty"`
 }
 
 // APIErrorParams contains structured details for a synthetic API error message.
@@ -1915,11 +3083,39 @@ func (f FallbackModelRef) IsZero() bool {
 	return f.Model == ""
 }
 
+// AgentInput is the input for the Agent tool.
+type AgentInput struct {
+	Description  string `json:"description"`
+	Prompt       string `json:"prompt"`
+	SubagentType string `json:"subagent_type,omitempty"`
+	// Model is a model alias such as "sonnet", "opus", "haiku", or "fable".
+	Model           string         `json:"model,omitempty"`
+	Effort          Effort         `json:"effort,omitempty"`
+	RunInBackground bool           `json:"run_in_background,omitzero"`
+	Name            string         `json:"name,omitempty"`
+	Isolation       AgentIsolation `json:"isolation,omitempty"`
+	// TeamName is deprecated and ignored.
+	TeamName string `json:"team_name,omitempty"`
+	// Mode is deprecated and ignored.
+	Mode string `json:"mode,omitempty"`
+}
+
+// AgentIsolation selects where an Agent tool's agent works.
+type AgentIsolation string
+
+// Agent isolation modes.
+const (
+	// AgentIsolationRemote runs the agent in a remote cloud environment.
+	AgentIsolationRemote AgentIsolation = "remote"
+	// AgentIsolationWorktree runs the agent in a temporary git worktree.
+	AgentIsolationWorktree AgentIsolation = "worktree"
+)
+
 // BashInput is the input for the Bash tool.
 type BashInput struct {
 	Command     string          `json:"command"`
 	Description string          `json:"description,omitempty"`
-	Timeout     base.DurationMS `json:"timeout_ms,omitzero"`
+	Timeout     base.DurationMS `json:"timeout,omitzero"`
 }
 
 // ReadInput is the input for the Read tool.
@@ -1968,6 +3164,12 @@ type GrepInput struct {
 type GlobInput struct {
 	Pattern string `json:"pattern"`
 	Path    string `json:"path,omitempty"`
+}
+
+// SkillInput is the input for the Skill tool.
+type SkillInput struct {
+	Skill string `json:"skill"`
+	Args  string `json:"args,omitempty"`
 }
 
 // AskUserQuestionInput is the input for the [AskUserQuestion] tool.
@@ -2089,7 +3291,7 @@ type OutputUserMsg struct {
 	Priority        string               `json:"priority,omitempty"`
 	Origin          MessageOrigin        `json:"origin,omitzero"`
 	ShouldQuery     bool                 `json:"shouldQuery,omitzero"`
-	FileAttachments []base.Unknown       `json:"file_attachments,omitempty"`
+	FileAttachments []jsontext.Value     `json:"file_attachments,omitempty"`
 	ClientComposed  bool                 `json:"client_composed,omitzero"`
 	PastedContent   []UserMessageContent `json:"pasted_content,omitempty"`
 	InlinePastes    []string             `json:"inline_pastes,omitempty"`
@@ -2116,6 +3318,23 @@ type ToolResultMetadata struct {
 	ID                 string                  `json:"id"`
 	NonExecutionKind   string                  `json:"non_execution_kind,omitempty"`
 	PermissionDecision *ToolPermissionDecision `json:"permission_decision,omitzero"`
+	// Runtime CLI fields not declared by SDK 0.3.346.
+	FileRefusal *ToolFileRefusal `json:"file_refusal,omitzero"`
+	Remedy      *ToolRemedy      `json:"remedy,omitzero"`
+}
+
+// ToolFileRefusal reports why a file tool refused a call. Reason is an open
+// set; observed reasons include "file_not_found", "text_not_found" and
+// "part_too_large".
+type ToolFileRefusal struct {
+	Reason string `json:"reason"`
+}
+
+// ToolRemedy is the CLI's advice attached to a blocked tool call. Kind is an
+// open set; observed kinds include "advice_to_claude".
+type ToolRemedy struct {
+	Kind      string `json:"kind"`
+	LongSleep bool   `json:"long_sleep,omitzero"`
 }
 
 // ToolPermissionDecision reports the runtime CLI's decision and its origin.
@@ -2213,15 +3432,18 @@ type OutputResultMsg struct {
 	// Runtime CLI field not declared by SDK 0.3.330.
 	BegunMessageIDs []string `json:"begun_message_ids,omitzero"`
 
-	FastModeState             string                     `json:"fast_mode_state,omitempty"`
-	FastModeDisabledReason    FastModeDisabledReason     `json:"fast_mode_disabled_reason,omitempty"`
-	ModelUsage                map[string]ModelUsageEntry `json:"modelUsage,omitempty"`
-	PermissionDenials         []PermissionDenial         `json:"permission_denials,omitempty"`
-	StopReason                string                     `json:"stop_reason,omitempty"`
-	TerminalReason            string                     `json:"terminal_reason,omitempty"`
-	APIErrorStatus            int                        `json:"api_error_status,omitzero"`
-	APIError                  string                     `json:"api_error,omitempty"`
-	APIErrorOrigin            string                     `json:"api_error_origin,omitempty"`
+	FastModeState          string                     `json:"fast_mode_state,omitempty"`
+	FastModeDisabledReason FastModeDisabledReason     `json:"fast_mode_disabled_reason,omitempty"`
+	ModelUsage             map[string]ModelUsageEntry `json:"modelUsage,omitempty"`
+	PermissionDenials      []PermissionDenial         `json:"permission_denials,omitempty"`
+	StopReason             string                     `json:"stop_reason,omitempty"`
+	TerminalReason         string                     `json:"terminal_reason,omitempty"`
+	APIErrorStatus         int                        `json:"api_error_status,omitzero"`
+	APIError               string                     `json:"api_error,omitempty"`
+	APIErrorOrigin         string                     `json:"api_error_origin,omitempty"`
+	// APIErrorType is the API error's type, such as "rate_limit_error".
+	// Runtime CLI field not declared by SDK 0.3.346.
+	APIErrorType              string                     `json:"api_error_type,omitempty"`
 	ModelUsageSinceLastResult map[string]ModelUsageEntry `json:"model_usage_since_last_result,omitempty"`
 	StartupFailureReason      StartupFailureReason       `json:"startup_failure_reason,omitempty"`
 	// SafetyStops counts safety-policy stops in the runtime CLI.
@@ -2237,6 +3459,9 @@ type OutputResultMsg struct {
 	// InvalidConfigFile names the config file that did not parse when
 	// [StartupFailureReason] is config_file_invalid.
 	InvalidConfigFile InvalidConfigFile `json:"invalid_config_file,omitzero"`
+	// WrittenAt is when the CLI wrote the record. Runtime CLI field not
+	// declared by SDK 0.3.346.
+	WrittenAt string `json:"written_at,omitempty"`
 }
 
 // AsError returns the Claude Code error represented by m, if any.
@@ -2305,7 +3530,20 @@ type PermissionDenial struct {
 	ToolName  string                    `json:"tool_name"`
 	ToolUseID string                    `json:"tool_use_id"`
 	ToolInput map[string]jsontext.Value `json:"tool_input"`
+	// AutoModeUnchecked is set when the call was refused without auto mode's
+	// safety check; it was not judged unsafe.
+	AutoModeUnchecked AutoModeUncheckedReason `json:"auto_mode_unchecked,omitempty"`
 }
+
+// AutoModeUncheckedReason explains why auto mode's safety check did not run.
+type AutoModeUncheckedReason string
+
+// Auto mode unchecked reasons.
+const (
+	AutoModeUncheckedNoCheckInSession AutoModeUncheckedReason = "no_check_in_session"
+	AutoModeUncheckedNoVerdict        AutoModeUncheckedReason = "no_verdict"
+	AutoModeUncheckedNobodyToAsk      AutoModeUncheckedReason = "nobody_to_ask"
+)
 
 // MessageOriginKind identifies the producer of a user or result message.
 type MessageOriginKind string
@@ -2654,6 +3892,9 @@ type OutputRateLimitEventMsg struct {
 	SessionID     string        `json:"session_id"`
 	Timestamp     string        `json:"timestamp,omitempty"`
 	RateLimitInfo RateLimitInfo `json:"rate_limit_info"`
+	// WrittenAt is when the CLI wrote the record. Runtime CLI field not
+	// declared by SDK 0.3.346.
+	WrittenAt string `json:"written_at,omitempty"`
 }
 
 // RateLimitStatus is the current availability of a rate-limited resource.
@@ -2751,6 +3992,12 @@ type OutputToolProgressMsg struct {
 	SessionID       string         `json:"session_id"`
 	SubagentType    string         `json:"subagent_type,omitempty"`
 	SubagentRetry   SubagentRetry  `json:"subagent_retry,omitzero"`
+	// Description is the task description of an Agent heartbeat.
+	// Runtime CLI field not declared by SDK 0.3.346.
+	Description string `json:"description,omitempty"`
+	// WrittenAt is when the CLI wrote the record. Runtime CLI field not
+	// declared by SDK 0.3.346.
+	WrittenAt string `json:"written_at,omitempty"`
 }
 
 // SubagentRetry reports an automatic subagent retry on a tool-progress frame.
@@ -2807,6 +4054,27 @@ type OutputConversationResetMsg struct {
 	SessionID         string     `json:"session_id"`
 }
 
+// OutputActiveGoalMsg reports the /goal Stop hook's verdict: met clears the
+// goal, and not met increments Iterations and sets LastReason.
+type OutputActiveGoalMsg struct {
+	Type OutputType `json:"type"` // [OutputActiveGoal]
+	// Value is nil when the goal is cleared.
+	Value     *ActiveGoal `json:"value"`
+	UUID      string      `json:"uuid"`
+	SessionID string      `json:"session_id"`
+}
+
+// ActiveGoal is the goal set with /goal.
+type ActiveGoal struct {
+	Condition  string `json:"condition"`
+	Iterations int64  `json:"iterations"`
+	// SetAt is when the goal was set. The SDK types it as a number without a
+	// unit; epoch milliseconds is a hypothesis not yet seen in a log.
+	SetAt         base.TimeMS `json:"set_at"`
+	TokensAtStart int64       `json:"tokens_at_start"`
+	LastReason    string      `json:"last_reason,omitempty"`
+}
+
 // OutputCommandLifecycleMsg reports the fate of a queued command: "queued",
 // then "started", then one terminal state. The runtime CLI emits it; SDK
 // 0.3.325 does not declare it.
@@ -2821,6 +4089,9 @@ type OutputCommandLifecycleMsg struct {
 	RanAhead     bool        `json:"ran_ahead,omitzero"`
 	UUID         string      `json:"uuid"`
 	SessionID    string      `json:"session_id"`
+	// WrittenAt is when the CLI wrote the record. Runtime CLI field not
+	// declared by SDK 0.3.346.
+	WrittenAt string `json:"written_at,omitempty"`
 }
 
 // CommandLifecycleState is the state of a queued command.
@@ -2900,6 +4171,9 @@ type OutputCommandsChangedMsg struct {
 	Commands  []CommandWire `json:"commands"`
 	UUID      string        `json:"uuid"`
 	SessionID string        `json:"session_id"`
+	// WrittenAt is when the CLI wrote the record. Runtime CLI field not
+	// declared by SDK 0.3.346.
+	WrittenAt string `json:"written_at,omitempty"`
 }
 
 // OutputTurnDurationMsg reports per-turn duration, budget, and pending work.

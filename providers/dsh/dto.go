@@ -9,7 +9,10 @@
 
 package dsh
 
-import "github.com/maruel/genai/acp"
+import (
+	"github.com/maruel/genai/acp"
+	"github.com/maruel/genai/base"
+)
 
 // ConfigOptionEffort is the ACP reasoning-effort configuration option ID exposed by dsh.
 const ConfigOptionEffort acp.ConfigOptionID = "reasoning_effort"
@@ -210,4 +213,42 @@ type ToolWebConfig struct {
 	FetchTimeoutMs        int   `json:"fetchTimeoutMs,omitzero"`
 	SearchTimeoutMs       int   `json:"searchTimeoutMs,omitzero"`
 	FetchMaxOutputChars   int   `json:"fetchMaxOutputChars,omitzero"`
+}
+
+// Tool inputs carried in ACP rawInput. dsh sends no rawOutput: a tool result
+// reaches ACP only as content blocks. When the model's arguments are not
+// valid JSON, rawInput is the raw argument string instead of an object.
+//
+// Source: https://github.com/deepseek-ai/deepseek-harness dsh-v0.2.2-rc.5
+// (9c2670d3bce5275e0d1610272958121af87787bb): packages/subagent/.
+
+// dsh tool names, as in [acp.ToolCallUpdate.Title].
+const (
+	ToolSubagent  = "subagent"
+	ToolWaitAgent = "wait_agent"
+)
+
+// SubagentToolInput is the subagent tool input. The call starts the child and
+// returns its name as "started subagent <name>".
+type SubagentToolInput struct {
+	// Description is a 3-5 word display label.
+	Description string `json:"description"`
+	Prompt      string `json:"prompt"`
+	// Name defaults to agent-N.
+	Name string `json:"name,omitzero"`
+	CWD  string `json:"cwd,omitzero"`
+	// AgentPreset is advertised only when presets are configured.
+	AgentPreset string `json:"agent_preset,omitzero"`
+	// Provider, Model and ReasoningEffort are advertised only when model
+	// selection is enabled.
+	Provider        string `json:"provider,omitzero"`
+	Model           string `json:"model,omitzero"`
+	ReasoningEffort string `json:"reasoning_effort,omitzero"`
+}
+
+// WaitAgentToolInput is the wait_agent tool input. The call blocks until the
+// caller's inbox has input, such as a child's completion notice.
+type WaitAgentToolInput struct {
+	// Timeout defaults to 30s and must be between 10s and 1h.
+	Timeout base.DurationMS `json:"timeout_ms,omitzero"`
 }

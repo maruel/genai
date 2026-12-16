@@ -1,5 +1,52 @@
 # Pending genai release notes
 
+- Breaking: codex `RateLimitSnapshot.SpendControlReached` and
+  `GetAccountRateLimitsResponse.OrdinaryUsageAllowed` are `*bool`; nil means
+  Codex did not report the value. Compare with `nil` before dereferencing.
+- codex types `config/read` (`RequestConfigRead`, `ConfigReadParams`,
+  `ConfigReadResponse`, `Config`) and `account/rateLimits/read` params
+  (`RequestAccountRateLimitsRead`, `GetAccountRateLimitsParams`).
+- pi `NewResponseData` returns the data DTO of a successful response by
+  command, including the new `PromptData` and `QueuedInputData` dispositions.
+  `ReadToolArgs` and `BashToolArgs` type the read and bash tool arguments.
+- claudecode `SkillInput` and `AgentInput` type the Skill and Agent tool
+  inputs.
+- Breaking: claudecode `NewOutputMsg("control_response")` returns
+  `*OutputControlResponseMsg` instead of `*InputControlResponseMsg`; its body
+  carries `error` and the pending requests. `NewControlResponse` returns the
+  response payload DTO by request subtype, such as `ControlInitializeResponse`.
+- claudecode `BashInput.Timeout` decodes the `timeout` key Claude Code sends;
+  it read `timeout_ms`, which is never set.
+- claudecode accepts the Claude Code 2.1.346 fields in strict mode, including
+  `written_at` on output messages, auto mode diagnostics, and tool result
+  refusals and remedies. codex accepts the 0.177.3 thread, turn, and MCP status
+  fields. anthropic decodes `tool_reference` content in tool results.
+- Breaking: claudecode types the fields it kept as raw JSON:
+  `AgentDefinition.MCPServers` is `[]AgentMCPServerSpec`,
+  `ControlReqMcpSetServers.Servers` is `map[string]MCPServerConfig`,
+  `ControlReqInitialize.Plugins` is `[]PluginConfig`,
+  `ControlReqInitialize.SDKMcpServerConfigs` and `SDKMcpServerManifests` use
+  `SDKMCPServerConfig` and `SDKMCPServerManifest`, `OutputSystemMsg.Key` is
+  `*SessionKey`, `ControlReqCanUseTool.MatchedAskRule` is `*MatchedAskRule`,
+  `ControlReqMcpCall` files are `MCPCallInputFile` and `MCPCallOutputFile`,
+  and pending requests in control responses are `[]OutputControlRequestMsg`,
+  with the new `PendingElicitationRequests`. Permission modes, including
+  `ProviderOption.PermissionMode` and `ControlReqSetPermissionMode.Mode`, are
+  `PermissionMode`.
+- claudecode adds the `active_goal` output message (`OutputActiveGoalMsg`),
+  `ControlReqInitialize.MCPServers` and `Settings`, `HookJSONOutput` for hook
+  callback responses, and a response DTO from `NewControlResponse` for every
+  control request subtype that has one.
+- claudecode removes `zod_schema.py`: the 2.1.346 binary ships bytecode, so the
+  Zod schemas are not readable. `extract_schema.py` now also checks control
+  response payloads, hook payloads and input messages, and no longer skips
+  fields kept as raw JSON.
+- pi types the pi-subagents extension payloads: `SubagentDetails` for subagent
+  tool results, `SubagentAsyncSnapshot` for the detached-run widget, and
+  `SubagentToolArgs.WorkflowScript`.
+- antigravity, opencode, and dsh type their tool names, the tool inputs carried
+  in ACP `rawInput`, and, for antigravity and opencode, `ToolRawOutput`.
+
 - Anthropic model discovery accepts the `async_tools` capability in strict
   mode and exposes it as `anthropic.ModelCapabilities.AsyncTools`.
 - DeepSeek model discovery accepts `client_metadata` in strict mode and

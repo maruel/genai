@@ -95,7 +95,7 @@ type ControlHandler func(context.Context, OutputControlRequestMsg) (InputControl
 type ProviderOption struct {
 	// Tools enables specific Claude Code built-in tools.
 	// Nil (default) disables all tools (--tools "").
-	// When set, you likely also need PermissionMode.
+	// When set, you likely also need [PermissionMode].
 	Tools []string
 	// Skills enables Claude Code slash-command skills.
 	Skills bool
@@ -105,11 +105,10 @@ type ProviderOption struct {
 	// MaxBudgetUSD caps the dollar amount the session may spend (--max-budget-usd).
 	MaxBudgetUSD float64
 	// PermissionMode sets the permission mode (--permission-mode).
-	// Valid values: "acceptEdits", "auto", "bypassPermissions", "default", "dontAsk", "plan".
-	PermissionMode string
+	PermissionMode PermissionMode
 	// DangerouslySkipPermissions auto-approves every tool permission request
 	// (--permission-mode bypassPermissions). It conflicts with any other
-	// PermissionMode.
+	// [PermissionMode].
 	DangerouslySkipPermissions bool
 	// ControlHandler handles Claude Code stdout control requests. When set, the
 	// provider enables the stdio permission prompt tool and sends the returned
@@ -142,12 +141,12 @@ func (p *ProviderOption) Validate() error {
 	}
 	if p.PermissionMode != "" {
 		switch p.PermissionMode {
-		case "acceptEdits", "auto", "bypassPermissions", "default", "dontAsk", "plan":
+		case PermissionModeAcceptEdits, PermissionModeAuto, PermissionModeBypassPermissions, PermissionModeDefault, PermissionModeDontAsk, PermissionModePlan:
 		default:
 			return fmt.Errorf("ProviderOption.PermissionMode: invalid mode %q; must be one of acceptEdits, auto, bypassPermissions, default, dontAsk, plan", p.PermissionMode)
 		}
 	}
-	if p.DangerouslySkipPermissions && p.PermissionMode != "" && p.PermissionMode != "bypassPermissions" {
+	if p.DangerouslySkipPermissions && p.PermissionMode != "" && p.PermissionMode != PermissionModeBypassPermissions {
 		return fmt.Errorf("ProviderOption.DangerouslySkipPermissions conflicts with PermissionMode %q", p.PermissionMode)
 	}
 	return msgutil.CheckExtraArgs(p.ExtraArgs, "input-format", "output-format", "p", "print")
@@ -159,7 +158,7 @@ type callOpts struct {
 	skills             bool
 	projSettings       bool
 	maxBudgetUSD       float64
-	permissionMode     string
+	permissionMode     PermissionMode
 	controlHandler     ControlHandler
 	effort             Effort
 	sessionPersistence bool
@@ -182,7 +181,7 @@ func parseOpts(p *ProviderOption, opts []genai.GenOption) (callOpts, error) {
 		extraArgs:          p.ExtraArgs,
 	}
 	if p.DangerouslySkipPermissions {
-		co.permissionMode = "bypassPermissions"
+		co.permissionMode = PermissionModeBypassPermissions
 	}
 	var unsupported []string
 	var webTools []string
@@ -786,10 +785,10 @@ func (c *Client) buildArgs(co *callOpts, sessionID string, stream bool) []string
 	// Claude Code emit can_use_tool requests over stdio.
 	pm := co.permissionMode
 	if pm == "" && len(co.tools) > 0 && co.controlHandler == nil {
-		pm = "bypassPermissions"
+		pm = PermissionModeBypassPermissions
 	}
 	if pm != "" {
-		args = append(args, "--permission-mode", pm)
+		args = append(args, "--permission-mode", string(pm))
 	}
 
 	// Optional reasoning effort.

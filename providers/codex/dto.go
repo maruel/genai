@@ -23,6 +23,9 @@
 //	  protocol change since rust-v0.167.0 that affects these types.
 //	rust-v0.171.0, commit ccf9be8cc458bd6b8336fe84d68d8893f2691a5e:
 //	  account update reason, MCP registration scope, and moderated display modes.
+//	rust-v0.178.0, commit 1009efd55b938f3e7c7e04d2ca19e4e54b2d389d:
+//	  config/read, account/rateLimits/read params, and nullable usage and
+//	  spend-control availability.
 
 package codex
 
@@ -882,18 +885,24 @@ type RequestMethod string
 
 // Client request methods this package types.
 const (
-	RequestInitialize         RequestMethod = "initialize"
-	RequestModelList          RequestMethod = "model/list"
-	RequestThreadCompactStart RequestMethod = "thread/compact/start"
-	RequestThreadResume       RequestMethod = "thread/resume"
-	RequestThreadStart        RequestMethod = "thread/start"
-	RequestTurnStart          RequestMethod = "turn/start"
+	RequestAccountRateLimitsRead RequestMethod = "account/rateLimits/read"
+	RequestConfigRead            RequestMethod = "config/read"
+	RequestInitialize            RequestMethod = "initialize"
+	RequestModelList             RequestMethod = "model/list"
+	RequestThreadCompactStart    RequestMethod = "thread/compact/start"
+	RequestThreadResume          RequestMethod = "thread/resume"
+	RequestThreadStart           RequestMethod = "thread/start"
+	RequestTurnStart             RequestMethod = "turn/start"
 )
 
 // NewRequestParams returns a pointer to a new zero params DTO for the client
 // request m, or nil when this package does not type m.
 func NewRequestParams(m RequestMethod) any {
 	switch m {
+	case RequestAccountRateLimitsRead:
+		return &GetAccountRateLimitsParams{}
+	case RequestConfigRead:
+		return &ConfigReadParams{}
 	case RequestInitialize:
 		return &InitializeParams{}
 	case RequestModelList:
@@ -1316,11 +1325,14 @@ type Thread struct {
 	SectionEnteredAt     base.Unknown    `json:"sectionEnteredAt,omitzero"`
 	CanAcceptDirectInput bool            `json:"canAcceptDirectInput,omitzero"`
 	DaybreakEnabled      bool            `json:"daybreakEnabled,omitzero"`
-	HistoryMode          string          `json:"historyMode,omitzero"`
-	Originator           string          `json:"originator,omitzero"`
-	AgentNickname        string          `json:"agentNickname,omitzero"`
-	AgentRole            string          `json:"agentRole,omitzero"`
-	Turns                []Turn          `json:"turns,omitzero"`
+	// DaybreakProgramPropagationEnrolled reports whether the live thread joined
+	// the Daybreak propagation experiment; nil when only stored metadata exists.
+	DaybreakProgramPropagationEnrolled *bool  `json:"daybreakProgramPropagationEnrolled,omitzero"`
+	HistoryMode                        string `json:"historyMode,omitzero"`
+	Originator                         string `json:"originator,omitzero"`
+	AgentNickname                      string `json:"agentNickname,omitzero"`
+	AgentRole                          string `json:"agentRole,omitzero"`
+	Turns                              []Turn `json:"turns,omitzero"`
 }
 
 // ThreadEnvironment is an environment selected by a loaded thread.
@@ -1439,15 +1451,17 @@ type ItemCompletedNotification struct {
 
 // Turn describes a turn in turn/started and turn/completed params.
 type Turn struct {
-	ID          string           `json:"id"`
-	RootTurnID  string           `json:"rootTurnId,omitzero"`
-	Items       []jsontext.Value `json:"items,omitzero"`
-	ItemsView   TurnItemsView    `json:"itemsView,omitzero"`
-	Status      TurnStatus       `json:"status"`
-	Error       *TurnError       `json:"error,omitzero"`
-	StartedAt   base.TimeS       `json:"startedAt,omitzero"`
-	CompletedAt base.TimeS       `json:"completedAt,omitzero"`
-	Duration    *base.DurationMS `json:"durationMs,omitzero"`
+	ID string `json:"id"`
+	// ClientTurnID is the opaque identifier the caller supplied when starting the turn.
+	ClientTurnID string           `json:"clientTurnId,omitzero"`
+	RootTurnID   string           `json:"rootTurnId,omitzero"`
+	Items        []jsontext.Value `json:"items,omitzero"`
+	ItemsView    TurnItemsView    `json:"itemsView,omitzero"`
+	Status       TurnStatus       `json:"status"`
+	Error        *TurnError       `json:"error,omitzero"`
+	StartedAt    base.TimeS       `json:"startedAt,omitzero"`
+	CompletedAt  base.TimeS       `json:"completedAt,omitzero"`
+	Duration     *base.DurationMS `json:"durationMs,omitzero"`
 }
 
 // TurnError describes a turn failure.
@@ -2432,9 +2446,134 @@ type DesktopOnboardingEntrypoint string
 // DesktopOnboardingEntrypointLifeSciences identifies life-sciences onboarding.
 const DesktopOnboardingEntrypointLifeSciences DesktopOnboardingEntrypoint = "life_sciences"
 
+// ConfigReadParams holds the params for config/read.
+type ConfigReadParams struct {
+	IncludeLayers bool `json:"includeLayers,omitzero"`
+	// CWD resolves project config layers between it and the project root.
+	CWD string `json:"cwd,omitzero"`
+}
+
+// ConfigReadResponse is the response to config/read.
+type ConfigReadResponse struct {
+	Config  Config                         `json:"config"`
+	Origins map[string]ConfigLayerMetadata `json:"origins"`
+	// Layers is set only when [ConfigReadParams.IncludeLayers] is true.
+	Layers []ConfigLayer `json:"layers,omitzero"`
+}
+
+// Config is the effective Codex configuration, with config.toml field names.
+//
+// Upstream flattens config.toml keys it does not name into Additional; this
+// type names the keys from codex-rs/config/src/config_toml.rs that clients
+// read.
+type Config struct {
+	Model                           string                     `json:"model,omitzero"`
+	ReviewModel                     string                     `json:"review_model,omitzero"`
+	ModelContextWindow              int64                      `json:"model_context_window,omitzero"`
+	ModelAutoCompactTokenLimit      int64                      `json:"model_auto_compact_token_limit,omitzero"`
+	ModelAutoCompactTokenLimitScope AutoCompactTokenLimitScope `json:"model_auto_compact_token_limit_scope,omitzero"`
+	ModelProvider                   string                     `json:"model_provider,omitzero"`
+	ApprovalPolicy                  jsontext.Value             `json:"approval_policy,omitzero"`
+	// ApprovalsReviewer is experimental.
+	ApprovalsReviewer        ApprovalsReviewer `json:"approvals_reviewer,omitzero"`
+	SandboxMode              SandboxMode       `json:"sandbox_mode,omitzero"`
+	SandboxWorkspaceWrite    jsontext.Value    `json:"sandbox_workspace_write,omitzero"`
+	ForcedChatgptWorkspaceID jsontext.Value    `json:"forced_chatgpt_workspace_id,omitzero"`
+	ForcedLoginMethod        ForcedLoginMethod `json:"forced_login_method,omitzero"`
+	WebSearch                WebSearchMode     `json:"web_search,omitzero"`
+	Tools                    jsontext.Value    `json:"tools,omitzero"`
+	Instructions             string            `json:"instructions,omitzero"`
+	DeveloperInstructions    string            `json:"developer_instructions,omitzero"`
+	CompactPrompt            string            `json:"compact_prompt,omitzero"`
+	ModelReasoningEffort     ReasoningEffort   `json:"model_reasoning_effort,omitzero"`
+	ModelReasoningSummary    ReasoningSummary  `json:"model_reasoning_summary,omitzero"`
+	ModelVerbosity           Verbosity         `json:"model_verbosity,omitzero"`
+	ServiceTier              string            `json:"service_tier,omitzero"`
+	Analytics                jsontext.Value    `json:"analytics,omitzero"`
+	// Apps is experimental.
+	Apps        jsontext.Value            `json:"apps,omitzero"`
+	BrowserUse  jsontext.Value            `json:"browser_use,omitzero"`
+	ComputerUse jsontext.Value            `json:"computer_use,omitzero"`
+	Desktop     map[string]jsontext.Value `json:"desktop,omitzero"`
+	// OpenAIBaseURL overrides the OpenAI API endpoint.
+	OpenAIBaseURL string `json:"openai_base_url,omitzero"`
+	// ChatGPTBaseURL overrides the ChatGPT backend endpoint.
+	ChatGPTBaseURL string `json:"chatgpt_base_url,omitzero"`
+	// Additional holds the other config.toml keys.
+	Additional map[string]jsontext.Value `json:",unknown"`
+}
+
+// ConfigLayerMetadata identifies the config layer that set a value.
+type ConfigLayerMetadata struct {
+	// Name is the tagged ConfigLayerSource union.
+	Name    jsontext.Value `json:"name"`
+	Version string         `json:"version"`
+}
+
+// ConfigLayer is one config layer returned by config/read.
+type ConfigLayer struct {
+	// Name is the tagged ConfigLayerSource union.
+	Name           jsontext.Value `json:"name"`
+	Version        string         `json:"version"`
+	Config         jsontext.Value `json:"config"`
+	DisabledReason string         `json:"disabledReason,omitzero"`
+}
+
+// AutoCompactTokenLimitScope selects what counts against the auto-compaction limit.
+type AutoCompactTokenLimitScope string
+
+// Auto-compaction limit scope constants.
+const (
+	// AutoCompactTokenLimitScopeTotal counts the full active context.
+	AutoCompactTokenLimitScopeTotal AutoCompactTokenLimitScope = "total"
+	// AutoCompactTokenLimitScopeBodyAfterPrefix counts sampled output and later
+	// growth after the carried window prefix.
+	AutoCompactTokenLimitScopeBodyAfterPrefix AutoCompactTokenLimitScope = "body_after_prefix"
+)
+
+// ForcedLoginMethod restricts the login method.
+type ForcedLoginMethod string
+
+// Forced login method constants.
+const (
+	ForcedLoginMethodAPI     ForcedLoginMethod = "api"
+	ForcedLoginMethodChatgpt ForcedLoginMethod = "chatgpt"
+)
+
+// Verbosity controls the model's output verbosity.
+type Verbosity string
+
+// Verbosity constants.
+const (
+	VerbosityHigh   Verbosity = "high"
+	VerbosityLow    Verbosity = "low"
+	VerbosityMedium Verbosity = "medium"
+)
+
+// WebSearchMode controls web search access.
+type WebSearchMode string
+
+// Web search mode constants.
+const (
+	WebSearchModeCached   WebSearchMode = "cached"
+	WebSearchModeDisabled WebSearchMode = "disabled"
+	WebSearchModeIndexed  WebSearchMode = "indexed"
+	WebSearchModeLive     WebSearchMode = "live"
+)
+
+// GetAccountRateLimitsParams holds the optional params for account/rateLimits/read.
+type GetAccountRateLimitsParams struct {
+	// ThreadID selects the loaded thread's provider; empty selects the default provider.
+	ThreadID                  string `json:"threadId,omitzero"`
+	SupportsLunaReserve       bool   `json:"supportsLunaReserve,omitzero"`
+	ExcludeResetCreditDetails bool   `json:"excludeResetCreditDetails,omitzero"`
+}
+
 // GetAccountRateLimitsResponse is the response to account/rateLimits/read.
 type GetAccountRateLimitsResponse struct {
-	OrdinaryUsageAllowed  bool                          `json:"ordinaryUsageAllowed,omitzero"`
+	// OrdinaryUsageAllowed is nil when unavailable; do not infer recovery from
+	// percentages or reset times.
+	OrdinaryUsageAllowed  *bool                         `json:"ordinaryUsageAllowed,omitzero"`
 	RateLimits            RateLimitSnapshot             `json:"rateLimits"`
 	RateLimitsByLimitID   map[string]RateLimitSnapshot  `json:"rateLimitsByLimitId,omitzero"`
 	RateLimitResetCredits *RateLimitResetCreditsSummary `json:"rateLimitResetCredits,omitzero"`
@@ -2511,16 +2650,17 @@ type AccountRateLimitsUpdatedNotification struct {
 
 // RateLimitSnapshot is a Codex account rate-limit snapshot.
 type RateLimitSnapshot struct {
-	LimitID              string                     `json:"limitId,omitzero"`
-	LimitName            string                     `json:"limitName,omitzero"`
-	NormalModelSlug      string                     `json:"normalModelSlug,omitzero"`
-	Primary              *RateLimitWindow           `json:"primary,omitzero"`
-	Secondary            *RateLimitWindow           `json:"secondary,omitzero"`
-	Credits              *CreditsSnapshot           `json:"credits,omitzero"`
-	IndividualLimit      *SpendControlLimitSnapshot `json:"individualLimit,omitzero"`
-	SpendControlReached  bool                       `json:"spendControlReached,omitzero"`
-	PlanType             PlanType                   `json:"planType,omitzero"`
-	RateLimitReachedType RateLimitReachedType       `json:"rateLimitReachedType,omitzero"`
+	LimitID         string                     `json:"limitId,omitzero"`
+	LimitName       string                     `json:"limitName,omitzero"`
+	NormalModelSlug string                     `json:"normalModelSlug,omitzero"`
+	Primary         *RateLimitWindow           `json:"primary,omitzero"`
+	Secondary       *RateLimitWindow           `json:"secondary,omitzero"`
+	Credits         *CreditsSnapshot           `json:"credits,omitzero"`
+	IndividualLimit *SpendControlLimitSnapshot `json:"individualLimit,omitzero"`
+	// SpendControlReached is nil when the backend does not report it.
+	SpendControlReached  *bool                `json:"spendControlReached,omitzero"`
+	PlanType             PlanType             `json:"planType,omitzero"`
+	RateLimitReachedType RateLimitReachedType `json:"rateLimitReachedType,omitzero"`
 }
 
 // PlanType identifies a Codex account plan.
@@ -2734,6 +2874,8 @@ type McpServerStatusUpdatedNotification struct {
 	FailureReason string                `json:"failureReason,omitzero"`
 	// EnvironmentID identifies the registration scope of the MCP server.
 	EnvironmentID *string `json:"environmentId,omitzero"`
+	// Duration is the startup time of a measured attempt.
+	Duration *base.DurationMS `json:"durationMs,omitzero"`
 }
 
 // SkillsChangedNotification holds params for skills/changed notifications.

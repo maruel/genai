@@ -23,6 +23,7 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/acp"
+	"github.com/maruel/genai/base"
 )
 
 // Session configuration option IDs exposed by agy ACP.
@@ -403,3 +404,128 @@ const (
 	EffortXHigh  Effort = "xhigh"
 	EffortMax    Effort = "max"
 )
+
+// ============================================================
+// Tool payloads carried in ACP rawInput and rawOutput.
+// ============================================================
+//
+// Argument names mirror the agy 1.5.30 tool argument structs in package tools,
+// recovered with internal/extracttypes. Most fields have no JSON tag and keep
+// their PascalCase Go name. agy adds ToolSummary to every call. Which struct
+// serves which tool is inferred from names and fields; recorded calls from agy
+// 1.5.9 and 1.5.14 confirm the keys.
+
+// agy tool names, as in [acp.ToolCallUpdateUpdate.Name].
+const (
+	ToolEditFile        = "edit_file"
+	ToolInvokeSubagent  = "invoke_subagent"
+	ToolListResources   = "list_resources"
+	ToolManageSubagents = "manage_subagents"
+	ToolManageTask      = "manage_task"
+	ToolReadFile        = "read_file"
+	ToolRunCommand      = "run_command"
+	ToolSendMessage     = "send_message"
+	ToolUpdateSteps     = "update_steps"
+	ToolWriteFile       = "write_file"
+)
+
+// RunCommandInput is the run_command input. A command still running after
+// WaitMsBeforeAsync continues in the background.
+type RunCommandInput struct {
+	CommandLine       string          `json:"CommandLine"`
+	WaitMsBeforeAsync base.DurationMS `json:"WaitMsBeforeAsync,omitzero"`
+	// IsDaemon marks a command that is not expected to end.
+	IsDaemon bool `json:"IsDaemon,omitzero"`
+	// BypassSandbox is advertised only when sandboxing is enabled.
+	BypassSandbox bool   `json:"BypassSandbox,omitzero"`
+	ToolSummary   string `json:"toolSummary,omitzero"`
+}
+
+// InvokeSubagentInput is the invoke_subagent input. The call completes once
+// agy spawned the asynchronous child.
+type InvokeSubagentInput struct {
+	TypeName string `json:"TypeName"`
+	// Role is a 2-5 word job title.
+	Role   string `json:"Role"`
+	Prompt string `json:"Prompt"`
+	// Workspace is inherit (default), branch or share.
+	Workspace   string `json:"Workspace,omitzero"`
+	ToolSummary string `json:"toolSummary,omitzero"`
+}
+
+// EditFileInput is the edit_file input. It sets either Target and
+// Replacement, or Edits.
+type EditFileInput struct {
+	Path          string     `json:"Path"`
+	Target        string     `json:"Target,omitzero"`
+	Replacement   *string    `json:"Replacement,omitzero"`
+	AllowMultiple bool       `json:"AllowMultiple,omitzero"`
+	Edits         []FileEdit `json:"Edits,omitzero"`
+	ToolSummary   string     `json:"toolSummary,omitzero"`
+}
+
+// FileEdit is one replacement in [EditFileInput.Edits]. agy applies the edits in
+// order, and applies none if one fails.
+type FileEdit struct {
+	Target        string `json:"Target"`
+	Replacement   string `json:"Replacement"`
+	AllowMultiple bool   `json:"AllowMultiple,omitzero"`
+}
+
+// ManageSubagentsInput is the manage_subagents input.
+type ManageSubagentsInput struct {
+	// Action is list, kill, kill_all or list_peers.
+	Action string `json:"Action"`
+	// ConversationIDs is required for kill.
+	ConversationIDs []string `json:"ConversationIds,omitzero"`
+	ToolSummary     string   `json:"toolSummary,omitzero"`
+}
+
+// ManageTaskInput is the manage_task input.
+type ManageTaskInput struct {
+	// Action is list, kill, status or send_input.
+	Action string `json:"Action"`
+	// TaskID is required unless Action is list.
+	TaskID string `json:"TaskId,omitzero"`
+	// Input is required for send_input.
+	Input       string `json:"Input,omitzero"`
+	ToolSummary string `json:"toolSummary,omitzero"`
+}
+
+// ListResourcesInput is the list_resources input.
+type ListResourcesInput struct {
+	ServerName  string `json:"ServerName"`
+	ToolSummary string `json:"toolSummary,omitzero"`
+}
+
+// UpdateStepsInput is the update_steps input. It replaces the whole plan.
+type UpdateStepsInput struct {
+	Steps       []PlanStep `json:"steps"`
+	ToolSummary string     `json:"toolSummary,omitzero"`
+}
+
+// PlanStep is one plan item in [UpdateStepsInput].
+type PlanStep struct {
+	Title  string         `json:"title"`
+	Status PlanStepStatus `json:"status"`
+}
+
+// PlanStepStatus is the state of a [PlanStep].
+type PlanStepStatus string
+
+// [PlanStepStatus] values.
+const (
+	PlanStepDone       PlanStepStatus = "done"
+	PlanStepFailed     PlanStepStatus = "failed"
+	PlanStepInProgress PlanStepStatus = "in_progress"
+	PlanStepPending    PlanStepStatus = "pending"
+	PlanStepSkipped    PlanStepStatus = "skipped"
+)
+
+// ToolRawOutput is [acp.ToolCallUpdateUpdate.RawOutput] for a completed call.
+// agy sends no rawOutput for a failed call or for invoke_subagent.
+type ToolRawOutput struct {
+	Output string `json:"output"`
+	// ExitCode is set for run_command.
+	ExitCode *int64 `json:"exit_code,omitzero"`
+}

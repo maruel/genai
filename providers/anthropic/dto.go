@@ -578,7 +578,7 @@ type Content struct {
 	IsError   bool   `json:"is_error,omitzero"`
 
 	// Type == [ContentToolResult], [ContentWebSearchToolResult], [ContentWebFetchToolResult], [ContentMCPToolResult].
-	// - [ContentToolResult]: Only [ContentText] and [ContentImage] are allowed.
+	// - [ContentToolResult]: Only [ContentText], [ContentImage] and [ContentToolReference] are allowed.
 	// - [ContentWebSearchToolResult]: Only [ContentWebSearchResult] is allowed.
 	// - [ContentWebFetchToolResult]: Only [ContentWebFetchResult] and [ContentWebFetchToolError] are allowed.
 	Content Contents `json:"content,omitzero"`
@@ -602,6 +602,9 @@ type Content struct {
 
 	// Type == [ContentDocument], [ContentWebSearchResult], [ContentWebFetchResult].
 	Title string `json:"title,omitzero"` // Document title when using Source, web page title
+
+	// Type == [ContentToolReference].
+	ToolName string `json:"tool_name,omitzero"`
 }
 
 // Validate checks that the expected fields are set.
@@ -951,7 +954,7 @@ func (c *Content) To() ([]genai.Reply, error) {
 				return out, &internal.BadError{Err: fmt.Errorf("implement content type %q while processing %q", cc.Type, c.Type)}
 			}
 		}
-	case ContentWebSearchResult, ContentWebFetchResult, ContentWebFetchToolError, ContentImage, ContentDocument, ContentToolResult:
+	case ContentWebSearchResult, ContentWebFetchResult, ContentWebFetchToolError, ContentImage, ContentDocument, ContentToolResult, ContentToolReference:
 		return out, &internal.BadError{Err: fmt.Errorf("implement content type %q", c.Type)}
 	default:
 		return out, &internal.BadError{Err: fmt.Errorf("implement content type %q", c.Type)}
@@ -973,7 +976,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.ToolUseID != "" || c.IsError || len(c.Content) > 0 || c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentThinking:
@@ -983,7 +986,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.ToolUseID != "" || c.IsError || len(c.Content) > 0 || c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentRedactedThinking:
@@ -992,7 +995,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.ToolUseID != "" || c.IsError || len(c.Content) > 0 || c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentImage, ContentDocument:
@@ -1001,7 +1004,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.ToolUseID != "" || c.IsError || len(c.Content) > 0 || c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentToolUse:
@@ -1010,7 +1013,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() ||
 			c.ToolUseID != "" || c.IsError || len(c.Content) > 0 || c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentToolResult:
@@ -1019,7 +1022,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.IsError || c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentMCPToolUse:
@@ -1028,7 +1031,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() ||
 			c.ToolUseID != "" || c.IsError || len(c.Content) > 0 || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentMCPToolResult:
@@ -1037,7 +1040,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentServerToolUse:
@@ -1046,7 +1049,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() ||
 			c.ToolUseID != "" || c.IsError || len(c.Content) > 0 || c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentWebSearchToolResult:
@@ -1055,7 +1058,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentWebSearchResult:
@@ -1064,7 +1067,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.ToolUseID != "" || c.IsError || len(c.Content) > 0 || c.ServerName != "" || c.Context != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentWebFetchToolResult:
@@ -1073,7 +1076,7 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.ErrorCode != "" {
+			c.RetrievedAt != "" || c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentWebFetchResult:
@@ -1083,7 +1086,7 @@ func (c *Content) validate(strict bool) error {
 		// web_fetch_result has: url, content (nested document), retrieved_at, title (optional).
 		if c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.ToolUseID != "" || c.IsError || c.ServerName != "" || c.Context != "" || c.EncryptedContent != "" || c.PageAge != "" ||
-			c.ErrorCode != "" {
+			c.ErrorCode != "" || c.ToolName != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	case ContentWebFetchToolError:
@@ -1092,7 +1095,16 @@ func (c *Content) validate(strict bool) error {
 		}
 		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
 			c.ToolUseID != "" || c.IsError || len(c.Content) > 0 || c.ServerName != "" || c.Context != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
-			c.RetrievedAt != "" || c.URL != "" {
+			c.RetrievedAt != "" || c.URL != "" || c.ToolName != "" {
+			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
+		}
+	case ContentToolReference:
+		if c.ToolName == "" {
+			return &internal.BadError{Err: fmt.Errorf("%s: fields ToolName must be set", c.Type)}
+		}
+		if c.Text != "" || c.Thinking != "" || len(c.Signature) > 0 || c.Data != "" || len(c.Citations.Citations) > 0 || !c.Source.IsZero() || c.ID != "" || c.Name != "" || c.Input != nil ||
+			c.ToolUseID != "" || c.IsError || len(c.Content) > 0 || c.ServerName != "" || c.Context != "" || c.URL != "" || c.EncryptedContent != "" || c.PageAge != "" || c.Title != "" ||
+			c.RetrievedAt != "" || c.ErrorCode != "" {
 			return &internal.BadError{Err: fmt.Errorf("%s: unexpected fields set", c.Type)}
 		}
 	default:
@@ -1243,6 +1255,9 @@ const (
 	ContentWebFetchResult      ContentType = "web_fetch_result"
 	ContentWebFetchToolResult  ContentType = "web_fetch_tool_result"
 	ContentWebFetchToolError   ContentType = "web_fetch_tool_error"
+	// ContentToolReference names a tool that a tool search result loads. It is
+	// only valid in [ContentToolResult] content.
+	ContentToolReference ContentType = "tool_reference"
 )
 
 // CitationType is a provider-specific citation type.

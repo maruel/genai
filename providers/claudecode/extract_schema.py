@@ -7,9 +7,8 @@
 
 The npm package's sdk.d.ts is the released wire contract. This verifies that
 dto.go declares every message, control request and hook discriminator, and
-every field reachable from them at any depth. Values that dto.go keeps as raw
-JSON wherever they occur are not descended into. zod_schema.py covers the
-@internal fields that sdk.d.ts omits.
+every field reachable at any depth from the stdio messages, the control
+request and response payloads, and the hook inputs and outputs.
 
 Usage:
   npm pack @anthropic-ai/claude-agent-sdk@<version>
@@ -34,9 +33,20 @@ GO_LITERAL = re.compile(r'^\s*(?:const\s+)?\w+(?:\s+\w+)?\s*=\s*"([^"\\]*(?:\\.[
 TS_FIELD = re.compile(r"^\s+([A-Za-z_][A-Za-z0-9_]*)\??:", re.MULTILINE)
 TS_COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
 TS_IDENTIFIER = re.compile(r"\b[A-Z][A-Za-z0-9_]*\b")
+# The stdout and stdin messages, and the hook payloads that control requests and
+# responses carry.
+ROOTS = (
+    "StdoutMessage",
+    "SDKUserMessage",
+    "SDKControlRequest",
+    "SDKControlResponse",
+    "SDKControlRequestInner",
+    "HookInput",
+    "HookJSONOutput",
+)
+# The payload of a control response, by request subtype.
+CONTROL_RESPONSE = re.compile(r"SDKControl\w+Response")
 GO_JSON_TAG = re.compile(r"json:\"([^,\"]+)")
-GO_FIELD = re.compile(r"^\s*\w+\s+(\S+)\s+`json:\"([^,\"]+)", re.MULTILINE)
-GO_OPAQUE_TYPE = re.compile(r"(?:\[\])?(?:map\[string\])?(?:json\.RawMessage|base\.Unknown)")
 
 
 def _declarations(source: str) -> dict[str, str]:
@@ -74,37 +84,9 @@ def _discriminators(name: str, declarations: dict[str, str], seen: set[str]) -> 
     return values
 
 
-def _skip_value(body: str, start: int) -> int:
-    """Return the end of the field value starting at start: the next ';' or newline outside brackets."""
-    depth = 0
-    for index in range(start, len(body)):
-        char = body[index]
-        if char in "{([<":
-            depth += 1
-        elif char in "})]>":
-            depth -= 1
-        elif depth <= 0 and char in ";\n" and index > start:
-            return index
-    return len(body)
-
-
-def _drop_opaque(body: str, opaque: set[str]) -> str:
-    """Remove the values of fields that dto.go keeps as raw JSON."""
-    out = []
-    position = 0
-    for match in TS_FIELD.finditer(body):
-        if match.start() < position or match.group(1) not in opaque:
-            continue
-        out.append(body[position : match.end()])
-        position = _skip_value(body, match.end())
-    out.append(body[position:])
-    return "".join(out)
-
-
 def _fields(
     name: str,
     declarations: dict[str, str],
-    opaque: set[str],
     fields: dict[str, set[str]],
     seen: set[str],
 ) -> None:
@@ -112,12 +94,12 @@ def _fields(
     if name in seen:
         return
     seen.add(name)
-    body = _drop_opaque(TS_COMMENT.sub("", declarations.get(name, "")), opaque)
+    body = TS_COMMENT.sub("", declarations.get(name, ""))
     for field in TS_FIELD.findall(body):
         fields.setdefault(field, set()).add(name)
     for reference in TS_IDENTIFIER.findall(body):
         if reference in declarations:
-            _fields(reference, declarations, opaque, fields, seen)
+            _fields(reference, declarations, fields, seen)
 
 
 def _sdk_version(path: Path) -> str | None:
@@ -147,17 +129,15 @@ def main() -> int:
         return 2
 
     declarations = _declarations(sdk_source)
-    expected = _discriminators("SDKMessage", declarations, set())
+    expected = _discriminators("StdoutMessage", declarations, set())
     expected.update(_discriminators("SDKControlRequestInner", declarations, set()))
-    # dto.go keeps these values as raw JSON wherever they occur, so their
-    # contents are not checked.
-    go_fields = GO_FIELD.findall(dto_source)
-    typed = {tag for go_type, tag in go_fields if not GO_OPAQUE_TYPE.fullmatch(go_type)}
-    opaque = {tag for go_type, tag in go_fields if GO_OPAQUE_TYPE.fullmatch(go_type)} - typed
     fields: dict[str, set[str]] = {}
     seen: set[str] = set()
-    _fields("SDKMessage", declarations, opaque, fields, seen)
-    _fields("SDKControlRequestInner", declarations, opaque, fields, seen)
+    for root in ROOTS:
+        _fields(root, declarations, fields, seen)
+    for name in declarations:
+        if CONTROL_RESPONSE.fullmatch(name):
+            _fields(name, declarations, fields, seen)
 
     hooks_match = re.search(r"HOOK_EVENTS:\s*readonly\s*\[(.*?)\]", sdk_source, re.DOTALL)
     if hooks_match:

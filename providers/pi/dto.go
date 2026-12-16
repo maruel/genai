@@ -693,6 +693,91 @@ type Response struct {
 
 // ---------- Response data payloads ----------
 
+// NewResponseData returns a pointer to a new zero DTO for the data payload of
+// a successful response to command t, or nil when the response carries no data
+// or this package does not type t.
+func NewResponseData(t EventType) any {
+	switch t {
+	case CmdPrompt:
+		return &PromptData{}
+	case CmdSteer, CmdFollowUp:
+		return &QueuedInputData{}
+	case CmdClearQueue:
+		return &ClearQueueData{}
+	case CmdNewSession:
+		return &NewSessionData{}
+	case CmdGetState:
+		return &StateData{}
+	case CmdGetSessionStats:
+		return &SessionStatsData{}
+	case CmdExportHTML:
+		return &ExportHTMLData{}
+	case CmdSwitchSession:
+		return &SwitchSessionData{}
+	case CmdFork:
+		return &ForkData{}
+	case CmdClone:
+		return &CloneData{}
+	case CmdGetForkMessages:
+		return &ForkMessagesData{}
+	case CmdGetEntries:
+		return &EntriesData{}
+	case CmdGetTree:
+		return &TreeData{}
+	case CmdGetLastAssistantText:
+		return &LastAssistantTextData{}
+	case CmdGetMessages:
+		return &GetMessagesData{}
+	case CmdGetCommands:
+		return &GetCommandsData{}
+	case CmdSetModel:
+		return &Model{}
+	case CmdCycleModel:
+		return &CycleModelData{}
+	case CmdGetModels:
+		return &ModelsData{}
+	case CmdCycleThinking:
+		return &CycleThinkingData{}
+	case CmdGetThinkingLevels:
+		return &ThinkingLevelsData{}
+	case CmdCompact:
+		return &CompactData{}
+	case CmdBash:
+		return &BashData{}
+	default:
+		return nil
+	}
+}
+
+// PromptData is the data payload for a prompt response.
+type PromptData struct {
+	Disposition PromptDisposition `json:"disposition"`
+}
+
+// PromptDisposition reports what Pi did with a prompt.
+type PromptDisposition string
+
+// Prompt disposition constants.
+const (
+	PromptDispositionHandled PromptDisposition = "handled"
+	PromptDispositionQueued  PromptDisposition = "queued"
+	PromptDispositionStarted PromptDisposition = "started"
+)
+
+// QueuedInputData is the data payload for steer and follow_up responses.
+type QueuedInputData struct {
+	Disposition QueuedInputDisposition `json:"disposition"`
+}
+
+// QueuedInputDisposition reports what Pi did with steering or follow-up input.
+type QueuedInputDisposition string
+
+// Queued input disposition constants.
+const (
+	QueuedInputDispositionHandled QueuedInputDisposition = "handled"
+	QueuedInputDispositionQueued  QueuedInputDisposition = "queued"
+)
+
 // ModelsData is the data payload for get_available_models response.
 type ModelsData struct {
 	Models []Model `json:"models"`
@@ -1144,6 +1229,21 @@ type EditToolArgs struct {
 	Edits   []ReplaceEdit `json:"edits"`
 }
 
+// ReadToolArgs is the args shape for Pi's read tool.
+type ReadToolArgs struct {
+	Path string `json:"path"`
+	// Offset is the 1-indexed first line. Pi's schema types it as a number.
+	Offset float64 `json:"offset,omitzero"`
+	// Limit is the maximum number of lines. Pi's schema types it as a number.
+	Limit float64 `json:"limit,omitzero"`
+}
+
+// BashToolArgs is the args shape for Pi's bash tool.
+type BashToolArgs struct {
+	Command string         `json:"command"`
+	Timeout base.DurationS `json:"timeout,omitzero"`
+}
+
 // ReplaceEdit is one old/new text replacement in an edit tool call.
 type ReplaceEdit struct {
 	OldText string `json:"oldText"`
@@ -1157,6 +1257,10 @@ type SubagentToolArgs struct {
 	Action string                  `json:"action"`
 	Tasks  []SubagentToolStep      `json:"tasks"`
 	Chain  []SubagentToolChainStep `json:"chain"`
+	// WorkflowScript is a workflow orchestration script. pi-subagents v0.90.0
+	// replaced the tasks and chain arguments with it; older sessions still
+	// carry them.
+	WorkflowScript string `json:"workflowScript,omitzero"`
 }
 
 // SubagentToolStep is one subagent invocation in a subagent tool call.
@@ -1172,6 +1276,173 @@ type SubagentToolChainStep struct {
 	SubagentToolStep
 
 	Parallel []SubagentToolStep `json:"parallel"`
+}
+
+// ============================================================
+// pi-subagents extension payloads.
+// ============================================================
+//
+// The pi-subagents extension, not core Pi RPC, owns the types below. They are
+// the subset a client needs to follow delegated runs. Unknown members are
+// ignored by default decoding, so strict decoding does not apply to them.
+//
+// The subset is deliberate. At v0.90.0 the upstream Details type reaches 159
+// types and about 1000 members (missions, acceptance ledgers, watchdogs,
+// workflow graphs, budgets), and the extension released 12 tags in four weeks.
+// A full copy would need a manual resync on most releases, for members no
+// client reads.
+//
+// Source: https://github.com/nicobailon/pi-subagents v0.90.0
+// (f8248a7d0851df3dec8313764bd0be89d261003d), src/shared/types.ts and
+// src/runs/shared/async-status-projection.ts.
+
+// SubagentRunMode is the orchestration shape of a subagent run.
+type SubagentRunMode string
+
+// [SubagentRunMode] values.
+const (
+	SubagentRunChain    SubagentRunMode = "chain"
+	SubagentRunParallel SubagentRunMode = "parallel"
+	SubagentRunSingle   SubagentRunMode = "single"
+	SubagentRunWorkflow SubagentRunMode = "workflow"
+	// SubagentRunManagement is a control action, such as status or stop, not
+	// a run.
+	SubagentRunManagement SubagentRunMode = "management"
+)
+
+// SubagentOutputState reports whether a child run produced output.
+type SubagentOutputState string
+
+// [SubagentOutputState] values.
+const (
+	SubagentOutputAbsent  SubagentOutputState = "absent"
+	SubagentOutputPresent SubagentOutputState = "present"
+	SubagentOutputUnknown SubagentOutputState = "unknown"
+)
+
+// SubagentDetails is [ToolExecResult.Details] for the subagent, subagent_wait
+// and bg_wait tools. Upstream: Details.
+type SubagentDetails struct {
+	Mode    SubagentRunMode `json:"mode"`
+	RunID   string          `json:"runId,omitzero"`
+	AsyncID string          `json:"asyncId,omitzero"`
+	// Background reports that the call only dispatched the run; a later
+	// completion settles it.
+	Background  bool                     `json:"background,omitzero"`
+	Stopped     bool                     `json:"stopped,omitzero"`
+	Results     []SubagentResult         `json:"results"`
+	Completions []SubagentWaitCompletion `json:"completions,omitzero"`
+}
+
+// SubagentResult is one child run of a synchronous subagent call. Upstream:
+// SingleResult.
+type SubagentResult struct {
+	Agent         string                 `json:"agent"`
+	RunID         string                 `json:"runId,omitzero"`
+	ExitCode      int64                  `json:"exitCode"`
+	Interrupted   bool                   `json:"interrupted,omitzero"`
+	Stopped       bool                   `json:"stopped,omitzero"`
+	Error         string                 `json:"error,omitzero"`
+	FinalOutput   string                 `json:"finalOutput,omitzero"`
+	OutputState   SubagentOutputState    `json:"outputState,omitzero"`
+	ArtifactPaths *SubagentArtifactPaths `json:"artifactPaths,omitzero"`
+}
+
+// SubagentWaitCompletion is one detached run that settled while a wait tool
+// blocked. Upstream: WaitCompletion.
+type SubagentWaitCompletion struct {
+	RunID   string                 `json:"runId"`
+	Agent   string                 `json:"agent,omitzero"`
+	Mode    SubagentRunMode        `json:"mode,omitzero"`
+	State   SubagentRunState       `json:"state,omitzero"`
+	Success *bool                  `json:"success,omitzero"`
+	Results []SubagentWaitChildRun `json:"results,omitzero"`
+}
+
+// SubagentWaitChildRun is one child of a settled detached run. Upstream:
+// WaitCompletionChild.
+type SubagentWaitChildRun struct {
+	Agent         string                 `json:"agent,omitzero"`
+	RunID         string                 `json:"runId,omitzero"`
+	Success       *bool                  `json:"success,omitzero"`
+	Error         string                 `json:"error,omitzero"`
+	OutputState   SubagentOutputState    `json:"outputState,omitzero"`
+	ArtifactPaths *SubagentArtifactPaths `json:"artifactPaths,omitzero"`
+}
+
+// SubagentArtifactPaths lists the files where the extension writes a child
+// run. The extension keeps the output text in OutputPath; wait results only
+// summarize the run. Upstream: ArtifactPaths.
+type SubagentArtifactPaths struct {
+	InputPath      string `json:"inputPath,omitzero"`
+	OutputPath     string `json:"outputPath,omitzero"`
+	JSONLPath      string `json:"jsonlPath,omitzero"`
+	TranscriptPath string `json:"transcriptPath,omitzero"`
+	MetadataPath   string `json:"metadataPath,omitzero"`
+}
+
+// Async status widget published by the extension through
+// [ExtensionUIRequest]{Method: [UIMethodSetWidget]}.
+const (
+	// SubagentAsyncWidgetKey is [ExtensionUIRequest.WidgetKey] for the
+	// detached-run status widget.
+	SubagentAsyncWidgetKey = "subagent-async"
+	// SubagentAsyncWidgetPrefix prefixes the widget line that holds a JSON
+	// [SubagentAsyncSnapshot].
+	SubagentAsyncWidgetPrefix = "PI_SUBAGENT_ASYNC_JSON:"
+	// SubagentAsyncSnapshotKind is [SubagentAsyncSnapshot.Kind].
+	SubagentAsyncSnapshotKind = "pi-subagents.async-status-snapshot"
+)
+
+// SubagentAsyncSnapshot is the full set of detached runs. The extension
+// publishes it again on every change. Upstream: AsyncStatusSnapshot.
+type SubagentAsyncSnapshot struct {
+	Kind    string                 `json:"kind"`
+	Version int64                  `json:"version"`
+	Runs    []SubagentAsyncRunNode `json:"runs"`
+}
+
+// SubagentAsyncNodeKind is the kind of a [SubagentAsyncRunNode].
+type SubagentAsyncNodeKind string
+
+// [SubagentAsyncNodeKind] values.
+const (
+	// SubagentAsyncHostStep is a workflow step that the host runs itself.
+	SubagentAsyncHostStep SubagentAsyncNodeKind = "host-step"
+	SubagentAsyncStep     SubagentAsyncNodeKind = "step"
+	// SubagentAsyncSubagent is a single run; its label is the agent name.
+	SubagentAsyncSubagent SubagentAsyncNodeKind = "subagent"
+	// SubagentAsyncWorkflow is an orchestration; its label lists its steps'
+	// agents.
+	SubagentAsyncWorkflow SubagentAsyncNodeKind = "workflow"
+)
+
+// SubagentRunState is the lifecycle state of a detached run.
+type SubagentRunState string
+
+// [SubagentRunState] values.
+const (
+	SubagentRunComplete SubagentRunState = "complete"
+	SubagentRunFailed   SubagentRunState = "failed"
+	SubagentRunPartial  SubagentRunState = "partial"
+	// SubagentRunPaused is resumable and therefore not terminal.
+	SubagentRunPaused   SubagentRunState = "paused"
+	SubagentRunQueued   SubagentRunState = "queued"
+	SubagentRunRejected SubagentRunState = "rejected"
+	SubagentRunRunning  SubagentRunState = "running"
+	SubagentRunStopped  SubagentRunState = "stopped"
+)
+
+// SubagentAsyncRunNode is one detached run or one of its steps. Upstream:
+// AsyncStatusSnapshotNode.
+type SubagentAsyncRunNode struct {
+	ID       string                 `json:"id"`
+	Kind     SubagentAsyncNodeKind  `json:"kind"`
+	Label    string                 `json:"label"`
+	State    SubagentRunState       `json:"state"`
+	Agent    string                 `json:"agent,omitzero"`
+	Model    string                 `json:"model,omitzero"`
+	Children []SubagentAsyncRunNode `json:"children,omitzero"`
 }
 
 // ToolExecResult is the result payload for tool_execution_update and

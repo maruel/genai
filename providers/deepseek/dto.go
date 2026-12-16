@@ -642,18 +642,30 @@ type APICapabilities struct {
 	AnthropicMessages AnthropicMessagesConfig `json:"anthropic_messages,omitzero"`
 }
 
+// ClientBadge describes a model badge shown by a client.
+type ClientBadge struct {
+	Text string `json:"text,omitzero"`
+	Tone string `json:"tone,omitzero"`
+}
+
+// ClientMetadata describes model presentation for a client.
+type ClientMetadata struct {
+	Badge ClientBadge `json:"badge,omitzero"`
+}
+
 // Model is the provider-specific model metadata.
 type Model struct {
-	ID               string          `json:"id"`
-	Object           string          `json:"object"` // model
-	OwnedBy          string          `json:"owned_by"`
-	Name             string          `json:"name,omitzero"`
-	InputModalities  []string        `json:"input_modalities,omitzero"`
-	OutputModalities []string        `json:"output_modalities,omitzero"`
-	ContextWindow    int64           `json:"context_window,omitzero"`
-	MaxOutputTokens  int64           `json:"max_output_tokens,omitzero"`
-	Effort           EffortConfig    `json:"effort,omitzero"`
-	APICapabilities  APICapabilities `json:"api_capabilities,omitzero"`
+	ID               string                    `json:"id"`
+	Object           string                    `json:"object"` // model
+	OwnedBy          string                    `json:"owned_by"`
+	Name             string                    `json:"name,omitzero"`
+	InputModalities  []string                  `json:"input_modalities,omitzero"`
+	OutputModalities []string                  `json:"output_modalities,omitzero"`
+	ContextWindow    int64                     `json:"context_window,omitzero"`
+	MaxOutputTokens  int64                     `json:"max_output_tokens,omitzero"`
+	Effort           EffortConfig              `json:"effort,omitzero"`
+	APICapabilities  APICapabilities           `json:"api_capabilities,omitzero"`
+	ClientMetadata   map[string]ClientMetadata `json:"client_metadata,omitzero"`
 }
 
 // GetID implements [genai.Model].

@@ -21,8 +21,8 @@ if [[ -f "./.env" ]]; then
 fi
 
 go install ./cmd/list-models ./cmd/scoreboard
-# Providers that can't run in CI: local servers, or CLI wrappers.
-EXCLUDE="antigravity bfl claudecode codex dsh llamacpp ollama openaicompatible opencode openaibase openaichat openairesponses pi"
+# Exclude local servers, CLI wrappers, providers without model discovery, and providers covered by an alias.
+EXCLUDE="antigravity bfl claudecode codex dsh llamacpp moss ollama openaicompatible opencode openaibase openaichat openairesponses pi"
 PROVIDERS=()
 for d in providers/*/; do
   name=$(basename "$d")

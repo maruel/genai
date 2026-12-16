@@ -819,6 +819,7 @@ type AudioTranscriptionCapabilities struct {
 	Diarization            bool             `json:"diarization"`
 	Languages              []string         `json:"languages"`
 	Modes                  []string         `json:"modes"`
+	MultiLanguage          bool             `json:"multi_language,omitzero"`
 	SpeakerReferences      bool             `json:"speaker_references"`
 	StreamingDelaysMS      []StreamingDelay `json:"streaming_delays_ms"`
 	TimestampGranularities []string         `json:"timestamp_granularities"`
@@ -828,8 +829,11 @@ type AudioTranscriptionCapabilities struct {
 // AudioSpeechCapabilities describes audio speech capabilities.
 type AudioSpeechCapabilities struct {
 	ConversationHistory bool     `json:"conversation_history"`
+	Expressiveness      bool     `json:"expressiveness,omitzero"`
 	Instruction         bool     `json:"instruction"`
+	Languages           []string `json:"languages,omitzero"`
 	Modes               []string `json:"modes"`
+	PhonemeHints        bool     `json:"phoneme_hints,omitzero"`
 	ResponseFormats     []string `json:"response_formats"`
 }
 
@@ -861,6 +865,7 @@ type Model struct {
 	MaxContextLength               int64                           `json:"max_context_length"`
 	Aliases                        []string                        `json:"aliases"`
 	Deprecation                    string                          `json:"deprecation"`
+	ReleasedAt                     string                          `json:"released_at,omitzero"`
 	DeprecationReplacementModel    string                          `json:"deprecation_replacement_model,omitzero"`
 	DefaultModelTemperature        float64                         `json:"default_model_temperature"`
 	BillingModelName               string                          `json:"billing_model_name,omitzero"`

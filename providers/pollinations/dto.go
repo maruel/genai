@@ -828,6 +828,8 @@ type VariantPrice struct {
 	CompletionAudioTokens  base.Float64 `json:"completionAudioTokens,omitzero"`
 	CompletionImageTokens  base.Float64 `json:"completionImageTokens,omitzero"`
 	CompletionTextTokens   base.Float64 `json:"completionTextTokens,omitzero"`
+	CompletionVideoSeconds base.Float64 `json:"completionVideoSeconds,omitzero"`
+	CompletionVideoTokens  base.Float64 `json:"completionVideoTokens,omitzero"`
 	CompletionTokens       base.Float64 `json:"completion_tokens,omitzero"`
 	Currency               string       `json:"currency,omitzero"`
 	ImagePrice             base.Float64 `json:"image_price,omitzero"`
@@ -840,6 +842,7 @@ type VariantPrice struct {
 	PromptTextTokens       base.Float64 `json:"promptTextTokens,omitzero"`
 	PromptTokens           base.Float64 `json:"prompt_tokens,omitzero"`
 	PromptVideoTokens      base.Float64 `json:"promptVideoTokens,omitzero"`
+	PromptVideoSeconds     base.Float64 `json:"promptVideoSeconds,omitzero"`
 }
 
 // PendingChange represents a pending change to a model's configuration.
@@ -851,6 +854,7 @@ type PendingChange struct {
 
 // PendingChangePricing represents the pricing part of a pending change.
 type PendingChangePricing struct {
+	CompletionImageTokens     string `json:"completionImageTokens,omitzero"`
 	CompletionReasoningTokens string `json:"completionReasoningTokens,omitzero"`
 	CompletionTextTokens      string `json:"completionTextTokens,omitzero"`
 	Currency                  string `json:"currency,omitzero"`
@@ -861,6 +865,7 @@ type PendingChangePricing struct {
 
 // Health is the current operational state of a model endpoint.
 type Health struct {
+	Listed bool `json:"listed,omitzero"`
 	// Status is one of "healthy", "degraded", "down" or "unknown".
 	Status string `json:"status,omitzero"`
 	// SuccessRate is the fraction of requests that succeeded.
@@ -871,40 +876,71 @@ type Health struct {
 
 // PricingUnit describes the unit of a pricing metric, e.g. "megapixel" for image tokens.
 type PricingUnit struct {
-	Unit string `json:"unit,omitzero"`
+	Unit     string `json:"unit,omitzero"`
+	Quantity int64  `json:"quantity,omitzero"`
+}
+
+// AudioInputConstraints describes duration and visual reference requirements for audio inputs.
+type AudioInputConstraints struct {
+	MaxSeconds              base.DurationS `json:"max_seconds,omitzero"`
+	MaxTotalSeconds         base.DurationS `json:"max_total_seconds,omitzero"`
+	MinSeconds              base.DurationS `json:"min_seconds,omitzero"`
+	RequiresReferenceVisual bool           `json:"requires_reference_visual,omitzero"`
+}
+
+// FrameDefaults describes the default frame count and duration for animated output.
+type FrameDefaults struct {
+	FrameCount      int64 `json:"frame_count,omitzero"`
+	FrameDurationMS int64 `json:"frame_duration_ms,omitzero"`
+}
+
+// ImageOutputFormat describes the inputs and defaults for an image format.
+type ImageOutputFormat struct {
+	FrameDefaults   FrameDefaults `json:"frame_defaults,omitzero"`
+	InputModalities []string      `json:"input_modalities,omitzero"`
+	Mode            string        `json:"mode,omitzero"`
 }
 
 // ImageModel is the provider-specific image model metadata.
 type ImageModel struct {
-	AddedDate           int64                  `json:"added_date,omitzero"`
-	Aliases             Strings                `json:"aliases"`
-	Alpha               bool                   `json:"alpha,omitzero"`
-	Brand               string                 `json:"brand"`
-	Publisher           string                 `json:"publisher"`
-	BrandURL            string                 `json:"brand_url,omitzero"`
-	BrandIconURL        string                 `json:"brand_icon_url,omitzero"`
-	Capabilities        []string               `json:"capabilities,omitzero"`
-	Category            string                 `json:"category"`
-	Community           bool                   `json:"community,omitzero"`
-	Description         string                 `json:"description"`
-	FlatRate            bool                   `json:"flat_rate,omitzero"`
-	InputModalities     []string               `json:"input_modalities"`
-	MaxReferenceImages  int64                  `json:"max_reference_images,omitzero"`
-	Name                string                 `json:"name"`
-	OutputModalities    []string               `json:"output_modalities"`
-	PendingChange       *PendingChange         `json:"pending_change,omitzero"`
-	PaidOnly            bool                   `json:"paid_only"`
-	PerUserRPM          base.Float64           `json:"per_user_rpm,omitzero"`
-	PricingAdjustments  []PricingAdjustment    `json:"pricing_adjustments,omitzero"`
-	PricingDefaultLabel string                 `json:"pricing_default_label,omitzero"`
-	PricingDimensions   []PricingDimension     `json:"pricing_dimensions,omitzero"`
-	PricingUnits        map[string]PricingUnit `json:"pricing_units,omitzero"`
-	PricingVariants     []PricingVariant       `json:"pricing_variants,omitzero"`
-	Title               string                 `json:"title"`
-	VideoCapabilities   []string               `json:"video_capabilities,omitzero"`
-	RequiredSafety      []string               `json:"required_safety,omitzero"`
-	SupportedEndpoints  []string               `json:"supported_endpoints,omitzero"`
-	Health              Health                 `json:"health,omitzero"`
+	AddedDate             int64                        `json:"added_date,omitzero"`
+	Aliases               Strings                      `json:"aliases"`
+	Alpha                 bool                         `json:"alpha,omitzero"`
+	AllowedDurations      []base.DurationS             `json:"allowed_durations,omitzero"`
+	AspectRatios          []string                     `json:"aspect_ratios,omitzero"`
+	AudioInputConstraints AudioInputConstraints        `json:"audio_input_constraints,omitzero"`
+	Brand                 string                       `json:"brand"`
+	Publisher             string                       `json:"publisher"`
+	BrandURL              string                       `json:"brand_url,omitzero"`
+	BrandIconURL          string                       `json:"brand_icon_url,omitzero"`
+	Capabilities          []string                     `json:"capabilities,omitzero"`
+	Category              string                       `json:"category"`
+	Community             bool                         `json:"community,omitzero"`
+	Description           string                       `json:"description"`
+	FlatRate              bool                         `json:"flat_rate,omitzero"`
+	FrameConflicts        string                       `json:"frame_conflicts,omitzero"`
+	InputModalities       []string                     `json:"input_modalities"`
+	MaxReferenceImages    int64                        `json:"max_reference_images,omitzero"`
+	MaxReferenceAudios    int64                        `json:"max_reference_audios,omitzero"`
+	MaxReferenceVideos    int64                        `json:"max_reference_videos,omitzero"`
+	Name                  string                       `json:"name"`
+	OutputFormats         map[string]ImageOutputFormat `json:"output_formats,omitzero"`
+	OutputModalities      []string                     `json:"output_modalities"`
+	PendingChange         *PendingChange               `json:"pending_change,omitzero"`
+	PaidOnly              bool                         `json:"paid_only"`
+	PerUserRPM            base.Float64                 `json:"per_user_rpm,omitzero"`
+	PricingAdjustments    []PricingAdjustment          `json:"pricing_adjustments,omitzero"`
+	PricingDefaultLabel   string                       `json:"pricing_default_label,omitzero"`
+	PricingDimensions     []PricingDimension           `json:"pricing_dimensions,omitzero"`
+	PricingUnits          map[string]PricingUnit       `json:"pricing_units,omitzero"`
+	PricingVariants       []PricingVariant             `json:"pricing_variants,omitzero"`
+	Title                 string                       `json:"title"`
+	VideoCapabilities     []string                     `json:"video_capabilities,omitzero"`
+	RequiredSafety        []string                     `json:"required_safety,omitzero"`
+	Resolutions           []string                     `json:"resolutions,omitzero"`
+	Sizes                 []string                     `json:"sizes,omitzero"`
+	SupportedEndpoints    []string                     `json:"supported_endpoints,omitzero"`
+	Health                Health                       `json:"health,omitzero"`
 	// Video generation duration limits. Only set on video models.
 	MaxDuration     base.DurationS `json:"max_duration,omitzero"`
 	MinDuration     base.DurationS `json:"min_duration,omitzero"`
@@ -927,6 +963,7 @@ type ImageModel struct {
 		PromptCachedTokens     base.Float64 `json:"promptCachedTokens,omitzero"`
 		PromptImageTokens      base.Float64 `json:"promptImageTokens,omitzero"`
 		PromptTextTokens       base.Float64 `json:"promptTextTokens,omitzero"`
+		PromptVideoSeconds     base.Float64 `json:"promptVideoSeconds,omitzero"`
 	} `json:"pricing,omitzero"`
 }
 
@@ -1000,6 +1037,7 @@ type TextModel struct {
 	MaxCompletionTokens int64                  `json:"max_completion_tokens,omitzero"`
 	MaxInputChars       int64                  `json:"maxInputChars"`
 	MaxReferenceImages  int64                  `json:"max_reference_images,omitzero"`
+	MaxReferenceVideos  int64                  `json:"max_reference_videos,omitzero"`
 	McpServers          []string               `json:"mcp_servers,omitzero"`
 	Name                string                 `json:"name"`
 	OriginalName        string                 `json:"original_name"`
@@ -1027,27 +1065,29 @@ type TextModel struct {
 		PromptCachedTokens        base.Float64 `json:"promptCachedTokens,omitzero"`
 		PromptImageTokens         base.Float64 `json:"promptImageTokens,omitzero"`
 		PromptTextTokens          base.Float64 `json:"promptTextTokens,omitzero"`
+		PromptVideoTokens         base.Float64 `json:"promptVideoTokens,omitzero"`
 		PromptTokens              base.Float64 `json:"prompt_tokens,omitzero"`
 		CompletionReasoningTokens base.Float64 `json:"completionReasoningTokens,omitzero"`
 		PromptCacheWriteTokens    base.Float64 `json:"promptCacheWriteTokens,omitzero"`
 	} `json:"pricing,omitzero"`
-	Provider               string   `json:"provider"` // "api.navy", "azure", "bedrock", "scaleway"
-	Publisher              string   `json:"publisher"`
-	Reasoning              bool     `json:"reasoning"`
-	Search                 bool     `json:"search"`
-	SupportsStreaming      *bool    `json:"supports_streaming,omitzero"` // Omitted when the model streams.
-	SupportsSystemMessages bool     `json:"supportsSystemMessages"`
-	Tier                   string   `json:"tier"` // "anonymous", "seed", "flower"
-	Title                  string   `json:"title"`
-	Tools                  bool     `json:"tools"`
-	Uncensored             bool     `json:"uncensored"`
-	Verified               bool     `json:"verified,omitzero"` // Agent published by an official Pollinations account.
-	Vision                 bool     `json:"vision"`
-	Voices                 []string `json:"voices"`
-	RequiredSafety         []string `json:"required_safety,omitzero"`
-	SupportedEndpoints     []string `json:"supported_endpoints,omitzero"`
-	SupportedParameters    []string `json:"supported_parameters,omitzero"`
-	Health                 Health   `json:"health,omitzero"`
+	Provider                 string   `json:"provider"` // "api.navy", "azure", "bedrock", "scaleway"
+	Publisher                string   `json:"publisher"`
+	Reasoning                bool     `json:"reasoning"`
+	Search                   bool     `json:"search"`
+	SupportsStreaming        *bool    `json:"supports_streaming,omitzero"` // Omitted when the model streams.
+	SupportsStructuredOutput bool     `json:"supports_structured_output,omitzero"`
+	SupportsSystemMessages   bool     `json:"supportsSystemMessages"`
+	Tier                     string   `json:"tier"` // "anonymous", "seed", "flower"
+	Title                    string   `json:"title"`
+	Tools                    bool     `json:"tools"`
+	Uncensored               bool     `json:"uncensored"`
+	Verified                 bool     `json:"verified,omitzero"` // Agent published by an official Pollinations account.
+	Vision                   bool     `json:"vision"`
+	Voices                   []string `json:"voices"`
+	RequiredSafety           []string `json:"required_safety,omitzero"`
+	SupportedEndpoints       []string `json:"supported_endpoints,omitzero"`
+	SupportedParameters      []string `json:"supported_parameters,omitzero"`
+	Health                   Health   `json:"health,omitzero"`
 }
 
 // GetID implements [genai.Model].

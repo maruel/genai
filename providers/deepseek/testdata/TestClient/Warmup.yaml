@@ -19,7 +19,7 @@ interactions:
         proto_minor: 0
         content_length: -1
         uncompressed: true
-        body: '{"object":"list","data":[{"id":"deepseek-flash","object":"model","owned_by":"deepseek","name":"DeepSeek-V4.1-Flash","context_window":1048576,"max_output_tokens":393216,"input_modalities":["text","image"],"output_modalities":["text"],"effort":{"supported_levels":["low","high","max"],"default_level":"high"},"api_capabilities":{"anthropic_messages":{"system_prompt_update":"in-history","tool_update":"addition-only"}}},{"id":"deepseek-v4-pro","object":"model","owned_by":"deepseek","name":"DeepSeek-V4-Pro","context_window":1048576,"max_output_tokens":393216,"input_modalities":["text"],"output_modalities":["text"],"effort":{"supported_levels":["low","high","max"],"default_level":"high"},"api_capabilities":{"anthropic_messages":{"system_prompt_update":"leading-only","tool_update":"leading-only"}}}]}'
+        body: '{"object":"list","data":[{"id":"deepseek-flash","object":"model","owned_by":"deepseek","name":"DeepSeek-V4.1-Flash","context_window":1048576,"max_output_tokens":393216,"input_modalities":["text","image"],"output_modalities":["text"],"effort":{"supported_levels":["low","high","max"],"default_level":"high"},"api_capabilities":{"anthropic_messages":{"system_prompt_update":"in-history","tool_update":"addition-only"}},"client_metadata":{"deepseek-harness":{"badge":{"text":"1214","tone":"info"}}}},{"id":"deepseek-v4-pro","object":"model","owned_by":"deepseek","name":"DeepSeek-V4-Pro","context_window":1048576,"max_output_tokens":393216,"input_modalities":["text"],"output_modalities":["text"],"effort":{"supported_levels":["low","high","max"],"default_level":"high"},"api_capabilities":{"anthropic_messages":{"system_prompt_update":"leading-only","tool_update":"leading-only"}}}]}'
         headers:
             Access-Control-Allow-Credentials:
                 - "true"
@@ -30,12 +30,11 @@ interactions:
             Strict-Transport-Security:
                 - max-age=31536000; includeSubDomains; preload
             Vary:
-                - accept-encoding
-                - origin, access-control-request-method, access-control-request-headers
+                - accept-encoding,origin, access-control-request-method, access-control-request-headers
             Via:
-                - 1.1 062c205794aface283d51d70d795ddde.cloudfront.net (CloudFront)
+                - 1.1 c967b84deb6944b2848e7f825db5e926.cloudfront.net (CloudFront)
             X-Amz-Cf-Id:
-                - gtYiUi0NfaCNzESmgsLkt4a91qyqr2rLVO1b2LJLW8iRLYAOMp09yg==
+                - C8kYuaJJV92d11S5B8SjvD2PDeee8X_JK1_nMhryrm0miPuqkZ1kmA==
             X-Amz-Cf-Pop:
                 - YUL62-P4
             X-Cache:
@@ -44,4 +43,4 @@ interactions:
                 - nosniff
         status: 200 OK
         code: 200
-        duration: 354ms
+        duration: 412ms

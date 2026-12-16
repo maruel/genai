@@ -883,6 +883,7 @@ type ModelReasoning struct {
 	DefaultEffort     string   `json:"default_effort,omitzero"`
 	DefaultEnabled    bool     `json:"default_enabled,omitzero"`
 	Mandatory         bool     `json:"mandatory,omitzero"`
+	Persistent        bool     `json:"persistent,omitzero"`
 	SupportedEfforts  []string `json:"supported_efforts,omitzero"`
 	SupportsMaxTokens bool     `json:"supports_max_tokens,omitzero"`
 }

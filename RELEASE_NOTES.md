@@ -1,5 +1,16 @@
 # Pending genai release notes
 
+- Anthropic model discovery accepts the `async_tools` capability in strict
+  mode and exposes it as `anthropic.ModelCapabilities.AsyncTools`.
+- DeepSeek model discovery accepts `client_metadata` in strict mode and
+  exposes per-client badges in `deepseek.Model.ClientMetadata`.
+- Mistral, OpenRouter, and Pollinations model discovery accept the latest
+  catalog metadata in strict mode, including Mistral release dates and speech
+  capabilities, OpenRouter persistent reasoning, and Pollinations media
+  formats, constraints, and pricing.
+- `list-models` prints each model summary on one line, including models with
+  multiline descriptions.
+
 - New provider `moss` for MOSI's MOSS-Live full-duplex voice model
   (`moss-live-1.1`) through `ConnectRealtime`. Set `MOSS_API_KEY`. The server
   detects turns; input is 16 kHz PCM16 and output is 24 kHz PCM16.

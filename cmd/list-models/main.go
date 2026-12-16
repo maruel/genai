@@ -105,7 +105,8 @@ func getModels(ctx context.Context, provider string) (names []string, byName map
 		if t, ok := model.(*huggingface.Model); ok && t.TrendingScore < 1 {
 			continue
 		}
-		name := model.String()
+		// Print one line per model even when the provider returns a multiline description.
+		name := strings.Join(strings.Fields(model.String()), " ")
 		id := model.GetID()
 		// The same model can be in multiple categories.
 		if id == sota {

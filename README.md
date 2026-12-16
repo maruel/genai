@@ -11,6 +11,8 @@ genai is _intentional_. Curious why it was created? See the release announcement
 
 ## Features
 
+The [scoreboard](#scoreboard) lists what each provider and model supports, measured on live services.
+
 - **Full functionality**: Full access to each backend-specific functionality.
   Access the raw API if needed with full message schema as Go structs.
 - **Tool calling via reflection**: Tell the LLM to call a tool directly, described as a Go
@@ -18,20 +20,36 @@ genai is _intentional_. Curious why it was created? See the release announcement
 - **Native JSON struct serialization**: Pass a struct to tell the LLM what to
   generate, decode the reply into your struct. No need to manually fiddle with
   JSON. Supports required fields, enums, descriptions, etc. You can still fiddle if you want to. :)
+- **Streaming**: Streams completion reply as the output is being generated, including thinking and tool
+  calling, via [go 1.23 iterators](https://go.dev/blog/range-functions).
+- **Multi-modal**: Process audio, images, PDFs and videos as input. Generate images, audio and videos.
+- **Web Search**: Search the web to answer your question and cite documents passed in.
+- **Realtime sessions**: Bidirectional audio and text sessions with tool calling through
+  `Provider.ConnectRealtime()` on alibaba, gemini, llamacpp, mistral, moss, openaichat and openairesponses.
+  [adapters](adapters/realtime.go) runs the tool calls.
+- **Embeddings**: Text and media vectors through `Provider.Embed()` on gemini, llamacpp, ollama, openaichat
+  and openairesponses. See [Embeddings](#embeddings).
 - **Decision inference**: Ask typed questions about text or JSON state through `Provider.SystemOne()`.
-  TypeSafe's Jev, Cloudflare's CLEF and CLEF-Flash, and local llama.cpp decision models share
-  `genai.Questions` and `genai.Answers` maps with dynamic names and typed values.
+  TypeSafe's Jev, Cloudflare's CLEF and CLEF-Flash, Gemini, and local llama.cpp and Ollama decision models
+  share `genai.Questions` and `genai.Answers` maps with dynamic names and typed values.
   Document support depends on the provider and model.
   See the [TypeSafe](providers/typesafe/example_test.go), [Cloudflare](providers/cloudflare/example_test.go),
   and [llama.cpp](providers/llamacpp/example_test.go) examples.
-- **Streaming**: Streams completion reply as the output is being generated, including thinking and tool
-  calling, via [go 1.23 iterators](https://go.dev/blog/range-functions).
-- **Multi-modal**: Process images, PDFs and videos (!) as input or output.
-- **Web Search**: Search the web to answer your question and cite documents passed in.
+- **Coding agents as providers**: Drive the Claude Code, Codex, Pi, OpenCode, Antigravity and DeepSeek Harness
+  CLIs as subprocesses with the same `Provider` interface. Their wire protocols are typed Go structs, and
+  [acp](acp/acp.go) is a client for the Agent Client Protocol.
+- **Batch and long-running jobs**: Submit with `Provider.GenAsync()` and collect with `Provider.PokeResult()`,
+  e.g. off-peak batches on anthropic and OpenAI, BFL images, and Gemini Veo videos.
+- **Transcription**: Transcribe one audio document with `Transcribe()` on cohere, groq and ollama.
+- **Context caching**: Store a prompt prefix on the provider with `Provider.CacheAddRequest()` on gemini
+  and openaichat. [cache-mgr](cmd/cache-mgr) lists and deletes entries.
+- **Model discovery**: `Provider.ListModels()` on every provider; [list-models](cmd/list-models) prints them.
 - **Smoke testing friendly**: record and play back API calls at HTTP level to save 💰 and keep tests fast and
   reproducible, via the exposed HTTP transport. See [example](https://pkg.go.dev/github.com/maruel/genai/providers/anthropic#example-New-HTTP_record).
-- **Rate limits and usage**: Parse the provider-specific HTTP headers and JSON response to get the tokens usage
-  and remaining quota.
+  [websocketrecord](websocketrecord) and [subprocessrecord](subprocessrecord) do the same for realtime
+  sessions and CLI providers.
+- **Rate limits and usage**: Parse the provider-specific HTTP headers and JSON response to get the tokens usage,
+  monetary cost where reported, and remaining quota.
 - Provide access to HTTP headers to enable [beta features](https://pkg.go.dev/github.com/maruel/genai#example-package-GenSyncWithToolCallLoop_with_custom_HTTP_Header).
 
 
@@ -1115,58 +1133,5 @@ apply):
   generation
 - Running [Ollama](https://ollama.com/) or [llama.cpp](https://github.com/ggml-org/llama.cpp) locally is free. :)
 
-
-## TODO
-
-PRs are appreciated for any of the following. No need to ask! Just send a PR and make it pass CI checks. ❤️
-
-### Features
-
-- [ ] Server-side MCP Client: [OpenAI](https://platform.openai.com/docs/guides/tools-remote-mcp)
-  - [x] [Anthropic](https://docs.anthropic.com/en/docs/agents-and-tools/mcp-connector) raw API is implemented
-    and smoke tested but there's no abstraction layer yet
-- [x] Stateful [realtime audio sessions](realtime.go) with Gemini Live, OpenAI Realtime,
-  Qwen Audio Realtime Flash, and local llama.cpp audio models, including tool calling
-- [x] Batch transcription of one audio `genai.Doc` with `Transcribe` on cohere (Transcribe 2), groq (Whisper,
-  file or URL) and ollama; no portable interface yet
-- [ ] More comprehensive file/cache abstraction
-- [ ] Tokens counting: [Anthropic](https://docs.anthropic.com/en/docs/build-with-claude/token-counting),
-  [Cohere](https://docs.cohere.com/reference/tokenize), [Gemini](https://ai.google.dev/api/tokens), ...
-- [ ] Image to 3D, e.g. [github.com/Tencent-Hunyuan/Hunyuan3D-2](https://github.com/Tencent-Hunyuan/Hunyuan3D-2)
-
-### Providers
-
-I'd be delighted if you want to contribute any missing provider being added, I'm particularly looking forward to these:
-
-- [ ] [AWS Bedrock](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_Operations_Amazon_Bedrock.html)
-- [ ] [Azure AI](https://learn.microsoft.com/en-us/rest/api/aifoundry/model-inference/get-chat-completions/get-chat-completions)
-- [ ] [Fireworks responses](https://fireworks.ai/docs/guides/response-api)
-- [ ] [Google's Vertex AI](https://cloud.google.com/vertex-ai/docs/reference/rest): It supports much more
-  features than Gemini API.
-- [ ] Groq
-    - [x] [Speech to Text (STT)](https://console.groq.com/docs/speech-to-text)
-    - [ ] [Text to Speech (TTS)](https://console.groq.com/docs/text-to-speech)
-    - [ ] [Batch](https://console.groq.com/docs/batch)
-- [ ] [LM Studio](https://lmstudio.ai/): Easier way to run local models.
-- [ ] Mistral
-    - [ ]
-      [Batch](https://docs.mistral.ai/api/#tag/models/operation/jobs_api_routes_fine_tuning_unarchive_fine_tuned_model)
-    - [ ] [Fill in the Middle
-      (FIM)](https://docs.mistral.ai/api/#tag/chat/operation/chat_completion_v1_chat_completions_post)
-    - [ ] [Transcription](https://docs.mistral.ai/api/#tag/ocr/operation/ocr_v1_ocr_post)
-- [ ] [Novita](https://novita.ai/): Supports lots of modalities.
-- [ ] OpenAI
-    - [ ] [Audio](https://platform.openai.com/docs/api-reference/audio/createSpeech)
-    - [ ] [Batch Responses API](https://platform.openai.com/docs/api-reference/batch)
-    - [ ] [Files](https://platform.openai.com/docs/api-reference/files/create)
-    - [ ] [Image streaming](https://platform.openai.com/docs/api-reference/images-streaming/image_generation)
-- [ ] [Runway](https://docs.dev.runwayml.com/api-details/sdks/): Specialized in images and videos.
-- [ ] [Synexai](https://synexa.ai): It's very cheap.
-- [ ] [vLLM](https://docs.vllm.ai/): The fastest way to run local models.
-
-I'm also looking to disconnect more the scoreboard from the Go code. I believe the scoreboard is useful in
-itself and is not Go specific. I appreciate ideas towards achieving this, send them my way!
-
-Thanks in advance! 🙏
 
 Made with ❤️ by [Marc-Antoine Ruel](https://maruel.ca)

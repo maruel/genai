@@ -95,7 +95,7 @@ type realtimeConfig struct {
 	voice        string
 	instructions *string
 	tools        *[]Tool
-	toolModes    map[string]genai.RealtimeToolMode
+	toolModes    map[string]ExecutionMode
 	outputRate   int
 }
 
@@ -124,9 +124,9 @@ type RealtimeSession struct {
 	outText string // Output transcript delivered for outRun.
 
 	mu        sync.Mutex
-	toolModes map[string]genai.RealtimeToolMode // Declared tool name → mode.
-	calls     map[string][]genai.ToolCall       // Each pending call indexes its complete batch.
-	seen      map[string]struct{}               // Every call ID emitted, to drop repeats.
+	toolModes map[string]ExecutionMode    // Declared tool name → mode, never empty.
+	calls     map[string][]genai.ToolCall // Each pending call indexes its complete batch.
+	seen      map[string]struct{}         // Every call ID emitted, to drop repeats.
 	// callRuns maps an unanswered sync call ID to the run that issued it; the
 	// run's turn waits for its result. Background calls never hold a turn.
 	callRuns  map[string]string
@@ -345,14 +345,14 @@ func (s *RealtimeSession) update(ctx context.Context, u *genai.RealtimeUpdate) e
 	if cfg.Instructions != nil && utf8.RuneCountInString(*cfg.Instructions) > maxInstructions {
 		return fmt.Errorf("moss realtime instructions exceed %d characters", maxInstructions)
 	}
-	var modes map[string]genai.RealtimeToolMode
+	var modes map[string]ExecutionMode
 	if u.Tools != nil {
 		tools, err := toTools(*u.Tools)
 		if err != nil {
 			return err
 		}
 		cfg.Tools = &tools
-		modes = toolModes(*u.Tools)
+		modes = toolModes(tools)
 	}
 	if err := s.write(ctx, &ClientMessage{Action: ClientSessionUpdate, Session: &cfg}); err != nil {
 		return err
@@ -546,11 +546,11 @@ func (s *RealtimeSession) translate(ctx context.Context, data []byte) error {
 	case ServerResponseEnded:
 		return s.endRun(d)
 	case ServerResponseFunctionCallArgumentsDone:
-		mode := genai.RealtimeToolSync
-		switch d.ExecutionMode {
-		case "", ExecutionSync:
-		case ExecutionAsyncQuery:
-			mode = genai.RealtimeToolBackground
+		mode := d.ExecutionMode
+		switch mode {
+		case "":
+			mode = ExecutionSync
+		case ExecutionSync, ExecutionAsyncQuery:
 		default:
 			return fmt.Errorf("moss realtime function call has unexpected execution mode %q", d.ExecutionMode)
 		}
@@ -575,7 +575,7 @@ func (s *RealtimeSession) translate(ctx context.Context, data []byte) error {
 		if d.Response == nil {
 			return errors.New("moss realtime response.done omitted the response")
 		}
-		calls, err := s.registerCalls(d.Response.ID, genai.RealtimeToolSync, d.Response.Output)
+		calls, err := s.registerCalls(d.Response.ID, ExecutionSync, d.Response.Output)
 		if err != nil || len(calls) == 0 {
 			return err
 		}
@@ -733,7 +733,7 @@ func (s *RealtimeSession) endRun(d *ServerData) error {
 // registerCalls validates new calls of run, which must be declared with mode,
 // and records them as one pending batch. response.done repeats calls already
 // announced; those are dropped.
-func (s *RealtimeSession) registerCalls(run string, mode genai.RealtimeToolMode, items []FunctionCall) ([]genai.ToolCall, error) {
+func (s *RealtimeSession) registerCalls(run string, mode ExecutionMode, items []FunctionCall) ([]genai.ToolCall, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var calls []genai.ToolCall
@@ -770,7 +770,7 @@ func (s *RealtimeSession) registerCalls(run string, mode genai.RealtimeToolMode,
 	for i := range calls {
 		s.seen[calls[i].ID] = struct{}{}
 		s.calls[calls[i].ID] = calls
-		if mode == genai.RealtimeToolSync {
+		if mode == ExecutionSync {
 			s.callRuns[calls[i].ID] = run
 		}
 	}
@@ -854,10 +854,16 @@ func toTools(defs []genai.RealtimeTool) ([]Tool, error) {
 	return tools, nil
 }
 
-func toolModes(defs []genai.RealtimeTool) map[string]genai.RealtimeToolMode {
-	modes := make(map[string]genai.RealtimeToolMode, len(defs))
-	for i := range defs {
-		modes[defs[i].Name] = defs[i].Mode
+// toolModes maps each declared tool name to its execution mode, with
+// [ExecutionSync] for the server default.
+func toolModes(tools []Tool) map[string]ExecutionMode {
+	modes := make(map[string]ExecutionMode, len(tools))
+	for i := range tools {
+		m := tools[i].ExecutionMode
+		if m == "" {
+			m = ExecutionSync
+		}
+		modes[tools[i].Name] = m
 	}
 	return modes
 }

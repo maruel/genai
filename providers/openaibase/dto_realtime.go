@@ -1510,7 +1510,8 @@ func (m *Modalities) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 type ToolList []Tool
 
 // Init converts portable tool declarations to OpenAI-wire tools. OpenAI
-// realtime calls block the response, so it rejects background tools.
+// realtime calls block the response, so it ignores [genai.RealtimeTool.ReadOnly]
+// and [genai.RealtimeTool.Async].
 func (l *ToolList) Init(tools []genai.RealtimeTool) error {
 	if len(tools) > maxTools {
 		return errors.New("realtime tool declarations exceed limit")
@@ -1518,9 +1519,6 @@ func (l *ToolList) Init(tools []genai.RealtimeTool) error {
 	decls := make([]Tool, 0, len(tools))
 	for i := range tools {
 		v := &tools[i]
-		if v.Mode != genai.RealtimeToolSync {
-			return fmt.Errorf("openai realtime tool %q: %w", v.Name, &base.ErrNotSupported{Options: []string{"RealtimeToolBackground"}})
-		}
 		schema, err := v.GetInputSchema()
 		if err != nil {
 			return err

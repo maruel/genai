@@ -175,25 +175,31 @@ func (o *RealtimeOptionTools) Validate() error {
 	return validateRealtimeTools(o.Tools)
 }
 
-// RealtimeTool declares one session tool and how its calls relate to the
-// response that issues them.
+// RealtimeTool declares one session tool and hints about how a provider runs
+// its calls.
 type RealtimeTool struct {
 	ToolDef
 
-	// Mode selects synchronous or background execution. A provider that cannot
-	// run a tool in the background rejects [RealtimeToolBackground] with
-	// base.ErrNotSupported.
-	Mode RealtimeToolMode
+	// ReadOnly hints that the tool does not change state, like the MCP
+	// readOnlyHint annotation. A provider may rerun a read-only call or reuse an
+	// earlier result. The zero value means the tool may have side effects.
+	ReadOnly bool
+	// Async requests that a call not block the response. The model may keep
+	// speaking and end the turn before the result arrives; the result batch then
+	// starts a new response. The provider may cancel a pending call with
+	// [RealtimeEventToolCallsCancelled], and a model may call the tool again
+	// with revised arguments. It is a hint: a provider without non-blocking
+	// execution, or without it for this combination of fields, ignores it and
+	// the turn waits for the result, and some models never block on a call. The
+	// zero value requests a synchronous call.
+	Async bool
 }
 
-// Validate checks the definition, the mode, and that the tool has a callback or
-// an object input schema.
+// Validate checks the definition and that the tool has a callback or an object
+// input schema.
 func (t *RealtimeTool) Validate() error {
 	if err := t.ToolDef.Validate(); err != nil {
 		return err
-	}
-	if t.Mode != RealtimeToolSync && t.Mode != RealtimeToolBackground {
-		return fmt.Errorf("tool %q has unknown mode %d", t.Name, t.Mode)
 	}
 	if t.Callback == nil && len(t.InputSchemaOverride) == 0 {
 		return fmt.Errorf("tool %q requires a callback or input schema", t.Name)
@@ -208,23 +214,6 @@ func (t *RealtimeTool) Validate() error {
 	}
 	return nil
 }
-
-// RealtimeToolMode selects how a realtime tool call relates to its response.
-type RealtimeToolMode int
-
-// [RealtimeToolMode] values.
-const (
-	// RealtimeToolSync blocks the response on the call: the turn completes only
-	// after the caller sends the result. It is the zero value.
-	RealtimeToolSync RealtimeToolMode = iota
-	// RealtimeToolBackground runs a read-only call without blocking the
-	// response. The model may keep speaking and end the turn before the result
-	// arrives; the result batch then starts a new response. Declare only tools
-	// without side effects: the provider may cancel a pending call with
-	// [RealtimeEventToolCallsCancelled], and a model may call the tool again
-	// with revised arguments.
-	RealtimeToolBackground
-)
 
 func validateRealtimeTools(tools []RealtimeTool) error {
 	for i := range tools {
@@ -335,10 +324,10 @@ func (e *RealtimeToolCallCancelledError) Error() string {
 //
 // ToolResults answers completed calls. Send complete batches to preserve
 // parallel call order. Tool results always request a response; Generate is
-// ignored for this payload. Results of [RealtimeToolSync] calls continue the
-// turn that issued them. Results of [RealtimeToolBackground] calls may arrive
-// after that turn's [RealtimeEventTurnDone]; they start a new response, which
-// ends with its own TurnDone. Results for cancelled calls fail with
+// ignored for this payload. Results of blocking calls continue the turn that
+// issued them. Results of non-blocking calls, see [RealtimeTool.Async], may
+// arrive after that turn's [RealtimeEventTurnDone]; they start a new response,
+// which ends with its own TurnDone. Results for cancelled calls fail with
 // [RealtimeToolCallCancelledError].
 type RealtimeInputContent struct {
 	// Audio appends PCM at Info().InputFormat. It may be empty only with Commit.
@@ -508,10 +497,10 @@ const (
 	// RealtimeEventContentToolCalls carries complete function calls from one response.
 	// Arguments are validated JSON, and IDs are unique and nonempty. The caller
 	// executes the calls and sends the results in [RealtimeInputContent.ToolResults].
-	// A turn with [RealtimeToolSync] calls cannot complete until it receives
-	// their results. A [RealtimeToolBackground] call does not hold the turn:
-	// GenerationDone and TurnDone may follow before its result, and the result
-	// batch starts a new response.
+	// A turn with blocking calls cannot complete until it receives their
+	// results. A non-blocking call, see [RealtimeTool.Async], does not hold the
+	// turn: GenerationDone and TurnDone may follow before its result, and the
+	// result batch starts a new response.
 	RealtimeEventContentToolCalls RealtimeEventKind = "tool_calls"
 	// RealtimeEventToolCallsCancelled reports that the provider cancelled
 	// pending calls, listed in Content.ToolCallIDs. Stop executing them and do

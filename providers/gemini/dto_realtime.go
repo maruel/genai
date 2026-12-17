@@ -180,8 +180,8 @@ type LiveTool struct {
 type LiveTools []LiveTool
 
 // From converts portable tool declarations to Gemini Live declarations.
-// Synchronous tools get behavior, which the model and thinking level select;
-// background tools are always NON_BLOCKING.
+// Tools without [genai.RealtimeTool.Async] get behavior, which the model and
+// thinking level select; Async tools are always NON_BLOCKING.
 func (t *LiveTools) From(tools []genai.RealtimeTool, behavior LiveFunctionBehavior) error {
 	if len(tools) == 0 {
 		*t = nil
@@ -195,7 +195,7 @@ func (t *LiveTools) From(tools []genai.RealtimeTool, behavior LiveFunctionBehavi
 			return err
 		}
 		b := behavior
-		if v.Mode == genai.RealtimeToolBackground {
+		if v.Async {
 			b = LiveFunctionNonBlocking
 		}
 		decls[i] = LiveFunctionDeclaration{Name: v.Name, Description: v.Description, ParametersJSONSchema: schema, Behavior: b}

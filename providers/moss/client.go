@@ -177,9 +177,10 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 // reply through a fixed instruction, since MOSS-Live has no plain reply
 // request. Connections end after 60 minutes; [SessionClosing] warns first.
 //
-// [genai.RealtimeToolBackground] tools are declared async_query and read-only.
-// The model says the task is queued and its turn ends before the result; the
-// result starts a new run. response.function_call.cancel_requested becomes
+// A tool with both [genai.RealtimeTool.Async] and [genai.RealtimeTool.ReadOnly]
+// is declared async_query: the model says the task is queued and its turn ends
+// before the result; the result starts a new run. Any other tool is sync, and
+// ReadOnly marks it read_only. response.function_call.cancel_requested becomes
 // [genai.RealtimeEventToolCallsCancelled]; a result for a cancelled call fails
 // with [genai.RealtimeToolCallCancelledError] instead of the server's
 // invalid_tool_result.
@@ -243,7 +244,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 				return nil, err
 			}
 			cfg.tools = &tools
-			cfg.toolModes = toolModes(o.Tools)
+			cfg.toolModes = toolModes(tools)
 		case genai.ReasoningOutput:
 			// The session decodes no reasoning event, and IncludeReasoning
 			// only requests reasoning where available.

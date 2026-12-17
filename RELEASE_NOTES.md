@@ -76,25 +76,26 @@
   and alibaba `RealtimeClientEvent` and `RealtimeServerEvent`. A field that
   events share with different value sets, such as moss `ServerData.Status`,
   stays a string and its doc names the enums.
-- Breaking: realtime tools declare an execution mode. `genai.RealtimeOptionTools.Tools`
+- Breaking: realtime tools carry execution hints. `genai.RealtimeOptionTools.Tools`
   and `genai.RealtimeUpdate.Tools` hold `genai.RealtimeTool`, which embeds
-  `genai.ToolDef` and adds `Mode`: `genai.RealtimeToolSync`, the zero value and
-  the previous behavior, or `genai.RealtimeToolBackground` for a read-only tool
-  that does not block the reply. A background call's turn may end with
-  `RealtimeEventTurnDone` before its result; sending the result starts a new
-  response. moss declares background tools `async_query` with `read_only`;
-  gemini declares them `NON_BLOCKING`.
-  alibaba, llamacpp, openaichat and openairesponses reject them with
-  `*base.ErrNotSupported` naming `RealtimeToolBackground`. Upgrade: wrap each
-  declaration, e.g. `[]genai.RealtimeTool{{ToolDef: def}}`, and pass the same
-  slice to `adapters.RealtimeWithToolCallLoop`, which now takes
-  `[]genai.RealtimeTool`. `smoke.RealtimeSessionFactory` receives
-  `[]genai.RealtimeTool`.
+  `genai.ToolDef` and adds two hints whose zero values keep the previous
+  behavior. `ReadOnly` states that the tool does not change state, like MCP
+  `readOnlyHint`. `Async` requests a call that does not block the reply: the
+  turn may end with `RealtimeEventTurnDone` before its result, and sending the
+  result starts a new response. moss declares an `Async` and `ReadOnly` tool
+  `async_query` with `read_only`. Every other tool is sync, and `ReadOnly`
+  marks it `read_only`: an `Async` tool with side effects stays sync, since
+  MOSS was not seen calling `async_effect` tools. gemini declares `Async` tools `NON_BLOCKING`. alibaba, llamacpp,
+  openaichat and openairesponses ignore both hints, so the turn waits for the
+  result. Upgrade: wrap each declaration, e.g.
+  `[]genai.RealtimeTool{{ToolDef: def}}`, and pass the same slice to
+  `adapters.RealtimeWithToolCallLoop`, which now takes `[]genai.RealtimeTool`.
+  `smoke.RealtimeSessionFactory` receives `[]genai.RealtimeTool`.
 - Breaking: `genai.RealtimeEventToolCallsCancelled` reports provider-cancelled
   tool calls in `RealtimeContent.ToolCallIDs`; stop them and drop their results.
   It replaces the gemini provider event `*gemini.ToolCallCancellation`, which is
   removed. moss maps `response.function_call.cancel_requested`, which follows
-  the revision or cancellation of a background call, to it. A result batch for
+  the revision or cancellation of an async call, to it. A result batch for
   a cancelled call still fails with `*genai.RealtimeToolCallCancelledError`,
   now on moss too. Upgrade: replace a `RealtimeEventProvider` case that matches
   `*gemini.ToolCallCancellation` and reads `IDs` with a

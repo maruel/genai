@@ -11,6 +11,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -243,16 +244,18 @@ func testConnectRealtime(t *testing.T) {
 			m := realtimetest.Read(t, ctx, ws)
 			cfg, _ := m["session"].(map[string]any)
 			tools, _ := cfg["tools"].([]any)
-			if len(tools) != 2 {
-				t.Errorf("unexpected session update %#v", m)
-			} else {
-				sync, _ := tools[0].(map[string]any)
-				bg, _ := tools[1].(map[string]any)
-				if _, ok := sync["execution_mode"]; ok || sync["read_only"] != nil || bg["execution_mode"] != "async_query" || bg["read_only"] != true {
-					t.Errorf("unexpected tool modes %#v", tools)
-				}
+			// Only Async with ReadOnly is async_query; an Async tool with side
+			// effects stays sync.
+			want := []string{"lookup <nil> <nil>", "weather async_query true", "send <nil> <nil>", "check <nil> true"}
+			got := make([]string, 0, len(tools))
+			for _, v := range tools {
+				d, _ := v.(map[string]any)
+				got = append(got, fmt.Sprintf("%v %v %v", d["name"], d["execution_mode"], d["read_only"]))
 			}
-			realtimetest.Write(t, ctx, ws, `{"action":"session.updated","data":{"error":"","tools":["lookup","weather"]}}`)
+			if !slices.Equal(got, want) {
+				t.Errorf("tool declarations %q, want %q", got, want)
+			}
+			realtimetest.Write(t, ctx, ws, `{"action":"session.updated","data":{"error":"","tools":["lookup","weather","send","check"]}}`)
 			realtimetest.Read(t, ctx, ws)
 			realtimetest.Write(t, ctx, ws, `{"action":"media.configured","data":{"error":"","playback":"server","input_audio":{"format":"pcm16","sample_rate":16000},"output_audio":{"format":"pcm16","sample_rate":24000}}}`)
 			realtimetest.Read(t, ctx, ws)
@@ -290,7 +293,9 @@ func testConnectRealtime(t *testing.T) {
 		s, err := newClient(t).ConnectRealtime(t.Context(),
 			&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
 				{Name: "lookup", Description: "Look up a fact.", InputSchemaOverride: schema},
-				{Name: "weather", Description: "Get the weather.", InputSchemaOverride: schema, Mode: genai.RealtimeToolBackground},
+				{Name: "weather", Description: "Get the weather.", InputSchemaOverride: schema, ReadOnly: true, Async: true},
+				{Name: "send", Description: "Send a message.", InputSchemaOverride: schema, Async: true},
+				{Name: "check", Description: "Check a fact.", InputSchemaOverride: schema, ReadOnly: true},
 			}},
 			&moss.RealtimeOption{Endpoint: endpoint(u)})
 		if err != nil {

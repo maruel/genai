@@ -55,7 +55,7 @@ func TestClient(t *testing.T) {
 			genai.RealtimeOptionInstructions("Reply in English. When the user asks for the access code, call lookup_code and tell them it is on its way. Read the code once the result arrives."),
 			&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{
 				Name: "lookup_code", Description: "Look up the current access code", InputSchemaOverride: genai.JSONSchema(`{"type":"object","properties":{}}`),
-				Mode: genai.RealtimeToolBackground,
+				ReadOnly: true, Async: true,
 			}}})
 		if err != nil {
 			t.Fatal(err)

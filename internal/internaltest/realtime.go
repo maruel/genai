@@ -124,7 +124,7 @@ func (r *RealtimeRecorder) Unwrap() genai.Provider {
 	return r.Provider
 }
 
-// BackgroundToolTurn asks s for a call of the background tool with prompt and
+// BackgroundToolTurn asks s for a call of the non-blocking tool with prompt and
 // requires the call's turn to end before the result; earlier filler turns do
 // not count. It then sends result and requires the reply as a new response.
 // It returns the reply's text and output transcript.

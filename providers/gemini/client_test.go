@@ -180,14 +180,14 @@ func TestClient(t *testing.T) {
 			t.Fatal(err)
 		}
 		schema := genai.JSONSchema(`{"type":"object","properties":{}}`)
-		// get_time stays BLOCKING beside the NON_BLOCKING background tool; the
+		// get_time stays BLOCKING beside the NON_BLOCKING async tool; the
 		// recorded setup carries both behaviors.
 		s, err := liveRecorder(t, c).ConnectRealtime(t.Context(),
 			genai.RealtimeOptionInstructions("Reply in English. When the user asks for the access code, call lookup_code and tell them it is on its way. Read the code once the result arrives."),
 			&genai.RealtimeOptionAudio{OutputTranscription: true},
 			&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
 				{Name: "get_time", Description: "Get the current time", InputSchemaOverride: schema},
-				{Name: "lookup_code", Description: "Look up the current access code", InputSchemaOverride: schema, Mode: genai.RealtimeToolBackground},
+				{Name: "lookup_code", Description: "Look up the current access code", InputSchemaOverride: schema, ReadOnly: true, Async: true},
 			}})
 		if err != nil {
 			t.Fatal(err)

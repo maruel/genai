@@ -245,6 +245,8 @@ func (c *Client) HTTPClient() *http.Client {
 // ConnectRealtime opens a session for qwen-audio-3.1-realtime-flash.
 // It uses the selected [BackendIntl] or [BackendCN] region, independently of the
 // chat URL. Server VAD is the default. Audio output includes a transcript.
+// Tool calls block the response, so it ignores [genai.RealtimeTool.ReadOnly]
+// and [genai.RealtimeTool.Async].
 // The native formats are mono PCM16LE at 16 kHz input and 24 kHz output.
 // See https://docs.qwencloud.com/api-reference/qwen-audio-realtime/websocket-access.
 //
@@ -314,9 +316,6 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		case *genai.RealtimeOptionTools:
 			cfg.Tools = make([]Tool, len(o.Tools))
 			for i := range o.Tools {
-				if o.Tools[i].Mode != genai.RealtimeToolSync {
-					return nil, fmt.Errorf("alibaba realtime tool %q: %w", o.Tools[i].Name, &base.ErrNotSupported{Options: []string{"RealtimeToolBackground"}})
-				}
 				if err := cfg.Tools[i].from(&o.Tools[i].ToolDef); err != nil {
 					return nil, err
 				}

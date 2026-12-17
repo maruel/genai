@@ -108,9 +108,11 @@ type RealtimeCompression struct {
 //     a batch containing one fails in full with
 //     [genai.RealtimeToolCallCancelledError], which lists the cancelled calls.
 //     Cancelled tool IDs cannot be reused.
-//   - Background tools are NON_BLOCKING; turnComplete may precede the result.
+//   - [genai.RealtimeTool.Async] tools are NON_BLOCKING whatever
+//     [genai.RealtimeTool.ReadOnly] is;
+//     turnComplete may precede the result.
 //   - Standard models and gemini-4-live at the minimal thinking level use
-//     blocking calls for sync tools. Extended-thinking models, and
+//     blocking calls for other tools. Extended-thinking models, and
 //     gemini-4-live at a low, medium or high thinking level, require
 //     non-blocking calls and may emit filler turns before the tool call.
 //   - Usage snapshots cover one response. Interaction status, resumption and
@@ -681,18 +683,6 @@ func (s *RealtimeSession) updateMessage(u *genai.RealtimeUpdate) (LiveContextUpd
 	}
 	if u.ToolChoice != nil {
 		choice = *u.ToolChoice
-		if choice == genai.ToolCallRequired {
-			return LiveContextUpdate{}, nil, genai.ToolCallAny, &base.ErrNotSupported{Options: []string{"RealtimeUpdate.ToolChoice"}}
-		}
-	}
-	if u.MaxOutputTokens != nil {
-		options = append(options, "RealtimeUpdate.MaxOutputTokens")
-	}
-	if u.OutputModalities != nil {
-		options = append(options, "RealtimeUpdate.OutputModalities")
-	}
-	if len(options) != 0 {
-		return LiveContextUpdate{}, nil, genai.ToolCallAny, &base.ErrNotSupported{Options: options}
 	}
 	ctx := LiveContextUpdate{}
 	if u.Instructions != nil {

@@ -7,6 +7,7 @@
 package llamacpp
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"testing"
 
@@ -132,4 +133,27 @@ func TestSessionUpdateMessage(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestToolList(t *testing.T) {
+	t.Parallel()
+	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+		// Calls block the response, so ReadOnly and Async leave the declaration unchanged.
+		schema := jsontext.Value(`{"type":"object"}`)
+		var l ToolList
+		if err := l.Init([]genai.RealtimeTool{
+			{Name: "sync", Description: "Looks up.", InputSchemaOverride: schema},
+			{Name: "hinted", Description: "Looks up.", InputSchemaOverride: schema, ReadOnly: true, Async: true},
+		}); err != nil {
+			t.Fatal(err)
+		}
+		b, err := json.Marshal(l)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := `[{"type":"function","name":"sync","description":"Looks up.","parameters":{"type":"object"}},{"type":"function","name":"hinted","description":"Looks up.","parameters":{"type":"object"}}]`; string(b) != want {
+			t.Fatalf("%s != %s", b, want)
+		}
+	})
 }

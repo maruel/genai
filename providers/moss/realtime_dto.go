@@ -473,16 +473,16 @@ type Tool struct {
 	// ExecutionMode is empty for sync, the server default, or
 	// [ExecutionAsyncQuery].
 	ExecutionMode ExecutionMode `json:"execution_mode,omitzero"`
-	// ReadOnly must be true for async_query.
+	// ReadOnly must be true for async_query and false for async_effect. On a
+	// sync tool it marks a read-only query, which the server runs again after
+	// new user input or a write and reuses within a turn for the same
+	// arguments.
 	ReadOnly bool `json:"read_only,omitzero"`
 }
 
 func (t *Tool) from(d *genai.RealtimeTool) error {
 	if !toolName.MatchString(d.Name) {
 		return fmt.Errorf("moss realtime tool name %q must start with a letter or underscore, contain only letters, digits and underscores, and have at most 64 characters", d.Name)
-	}
-	if d.Description == "" {
-		return fmt.Errorf("moss realtime tool %q requires a description", d.Name)
 	}
 	schema, err := d.GetInputSchema()
 	if err != nil {
@@ -492,9 +492,19 @@ func (t *Tool) from(d *genai.RealtimeTool) error {
 	t.Name = d.Name
 	t.Description = d.Description
 	t.Parameters = schema
-	if d.Mode == genai.RealtimeToolBackground {
+	t.ReadOnly = d.ReadOnly
+	// TODO: Async tools with side effects run sync because MOSS never called
+	// an async_effect tool in live probes on moss-live-1.1-2026-12-03: four
+	// sessions, six turns, where the model claimed the action was done or
+	// ignored the request, while the same tool declared sync was called. See
+	// the async tools notes in providers/moss/AGENTS.md. Declaring
+	// async_effect could make such tools unreachable. Once a live probe shows
+	// MOSS calling an async_effect tool, declare Async tools without ReadOnly
+	// as [ExecutionAsyncEffect], accept that mode in
+	// [RealtimeSession.Receive], and update [Client.ConnectRealtime] and
+	// AGENTS.md.
+	if d.Async && d.ReadOnly {
 		t.ExecutionMode = ExecutionAsyncQuery
-		t.ReadOnly = true
 	}
 	return nil
 }

@@ -20,7 +20,6 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/maruel/genai"
-	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/internal/realtime"
 	"github.com/maruel/genai/internal/realtimetest"
@@ -337,15 +336,6 @@ func TestRealtimeSessionToolErrors(t *testing.T) {
 			}
 			waitRealtimeSignal(t, sent, "tool results")
 		})
-	}
-}
-
-func TestToolListRejectsBackground(t *testing.T) {
-	t.Parallel()
-	var l ToolList
-	tools := []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`), Mode: genai.RealtimeToolBackground}}
-	if err := l.Init(tools); !errors.As(err, new(*base.ErrNotSupported)) {
-		t.Fatalf("expected ErrNotSupported, got %v", err)
 	}
 }
 

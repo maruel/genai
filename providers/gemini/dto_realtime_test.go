@@ -10,6 +10,7 @@ import (
 	"encoding/json/v2"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/maruel/genai"
 )
 
@@ -259,17 +260,25 @@ func TestLiveTools(t *testing.T) {
 	t.Parallel()
 	t.Run("From", func(t *testing.T) {
 		t.Parallel()
+		// Async alone selects NON_BLOCKING; ReadOnly does not change the
+		// behavior.
+		schema := genai.JSONSchema(`{"type":"object"}`)
+		tools := []genai.RealtimeTool{
+			{Name: "sync", Description: "Sync", InputSchemaOverride: schema},
+			{Name: "read", Description: "Read", InputSchemaOverride: schema, ReadOnly: true},
+			{Name: "write", Description: "Write", InputSchemaOverride: schema, Async: true},
+		}
 		var got LiveTools
-		tools := []genai.RealtimeTool{{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}}
-		if err := got.From(tools, LiveFunctionNonBlocking); err != nil {
+		if err := got.From(tools, LiveFunctionBlocking); err != nil {
 			t.Fatal(err)
 		}
-		if len(got) != 1 || len(got[0].FunctionDeclarations) != 1 {
-			t.Fatalf("declarations: %#v", got)
-		}
-		d := got[0].FunctionDeclarations[0]
-		if d.Name != "lookup" || d.Description != "Lookup" || d.Behavior != LiveFunctionNonBlocking || string(d.ParametersJSONSchema) != `{"type":"object"}` {
-			t.Fatalf("declaration: %#v", d)
+		want := LiveTools{{FunctionDeclarations: []LiveFunctionDeclaration{
+			{Name: "sync", Description: "Sync", ParametersJSONSchema: schema, Behavior: LiveFunctionBlocking},
+			{Name: "read", Description: "Read", ParametersJSONSchema: schema, Behavior: LiveFunctionBlocking},
+			{Name: "write", Description: "Write", ParametersJSONSchema: schema, Behavior: LiveFunctionNonBlocking},
+		}}}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Fatalf("declarations (-want +got):\n%s", diff)
 		}
 	})
 }

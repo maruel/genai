@@ -22,8 +22,9 @@ API key env var: `MOSS_API_KEY`.
   with a single `response.ended`. `response_id` and `response.id` in tool events equal the `run_id`.
 - Observed live: after `response.cancel` the server sends `response.audio.stop` and
   `response.interrupted` but no `response.ended`; `response.interrupted` ends the turn.
-- Async tools, `moss-live-1.1-2026-12-03`, 2026-12-15. The session declares background tools
-  `async_query`; it never declares `async_effect` and does not send `session.tool_task.*`.
+- Async tools, `moss-live-1.1-2026-12-03`, 2026-12-15. The session declares tools that set both
+  `Async` and `ReadOnly` `async_query`; it never declares `async_effect` and does not send
+  `session.tool_task.*`.
   - Observed live: an async `response.function_call_arguments.done` carries `execution_mode`, `task_id`
     (`<run_id>.call_<hex>`), `revision` and `arguments_sha256`, and has no `type`. Its `call_id` is a UUID
     and its `response_id` is a run ID that no other event carries. No `response.done` follows.

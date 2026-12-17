@@ -72,16 +72,15 @@ func TestRealtimeOptionTools(t *testing.T) {
 		t.Parallel()
 
 		tool := genai.RealtimeTool{Name: "lookup", Description: "Lookup", InputSchemaOverride: genai.JSONSchema(`{"type":"object"}`)}
-		background := tool
-		background.Name = "search"
-		background.Mode = genai.RealtimeToolBackground
+		other := tool
+		other.Name = "search"
 		opt := func(tools ...genai.RealtimeTool) *genai.RealtimeOptionTools {
 			return &genai.RealtimeOptionTools{Tools: tools}
 		}
 		t.Run("valid", func(t *testing.T) {
 			t.Parallel()
 
-			for _, v := range []*genai.RealtimeOptionTools{opt(), opt(tool, background)} {
+			for _, v := range []*genai.RealtimeOptionTools{opt(), opt(tool, other)} {
 				if err := v.Validate(); err != nil {
 					t.Fatal(err)
 				}
@@ -95,7 +94,6 @@ func TestRealtimeOptionTools(t *testing.T) {
 				opt(tool, tool),
 				opt(genai.RealtimeTool{Name: "missing_schema"}),
 				opt(genai.RealtimeTool{Name: "array_schema", InputSchemaOverride: genai.JSONSchema(`[]`)}),
-				opt(genai.RealtimeTool{ToolDef: tool.ToolDef, Mode: genai.RealtimeToolBackground + 1}),
 			} {
 				if err := v.Validate(); err == nil {
 					t.Fatal("invalid tools accepted")

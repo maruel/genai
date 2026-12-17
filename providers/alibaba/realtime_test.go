@@ -9,6 +9,8 @@ package alibaba_test
 import (
 	"bytes"
 	"context"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"net/http"
 	"strings"
@@ -129,15 +131,44 @@ func testConnectRealtime(t *testing.T) {
 			t.Fatalf("peer received %v %q, want text %q", f.typ, f.data, raw)
 		}
 	})
-	t.Run("background tool", func(t *testing.T) {
+	t.Run("tool hints", func(t *testing.T) {
+		// Calls block the response, so ReadOnly and Async leave the declaration unchanged.
+		got := make(chan string, 1)
+		u := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
+			realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":{"id":"session-1"}}`)
+			_, b, err := ws.Read(ctx)
+			if err != nil {
+				t.Error(err)
+			}
+			var setup struct {
+				Session struct {
+					Tools jsontext.Value `json:"tools"`
+				} `json:"session"`
+			}
+			if err := json.Unmarshal(b, &setup); err != nil {
+				t.Error(err)
+			}
+			got <- string(setup.Session.Tools)
+			realtimetest.Write(t, ctx, ws, `{"type":"session.updated","session":{"id":"session-1","model":"qwen-audio-3.1-realtime-flash","modalities":["text","audio"],"turn_detection":{"type":"server_vad"}}}`)
+		})
 		c, err := alibaba.New(t.Context(), alibaba.BackendIntl, genai.ProviderOptionAPIKey("local-test"), genai.ProviderOptionModel(realtimeFlash))
 		if err != nil {
 			t.Fatal(err)
 		}
 		internaltest.CleanupCloser(t, c)
-		tools := &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "Looks up.", InputSchemaOverride: []byte(`{"type":"object"}`), Mode: genai.RealtimeToolBackground}}}
-		if _, err := c.ConnectRealtime(t.Context(), &alibaba.RealtimeOption{Endpoint: "ws://127.0.0.1:1"}, tools); !errors.As(err, new(*base.ErrNotSupported)) {
-			t.Fatalf("expected ErrNotSupported, got %v", err)
+		schema := []byte(`{"type":"object"}`)
+		tools := &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
+			{Name: "sync", Description: "Looks up.", InputSchemaOverride: schema},
+			{Name: "hinted", Description: "Looks up.", InputSchemaOverride: schema, ReadOnly: true, Async: true},
+		}}
+		s, err := c.ConnectRealtime(t.Context(), &alibaba.RealtimeOption{Endpoint: "ws" + strings.TrimPrefix(u, "http")}, tools)
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s)
+		want := `[{"type":"function","function":{"name":"sync","description":"Looks up.","parameters":{"type":"object"}}},{"type":"function","function":{"name":"hinted","description":"Looks up.","parameters":{"type":"object"}}}]`
+		if g := <-got; g != want {
+			t.Fatalf("tools %s, want %s", g, want)
 		}
 	})
 	t.Run("error", func(t *testing.T) {

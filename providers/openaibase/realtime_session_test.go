@@ -99,9 +99,6 @@ func TestConnectRealtimeSession(t *testing.T) {
 		if _, err := ConnectRealtimeSession(t.Context(), http.DefaultClient, "gpt-realtime", genai.Modalities{genai.ModalityText}, &RealtimeOption{AudioOutputSpeed: 1.2}); !errors.As(err, new(*base.ErrNotSupported)) {
 			t.Fatalf("expected ErrNotSupported, got %v", err)
 		}
-		if _, err := ConnectRealtimeSession(t.Context(), http.DefaultClient, "gpt-realtime", &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "Looks up.", Callback: func(context.Context, *struct{}) (string, error) { return "", nil }, Mode: genai.RealtimeToolBackground}}}); err == nil || !errors.As(err, new(*base.ErrNotSupported)) {
-			t.Fatalf("background tool: expected ErrNotSupported, got %v", err)
-		}
 	})
 
 	t.Run("controls image detail and provider events", func(t *testing.T) {

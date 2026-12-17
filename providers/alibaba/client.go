@@ -247,6 +247,9 @@ func (c *Client) HTTPClient() *http.Client {
 // chat URL. Server VAD is the default. Audio output includes a transcript.
 // The native formats are mono PCM16LE at 16 kHz input and 24 kHz output.
 // See https://docs.qwencloud.com/api-reference/qwen-audio-realtime/websocket-access.
+//
+// The session is a [*RealtimeSession]. Type assert the interface result to call
+// [RealtimeSession.SendRaw].
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	if !c.Capabilities().Realtime {
 		return nil, fmt.Errorf("alibaba realtime is unavailable in US (Virginia): %w", &base.ErrNotSupported{})
@@ -256,9 +259,9 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		endpoint = realtimeCNEndpoint
 	}
 	turn := genai.RealtimeTurnServer
-	cfg := realtimeConfig{
+	cfg := RealtimeConfig{
 		Modalities:    genai.Modalities{genai.ModalityText, genai.ModalityAudio},
-		TurnDetection: &realtimeTurnDetection{Type: "server_vad"},
+		TurnDetection: &RealtimeTurnDetection{Type: RealtimeTurnServerVAD},
 	}
 	seen := make(map[reflect.Type]struct{}, len(opts))
 	var outputTranscript bool
@@ -306,7 +309,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 				if err != nil {
 					return nil, err
 				}
-				cfg.InputTranscription = &realtimeInputTranscription{Language: lang}
+				cfg.InputTranscription = &RealtimeInputTranscription{Language: RealtimeLanguage(lang)}
 			}
 		case *genai.RealtimeOptionTools:
 			cfg.Tools = make([]Tool, len(o.Tools))
@@ -343,7 +346,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	if err != nil {
 		return nil, err
 	}
-	s := &realtimeSession{
+	s := &RealtimeSession{
 		ws:     ws,
 		sendMu: make(chan struct{}, 1),
 		info: genai.RealtimeSessionInfo{

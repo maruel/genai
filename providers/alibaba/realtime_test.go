@@ -7,6 +7,7 @@
 package alibaba_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
@@ -88,6 +89,45 @@ func testConnectRealtime(t *testing.T) {
 		realtimetest.Receive(t, s, genai.RealtimeEventGenerationDone)
 		realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 		realtimetest.Receive(t, s, genai.RealtimeEventInputSpeechEnd)
+	})
+	t.Run("SendRaw", func(t *testing.T) {
+		// A buffer clear, which the session never sends.
+		raw := []byte(`{"type":"input_audio_buffer.clear"}`)
+		type frame struct {
+			typ  websocket.MessageType
+			data []byte
+		}
+		got := make(chan frame, 1)
+		u := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
+			realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":{"id":"session-1"}}`)
+			realtimetest.Read(t, ctx, ws)
+			realtimetest.Write(t, ctx, ws, `{"type":"session.updated","session":{"id":"session-1","model":"qwen-audio-3.1-realtime-flash","modalities":["text","audio"],"turn_detection":{"type":"server_vad"}}}`)
+			typ, b, err := ws.Read(ctx)
+			if err != nil {
+				t.Error(err)
+			}
+			got <- frame{typ, b}
+		})
+		c, err := alibaba.New(t.Context(), alibaba.BackendIntl, genai.ProviderOptionAPIKey("local-test"), genai.ProviderOptionModel(realtimeFlash))
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		s, err := c.ConnectRealtime(t.Context(), &alibaba.RealtimeOption{Endpoint: "ws" + strings.TrimPrefix(u, "http")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s)
+		rs, ok := s.(*alibaba.RealtimeSession)
+		if !ok {
+			t.Fatalf("session type %T", s)
+		}
+		if err := rs.SendRaw(t.Context(), raw); err != nil {
+			t.Fatal(err)
+		}
+		if f := <-got; f.typ != websocket.MessageText || !bytes.Equal(f.data, raw) {
+			t.Fatalf("peer received %v %q, want text %q", f.typ, f.data, raw)
+		}
 	})
 	t.Run("background tool", func(t *testing.T) {
 		c, err := alibaba.New(t.Context(), alibaba.BackendIntl, genai.ProviderOptionAPIKey("local-test"), genai.ProviderOptionModel(realtimeFlash))

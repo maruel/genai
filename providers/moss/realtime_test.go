@@ -343,6 +343,40 @@ func testConnectRealtime(t *testing.T) {
 		}
 	})
 
+	t.Run("SendRaw", func(t *testing.T) {
+		t.Parallel()
+		// A task cancel, which the session never sends, as one JSON text frame.
+		raw := []byte(`{"action":"session.tool_task.cancel","task_id":"run-1.call_1","expected_revision":1}`)
+		type frame struct {
+			typ  websocket.MessageType
+			data []byte
+		}
+		got := make(chan frame, 1)
+		u := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
+			attach(t, ctx, ws)
+			typ, b, err := ws.Read(ctx)
+			if err != nil {
+				t.Error(err)
+			}
+			got <- frame{typ, b}
+		})
+		s, err := newClient(t).ConnectRealtime(t.Context(), &moss.RealtimeOption{Endpoint: endpoint(u)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s)
+		rs, ok := s.(*moss.RealtimeSession)
+		if !ok {
+			t.Fatalf("session type %T", s)
+		}
+		if err := rs.SendRaw(t.Context(), raw); err != nil {
+			t.Fatal(err)
+		}
+		if f := <-got; f.typ != websocket.MessageText || !bytes.Equal(f.data, raw) {
+			t.Fatalf("peer received %v %q, want text %q", f.typ, f.data, raw)
+		}
+	})
+
 	t.Run("error", func(t *testing.T) {
 		t.Parallel()
 		t.Run("manual turns", func(t *testing.T) {

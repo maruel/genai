@@ -741,19 +741,19 @@ type SessionUpdateMessage struct {
 // Documented at
 // https://developers.openai.com/api/reference/resources/realtime/client-events#session.update
 type SessionUpdate struct {
-	Type              SessionKind        `json:"type,omitzero"`
-	Instructions      *string            `json:"instructions,omitzero"`
-	ParallelToolCalls *bool              `json:"parallel_tool_calls,omitzero"`
-	Prompt            *Prompt            `json:"prompt,omitzero"`
-	Tracing           Nullable[Tracing]  `json:"tracing,omitzero"`
-	Audio             SessionUpdateAudio `json:"audio,omitzero"`
-	Include           []IncludeKind      `json:"include,omitzero"`
-	MaxOutputTokens   MaxOutputTokens    `json:"max_output_tokens,omitzero"`
-	OutputModalities  Modalities         `json:"output_modalities,omitzero"`
-	Reasoning         *ReasoningConfig   `json:"reasoning,omitzero"`
-	ToolChoice        ToolChoice         `json:"tool_choice,omitzero"`
-	Tools             ToolList           `json:"tools,omitzero"`
-	Truncation        *Truncation        `json:"truncation,omitzero"`
+	Type              SessionKind            `json:"type,omitzero"`
+	Instructions      *string                `json:"instructions,omitzero"`
+	ParallelToolCalls *bool                  `json:"parallel_tool_calls,omitzero"`
+	Prompt            *Prompt                `json:"prompt,omitzero"`
+	Tracing           base.Nullable[Tracing] `json:"tracing,omitzero"`
+	Audio             SessionUpdateAudio     `json:"audio,omitzero"`
+	Include           []IncludeKind          `json:"include,omitzero"`
+	MaxOutputTokens   MaxOutputTokens        `json:"max_output_tokens,omitzero"`
+	OutputModalities  Modalities             `json:"output_modalities,omitzero"`
+	Reasoning         *ReasoningConfig       `json:"reasoning,omitzero"`
+	ToolChoice        ToolChoice             `json:"tool_choice,omitzero"`
+	Tools             ToolList               `json:"tools,omitzero"`
+	Truncation        *Truncation            `json:"truncation,omitzero"`
 }
 
 // SessionUpdateAudio is the partial audio configuration of session.update.
@@ -765,10 +765,10 @@ type SessionUpdateAudio struct {
 // SessionUpdateAudioInput is the partial input-audio configuration. The three
 // Nullable fields distinguish no update from an explicit JSON null.
 type SessionUpdateAudioInput struct {
-	Format         AudioFormat              `json:"format,omitzero"`
-	NoiseReduction Nullable[NoiseReduction] `json:"noise_reduction,omitzero"`
-	Transcription  Nullable[Transcription]  `json:"transcription,omitzero"`
-	TurnDetection  Nullable[TurnDetection]  `json:"turn_detection,omitzero"`
+	Format         AudioFormat                   `json:"format,omitzero"`
+	NoiseReduction base.Nullable[NoiseReduction] `json:"noise_reduction,omitzero"`
+	Transcription  base.Nullable[Transcription]  `json:"transcription,omitzero"`
+	TurnDetection  base.Nullable[TurnDetection]  `json:"turn_detection,omitzero"`
 }
 
 // SessionUpdateAudioOutput is the partial output-audio configuration.
@@ -776,25 +776,6 @@ type SessionUpdateAudioOutput struct {
 	Format AudioFormat `json:"format,omitzero"`
 	Speed  *float64    `json:"speed,omitzero"`
 	Voice  *Voice      `json:"voice,omitzero"`
-}
-
-// Nullable is an optional JSON value that can also be explicitly null. The
-// field is omitted when Set is false. When Set is true and Value is nil, it
-// marshals as null.
-type Nullable[T any] struct {
-	Set   bool
-	Value *T
-}
-
-// IsZero reports whether the value is absent.
-func (n Nullable[T]) IsZero() bool { return !n.Set }
-
-// MarshalJSON emits the value or null.
-func (n Nullable[T]) MarshalJSON() ([]byte, error) {
-	if n.Value == nil {
-		return []byte("null"), nil
-	}
-	return json.Marshal(n.Value, internal.JSONMarshalOptions)
 }
 
 // ResponseConfig is the response.create command payload.
@@ -1444,20 +1425,20 @@ func (e *RealtimeClientSecretExpiresAfter) Validate() error {
 // RealtimeClientSecretSession configures the session attached to an ephemeral
 // client secret. Set Type to [SessionRealtime] or [SessionTranscription].
 type RealtimeClientSecretSession struct {
-	Type              SessionKind        `json:"type"`
-	Model             string             `json:"model,omitzero"`
-	Instructions      string             `json:"instructions,omitzero"`
-	OutputModalities  Modalities         `json:"output_modalities,omitzero"`
-	Audio             SessionUpdateAudio `json:"audio,omitzero"`
-	Tools             ToolList           `json:"tools,omitzero"`
-	ToolChoice        ToolChoice         `json:"tool_choice,omitzero"`
-	Reasoning         *ReasoningConfig   `json:"reasoning,omitzero"`
-	MaxOutputTokens   MaxOutputTokens    `json:"max_output_tokens,omitzero"`
-	Include           []IncludeKind      `json:"include,omitzero"`
-	Prompt            *Prompt            `json:"prompt,omitzero"`
-	Tracing           Nullable[Tracing]  `json:"tracing,omitzero"`
-	Truncation        *Truncation        `json:"truncation,omitzero"`
-	ParallelToolCalls *bool              `json:"parallel_tool_calls,omitzero"`
+	Type              SessionKind            `json:"type"`
+	Model             string                 `json:"model,omitzero"`
+	Instructions      string                 `json:"instructions,omitzero"`
+	OutputModalities  Modalities             `json:"output_modalities,omitzero"`
+	Audio             SessionUpdateAudio     `json:"audio,omitzero"`
+	Tools             ToolList               `json:"tools,omitzero"`
+	ToolChoice        ToolChoice             `json:"tool_choice,omitzero"`
+	Reasoning         *ReasoningConfig       `json:"reasoning,omitzero"`
+	MaxOutputTokens   MaxOutputTokens        `json:"max_output_tokens,omitzero"`
+	Include           []IncludeKind          `json:"include,omitzero"`
+	Prompt            *Prompt                `json:"prompt,omitzero"`
+	Tracing           base.Nullable[Tracing] `json:"tracing,omitzero"`
+	Truncation        *Truncation            `json:"truncation,omitzero"`
+	ParallelToolCalls *bool                  `json:"parallel_tool_calls,omitzero"`
 }
 
 // Validate checks the session configuration for a client secret request.

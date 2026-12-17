@@ -221,8 +221,8 @@ func TestClient(t *testing.T) {
 					Type: SessionTranscription,
 					Audio: SessionUpdateAudio{
 						Input: SessionUpdateAudioInput{
-							Transcription: Nullable[Transcription]{Set: true, Value: &Transcription{Model: "gpt-transcribe"}},
-							TurnDetection: Nullable[TurnDetection]{Set: true, Value: nil},
+							Transcription: base.Nullable[Transcription]{Set: true, Value: &Transcription{Model: "gpt-transcribe"}},
+							TurnDetection: base.Nullable[TurnDetection]{Set: true, Value: nil},
 						},
 					},
 					Include: []IncludeKind{IncludeLogprobs},

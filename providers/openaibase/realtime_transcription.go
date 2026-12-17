@@ -149,13 +149,13 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 	var wantNoise *NoiseReduction
 	audioIn := SessionUpdateAudioInput{
 		Format:        format,
-		Transcription: Nullable[Transcription]{Set: true, Value: &tr},
-		TurnDetection: Nullable[TurnDetection]{Set: true, Value: wantTurn},
+		Transcription: base.Nullable[Transcription]{Set: true, Value: &tr},
+		TurnDetection: base.Nullable[TurnDetection]{Set: true, Value: wantTurn},
 	}
 	if o.NoiseReduction != nil {
 		nr := *o.NoiseReduction
 		wantNoise = &nr
-		audioIn.NoiseReduction = Nullable[NoiseReduction]{Set: true, Value: wantNoise}
+		audioIn.NoiseReduction = base.Nullable[NoiseReduction]{Set: true, Value: wantNoise}
 	}
 	sessUpd := &SessionUpdate{
 		Type:  SessionTranscription,

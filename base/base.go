@@ -852,3 +852,22 @@ func ServerExit(err error, ps *os.ProcessState, requested bool, stop os.Signal) 
 	}
 	return err
 }
+
+// Nullable is an optional JSON value that can also be explicitly null. The
+// field is omitted when Set is false. When Set is true and Value is nil, it
+// marshals as null.
+type Nullable[T any] struct {
+	Set   bool
+	Value *T
+}
+
+// IsZero reports whether the value is absent.
+func (n Nullable[T]) IsZero() bool { return !n.Set }
+
+// MarshalJSON emits the value or null.
+func (n Nullable[T]) MarshalJSON() ([]byte, error) {
+	if n.Value == nil {
+		return []byte("null"), nil
+	}
+	return json.Marshal(n.Value, internal.JSONMarshalOptions)
+}

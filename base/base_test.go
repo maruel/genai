@@ -464,3 +464,31 @@ func TestEmbeddingVector(t *testing.T) {
 }
 
 type embeddingVectorDecodeCase struct{ name, body string }
+
+func TestNullable(t *testing.T) {
+	t.Parallel()
+	type wrapper struct {
+		V Nullable[string] `json:"v,omitzero"`
+	}
+	v := "x"
+	for _, tc := range []struct {
+		name string
+		in   wrapper
+		want string
+	}{
+		{"absent", wrapper{}, `{}`},
+		{"null", wrapper{V: Nullable[string]{Set: true}}, `{"v":null}`},
+		{"value", wrapper{V: Nullable[string]{Set: true, Value: &v}}, `{"v":"x"}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			b, err := json.Marshal(&tc.in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(b) != tc.want {
+				t.Fatalf("%s != %s", b, tc.want)
+			}
+		})
+	}
+}

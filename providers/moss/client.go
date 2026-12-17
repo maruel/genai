@@ -183,6 +183,10 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 // [genai.RealtimeEventToolCallsCancelled]; a result for a cancelled call fails
 // with [genai.RealtimeToolCallCancelledError] instead of the server's
 // invalid_tool_result.
+//
+// The session is a [*RealtimeSession]. Type assert the interface result to call
+// [RealtimeSession.SendRaw].
+// See https://platform.moss.cn/en/docs/reference/moss-live.
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	if !strings.HasPrefix(c.model, "moss-live-") {
 		return nil, fmt.Errorf("moss realtime model %q: %w", c.model, &base.ErrNotSupported{})
@@ -251,7 +255,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	if err != nil {
 		return nil, err
 	}
-	s := &realtimeSession{
+	s := &RealtimeSession{
 		ws:     ws,
 		sendMu: make(chan struct{}, 1),
 		info: genai.RealtimeSessionInfo{

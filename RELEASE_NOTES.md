@@ -63,6 +63,19 @@
   detects turns; input is 16 kHz PCM16 and output is 24 kHz PCM16.
   `moss.RealtimeOption` selects 16 or 48 kHz output instead and replaces the
   WebSocket endpoint.
+- Breaking: `openaibase.Nullable` moved to `base.Nullable`, so that other
+  providers' DTOs can use it. Upgrade: replace `openaibase.Nullable[T]` with
+  `base.Nullable[T]`.
+- moss and alibaba export their realtime session as `RealtimeSession`. Its
+  `SendRaw` writes one client message verbatim, as gemini, llamacpp and
+  openaibase do; type assert the `ConnectRealtime` result to call it. On moss,
+  the message is one JSON text frame. Both packages export their realtime wire
+  DTOs. They carry the documented fields of the server events and of the
+  commands the session sends; build other commands for `SendRaw`. Closed value
+  sets are typed string enums, such as moss `ClientAction` and `ServerAction`
+  and alibaba `RealtimeClientEvent` and `RealtimeServerEvent`. A field that
+  events share with different value sets, such as moss `ServerData.Status`,
+  stays a string and its doc names the enums.
 - Breaking: realtime tools declare an execution mode. `genai.RealtimeOptionTools.Tools`
   and `genai.RealtimeUpdate.Tools` hold `genai.RealtimeTool`, which embeds
   `genai.ToolDef` and adds `Mode`: `genai.RealtimeToolSync`, the zero value and

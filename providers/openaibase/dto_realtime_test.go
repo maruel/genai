@@ -11,6 +11,7 @@ import (
 	"encoding/json/v2"
 	"testing"
 
+	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/providers/openaibase"
 )
@@ -23,7 +24,7 @@ func TestSessionUpdateMessage(t *testing.T) {
 	tokens := openaibase.MaxOutputTokens{Value: 12}
 	mods := openaibase.Modalities{"text"}
 	voice := openaibase.Voice{Name: "marin"}
-	audio := openaibase.SessionUpdateAudio{Input: openaibase.SessionUpdateAudioInput{TurnDetection: openaibase.Nullable[openaibase.TurnDetection]{Set: true}}, Output: openaibase.SessionUpdateAudioOutput{Voice: &voice}}
+	audio := openaibase.SessionUpdateAudio{Input: openaibase.SessionUpdateAudioInput{TurnDetection: base.Nullable[openaibase.TurnDetection]{Set: true}}, Output: openaibase.SessionUpdateAudioOutput{Voice: &voice}}
 	for _, tc := range []struct {
 		name string
 		msg  openaibase.SessionUpdateMessage
@@ -68,10 +69,10 @@ func TestSessionUpdateFull(t *testing.T) {
 	speed := 1.5
 	voice := openaibase.Voice{Name: "marin"}
 	truncation := openaibase.Truncation{Strategy: openaibase.TruncationAuto}
-	now := openaibase.Nullable[openaibase.Tracing]{Set: true}
-	noise := openaibase.Nullable[openaibase.NoiseReduction]{Set: true, Value: &openaibase.NoiseReduction{Type: openaibase.NoiseNearField}}
-	transcription := openaibase.Nullable[openaibase.Transcription]{Set: true}
-	turn := openaibase.Nullable[openaibase.TurnDetection]{Set: true}
+	now := base.Nullable[openaibase.Tracing]{Set: true}
+	noise := base.Nullable[openaibase.NoiseReduction]{Set: true, Value: &openaibase.NoiseReduction{Type: openaibase.NoiseNearField}}
+	transcription := base.Nullable[openaibase.Transcription]{Set: true}
+	turn := base.Nullable[openaibase.TurnDetection]{Set: true}
 	msg := openaibase.SessionUpdateMessage{EventID: "evt_1", Type: openaibase.EventSessionUpdate, Session: &openaibase.SessionUpdate{
 		Type:              openaibase.SessionRealtime,
 		Instructions:      &instructions,
@@ -139,33 +140,6 @@ func TestTurnDetection(t *testing.T) {
 			in:   openaibase.TurnDetection{Type: openaibase.TurnSemanticVAD, CreateResponse: new(true), Eagerness: openaibase.EagernessHigh},
 			want: `{"type":"semantic_vad","create_response":true,"eagerness":"high"}`,
 		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			b, err := json.Marshal(&tc.in)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if string(b) != tc.want {
-				t.Fatalf("%s != %s", b, tc.want)
-			}
-		})
-	}
-}
-
-func TestNullable(t *testing.T) {
-	t.Parallel()
-	type wrapper struct {
-		V openaibase.Nullable[openaibase.Tracing] `json:"v,omitzero"`
-	}
-	for _, tc := range []struct {
-		name string
-		in   wrapper
-		want string
-	}{
-		{"absent", wrapper{}, `{}`},
-		{"null", wrapper{V: openaibase.Nullable[openaibase.Tracing]{Set: true}}, `{"v":null}`},
-		{"value", wrapper{V: openaibase.Nullable[openaibase.Tracing]{Set: true, Value: &openaibase.Tracing{Auto: true}}}, `{"v":"auto"}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

@@ -55,7 +55,16 @@ func (o *RealtimeOption) Validate() error {
 	return nil
 }
 
-type realtimeSession struct {
+// RealtimeSession is the concrete Qwen-Audio-Realtime session returned by
+// [Client.ConnectRealtime].
+//
+// It implements the portable session contract over the Qwen-Audio-Realtime
+// WebSocket.
+//
+//   - [RealtimeSession.SendRaw] bypasses portable validation and state tracking.
+//
+// See [Client.ConnectRealtime] for setup options and the protocol source.
+type RealtimeSession struct {
 	ws        *realtime.Conn
 	info      genai.RealtimeSessionInfo // Immutable after setup.
 	toolNames map[string]struct{}       // Immutable after setup.
@@ -68,11 +77,21 @@ type realtimeSession struct {
 	calls map[string][]genai.ToolCall // Each pending call indexes its complete batch.
 }
 
-func (s *realtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
+// Info implements [genai.RealtimeSession].
+func (s *RealtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
 
-func (s *realtimeSession) Close() error { return s.ws.Close() }
+// Close implements [io.Closer].
+func (s *RealtimeSession) Close() error { return s.ws.Close() }
 
-func (s *realtimeSession) Send(ctx context.Context, in genai.RealtimeInput) error {
+// SendRaw writes one complete client message verbatim. It bypasses portable
+// validation and session state tracking. The caller owns the message and any
+// resulting state changes. Use [RealtimeSession.Send] for portable commands.
+func (s *RealtimeSession) SendRaw(ctx context.Context, message []byte) error {
+	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
+}
+
+// Send implements [genai.RealtimeSession].
+func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	if in == nil || (reflect.ValueOf(in).Kind() == reflect.Pointer && reflect.ValueOf(in).IsNil()) {
 		return errors.New("realtime input must not be nil")
 	}
@@ -104,7 +123,8 @@ func (s *realtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 	}
 }
 
-func (s *realtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
+// Receive implements [genai.RealtimeSession].
+func (s *RealtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
 		for {
 			if err := ctx.Err(); err != nil {
@@ -136,22 +156,24 @@ func (s *realtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeE
 	}
 }
 
-func (s *realtimeSession) setup(ctx context.Context, cfg *realtimeConfig) error {
+var _ genai.RealtimeSession = (*RealtimeSession)(nil)
+
+func (s *RealtimeSession) setup(ctx context.Context, cfg *RealtimeConfig) error {
 	for range 32 {
 		m, err := s.read(ctx)
 		if err != nil {
 			return err
 		}
 		switch m.Type {
-		case "session.created":
+		case RealtimeServerSessionCreated:
 			if m.Session == nil || m.Session.ID == "" || s.info.ID != "" {
 				return errors.New("invalid alibaba realtime session creation")
 			}
 			s.info.ID = m.Session.ID
-			if err := s.write(ctx, &realtimeClientMessage{Type: "session.update", Session: cfg}); err != nil {
+			if err := s.write(ctx, &RealtimeClientMessage{Type: RealtimeClientSessionUpdate, Session: cfg}); err != nil {
 				return err
 			}
-		case "session.updated":
+		case RealtimeServerSessionUpdated:
 			if m.Session == nil || s.info.ID == "" || m.Session.ID != s.info.ID ||
 				m.Session.Model != realtimeFlash || len(m.Session.Modalities) != len(cfg.Modalities) ||
 				!slices.Contains(m.Session.Modalities, genai.ModalityText) ||
@@ -162,21 +184,23 @@ func (s *realtimeSession) setup(ctx context.Context, cfg *realtimeConfig) error 
 				return errors.New("alibaba realtime server did not accept requested session settings")
 			}
 			return nil
-		case "error":
+		case RealtimeServerError:
 			return m.Error.portable()
+		default:
+			// Informational events carry nothing setup needs.
 		}
 	}
 	return errors.New("alibaba realtime setup exceeded event limit")
 }
 
-func (s *realtimeSession) cancelResponse(ctx context.Context, id string) error {
+func (s *RealtimeSession) cancelResponse(ctx context.Context, id string) error {
 	if id != "" {
 		return fmt.Errorf("alibaba realtime cancels only the active response: %w", &base.ErrNotSupported{Options: []string{"RealtimeCancel.ResponseID"}})
 	}
-	return s.write(ctx, &realtimeClientMessage{Type: "response.cancel"})
+	return s.write(ctx, &RealtimeClientMessage{Type: RealtimeClientResponseCancel})
 }
 
-func (s *realtimeSession) sendContent(ctx context.Context, v *genai.RealtimeInputContent) error {
+func (s *RealtimeSession) sendContent(ctx context.Context, v *genai.RealtimeInputContent) error {
 	switch {
 	case !v.Doc.IsZero():
 		return fmt.Errorf("alibaba realtime: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Doc"}})
@@ -192,28 +216,28 @@ func (s *realtimeSession) sendContent(ctx context.Context, v *genai.RealtimeInpu
 			return fmt.Errorf("alibaba realtime audio turns require manual turns: %w", &base.ErrNotSupported{Options: []string{opt}})
 		}
 		if len(v.Audio) != 0 {
-			if err := s.write(ctx, &realtimeClientMessage{Type: "input_audio_buffer.append", Audio: v.Audio}); err != nil {
+			if err := s.write(ctx, &RealtimeClientMessage{Type: RealtimeClientInputAudioBufferAppend, Audio: v.Audio}); err != nil {
 				return err
 			}
 		}
 		if commit {
-			if err := s.write(ctx, &realtimeClientMessage{Type: "input_audio_buffer.commit"}); err != nil {
+			if err := s.write(ctx, &RealtimeClientMessage{Type: RealtimeClientInputAudioBufferCommit}); err != nil {
 				return err
 			}
 		}
 	case v.Text != "":
-		item := realtimeItem{Type: "message", Role: "user", Content: []realtimePart{{Type: "input_text", Text: v.Text}}}
-		if err := s.write(ctx, &realtimeClientMessage{Type: "conversation.item.create", Item: &item}); err != nil {
+		item := RealtimeItem{Type: RealtimeItemMessage, Role: RealtimeRoleUser, Content: []RealtimePart{{Type: RealtimePartInputText, Text: v.Text}}}
+		if err := s.write(ctx, &RealtimeClientMessage{Type: RealtimeClientConversationItemCreate, Item: &item}); err != nil {
 			return err
 		}
 	}
 	if v.Generate {
-		return s.write(ctx, &realtimeClientMessage{Type: "response.create"})
+		return s.write(ctx, &RealtimeClientMessage{Type: RealtimeClientResponseCreate})
 	}
 	return nil
 }
 
-func (s *realtimeSession) sendToolResults(ctx context.Context, results []genai.ToolCallResult) error {
+func (s *RealtimeSession) sendToolResults(ctx context.Context, results []genai.ToolCallResult) error {
 	if !s.info.Capabilities.ToolResults {
 		return fmt.Errorf("alibaba realtime: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.ToolResults"}})
 	}
@@ -232,12 +256,12 @@ func (s *realtimeSession) sendToolResults(ctx context.Context, results []genai.T
 		ordered[i] = &results[j]
 	}
 	for _, r := range ordered {
-		item := realtimeItem{Type: "function_call_output", CallID: r.ID, Output: r.Result}
-		if err := s.write(ctx, &realtimeClientMessage{Type: "conversation.item.create", Item: &item}); err != nil {
+		item := RealtimeItem{Type: RealtimeItemFunctionCallOutput, CallID: r.ID, Output: r.Result}
+		if err := s.write(ctx, &RealtimeClientMessage{Type: RealtimeClientConversationItemCreate, Item: &item}); err != nil {
 			return err
 		}
 	}
-	if err := s.write(ctx, &realtimeClientMessage{Type: "response.create"}); err != nil {
+	if err := s.write(ctx, &RealtimeClientMessage{Type: RealtimeClientResponseCreate}); err != nil {
 		return err
 	}
 	for i := range batch {
@@ -246,24 +270,24 @@ func (s *realtimeSession) sendToolResults(ctx context.Context, results []genai.T
 	return nil
 }
 
-func (s *realtimeSession) translate(m *realtimeServerMessage) error {
+func (s *RealtimeSession) translate(m *RealtimeServerMessage) error {
 	e := genai.RealtimeEvent{ResponseID: m.ResponseID, ItemID: m.ItemID, ContentIndex: m.ContentIndex}
 	var txt *string
 	switch m.Type {
-	case "input_audio_buffer.speech_started":
+	case RealtimeServerInputAudioBufferSpeechStarted:
 		e.Kind = genai.RealtimeEventInputSpeechStart
-	case "input_audio_buffer.speech_stopped":
+	case RealtimeServerInputAudioBufferSpeechStopped:
 		e.Kind = genai.RealtimeEventInputSpeechEnd
-	case "conversation.item.input_audio_transcription.delta":
+	case RealtimeServerConversationItemInputAudioTranscriptionDelta:
 		if m.Text == nil || m.Stash == nil {
 			return errors.New("alibaba realtime interim transcript omitted text or stash")
 		}
 		e.Kind = genai.RealtimeEventTranscriptInputInterim
 		e.Content.Text = *m.Text + *m.Stash
-	case "conversation.item.input_audio_transcription.completed":
+	case RealtimeServerConversationItemInputAudioTranscriptionCompleted:
 		e.Kind = genai.RealtimeEventTranscriptInput
 		txt, e.Content.Final = m.Transcript, true
-	case "response.audio.delta":
+	case RealtimeServerResponseAudioDelta:
 		e.Kind = genai.RealtimeEventContentAudio
 		if m.Delta == nil {
 			return errors.New("alibaba realtime audio event omitted delta")
@@ -273,27 +297,27 @@ func (s *realtimeSession) translate(m *realtimeServerMessage) error {
 			return errors.New("invalid alibaba realtime PCM delta")
 		}
 		e.Content.Audio = b
-	case "response.text.delta", "response.audio_transcript.delta":
+	case RealtimeServerResponseTextDelta, RealtimeServerResponseAudioTranscriptDelta:
 		e.Kind = genai.RealtimeEventContentText
-		if m.Type == "response.audio_transcript.delta" {
+		if m.Type == RealtimeServerResponseAudioTranscriptDelta {
 			e.Kind = genai.RealtimeEventTranscriptOutput
 		}
 		txt = m.Delta
-	case "response.text.done":
+	case RealtimeServerResponseTextDone:
 		e.Kind = genai.RealtimeEventContentText
 		txt, e.Content.Final = m.Text, true
-	case "response.audio_transcript.done":
+	case RealtimeServerResponseAudioTranscriptDone:
 		e.Kind = genai.RealtimeEventTranscriptOutput
 		txt, e.Content.Final = m.Transcript, true
-	case "response.done":
+	case RealtimeServerResponseDone:
 		return s.finishResponse(m.Response)
-	case "error", "conversation.item.input_audio_transcription.failed":
+	case RealtimeServerError, RealtimeServerConversationItemInputAudioTranscriptionFailed:
 		e.Kind = genai.RealtimeEventError
 		e.Error = m.Error.portable()
 	default:
 		return nil
 	}
-	if m.Type != "error" && (e.ItemID == "" || e.ContentIndex < 0) {
+	if m.Type != RealtimeServerError && (e.ItemID == "" || e.ContentIndex < 0) {
 		return errors.New("alibaba realtime event has invalid item correlation")
 	}
 	if (e.Kind == genai.RealtimeEventContentAudio || e.Kind == genai.RealtimeEventContentText ||
@@ -313,14 +337,14 @@ func (s *realtimeSession) translate(m *realtimeServerMessage) error {
 	return nil
 }
 
-func (s *realtimeSession) finishResponse(r *realtimeResponse) error {
+func (s *RealtimeSession) finishResponse(r *RealtimeResponse) error {
 	if r == nil || r.ID == "" {
 		return errors.New("invalid alibaba realtime response completion")
 	}
 	e := genai.RealtimeEvent{ResponseID: r.ID}
 	var calls []genai.ToolCall
 	switch r.Status {
-	case "completed":
+	case RealtimeStatusCompleted:
 		if r.Output == nil {
 			return errors.New("alibaba realtime completed response omitted output")
 		}
@@ -328,12 +352,12 @@ func (s *realtimeSession) finishResponse(r *realtimeResponse) error {
 		if calls, err = s.registerCalls(r.Output); err != nil {
 			return err
 		}
-	case "cancelled":
+	case RealtimeStatusCancelled:
 		e.Kind = genai.RealtimeEventInterrupted
 		s.events = append(s.events, e)
-	case "failed":
+	case RealtimeStatusFailed:
 		e.Kind = genai.RealtimeEventError
-		e.Error = &genai.RealtimeError{Code: r.Status, Message: "Alibaba realtime response failed"}
+		e.Error = &genai.RealtimeError{Code: string(r.Status), Message: "Alibaba realtime response failed"}
 		s.events = append(s.events, e)
 		e.Error = nil
 	default:
@@ -360,11 +384,11 @@ func (s *realtimeSession) finishResponse(r *realtimeResponse) error {
 	return nil
 }
 
-func (s *realtimeSession) registerCalls(items []realtimeItem) ([]genai.ToolCall, error) {
+func (s *RealtimeSession) registerCalls(items []RealtimeItem) ([]genai.ToolCall, error) {
 	var calls []genai.ToolCall
 	for i := range items {
 		item := &items[i]
-		if item.Type != "function_call" {
+		if item.Type != RealtimeItemFunctionCall {
 			continue
 		}
 		if _, ok := s.toolNames[item.Name]; !ok || item.CallID == "" || !jsontext.Value(item.Arguments).IsValid() {
@@ -392,7 +416,7 @@ func (s *realtimeSession) registerCalls(items []realtimeItem) ([]genai.ToolCall,
 	return slices.Clone(calls), nil
 }
 
-func (s *realtimeSession) write(ctx context.Context, m *realtimeClientMessage) error {
+func (s *RealtimeSession) write(ctx context.Context, m *RealtimeClientMessage) error {
 	data, err := json.Marshal(m)
 	if err != nil {
 		// Some commands span multiple frames. A failure leaves the peer's state
@@ -403,18 +427,19 @@ func (s *realtimeSession) write(ctx context.Context, m *realtimeClientMessage) e
 	return s.ws.Write(ctx, data)
 }
 
-func (s *realtimeSession) read(ctx context.Context) (realtimeServerMessage, error) {
-	var m realtimeServerMessage
+func (s *RealtimeSession) read(ctx context.Context) (RealtimeServerMessage, error) {
+	var m RealtimeServerMessage
 	data, err := s.ws.Read(ctx)
 	if err != nil {
 		return m, err
 	}
-	// The event projection consumes only fields used by the portable contract.
-	// Qwen also sends informational event types and mode-specific metadata.
+	// RealtimeServerMessage decodes every documented field; the session reads
+	// only those it uses. Unknown fields are ignored, but a documented field
+	// whose JSON does not match its Go type fails the whole event.
 	if err := json.Unmarshal(data, &m); err != nil || m.Type == "" {
 		return m, errors.New("invalid alibaba realtime event")
 	}
-	if (m.Type == "error" || m.Type == "conversation.item.input_audio_transcription.failed") &&
+	if (m.Type == RealtimeServerError || m.Type == RealtimeServerConversationItemInputAudioTranscriptionFailed) &&
 		(m.Error == nil || m.Error.Message == "" || len(m.Error.Code) > 128 || len(m.Error.EventID) > 256) {
 		return m, errors.New("invalid alibaba realtime error payload")
 	}

@@ -371,6 +371,9 @@ func (c *Client) HTTPClient() *http.Client {
 // transcription sessions and input transcription alike; it biases recognition
 // and does not force the language.
 //
+// The session is a [*RealtimeSession]. Type assert the interface result to call
+// [RealtimeSession.SendRaw].
+//
 // Protocol source:
 // https://github.com/googleapis/go-genai/blob/27375d075c00f610108cf372a47ad59d26f155c5/live.go
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
@@ -472,6 +475,9 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		}
 		o = *v
 	}
+	if len(o.ResumeToolCalls) != 0 {
+		conversation = append(conversation, "RealtimeOption.ResumeToolCalls")
+	}
 	if transcription {
 		if len(conversation) != 0 {
 			return nil, fmt.Errorf("gemini live transcription: %w", &base.ErrNotSupported{Options: conversation})
@@ -545,12 +551,22 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		info.OutputFormat = genai.AudioFormat{}
 		info.InputModalities = []genai.Modality{genai.ModalityAudio}
 	} else {
-		info.Capabilities.ToolResults = len(setup.Tools) > 0
+		info.Capabilities.ToolResults = len(setup.Tools) > 0 || len(o.ResumeToolCalls) != 0
 		// contextUpdate is preview. It updates instructions and tools only; output
 		// modality, token limits, voice and turn detection stay connection-scoped.
 		info.Capabilities.Update = genai.RealtimeUpdateCapabilities{Instructions: true, Tools: true, ToolChoice: true}
 	}
-	s := &RealtimeSession{ws: ws, info: info, toolBehavior: behavior, liveTools: setup.Tools, toolChoice: genai.ToolCallAny, tools: make(map[string]realtimePendingTool), sendMu: make(chan struct{}, 1), transcription: transcription}
+	s := &RealtimeSession{ws: ws, info: info, toolBehavior: behavior, liveTools: setup.Tools, toolChoice: genai.ToolCallAny, tools: make(map[string]realtimePendingTool, len(o.ResumeToolCalls)), sendMu: make(chan struct{}, 1), transcription: transcription}
+	for i := range o.ResumeToolCalls {
+		c := &o.ResumeToolCalls[i]
+		// A call that Gemini sent without an ID has a local ID; its response
+		// carries none, as on the previous connection.
+		wireID := c.ID
+		if strings.HasPrefix(wireID, localToolIDPrefix) {
+			wireID = ""
+		}
+		s.tools[c.ID] = realtimePendingTool{name: c.Name, wireID: wireID}
+	}
 	if err := ws.Write(ctx, data); err != nil {
 		return nil, errors.Join(err, ws.Close())
 	}

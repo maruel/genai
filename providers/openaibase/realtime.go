@@ -67,23 +67,38 @@ const maxMessageBytes = 16 << 20
 // and setup; use [ConnectRealtime] instead of constructing a session.
 //
 // OpenAI-specific behavior:
-//   - Server VAD and manual turns are both supported. Manual turns send audio,
-//     commit it, then request generation.
+//   - Server VAD is the default and automatically generates and interrupts
+//     responses. Manual turns send audio chunks, then set Commit to commit
+//     without replying or Generate to commit pending audio and request the
+//     reply. Text with Generate=false appends context; Generate=true also
+//     requests a response. Empty Text with Generate=true requests a response
+//     from the current context.
 //   - session.update accepts instructions, tools, tool choice, max output
 //     tokens, output modalities, turn detection and voice. Voice changes are
-//     rejected after the first audio output.
-//   - Truncate is available only while the output modality is audio. Playback
-//     remains application-owned.
+//     rejected after the first audio output. Input transcription is setup-only.
+//   - Truncate takes the assistant item ID, content index zero and played
+//     duration to reconcile unheard audio. It is available only while the
+//     output modality is audio. Playback remains application-owned.
 //   - Input and output are mono PCM16 at 24 kHz.
 //   - Document input is one user message carrying the base64 data URL of the
 //     document and the text that follows it, bounded to 16 MiB.
-//   - A completed response authorizes one complete tool-call batch. Sessions
-//     retain at most 1024 pending calls and 4096 historical call IDs.
-//   - Cancellation suppresses late audio and transcripts for the cancelled
+//   - A successful response emits one complete parallel tool batch; cancelled,
+//     failed and incomplete responses never authorize tools. Submit every
+//     call's ID and name in RealtimeInputContent.ToolResults. Tool results
+//     always request the continuation. Function-call argument deltas and
+//     completions are informational provider events; execute only the complete
+//     batch. Sessions retain at most 1024 pending calls and 4096 historical call
+//     IDs.
+//   - Cancel stops the current response and suppresses its late audio and
+//     transcripts. An explicit ResponseID must match the current observed
 //     response.
+//   - Recoverable provider errors are events; malformed recognized events
+//     terminate the session. Frames, input transactions and pending events are
+//     bounded.
 //   - Usage events replace the latest non-cumulative snapshot.
-//     rate_limits.updated replaces the latest rate-limit snapshot.
-//   - SendRaw bypasses portable validation and state tracking.
+//     rate_limits.updated is a usage event that replaces the latest rate-limit
+//     snapshot.
+//   - [Session.SendRaw] bypasses portable validation and state tracking.
 //
 // See [ConnectRealtimeSession] for setup options and the protocol source.
 type Session struct {
@@ -179,7 +194,7 @@ func (s *Session) Close() error { return s.ws.Close() }
 
 // SendRaw writes one complete client message verbatim. It bypasses portable
 // validation and session state tracking. The caller owns the message and any
-// resulting state changes. Use Send for portable commands.
+// resulting state changes. Use [Session.Send] for portable commands.
 func (s *Session) SendRaw(ctx context.Context, message []byte) error {
 	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
 }

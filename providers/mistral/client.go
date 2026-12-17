@@ -238,9 +238,10 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 // [genai.RealtimeOptionTranscription] with a transcription model such as
 // voxtral-mini-transcribe-realtime-3. The session transcribes one utterance of
 // PCM16 audio, 16 kHz unless RealtimeOptionAudio.InputFormat selects another
-// rate. InputLanguage is sent as its ISO-639-1 code. Text deltas are final and
-// append-only; Commit flushes and ends the input, then transcription.done
-// yields the complete transcript and TurnDone.
+// rate. InputLanguage is sent as its ISO-639-1 code.
+//
+// The session is a [*RealtimeSession]. Type assert the interface result to call
+// [RealtimeSession.SendRaw].
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	if c.impl.Model == "" {
 		return nil, errors.New("mistral realtime requires a model")
@@ -309,7 +310,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	if err != nil {
 		return nil, err
 	}
-	s := &realtimeSession{ws: ws}
+	s := &RealtimeSession{ws: ws, sendMu: make(chan struct{}, 1)}
 	created, err := s.receive(ctx)
 	if err == nil && (created.Type != RealtimeSessionCreated || created.Session == nil) {
 		err = fmt.Errorf("mistral realtime expected session.created, got %q", created.Type)

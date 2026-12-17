@@ -1,0 +1,101 @@
+{"dir":"=","status":101,"headers":{"Date":["Thu, 17 Dec 2026 03:50:43 GMT"],"Eagleid":["2ff617a317974794429931229e"],"Server":["ESA"],"Set-Cookie":["acw_tc=2ff617a317974794429931229ed8c145dec358c00f7cb7dddb3bc2d4dd;path=/;HttpOnly;Max-Age=3600","cdn_sec_tc=2ff617a317974794429931229ed8c145dec358c00f7cb7dddb3bc2d4dd;path=/;HttpOnly;Max-Age=3600"],"Timing-Allow-Origin":["*"],"Via":["ens-cache26.l2us3[442,0,DP], ens-cache37.l2us4[511,0,DP], ens-cache15.us22[512,0,DP], ens-cache15.us22[512,0]"],"X-Site-Cache-Status":["DYNAMIC"]}}
+{"dir":">","msg":"{\"action\":\"attach_session\",\"session_id\":null}"}
+{"dir":"<","msg":"{\"action\":\"session_attached\",\"data\":{\"actual_model_id\":\"moss-live-1.1-2026-12-03\",\"delegation\":\"none\",\"memory_scope\":\"session\",\"session_id\":\"c30cddfb-bc9e-4145-bb52-ed896cc83385\"}}"}
+{"dir":">","msg":"{\"action\":\"session.update\",\"session\":{\"instructions\":\"Reply in English. When the user asks to open the garage, call open_garage and tell them it is opening. Confirm once the result arrives.\",\"tools\":[{\"type\":\"function\",\"name\":\"open_garage\",\"description\":\"Open the garage door\",\"parameters\":{\"type\":\"object\",\"properties\":{}},\"execution_mode\":\"async_effect\"}]}}"}
+{"dir":"<","msg":"{\"action\":\"session.updated\",\"data\":{\"error\":\"\",\"tools\":[\"open_garage\"]}}"}
+{"dir":">","msg":"{\"action\":\"media.configure\",\"output_audio\":{\"format\":\"pcm16\",\"sample_rate\":24000},\"playback\":\"server\"}"}
+{"dir":"<","msg":"{\"action\":\"media.configured\",\"data\":{\"available\":{\"input_audio\":[\"pcm16\",\"opus\"],\"output_audio\":[\"pcm16\",\"opus\",\"mp3\"],\"profiles\":[\"low\",\"standard\"],\"video_codecs\":[\"vp9\",\"vp8\",\"h264\"]},\"error\":\"\",\"input_audio\":{\"channels\":1,\"format\":\"pcm16\",\"framing\":\"s16le\",\"sample_rate\":16000},\"output_audio\":{\"channels\":1,\"format\":\"pcm16\",\"framing\":\"s16le\",\"sample_rate\":24000},\"playback\":\"server\",\"profile\":\"custom\",\"video\":{\"interval_ms\":1000,\"jpeg_quality\":0.75,\"max_long_side\":512}}}"}
+{"dir":">","msg":"{\"action\":\"mic_state\",\"enabled\":true}"}
+{"dir":">","msg":"{\"action\":\"conversation.item.create\",\"item\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"Open the garage. Call open_garage, then tell me when it is open.\"}}"}
+{"dir":">","msg":"{\"action\":\"response.create\",\"response\":{\"instructions\":\"Respond to the latest message in the conversation.\"}}"}
+{"dir":"<","msg":"{\"action\":\"conversation.item.created\",\"data\":{\"item\":{\"id\":\"item_76d2d03e9ecaaa28780df3bf\",\"role\":\"user\",\"type\":\"message\"},\"type\":\"conversation.item.created\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.created\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.function_call_arguments.done\",\"data\":{\"arguments\":\"{}\",\"arguments_sha256\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\",\"call_id\":\"c59c4739-10dc-4188-a9c9-0f755448082e\",\"execution_mode\":\"async_effect\",\"item_id\":\"item_c59c4739-10dc-4188-a9c9-0f755448082e\",\"name\":\"open_garage\",\"output_index\":0,\"response_id\":\"run-fcb1c8a9-4a1d-4a43-9621-82709c87d65b\",\"revision\":1,\"task_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d.call_cf4b82a7dabb4b08aedc06a9\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.started\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"1\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"2\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"3\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"4\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"5\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"6\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"7\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"8\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"9\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"10\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"11\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"12\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"13\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"14\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"15\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"16\",\"duration_ms\":100,\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.done\",\"data\":{\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"text\":\"The\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"text\":\"The garage\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"text\":\"The garage is\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"text\":\"The garage is opening\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"text\":\"The garage is opening now.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"text\":\"The garage is opening now.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.done\",\"data\":{\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"text\":\"The garage is opening now.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.ended\",\"data\":{\"item_id\":\"item_02d0f08021531868d4cc9075\",\"run_id\":\"run-c0295d0b-b38c-4ef7-9e8a-5919a6f0a44d\",\"status\":\"completed\",\"turn_id\":\"1\"}}"}
+{"dir":">","msg":"{\"action\":\"conversation.item.create\",\"item\":{\"type\":\"function_call_output\",\"call_id\":\"c59c4739-10dc-4188-a9c9-0f755448082e\",\"output\":\"{\\\"door\\\":\\\"open\\\"}\"}}"}
+{"dir":"<","msg":"{\"action\":\"conversation.item.created\",\"data\":{\"item\":{\"call_id\":\"c59c4739-10dc-4188-a9c9-0f755448082e\",\"id\":\"item_c59c4739-10dc-4188-a9c9-0f755448082e\",\"type\":\"function_call_output\"},\"type\":\"conversation.item.created\"}}"}
+{"dir":">","msg":"{\"action\":\"response.create\",\"response\":{\"call_ids\":[\"c59c4739-10dc-4188-a9c9-0f755448082e\"]}}"}
+{"dir":"<","msg":"{\"action\":\"response.created\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.started\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"1\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"2\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"3\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"4\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"5\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"6\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"7\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"8\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"9\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"10\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"11\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"12\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"13\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"14\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"15\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"16\",\"duration_ms\":100,\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","type":"binary","data":"AAA="}
+{"dir":"<","msg":"{\"action\":\"response.audio.done\",\"data\":{\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"text\":\"The\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"text\":\"The garage\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"text\":\"The garage is\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"text\":\"The garage is open\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"text\":\"The garage is open now.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"text\":\"The garage is open now.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.done\",\"data\":{\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"text\":\"The garage is open now.\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.ended\",\"data\":{\"item_id\":\"item_9d919e13cf0788a91cd59131\",\"run_id\":\"run-eb77974c-053e-40b1-996a-af5fba3819f5\",\"status\":\"completed\",\"turn_id\":\"1\"}}"}

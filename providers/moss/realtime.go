@@ -547,12 +547,8 @@ func (s *RealtimeSession) translate(ctx context.Context, data []byte) error {
 		return s.endRun(d)
 	case ServerResponseFunctionCallArgumentsDone:
 		mode := d.ExecutionMode
-		switch mode {
-		case "":
+		if mode == "" {
 			mode = ExecutionSync
-		case ExecutionSync, ExecutionAsyncQuery:
-		default:
-			return fmt.Errorf("moss realtime function call has unexpected execution mode %q", d.ExecutionMode)
 		}
 		calls, err := s.registerCalls(d.ResponseID, mode, []FunctionCall{{Type: ItemFunctionCall, CallID: d.CallID, Name: d.Name, Arguments: d.Arguments}})
 		if err != nil || len(calls) == 0 {

@@ -7,6 +7,7 @@
 package mistral_test
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"errors"
@@ -258,6 +259,43 @@ func TestClient(t *testing.T) {
 			_, err := c.ConnectRealtime(t.Context(), genai.RealtimeOptionTranscription{}, &genai.RealtimeOptionAudio{InputLanguage: "fr"}, &mistral.RealtimeOption{Endpoint: endpoint})
 			if e, ok := errors.AsType[*genai.RealtimeError](err); !ok || e.Code != "4000" || e.Message != "bad language" {
 				t.Fatal(err)
+			}
+		})
+		t.Run("SendRaw", func(t *testing.T) {
+			t.Parallel()
+
+			// A mid-session update, which the session never sends, as one JSON
+			// text frame.
+			raw := []byte(`{"type":"session.update","session":{"target_streaming_delay_ms":480}}`)
+			type frame struct {
+				typ  websocket.MessageType
+				data []byte
+			}
+			got := make(chan frame, 1)
+			endpoint := peer(t, func(ctx context.Context, ws *websocket.Conn) {
+				realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":`+sessionJSON+`}`)
+				realtimetest.Read(t, ctx, ws)
+				realtimetest.Write(t, ctx, ws, `{"type":"session.updated","session":`+sessionJSON+`}`)
+				typ, b, err := ws.Read(ctx)
+				if err != nil {
+					t.Error(err)
+				}
+				got <- frame{typ, b}
+			})
+			s, err := c.ConnectRealtime(t.Context(), genai.RealtimeOptionTranscription{}, &mistral.RealtimeOption{Endpoint: endpoint})
+			if err != nil {
+				t.Fatal(err)
+			}
+			realtimetest.Close(t, s)
+			rs, ok := s.(*mistral.RealtimeSession)
+			if !ok {
+				t.Fatalf("session type %T", s)
+			}
+			if err := rs.SendRaw(t.Context(), raw); err != nil {
+				t.Fatal(err)
+			}
+			if f := <-got; f.typ != websocket.MessageText || !bytes.Equal(f.data, raw) {
+				t.Fatalf("peer received %v %q, want text %q", f.typ, f.data, raw)
 			}
 		})
 		t.Run("session", func(t *testing.T) {

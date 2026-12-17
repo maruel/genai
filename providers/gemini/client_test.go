@@ -198,6 +198,83 @@ func TestClient(t *testing.T) {
 			t.Fatalf("reply %q does not contain the result", got)
 		}
 	})
+	t.Run("ResumeBackgroundTool", func(t *testing.T) {
+		t.Parallel()
+		key := internaltest.GetEnv("GEMINI_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey(key), genai.ProviderOptionModel("gemini-3.8-live"), genai.ProviderOptionModalities{genai.ModalityAudio})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := liveRecorder(t, c)
+		opts := []genai.RealtimeOption{
+			genai.RealtimeOptionInstructions("Reply in English. When the user asks for the access code, call lookup_code and tell them it is on its way. Read the code once the result arrives."),
+			&genai.RealtimeOptionAudio{OutputTranscription: true},
+			&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
+				{Name: "lookup_code", Description: "Look up the current access code", InputSchemaOverride: genai.JSONSchema(`{"type":"object","properties":{}}`), ReadOnly: true, Async: true},
+			}},
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+		t.Cleanup(cancel)
+		// The first connection issues the call and ends its turn without the result.
+		s1, err := r.ConnectRealtime(ctx, append(opts, &gemini.RealtimeOption{SessionResumption: true})...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s1.Send(ctx, genai.RealtimeInputContent{Text: "What is the access code? Call lookup_code, then tell me the code.", Generate: true}); err != nil {
+			t.Fatal(err)
+		}
+		var call genai.ToolCall
+		handle := ""
+		for e, err := range s1.Receive(ctx) {
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch e.Kind {
+			case genai.RealtimeEventContentToolCalls:
+				call = e.Content.ToolCalls[0]
+			case genai.RealtimeEventProvider:
+				if p, ok := e.ProviderEvent.(*gemini.Resumption); ok && p.Handle != "" {
+					handle = p.Handle
+				}
+			case genai.RealtimeEventError:
+				t.Fatal(e.Error)
+			default:
+			}
+			if e.Kind == genai.RealtimeEventTurnDone && call.ID != "" && handle != "" {
+				break
+			}
+		}
+		if err := s1.Close(); err != nil {
+			t.Fatal(err)
+		}
+		// The resumed connection accepts the result of the previous connection's call.
+		s2, err := r.ConnectRealtime(ctx, append(opts, &gemini.RealtimeOption{ResumeHandle: handle, ResumeToolCalls: []genai.ToolCall{call}})...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s2)
+		if err := s2.Send(ctx, genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: call.ID, Name: call.Name, Result: `{"code":"violet seven"}`}}}); err != nil {
+			t.Fatal(err)
+		}
+		var got strings.Builder
+		for e, err := range s2.Receive(ctx) {
+			if err != nil {
+				t.Fatal(err)
+			}
+			if e.Kind == genai.RealtimeEventTranscriptOutput && !e.Content.Final {
+				got.WriteString(e.Content.Text)
+			}
+			if e.Kind == genai.RealtimeEventTurnDone && got.Len() != 0 {
+				break
+			}
+		}
+		if !strings.Contains(strings.ToLower(got.String()), "violet") {
+			t.Fatalf("reply %q does not contain the result", got.String())
+		}
+	})
 	t.Run("ConnectRealtime", func(t *testing.T) {
 		t.Parallel()
 
@@ -908,12 +985,17 @@ func TestClient(t *testing.T) {
 			if _, err := c.ConnectRealtime(t.Context(), &gemini.RealtimeOption{}, &gemini.RealtimeOption{}); err == nil || !strings.Contains(err.Error(), "duplicate realtime option type") {
 				t.Fatalf("duplicate option validation: %v", err)
 			}
-			for _, cfg := range [][]genai.RealtimeOption{{nil}, {genai.Modalities{genai.ModalityText}}, {&genai.RealtimeOptionAudio{InputLanguage: "fr"}}, {genai.RealtimeOptionTranscription{}, genai.RealtimeOptionInstructions("x")}} {
+			for _, cfg := range [][]genai.RealtimeOption{{nil}, {genai.Modalities{genai.ModalityText}}, {&genai.RealtimeOptionAudio{InputLanguage: "fr"}}, {genai.RealtimeOptionTranscription{}, genai.RealtimeOptionInstructions("x")}, {genai.RealtimeOptionTranscription{}, &gemini.RealtimeOption{ResumeHandle: "h", ResumeToolCalls: []genai.ToolCall{{ID: "a", Name: "f"}}}}} {
 				if s, err := c.ConnectRealtime(t.Context(), append([]genai.RealtimeOption{}, cfg...)...); err == nil || s != nil {
 					t.Errorf("accepted config: %+v", cfg)
 				}
 			}
-			for _, opt := range []*gemini.RealtimeOption{nil, {Endpoint: "https://example.com"}, {Endpoint: "wss://example.com?key=secret"}, {PingTimeout: -time.Second}, {Compression: &gemini.RealtimeCompression{TriggerTokens: 1, TargetTokens: 2}}, {Compression: &gemini.RealtimeCompression{TargetTokens: -1}}} {
+			for _, opt := range []*gemini.RealtimeOption{nil, {Endpoint: "https://example.com"}, {Endpoint: "wss://example.com?key=secret"}, {PingTimeout: -time.Second}, {Compression: &gemini.RealtimeCompression{TriggerTokens: 1, TargetTokens: 2}}, {Compression: &gemini.RealtimeCompression{TargetTokens: -1}},
+				{ResumeToolCalls: []genai.ToolCall{{ID: "a", Name: "f"}}},
+				{ResumeHandle: "h", ResumeToolCalls: []genai.ToolCall{{ID: "a"}}},
+				{ResumeHandle: "h", ResumeToolCalls: []genai.ToolCall{{ID: "a", Name: "f"}, {ID: "a", Name: "f"}}},
+				{ResumeHandle: "h", ResumeToolCalls: make([]genai.ToolCall, 1025)},
+			} {
 				if s, err := c.ConnectRealtime(t.Context(), opt); err == nil || s != nil {
 					t.Errorf("accepted option: %+v", opt)
 				}

@@ -15,6 +15,7 @@ import (
 	"iter"
 	"maps"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -33,6 +34,13 @@ const maxMessageBytes = 16 << 20
 // maxDocBytes bounds one inline document.
 const maxDocBytes = 16 << 20
 
+// maxPendingTools bounds the tool calls awaiting a result.
+const maxPendingTools = 1024
+
+// localToolIDPrefix starts the IDs the session assigns to calls that Gemini
+// sent without one.
+const localToolIDPrefix = "genai-gemini-"
+
 // RealtimeOption configures Gemini Live features beyond the portable contract.
 // Affective dialogue and proactivity fields are deliberately omitted.
 type RealtimeOption struct {
@@ -44,6 +52,17 @@ type RealtimeOption struct {
 	// Handle from a *Resumption provider event. No replay is automatic.
 	SessionResumption bool
 	ResumeHandle      string
+	// ResumeToolCalls lists the calls that a previous connection reported in
+	// [genai.RealtimeEventContentToolCalls] and that still await a result, such
+	// as [genai.RealtimeTool.Async] calls. The resumed session accepts their
+	// results as its own. It requires ResumeHandle; only ID and Name are used.
+	//
+	// Observed live on gemini-3.8-live, 2026-12-16: after a resumption, Gemini
+	// accepted a toolResponse for a NON_BLOCKING call of the previous
+	// connection and spoke the result. The only resumable handle preceded the
+	// toolCall. Gemini also accepted an ID it never issued: the server does not
+	// check response IDs, so the session's own correlation is the only check.
+	ResumeToolCalls []genai.ToolCall
 	// Compression enables Gemini's sliding-window context compression.
 	Compression *RealtimeCompression
 	// PingInterval and PingTimeout control idle transport health. Zero selects
@@ -62,6 +81,21 @@ func (o *RealtimeOption) Validate() error {
 	}
 	if o.PingInterval < 0 || o.PingTimeout < 0 {
 		return errors.New("gemini live keepalive durations must not be negative")
+	}
+	if len(o.ResumeToolCalls) != 0 && o.ResumeHandle == "" {
+		return errors.New("gemini live resumed tool calls require a resume handle")
+	}
+	if len(o.ResumeToolCalls) > maxPendingTools {
+		return fmt.Errorf("gemini live accepts at most %d resumed tool calls", maxPendingTools)
+	}
+	for i := range o.ResumeToolCalls {
+		c := &o.ResumeToolCalls[i]
+		if c.ID == "" || c.Name == "" {
+			return errors.New("gemini live resumed tool calls need an ID and a name")
+		}
+		if slices.ContainsFunc(o.ResumeToolCalls[:i], func(p genai.ToolCall) bool { return p.ID == c.ID }) {
+			return fmt.Errorf("gemini live resumed tool call ID %q is duplicated", c.ID)
+		}
 	}
 	if c := o.Compression; c != nil {
 		if c.TriggerTokens < 0 || c.TargetTokens < 0 {
@@ -88,7 +122,7 @@ type RealtimeCompression struct {
 }
 
 // RealtimeSession is the concrete Gemini Live session returned by
-// ConnectRealtime.
+// [Client.ConnectRealtime].
 //
 // It implements the portable session contract over BidiGenerateContent.
 // Provider-specific behavior:
@@ -107,7 +141,9 @@ type RealtimeCompression struct {
 //     Cancelled calls are reported as [genai.RealtimeEventToolCallsCancelled];
 //     a batch containing one fails in full with
 //     [genai.RealtimeToolCallCancelledError], which lists the cancelled calls.
-//     Cancelled tool IDs cannot be reused.
+//     Cancelled tool IDs cannot be reused. A session accepts results only for
+//     calls it received, or for [RealtimeOption.ResumeToolCalls] after a
+//     resumption.
 //   - [genai.RealtimeTool.Async] tools are NON_BLOCKING whatever
 //     [genai.RealtimeTool.ReadOnly] is;
 //     turnComplete may precede the result.
@@ -126,7 +162,8 @@ type RealtimeCompression struct {
 //   - Input is PCM16 at 16 kHz. Output is PCM16 at 24 kHz.
 //   - Document input is a user turn whose parts carry the inline document followed
 //     by the text, bounded to 16 MiB.
-//   - SendRaw bypasses portable validation and state tracking.
+//   - [RealtimeSession.SendRaw] bypasses portable validation and state
+//     tracking.
 //
 // See [Client.ConnectRealtime] for setup options and the protocol source.
 type RealtimeSession struct {
@@ -173,7 +210,7 @@ func (s *RealtimeSession) Close() error { return s.ws.Close() }
 
 // SendRaw writes one complete client message verbatim. It bypasses portable
 // validation and session state tracking. The caller owns the message and any
-// resulting state changes. Use Send for portable commands.
+// resulting state changes. Use [RealtimeSession.Send] for portable commands.
 func (s *RealtimeSession) SendRaw(ctx context.Context, message []byte) error {
 	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
 }
@@ -581,7 +618,7 @@ func (s *RealtimeSession) registerCalls(wire []LiveFunctionCall) ([]genai.ToolCa
 	defer s.toolMu.Unlock()
 	// Blocking tools normally leave only one small batch outstanding. Bound
 	// retained correlations even if a peer keeps sending calls without results.
-	if len(s.tools)+len(wire) > 1024 {
+	if len(s.tools)+len(wire) > maxPendingTools {
 		return nil, errors.New("gemini live exceeded pending tool call limit")
 	}
 	if len(wire) == 0 {
@@ -602,7 +639,7 @@ func (s *RealtimeSession) registerCalls(wire []LiveFunctionCall) ([]genai.ToolCa
 		if id == "" {
 			for {
 				s.nextID++
-				id = fmt.Sprintf("genai-gemini-%d", s.nextID)
+				id = localToolIDPrefix + strconv.FormatUint(s.nextID, 10)
 				_, cancelled := s.cancelled[id]
 				if _, exists := s.tools[id]; !exists && !cancelled {
 					break

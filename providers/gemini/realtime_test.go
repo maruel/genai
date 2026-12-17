@@ -183,3 +183,42 @@ func TestRealtimeSendRaw(t *testing.T) {
 		t.Fatal("timeout waiting for raw message")
 	}
 }
+
+func TestRealtimeResumeToolCalls(t *testing.T) {
+	t.Parallel()
+
+	// A call Gemini sent without an ID got a local ID on the previous
+	// connection; its result on the resumed connection carries no ID.
+	got := make(chan map[string]any, 1)
+	endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
+		cfg, _ := setup["setup"].(map[string]any)
+		if r, _ := cfg["sessionResumption"].(map[string]any); r["handle"] != "h" {
+			t.Errorf("setup %#v", setup)
+		}
+		m := realtimetest.Read(t, ctx, ws)
+		resp, _ := m["toolResponse"].(map[string]any)
+		fr, _ := resp["functionResponses"].([]any)
+		if len(fr) != 1 {
+			t.Errorf("tool response %#v", m)
+			got <- nil
+			return
+		}
+		got <- internaltest.AssertType[map[string]any](t, fr[0])
+	})
+	s, err := liveClient(t).ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint, ResumeHandle: "h", ResumeToolCalls: []genai.ToolCall{{ID: "genai-gemini-1", Name: "f"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	if err := s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: "genai-gemini-1", Name: "f", Result: `{"ok":true}`}}}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case r := <-got:
+		if _, ok := r["id"]; ok || r["name"] != "f" {
+			t.Fatalf("function response %#v", r)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("timeout waiting for the tool response")
+	}
+}

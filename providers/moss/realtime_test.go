@@ -244,9 +244,8 @@ func testConnectRealtime(t *testing.T) {
 			m := realtimetest.Read(t, ctx, ws)
 			cfg, _ := m["session"].(map[string]any)
 			tools, _ := cfg["tools"].([]any)
-			// Only Async with ReadOnly is async_query; an Async tool with side
-			// effects stays sync.
-			want := []string{"lookup <nil> <nil>", "weather async_query true", "send <nil> <nil>", "check <nil> true"}
+			// Async is async_query with ReadOnly and async_effect without it.
+			want := []string{"lookup <nil> <nil>", "weather async_query true", "send async_effect <nil>", "check <nil> true"}
 			got := make([]string, 0, len(tools))
 			for _, v := range tools {
 				d, _ := v.(map[string]any)
@@ -284,6 +283,7 @@ func testConnectRealtime(t *testing.T) {
 			for _, e := range []string{
 				`{"action":"response.created","data":{"run_id":"run-2","turn_id":"1","kind":"speech"}}`,
 				`{"action":"response.ended","data":{"run_id":"run-2","turn_id":"1","status":"completed"}}`,
+				// weather is declared async_query, not async_effect.
 				`{"action":"response.function_call_arguments.done","data":{"arguments":"{}","call_id":"call-c","execution_mode":"async_effect","name":"weather","response_id":"run-3"}}`,
 			} {
 				realtimetest.Write(t, ctx, ws, e)
@@ -342,7 +342,7 @@ func testConnectRealtime(t *testing.T) {
 			t.Fatalf("turn done %+v", e)
 		}
 		for _, err := range s.Receive(t.Context()) {
-			if err == nil || err.Error() != `moss realtime function call has unexpected execution mode "async_effect"` {
+			if err == nil || err.Error() != "invalid moss realtime function call" {
 				t.Fatalf("Receive() = %v", err)
 			}
 		}

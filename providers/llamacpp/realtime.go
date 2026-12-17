@@ -131,26 +131,47 @@ type realtimePendingTool struct {
 //
 // It implements the portable session contract over llama.cpp's /v1/realtime
 // protocol. Provider-specific behavior:
-//   - Turns are manual. Stream audio, commit it, then request generation. Server
-//     VAD, voice selection, transcription, activity signals, audio stream end
-//     and truncation are unsupported.
+//   - Turns are manual. Stream microphone chunks, then set Commit to commit
+//     audio without generating, or Generate to commit nonempty audio and request
+//     the response. Commit and Generate together commit buffered audio, then
+//     request the response. Empty text with Generate=true requests a response
+//     from the current turn. Empty commits and overlapping generation are
+//     rejected before wire effects. Server VAD, separate transcription streams,
+//     microphone stream-end and activity messages, and playback truncation are
+//     unsupported.
+//   - LFM3 prefetches audio while the user speaks and answers after the turn
+//     ends; input and output are not simultaneous.
 //   - Only native PCM16 mono input and output are accepted. The server
 //     negotiates the sample rates at setup.
-//   - session.update changes instructions and tools only before the first turn.
-//     Tool choice, max output tokens and output modalities remain updatable.
-//   - New user input requires an idle response and no pending tool calls.
-//     Set Commit to commit audio without generating, or Generate to commit
-//     nonempty audio and request the response. Commit and Generate together
-//     commit buffered audio, then request the response. Empty text with
-//     Generate=true requests a response from the current turn.
-//   - RequireToolCall forces a tool call in the first response when the session
-//     declares tools. Submit one complete result batch; call order is restored.
-//     Tool results always request the continuation.
-//   - Cancellation suppresses late output but does not roll back prefilled audio
-//     or model history.
-//   - There is no automatic history surgery. Context or output-limit exhaustion
-//     can end the connection.
-//   - SendRaw bypasses portable validation and state tracking.
+//   - session.update changes instructions, tools and voice only before the
+//     first turn. Tool choice, max output tokens and output modalities remain
+//     updatable.
+//   - New user input requires an idle response and no pending tool calls. Cancel
+//     before sending a new user turn while a response is active.
+//   - Only complete successful responses authorize tools.
+//     [RealtimeOption.RequireToolCall] forces a tool call in the first response
+//     when the session declares tools. Send
+//     one complete correlated result batch before new user audio or text; the
+//     session restores the original call order. Tool results always request the
+//     continuation, so Generate is ignored for them. Function-call argument
+//     deltas and completions are informational provider events. Cancelling a
+//     response cannot discharge an already-completed tool batch. Host
+//     applications own bounded microphone queues while tools run and must not
+//     discard input silently. The session retains the same pending-call and
+//     history bounds as OpenAI.
+//   - Cancel can arrive before response.created; the session reserves locally
+//     requested responses. An explicit ResponseID must match the current
+//     observed response. Microphone chunks and commit can follow cancellation
+//     immediately, but the next generation must wait for terminal completion.
+//     Idle cancellation returns [ErrNoActiveResponse] without a wire write. Late
+//     audio and text are suppressed until the response finishes. Cancellation
+//     does not roll back prefilled audio or reconcile unheard output in model
+//     history. The runtime's input_audio_buffer.clear does not remove input, so
+//     the session does not expose it.
+//   - There is no automatic rolling conversation or history surgery. Context or
+//     output-limit exhaustion can end the connection and may be reported as
+//     completed.
+//   - [RealtimeSession.SendRaw] bypasses portable validation and state tracking.
 //
 // See [Client.ConnectRealtime] for LFM3 guidance and the protocol source.
 type RealtimeSession struct {
@@ -196,7 +217,7 @@ func (s *RealtimeSession) Close() error { return s.ws.Close() }
 
 // SendRaw writes one complete client message verbatim. It bypasses portable
 // validation and session state tracking. The caller owns the message and any
-// resulting state changes. Use Send for portable commands.
+// resulting state changes. Use [RealtimeSession.Send] for portable commands.
 func (s *RealtimeSession) SendRaw(ctx context.Context, message []byte) error {
 	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
 }

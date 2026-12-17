@@ -114,9 +114,8 @@ type ExecutionMode string
 
 // Execution modes.
 const (
-	// ExecutionAsyncEffect is a background tool with side effects. The session
-	// does not declare it: the model never called one in live sessions (see
-	// AGENTS.md).
+	// ExecutionAsyncEffect is a background tool with side effects: the model
+	// says the action is under way and ends the turn before the result.
 	ExecutionAsyncEffect ExecutionMode = "async_effect"
 	// ExecutionAsyncQuery is a background read-only tool: the model says the
 	// task is queued and ends the turn before the result.
@@ -470,8 +469,8 @@ type Tool struct {
 	Name        string         `json:"name"`
 	Description string         `json:"description"`
 	Parameters  jsontext.Value `json:"parameters,omitzero"`
-	// ExecutionMode is empty for sync, the server default, or
-	// [ExecutionAsyncQuery].
+	// ExecutionMode is empty for sync, the server default,
+	// [ExecutionAsyncEffect] or [ExecutionAsyncQuery].
 	ExecutionMode ExecutionMode `json:"execution_mode,omitzero"`
 	// ReadOnly must be true for async_query and false for async_effect. On a
 	// sync tool it marks a read-only query, which the server runs again after
@@ -493,18 +492,11 @@ func (t *Tool) from(d *genai.RealtimeTool) error {
 	t.Description = d.Description
 	t.Parameters = schema
 	t.ReadOnly = d.ReadOnly
-	// TODO: Async tools with side effects run sync because MOSS never called
-	// an async_effect tool in live probes on moss-live-1.1-2026-12-03: four
-	// sessions, six turns, where the model claimed the action was done or
-	// ignored the request, while the same tool declared sync was called. See
-	// the async tools notes in providers/moss/AGENTS.md. Declaring
-	// async_effect could make such tools unreachable. Once a live probe shows
-	// MOSS calling an async_effect tool, declare Async tools without ReadOnly
-	// as [ExecutionAsyncEffect], accept that mode in
-	// [RealtimeSession.Receive], and update [Client.ConnectRealtime] and
-	// AGENTS.md.
-	if d.Async && d.ReadOnly {
-		t.ExecutionMode = ExecutionAsyncQuery
+	if d.Async {
+		t.ExecutionMode = ExecutionAsyncEffect
+		if d.ReadOnly {
+			t.ExecutionMode = ExecutionAsyncQuery
+		}
 	}
 	return nil
 }

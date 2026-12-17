@@ -22,8 +22,8 @@ API key env var: `MOSS_API_KEY`.
   with a single `response.ended`. `response_id` and `response.id` in tool events equal the `run_id`.
 - Observed live: after `response.cancel` the server sends `response.audio.stop` and
   `response.interrupted` but no `response.ended`; `response.interrupted` ends the turn.
-- Async tools, `moss-live-1.1-2026-12-03`, 2026-12-15. The session declares tools that set both
-  `Async` and `ReadOnly` `async_query`; it never declares `async_effect` and does not send
+- Async tools, `moss-live-1.1-2026-12-03`, 2026-12-15 and 2026-12-16. The session declares `Async`
+  tools `async_query` when `ReadOnly` and `async_effect` otherwise; it does not send
   `session.tool_task.*`.
   - Observed live: an async `response.function_call_arguments.done` carries `execution_mode`, `task_id`
     (`<run_id>.call_<hex>`), `revision` and `arguments_sha256`, and has no `type`. Its `call_id` is a UUID
@@ -50,8 +50,19 @@ API key env var: `MOSS_API_KEY`.
   - Observed live: a spoken correction or "never mind, cancel that" did not make the model revise or
     cancel; it claimed it had, and later narrated the late result. After a client revise to Paris, it read
     the Paris result as London.
-  - Observed live: the model never called an `async_effect` tool in four sessions (six turns); it claimed
-    the message was sent or ignored the request. The same tool declared sync was called.
+  - Observed live 2026-12-16: the model called an argument-free `async_effect` `open_garage` tool when
+    the session instructions said "When the user asks to open the garage, call open_garage and tell them
+    it is opening" and the text turn said "Open the garage. Call open_garage". The call and the late
+    result follow the `async_query` flow above: same fields, `revision` 1, "The garage is opening now"
+    then `response.ended` before the result, and `response.create` with `call_ids` starts a new run
+    under the calling `turn_id`. Omitting `read_only` is accepted.
+  - Observed live 2026-12-16: a `send_message` tool with `to` and `body`, declared `async_effect`, was
+    called in 1 of 3 logged probe sessions and in none of 3 recording attempts; declared sync, it was
+    called in neither of 2 logged sessions with the same wording. Otherwise the model said the message
+    was sent. Phrasings tried: "you must call send_message ... never claim a message was sent unless
+    you called it", and "call send_message and tell them it is being sent", with and without an
+    explicit `"read_only": false`. Four sessions on 2026-12-15 never called an `async_effect` tool.
+    The call rate depends on the task more than on the execution mode.
   - Observed live: a `response.create` sent while a turn speaks starts after that turn's `response.ended`.
   - Observed live: a text turn sent with the generic `response.create` instructions got a Chinese "let
     me check" and no call; session instructions that name the tool made the model call it.
@@ -59,8 +70,9 @@ API key env var: `MOSS_API_KEY`.
 - `GET /v1/audio/voices` lists voice IDs, mostly user-cloned community voices, so the scoreboard lists
   none.
 - The session does not implement video, persona, scenario presets, standby (`idle_timeout_s`,
-  `wake_policy`), `reply_language`, memory scopes, delegation, `async_effect` tools, task revise or cancel,
+  `wake_policy`), `reply_language`, memory scopes, delegation, task revise or cancel,
   or image content parts.
 - Recordings: `RECORD=failure_only go test ./providers/moss -run TestClient/Scoreboard`. Qualifying an
   untested model with `-update-scoreboard` opens an extra probe session, so re-record without the flag
-  afterwards. `TestClient/BackgroundTool` records one background call and its late result.
+  afterwards. `TestClient/BackgroundTool` records one `async_query` and one `async_effect` call with
+  their late results.

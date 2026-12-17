@@ -112,19 +112,8 @@ func (o *GenOptionAudio) Validate() error {
 // TODO: Switch over.
 
 // RealtimeSession is the concrete OpenAI realtime session returned by
-// ConnectRealtime.
-//
-// It is [openaibase.Session] configured by the OpenAI adapter. Setup requires an
-// explicit model and defaults to server VAD and 24 kHz mono PCM16. Manual turns
-// send audio, commit it, then request generation. [RealtimeOption] controls the
-// endpoint, input transcription model and language, reasoning effort,
-// per-response output token limit and keepalive. parallel_tool_calls is enabled
-// at setup. Output audio includes its transcript; text output is a separate
-// modality. Voice changes are rejected after the first audio output. Input
-// transcription is setup-only and is asynchronous guidance, not an exact record
-// of speech. Provider rate limits are reported as usage events.
-//
-// Type assert the interface result to call SendRaw.
+// [Client.ConnectRealtime]. It is [openaibase.Session]; see it for the session
+// contract.
 type RealtimeSession = openaibase.Session
 
 // RealtimeOption configures OpenAI Realtime beyond the portable session contract.
@@ -584,36 +573,10 @@ func (c *Client) HTTPClient() *http.Client {
 }
 
 // ConnectRealtime opens an OpenAI GA realtime conversation with this client's
-// explicit model and HTTP authentication transport. It waits for session.updated
-// to acknowledge the setup. Native input and output are mono PCM16LE at 24 kHz.
-// No model-list request occurs. Audio output includes its transcript; text-only
-// output is a separate modality and cannot request an audio voice or output
-// transcription. Input transcription needs an explicit model in [RealtimeOption]
-// and is asynchronous guidance, not an exact record. The caller owns tools and
-// playback.
-//
-// Server VAD is the default and automatically generates and interrupts
-// responses. Manual turns send audio chunks, then set Commit to commit without
-// replying or Generate to commit pending audio and request the reply. Text with
-// Generate=false appends context; Generate=true also requests a response. Empty
-// Text with Generate=true requests a response from the current context.
-//
-// A successful response emits one complete parallel tool batch. Submit every
-// call's ID and name in RealtimeInputContent.ToolResults. Tool results always
-// request the continuation. Cancelled,
-// failed and incomplete responses never authorize tools. Function-call argument
-// deltas and completions are informational provider events; execute only the
-// complete batch. Sessions retain at most 1024 pending calls and 4096 historical
-// call IDs.
-//
-// Cancel stops the current response and suppresses its late audio and
-// transcripts. An explicit ResponseID must match the current observed response.
-// Use Truncate with the assistant item ID, content index zero and played duration
-// to reconcile unheard audio; playback remains application-owned. Recoverable
-// provider errors are events; malformed recognized events terminate the session.
-// Frames, input transactions and pending events are bounded.
-//
-// Protocol: GA /v1/realtime. See [openaibase.Session] for the wire session.
+// explicit model and HTTP authentication transport. It uses the shared OpenAI
+// realtime implementation; see [openaibase.ConnectRealtimeSession] for setup
+// options. A conversation session is a [*RealtimeSession]. Type assert the
+// interface result to call [openaibase.Session.SendRaw].
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	s, err := openaibase.ConnectRealtimeSession(ctx, c.HTTPClient(), c.ModelID(), opts...)
 	if err != nil {

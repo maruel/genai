@@ -216,38 +216,21 @@ var _ genai.RealtimeOption = (*RealtimeOption)(nil)
 // ConnectRealtimeSession opens an OpenAI GA realtime conversation with an
 // explicit model and HTTP authentication transport. It waits for
 // session.updated to acknowledge the setup. Native input and output are mono
-// PCM16LE at 24 kHz. No model-list request occurs. Audio output includes its
-// transcript; text-only output is a separate modality and cannot request an
-// audio voice or output transcription. Input transcription needs an explicit
-// model in [RealtimeOption] and is asynchronous guidance, not an exact record.
-// The caller owns tools and playback.
-//
-// Server VAD is the default and automatically generates and interrupts
-// responses. Manual turns send audio chunks, then set Commit to commit without
-// replying or Generate to commit pending audio and request the reply. Text with
-// Generate=false appends context; Generate=true also requests a response. Empty
-// Text with Generate=true requests a response from the current context.
-//
-// A successful response emits one complete parallel tool batch. Submit every
-// call's ID and name in RealtimeInputContent.ToolResults. Tool results always
-// request the continuation. Cancelled,
-// failed and incomplete responses never authorize tools. Function-call argument
-// deltas and completions are informational provider events; execute only the
-// complete batch. Sessions retain at most 1024 pending calls and 4096 historical
-// call IDs.
-//
-// Cancel stops the current response and suppresses its late audio and
-// transcripts. An explicit ResponseID must match the current observed response.
-// Use Truncate with the assistant item ID, content index zero and played duration
-// to reconcile unheard audio; playback remains application-owned. Recoverable
-// provider errors are events; malformed recognized events terminate the session.
-// Frames, input transactions and pending events are bounded.
+// PCM16LE at 24 kHz. No model-list request occurs. parallel_tool_calls is
+// enabled at setup. Audio output includes its transcript; text-only output is a
+// separate modality and cannot request an audio voice or output transcription.
+// Input transcription needs an explicit model in [RealtimeOption] and is
+// asynchronous guidance, not an exact record. The caller owns tools and
+// playback.
 //
 // With [genai.RealtimeOptionTranscription], model is a transcription model and
 // the session transcribes one utterance instead; see
 // connectTranscriptionSession for its options.
 //
-// Protocol: GA /v1/realtime. See [Session] for the wire session.
+// A conversation session is a [*Session]. Type assert the interface result to
+// call [Session.SendRaw].
+//
+// Protocol: GA /v1/realtime.
 func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	if slices.ContainsFunc(opts, func(o genai.RealtimeOption) bool { _, ok := o.(genai.RealtimeOptionTranscription); return ok }) {
 		return connectTranscriptionSession(ctx, hc, model, opts...)

@@ -400,43 +400,11 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (chunks iter
 // modalities for tool calling. The caller owns tools, microphone segmentation,
 // playback and slot admission.
 //
-// The runtime supports manual turns, explicit generation, tools and response
-// cancellation. RealtimeOptionAudio.Voice selects one of the voices listed by
-// GetPropsRaw; without it the server uses its --tts-voice or model default. The
-// voice can change only before the first turn. Conversation sessions support
-// neither server VAD, separate transcription streams, microphone
-// stream-end/activity messages nor playback truncation. Unsupported settings
-// fail locally. Stream microphone chunks, then set Commit to commit without
-// generating or Generate to commit pending audio and request generation. Empty
-// commits and overlapping generation are rejected before wire effects. LFM3
-// prefetches audio while the user speaks and answers after the turn ends; input
-// and output are not simultaneous. LFM3 conversation instructions should
-// request its function-call and interleaved text-and-audio format without
-// forcing an output modality.
-//
-// Cancel before sending a new user turn while a response is active. Cancel can
-// arrive before response.created; the adapter reserves locally requested
-// responses. An explicit ResponseID must match the current observed response.
-// Microphone chunks and commit can follow cancellation immediately, but the next
-// generation must wait for terminal completion. Idle cancellation returns
-// [ErrNoActiveResponse] without a wire write. Late audio and text are
-// suppressed until the response finishes.
-// Cancel does not roll back prefilled audio or reconcile unheard output in model
-// history. The runtime's input_audio_buffer.clear does not remove input, so the
-// adapter does not expose it.
-//
-// Only complete successful responses authorize tools. Send one complete
-// correlated result batch before new user audio or text. Tool results always
-// continue the turn; Generate is ignored for them.
-// Function-call argument deltas and completions are informational provider
-// events. Cancelling a response
-// cannot discharge an already-completed tool batch. The adapter restores the
-// original call order. Host applications own bounded microphone queues while
-// tools run and must not discard input silently. The session retains the same
-// pending-call and history bounds as OpenAI. There is no automatic rolling
-// conversation or history surgery. See the managed runtime configuration for slot
-// and context sizing; context or output-limit exhaustion can end the connection
-// and may be reported as completed.
+// RealtimeOptionAudio.Voice selects one of the voices listed by GetPropsRaw;
+// without it the server uses its --tts-voice or model default. Unsupported
+// settings fail locally. LFM3 conversation instructions should request its
+// function-call and interleaved text-and-audio format without forcing an output
+// modality. See the managed runtime configuration for slot and context sizing.
 //
 // RealtimeOptionTranscription opens /v1/realtime?intent=transcription on a
 // server whose model has a streaming audio encoder or an "asr" chat template,
@@ -446,6 +414,9 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (chunks iter
 // configuration and prompts with the "asr" template rendered without a
 // language (handle_realtime in tools/server/server-context.cpp), so
 // RealtimeOptionAudio.InputLanguage is rejected for both session types.
+//
+// A conversation session is a [*RealtimeSession]. Type assert the interface
+// result to call [RealtimeSession.SendRaw].
 //
 // Protocol source:
 // https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#realtime-conversation

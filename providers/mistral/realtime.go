@@ -13,7 +13,6 @@ import (
 	"iter"
 	"net/url"
 	"strconv"
-	"sync"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/internal"
@@ -49,26 +48,45 @@ func (o *RealtimeOption) Validate() error {
 	return nil
 }
 
-// realtimeSession recognizes one utterance.
-type realtimeSession struct {
+// RealtimeSession is the concrete Mistral transcription session returned by
+// [Client.ConnectRealtime].
+//
+// It implements the portable session contract over Mistral's realtime
+// transcription WebSocket. Provider-specific behavior:
+//   - It recognizes one utterance. Send accepts audio until Commit, which
+//     flushes and ends the input.
+//   - Text deltas are final and append-only; transcription.done yields the
+//     complete transcript and TurnDone.
+//   - [RealtimeSession.SendRaw] bypasses portable validation and state tracking.
+//
+// See [Client.ConnectRealtime] for setup options.
+type RealtimeSession struct {
 	ws   *realtime.Conn
 	info genai.RealtimeSessionInfo
 	// pending is receiver-owned and holds the untaken events of one server
 	// message, so a consumer that stops early loses none.
 	pending []genai.RealtimeEvent
 
-	mu        sync.Mutex
+	sendMu chan struct{}
+	// committed is owned by Send, under sendMu.
 	committed bool
 }
 
-// Info implements genai.RealtimeSession.
-func (s *realtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
+// Info implements [genai.RealtimeSession].
+func (s *RealtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
 
-// Close implements genai.RealtimeSession.
-func (s *realtimeSession) Close() error { return s.ws.Close() }
+// Close implements [io.Closer].
+func (s *RealtimeSession) Close() error { return s.ws.Close() }
 
-// Send implements genai.RealtimeSession. It accepts audio until Commit.
-func (s *realtimeSession) Send(ctx context.Context, in genai.RealtimeInput) error {
+// SendRaw writes one complete client message verbatim. It bypasses portable
+// validation and session state tracking. The caller owns the message and any
+// resulting state changes. Use [RealtimeSession.Send] for portable commands.
+func (s *RealtimeSession) SendRaw(ctx context.Context, message []byte) error {
+	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
+}
+
+// Send implements [genai.RealtimeSession]. It accepts audio until Commit.
+func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	if in == nil {
 		return errors.New("realtime input is nil")
 	}
@@ -79,8 +97,14 @@ func (s *realtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 	if err != nil {
 		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	select {
+	case s.sendMu <- struct{}{}:
+		defer func() { <-s.sendMu }()
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-s.ws.Done():
+		return s.ws.Err()
+	}
 	if s.committed {
 		return errors.New("mistral transcription already committed its utterance")
 	}
@@ -102,9 +126,9 @@ func (s *realtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 	return nil
 }
 
-// Receive implements genai.RealtimeSession. Text deltas become input
+// Receive implements [genai.RealtimeSession]. Text deltas become input
 // transcript deltas; transcription.done is final and ends the turn.
-func (s *realtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
+func (s *RealtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
 		for {
 			if len(s.pending) != 0 {
@@ -147,7 +171,7 @@ func (s *realtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeE
 	}
 }
 
-func (s *realtimeSession) send(ctx context.Context, m *RealtimeClientMessage) error {
+func (s *RealtimeSession) send(ctx context.Context, m *RealtimeClientMessage) error {
 	data, err := json.Marshal(m, internal.JSONMarshalOptions)
 	if err != nil {
 		return err
@@ -156,7 +180,7 @@ func (s *realtimeSession) send(ctx context.Context, m *RealtimeClientMessage) er
 }
 
 // receive reads one server message; invalid JSON terminates the connection.
-func (s *realtimeSession) receive(ctx context.Context) (RealtimeServerMessage, error) {
+func (s *RealtimeSession) receive(ctx context.Context) (RealtimeServerMessage, error) {
 	var m RealtimeServerMessage
 	data, err := s.ws.Read(ctx)
 	if err != nil {
@@ -169,4 +193,4 @@ func (s *realtimeSession) receive(ctx context.Context) (RealtimeServerMessage, e
 	return m, nil
 }
 
-var _ genai.RealtimeSession = (*realtimeSession)(nil)
+var _ genai.RealtimeSession = (*RealtimeSession)(nil)

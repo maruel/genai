@@ -73,8 +73,8 @@ type RealtimeTurnDetection struct {
 	EndTimeoutMS      int     `json:"end_timeout_ms,omitzero"`
 }
 
-// RealtimeSession is the session state the server reports.
-type RealtimeSession struct {
+// RealtimeTranscriptionSession is the session state the server reports.
+type RealtimeTranscriptionSession struct {
 	RequestID              string              `json:"request_id"`
 	Model                  string              `json:"model"`
 	AudioFormat            RealtimeAudioFormat `json:"audio_format"`
@@ -136,9 +136,9 @@ func (e *RealtimeErrorDetail) Text() string {
 
 // RealtimeServerMessage is one server message; Type selects the fields set.
 type RealtimeServerMessage struct {
-	Type    RealtimeServerEvent  `json:"type"`
-	Session *RealtimeSession     `json:"session,omitzero"`
-	Error   *RealtimeErrorDetail `json:"error,omitzero"`
+	Type    RealtimeServerEvent           `json:"type"`
+	Session *RealtimeTranscriptionSession `json:"session,omitzero"`
+	Error   *RealtimeErrorDetail          `json:"error,omitzero"`
 
 	// transcription.text.delta, transcription.segment and transcription.done.
 	Text string `json:"text,omitzero"`

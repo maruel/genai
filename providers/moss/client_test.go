@@ -51,19 +51,46 @@ func TestClient(t *testing.T) {
 
 	t.Run("BackgroundTool", func(t *testing.T) {
 		t.Parallel()
-		s, err := realtimeRecorder(t, genai.ProviderOptionModel("moss-live-1.1")).ConnectRealtime(t.Context(),
-			genai.RealtimeOptionInstructions("Reply in English. When the user asks for the access code, call lookup_code and tell them it is on its way. Read the code once the result arrives."),
-			&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{
-				Name: "lookup_code", Description: "Look up the current access code", InputSchemaOverride: genai.JSONSchema(`{"type":"object","properties":{}}`),
-				ReadOnly: true, Async: true,
-			}}})
-		if err != nil {
-			t.Fatal(err)
+		empty := genai.JSONSchema(`{"type":"object","properties":{}}`)
+		cases := []struct {
+			name         string
+			instructions string
+			tool         genai.RealtimeTool
+			prompt       string
+			result       string
+			want         string
+		}{
+			{
+				name:         "Query",
+				instructions: "Reply in English. When the user asks for the access code, call lookup_code and tell them it is on its way. Read the code once the result arrives.",
+				tool:         genai.RealtimeTool{Name: "lookup_code", Description: "Look up the current access code", InputSchemaOverride: empty, ReadOnly: true, Async: true},
+				prompt:       "What is the access code? Call lookup_code, then tell me the code.",
+				result:       `{"code":"violet seven"}`,
+				want:         "violet",
+			},
+			{
+				name:         "Effect",
+				instructions: "Reply in English. When the user asks to open the garage, call open_garage and tell them it is opening. Confirm once the result arrives.",
+				tool:         genai.RealtimeTool{Name: "open_garage", Description: "Open the garage door", InputSchemaOverride: empty, Async: true},
+				prompt:       "Open the garage. Call open_garage, then tell me when it is open.",
+				result:       `{"door":"open"}`,
+				want:         "open",
+			},
 		}
-		realtimetest.Close(t, s)
-		got := internaltest.BackgroundToolTurn(t, s, "What is the access code? Call lookup_code, then tell me the code.", "lookup_code", `{"code":"violet seven"}`)
-		if !strings.Contains(strings.ToLower(got), "violet") {
-			t.Fatalf("reply %q does not contain the result", got)
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+				s, err := realtimeRecorder(t, genai.ProviderOptionModel("moss-live-1.1")).ConnectRealtime(t.Context(),
+					genai.RealtimeOptionInstructions(tc.instructions), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{tc.tool}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				realtimetest.Close(t, s)
+				got := internaltest.BackgroundToolTurn(t, s, tc.prompt, tc.tool.Name, tc.result)
+				if !strings.Contains(strings.ToLower(got), tc.want) {
+					t.Fatalf("reply %q does not contain the result", got)
+				}
+			})
 		}
 	})
 

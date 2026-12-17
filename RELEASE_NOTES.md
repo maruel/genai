@@ -76,21 +76,35 @@
   and alibaba `RealtimeClientEvent` and `RealtimeServerEvent`. A field that
   events share with different value sets, such as moss `ServerData.Status`,
   stays a string and its doc names the enums.
+- While recording, `websocketrecord.Recorder` forwards a peer's close status
+  and reason to the other side, so a client sees why the provider ended the
+  session instead of an abnormal closure. Replay is unchanged.
+- Breaking: mistral exports its realtime transcription session as
+  `RealtimeSession`, with `SendRaw` to write one client message verbatim; type
+  assert the `ConnectRealtime` result to call it. The wire DTO of the session
+  state that `session.created` and `session.updated` report is renamed from
+  `RealtimeSession` to `RealtimeTranscriptionSession`, its client-python name.
+  Upgrade: rename uses of `mistral.RealtimeSession` that read
+  `RealtimeServerMessage.Session`.
 - Breaking: realtime tools carry execution hints. `genai.RealtimeOptionTools.Tools`
   and `genai.RealtimeUpdate.Tools` hold `genai.RealtimeTool`, which embeds
   `genai.ToolDef` and adds two hints whose zero values keep the previous
   behavior. `ReadOnly` states that the tool does not change state, like MCP
   `readOnlyHint`. `Async` requests a call that does not block the reply: the
   turn may end with `RealtimeEventTurnDone` before its result, and sending the
-  result starts a new response. moss declares an `Async` and `ReadOnly` tool
-  `async_query` with `read_only`. Every other tool is sync, and `ReadOnly`
-  marks it `read_only`: an `Async` tool with side effects stays sync, since
-  MOSS was not seen calling `async_effect` tools. gemini declares `Async` tools `NON_BLOCKING`. alibaba, llamacpp,
+  result starts a new response. moss declares an `Async` tool `async_query`
+  with `read_only` when it is `ReadOnly` and `async_effect` otherwise. Every
+  other tool is sync, and `ReadOnly` marks it `read_only`. gemini declares
+  `Async` tools `NON_BLOCKING`. alibaba, llamacpp,
   openaichat and openairesponses ignore both hints, so the turn waits for the
   result. Upgrade: wrap each declaration, e.g.
   `[]genai.RealtimeTool{{ToolDef: def}}`, and pass the same slice to
   `adapters.RealtimeWithToolCallLoop`, which now takes `[]genai.RealtimeTool`.
   `smoke.RealtimeSessionFactory` receives `[]genai.RealtimeTool`.
+- gemini `RealtimeOption.ResumeToolCalls` carries the calls still awaiting a
+  result into a session resumed with `ResumeHandle`, so the results of
+  `NON_BLOCKING` calls issued on the previous connection are accepted.
+  Previously the resumed session rejected them as unknown calls.
 - Breaking: `genai.RealtimeEventToolCallsCancelled` reports provider-cancelled
   tool calls in `RealtimeContent.ToolCallIDs`; stop them and drop their results.
   It replaces the gemini provider event `*gemini.ToolCallCancellation`, which is

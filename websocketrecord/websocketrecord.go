@@ -386,10 +386,17 @@ func (r *Recorder) relayBoth(ctx context.Context, c, u *websocket.Conn) {
 	<-errs //nolint:errcheck // Wait for the other relay to finish cleanup.
 }
 
+// relay forwards src's messages to dst. When src closes with a status, relay
+// closes dst with the same status and reason before returning, so that the
+// client sees why the provider ended the session; the handler's CloseNow would
+// otherwise leave it an abnormal closure.
 func (r *Recorder) relay(ctx context.Context, src, dst *websocket.Conn, dir string) error {
 	for {
 		typ, data, err := src.Read(ctx)
 		if err != nil {
+			if ce, ok := errors.AsType[websocket.CloseError](err); ok {
+				_ = dst.Close(ce.Code, ce.Reason)
+			}
 			return err
 		}
 		if err := r.record(dir, typ, data); err != nil {

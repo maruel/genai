@@ -216,6 +216,35 @@ func TestRecorder(t *testing.T) {
 			}
 			replayMessages(t, rec2.WSURL())
 		})
+		t.Run("upstream_close_reason", func(t *testing.T) {
+			t.Parallel()
+
+			// A provider that ends the session with a status and a reason, as Gemini
+			// does when prepayment credits run out.
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				c, err := websocket.Accept(w, r, nil)
+				if err != nil {
+					return
+				}
+				_ = c.Close(websocket.StatusInternalError, "Your prepayment credits are depleted")
+			}))
+			t.Cleanup(srv.Close)
+			rec := newRecorder(t, filepath.Join(t.TempDir(), "test"), "ws"+strings.TrimPrefix(srv.URL, "http"))
+			t.Cleanup(func() {
+				if err := rec.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			c, _, err := websocket.Dial(t.Context(), rec.WSURL(), nil) //nolint:bodyclose // coder/websocket owns the response body.
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = c.CloseNow() })
+			_, _, err = c.Read(t.Context())
+			if ce, ok := errors.AsType[websocket.CloseError](err); !ok || ce.Code != websocket.StatusInternalError || ce.Reason != "Your prepayment credits are depleted" {
+				t.Fatalf("Read() = %v, want the upstream close", err)
+			}
+		})
 	})
 	t.Run("error", func(t *testing.T) {
 		t.Parallel()

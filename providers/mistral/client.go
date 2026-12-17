@@ -113,7 +113,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	mod := genai.Modalities{genai.ModalityText}
 	if len(modalities) != 0 && !slices.Equal(modalities, mod) {
 		// https://docs.mistral.ai/agents/connectors/image_generation/
-		return nil, fmt.Errorf("unexpected option Modalities %s, only text is implemented (send PR to add support)", mod)
+		return nil, fmt.Errorf("unexpected option Modalities %s, only text is implemented (send PR to add support)", modalities)
 	}
 	t := base.DefaultTransport
 	if wrapper != nil {

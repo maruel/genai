@@ -106,7 +106,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	}
 	mod := genai.Modalities{genai.ModalityText}
 	if len(modalities) != 0 && !slices.Equal(modalities, mod) {
-		return nil, fmt.Errorf("unexpected option Modalities %s, only text is supported", mod)
+		return nil, fmt.Errorf("unexpected option Modalities %s, only text is supported", modalities)
 	}
 	switch model {
 	case "", string(genai.ModelCheap), string(genai.ModelGood), string(genai.ModelSOTA):

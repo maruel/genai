@@ -35,6 +35,11 @@ import (
 )
 
 // AssertType asserts the type of v and fails the test if it differs.
+//
+// It calls [testing.T.Fatalf], so call it from the test goroutine only.
+// Elsewhere, such as in an HTTP handler or a
+// [github.com/maruel/genai/internal/realtimetest.Peer] script, use a comma-ok
+// type assertion and report with [testing.T.Error].
 func AssertType[T any](t testing.TB, v any) T {
 	value, ok := v.(T)
 	if !ok {

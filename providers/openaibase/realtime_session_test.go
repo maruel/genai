@@ -122,9 +122,12 @@ func TestConnectRealtimeSession(t *testing.T) {
 			realtimetest.Write(t, ctx, ws, string(b))
 			// Read the image item sent by the client.
 			itemMsg := realtimetest.Read(t, ctx, ws)
-			item := internaltest.AssertType[map[string]any](t, itemMsg["item"])
-			content := internaltest.AssertType[[]any](t, item["content"])
-			part := internaltest.AssertType[map[string]any](t, content[0])
+			item, _ := itemMsg["item"].(map[string]any)
+			content, _ := item["content"].([]any)
+			var part map[string]any
+			if len(content) != 0 {
+				part, _ = content[0].(map[string]any)
+			}
 			detail, _ := part["detail"].(string)
 			imageDetailCh <- detail
 			// Emit newly surfaced server events.

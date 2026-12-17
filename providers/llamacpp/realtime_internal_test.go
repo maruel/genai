@@ -20,7 +20,6 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/maruel/genai"
-	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/internal/realtime"
 	"github.com/maruel/genai/internal/realtimetest"
 )
@@ -350,7 +349,11 @@ func TestRealtimeSessionUpdate(t *testing.T) {
 			t.Errorf("instructions %#v", m)
 		}
 		tools, _ := upd["tools"].([]any)
-		if len(tools) != 1 || internaltest.AssertType[map[string]any](t, tools[0])["name"] != "lookup" {
+		var tool map[string]any
+		if len(tools) == 1 {
+			tool, _ = tools[0].(map[string]any)
+		}
+		if tool["name"] != "lookup" {
 			t.Errorf("tools %#v", m)
 		}
 		expectRealtimeFrame(t, ctx, ws, "conversation.item.create")

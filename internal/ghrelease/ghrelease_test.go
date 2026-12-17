@@ -9,6 +9,7 @@ package ghrelease
 import (
 	"archive/tar"
 	"archive/zip"
+	"bytes"
 	"compress/gzip"
 	"io"
 	"net/http"
@@ -281,40 +282,40 @@ func TestDownloadFile(t *testing.T) {
 func TestDownloadAndExtract(t *testing.T) {
 	t.Parallel()
 
-	t.Run("TarZstStream", func(t *testing.T) {
-		t.Parallel()
+	for _, tc := range []struct {
+		name    string
+		file    string
+		content string
+	}{
+		{"TarZstStream", "archive.tar.zst", "zst-streamed"},
+		{"ZipFallback", "archive.zip", "zip-streamed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			writeTarZst(t, w, map[string]string{"dir/hello.txt": "zst-streamed"})
-		}))
-		t.Cleanup(srv.Close)
+			path := filepath.Join(t.TempDir(), tc.file)
+			createArchive(t, path, map[string]string{"dir/hello.txt": tc.content})
+			archive, err := os.ReadFile(path) //nolint:gosec // Test-owned path.
+			if err != nil {
+				t.Fatal(err)
+			}
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if _, err := w.Write(archive); err != nil {
+					t.Error(err)
+				}
+			}))
+			t.Cleanup(srv.Close)
 
-		dstDir := filepath.Join(t.TempDir(), "out")
-		if err := os.Mkdir(dstDir, 0o750); err != nil {
-			t.Fatal(err)
-		}
-		if err := DownloadAndExtract(t.Context(), srv.Client(), srv.URL+"/archive.tar.zst", dstDir, []string{"hello.txt"}, false); err != nil {
-			t.Fatal(err)
-		}
-		assertFileContent(t, filepath.Join(dstDir, "hello.txt"), "zst-streamed")
-	})
-	t.Run("ZipFallback", func(t *testing.T) {
-		t.Parallel()
-
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			writeZip(t, w, map[string]string{"dir/hello.txt": "zip-streamed"})
-		}))
-		t.Cleanup(srv.Close)
-
-		dstDir := filepath.Join(t.TempDir(), "out")
-		if err := os.Mkdir(dstDir, 0o750); err != nil {
-			t.Fatal(err)
-		}
-		if err := DownloadAndExtract(t.Context(), srv.Client(), srv.URL+"/archive.zip", dstDir, []string{"hello.txt"}, false); err != nil {
-			t.Fatal(err)
-		}
-		assertFileContent(t, filepath.Join(dstDir, "hello.txt"), "zip-streamed")
-	})
+			dstDir := filepath.Join(t.TempDir(), "out")
+			if err := os.Mkdir(dstDir, 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if err := DownloadAndExtract(t.Context(), srv.Client(), srv.URL+"/"+tc.file, dstDir, []string{"hello.txt"}, false); err != nil {
+				t.Fatal(err)
+			}
+			assertFileContent(t, filepath.Join(dstDir, "hello.txt"), tc.content)
+		})
+	}
 	t.Run("HTTPError", func(t *testing.T) {
 		t.Parallel()
 
@@ -333,11 +334,15 @@ func TestDownloadAndExtract(t *testing.T) {
 	t.Run("PreserveDir_TarGz", func(t *testing.T) {
 		t.Parallel()
 
+		var archive bytes.Buffer
+		writeTarGz(t, &archive, map[string]string{
+			"bin/ollama":      "binary",
+			"lib/ollama/a.so": "a",
+		})
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			writeTarGz(t, w, map[string]string{
-				"bin/ollama":      "binary",
-				"lib/ollama/a.so": "a",
-			})
+			if _, err := w.Write(archive.Bytes()); err != nil {
+				t.Error(err)
+			}
 		}))
 		t.Cleanup(srv.Close)
 

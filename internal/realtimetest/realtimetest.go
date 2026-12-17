@@ -28,6 +28,10 @@ import (
 
 // Peer starts a local WebSocket server and returns its ws:// URL. check may be
 // nil and runs before the upgrade. script runs for each accepted connection.
+//
+// check and script run on a server goroutine: they report failures with
+// [testing.T.Error] and return instead of calling [testing.T.Fatal]. When script returns and the
+// test has failed, Peer closes the connection so the client stops waiting.
 func Peer(t *testing.T, check func(*http.Request), script func(context.Context, *websocket.Conn)) string {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if check != nil {
@@ -46,6 +50,11 @@ func Peer(t *testing.T, check func(*http.Request), script func(context.Context, 
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		t.Cleanup(cancel)
 		script(ctx, ws)
+		if t.Failed() {
+			if err := ws.CloseNow(); err != nil && !errors.Is(err, net.ErrClosed) {
+				t.Error(err)
+			}
+		}
 	}))
 	t.Cleanup(srv.Close)
 	return srv.URL
@@ -81,7 +90,8 @@ func Close(t *testing.T, s genai.RealtimeSession) {
 	})
 }
 
-// Receive returns the next event and requires it to have kind k.
+// Receive returns the next event and requires it to have kind k. Call it from
+// the test goroutine.
 func Receive(t *testing.T, s genai.RealtimeSession, k genai.RealtimeEventKind) genai.RealtimeEvent {
 	next, stop := iter.Pull2(s.Receive(t.Context()))
 	defer stop()

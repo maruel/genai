@@ -291,19 +291,19 @@ func TestClient(t *testing.T) {
 
 			received := make(chan []map[string]any, 1)
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
-				s := internaltest.AssertType[map[string]any](t, setup["setup"])
+				s, _ := setup["setup"].(map[string]any)
 				if s["model"] != "models/gemini-3.8-live" {
 					t.Errorf("model: %v", s)
 				}
-				g := internaltest.AssertType[map[string]any](t, s["generationConfig"])
+				g, _ := s["generationConfig"].(map[string]any)
 				if !reflect.DeepEqual(g["responseModalities"], []any{"AUDIO"}) || len(g) != 1 {
 					t.Errorf("unexpected generation config: %v", g)
 				}
-				ri := internaltest.AssertType[map[string]any](t, s["realtimeInputConfig"])
+				ri, _ := s["realtimeInputConfig"].(map[string]any)
 				if ri["turnCoverage"] != "TURN_INCLUDES_ONLY_ACTIVITY" || ri["activityHandling"] != "START_OF_ACTIVITY_INTERRUPTS" {
 					t.Errorf("input config: %v", ri)
 				}
-				trans := internaltest.AssertType[map[string]any](t, s["inputAudioTranscription"])
+				trans, _ := s["inputAudioTranscription"].(map[string]any)
 				if !reflect.DeepEqual(trans["languageCodes"], []any{"en-US"}) {
 					t.Errorf("transcription: %v", trans)
 				}
@@ -502,7 +502,8 @@ func TestClient(t *testing.T) {
 			t.Parallel()
 
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
-				g := internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, setup["setup"])["generationConfig"])
+				s, _ := setup["setup"].(map[string]any)
+				g, _ := s["generationConfig"].(map[string]any)
 				c, ok := g["thinkingConfig"].(map[string]any)
 				if !ok || c["thinkingLevel"] != "low" || c["includeThoughts"] != true {
 					t.Errorf("thinking config: %v", g)
@@ -518,7 +519,8 @@ func TestClient(t *testing.T) {
 			t.Parallel()
 
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
-				g := internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, setup["setup"])["generationConfig"])
+				s, _ := setup["setup"].(map[string]any)
+				g, _ := s["generationConfig"].(map[string]any)
 				if c, ok := g["thinkingConfig"].(map[string]any); !ok || c["thinkingLevel"] != "high" || len(g) != 2 {
 					t.Errorf("generation config: %v", g)
 				}
@@ -536,12 +538,12 @@ func TestClient(t *testing.T) {
 				t.Parallel()
 
 				endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
-					g := internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, setup["setup"])["generationConfig"])
+					s, _ := setup["setup"].(map[string]any)
+					g, _ := s["generationConfig"].(map[string]any)
 					if c, ok := g["thinkingConfig"].(map[string]any); !ok || c["thinkingLevel"] != "low" {
 						t.Errorf("default thinking config: %v", g)
 					}
-					declarations := internaltest.AssertType[[]any](t, internaltest.AssertType[map[string]any](t, internaltest.AssertType[[]any](t, internaltest.AssertType[map[string]any](t, setup["setup"])["tools"])[0])["functionDeclarations"])
-					if got := internaltest.AssertType[map[string]any](t, declarations[0])["behavior"]; got != "NON_BLOCKING" {
+					if got := firstDeclaration(setup)["behavior"]; got != "NON_BLOCKING" {
 						t.Errorf("behavior=%v", got)
 					}
 					realtimetest.Write(t, ctx, ws, `{"serverContent":{"generationComplete":true,"turnComplete":true,"interactionStatus":"IN_PROGRESS"}}`)
@@ -594,9 +596,7 @@ func TestClient(t *testing.T) {
 
 			result := make(chan map[string]any, 1)
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
-				s := internaltest.AssertType[map[string]any](t, setup["setup"])
-				declarations := internaltest.AssertType[[]any](t, internaltest.AssertType[map[string]any](t, internaltest.AssertType[[]any](t, s["tools"])[0])["functionDeclarations"])
-				if internaltest.AssertType[map[string]any](t, declarations[0])["behavior"] != "BLOCKING" {
+				if firstDeclaration(setup)["behavior"] != "BLOCKING" {
 					t.Error("tools must block")
 				}
 				realtimetest.Write(t, ctx, ws, `{"toolCall":{"functionCalls":[{"name":"lookup","args":{"q":"a"}},{"id":"provided","name":"lookup","args":{}}]}}`)
@@ -805,8 +805,9 @@ func TestClient(t *testing.T) {
 
 			got := make(chan []map[string]any, 1)
 			endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, setup map[string]any) {
-				ri := internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, setup["setup"])["realtimeInputConfig"])
-				if internaltest.AssertType[map[string]any](t, ri["automaticActivityDetection"])["disabled"] != true {
+				s, _ := setup["setup"].(map[string]any)
+				ri, _ := s["realtimeInputConfig"].(map[string]any)
+				if aad, _ := ri["automaticActivityDetection"].(map[string]any); aad["disabled"] != true {
 					t.Error("manual VAD not disabled")
 				}
 				msgs := make([]map[string]any, 3)

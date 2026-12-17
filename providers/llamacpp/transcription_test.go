@@ -16,7 +16,6 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
-	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/internal/realtimetest"
 	"github.com/maruel/genai/providers/llamacpp"
 )
@@ -44,10 +43,10 @@ func testClientConnectTranscriptionRaw(t *testing.T) {
 			if m["type"] != "session.update" {
 				t.Error(m)
 			}
-			session := internaltest.AssertType[map[string]any](t, m["session"])
-			audio := internaltest.AssertType[map[string]any](t, session["audio"])
-			input := internaltest.AssertType[map[string]any](t, audio["input"])
-			transcription := internaltest.AssertType[map[string]any](t, input["transcription"])
+			session, _ := m["session"].(map[string]any)
+			audio, _ := session["audio"].(map[string]any)
+			input, _ := audio["input"].(map[string]any)
+			transcription, _ := input["transcription"].(map[string]any)
 			if transcription["prompt"] != "" {
 				t.Errorf("prompt reset was omitted: %v", transcription)
 			}

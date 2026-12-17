@@ -143,12 +143,11 @@ func TestClient(t *testing.T) {
 				commands := make(chan []map[string]any, 1)
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					setup := realtimeSetup(t, ctx, ws)
-					audio := internaltest.AssertType[map[string]any](t, setup["audio"])
-					input := internaltest.AssertType[map[string]any](t, audio["input"])
-					if input["turn_detection"] != nil || !reflect.DeepEqual(setup["output_modalities"], []any{"audio"}) {
+					input := realtimeAudioInput(setup)
+					if input == nil || input["turn_detection"] != nil || !reflect.DeepEqual(setup["output_modalities"], []any{"audio"}) {
 						t.Error("incorrect manual audio setup")
 					}
-					if transcription := internaltest.AssertType[map[string]any](t, input["transcription"]); transcription["language"] != "fr" {
+					if transcription, _ := input["transcription"].(map[string]any); transcription["language"] != "fr" {
 						t.Errorf("transcription language %#v", transcription)
 					}
 					got := make([]map[string]any, 0, 8)
@@ -386,7 +385,11 @@ func TestClient(t *testing.T) {
 
 				endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":{"id":"sess_test","type":"realtime"}}`)
-					setup := internaltest.AssertType[map[string]any](t, realtimetest.Read(t, ctx, ws)["session"])
+					setup, ok := realtimetest.Read(t, ctx, ws)["session"].(map[string]any)
+					if !ok {
+						t.Error("missing session")
+						return
+					}
 					setup["id"] = "sess_test"
 					setup["truncation"] = "auto"
 					b, err := json.Marshal(map[string]any{"type": "session.updated", "session": setup})
@@ -414,7 +417,11 @@ func TestClient(t *testing.T) {
 						t.Errorf("instructions %#v", m)
 					}
 					tools, _ := upd["tools"].([]any)
-					if len(tools) != 1 || internaltest.AssertType[map[string]any](t, tools[0])["name"] != "lookup" {
+					var tool map[string]any
+					if len(tools) == 1 {
+						tool, _ = tools[0].(map[string]any)
+					}
+					if tool["name"] != "lookup" {
 						t.Errorf("tools %#v", m)
 					}
 					if upd["tool_choice"] != "none" {
@@ -824,28 +831,48 @@ func TestClient(t *testing.T) {
 		t.Run("rejected effective configuration", func(t *testing.T) {
 			t.Parallel()
 
-			for name, mutate := range map[string]func(map[string]any){
-				"PCM rate": func(v map[string]any) {
-					internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["input"])["format"])["rate"] = 16000
+			for name, mutate := range map[string]func(*testing.T, map[string]any){
+				"PCM rate": func(t *testing.T, v map[string]any) {
+					format, ok := realtimeAudioInput(v)["format"].(map[string]any)
+					if !ok {
+						t.Errorf("session %#v", v)
+						return
+					}
+					format["rate"] = 16000
 				},
-				"output modality":      func(v map[string]any) { v["output_modalities"] = []string{"text"} },
-				"oversized modalities": func(v map[string]any) { v["output_modalities"] = []string{"audio", "audio"} },
-				"oversized declarations": func(v map[string]any) {
+				"output modality":      func(t *testing.T, v map[string]any) { v["output_modalities"] = []string{"text"} },
+				"oversized modalities": func(t *testing.T, v map[string]any) { v["output_modalities"] = []string{"audio", "audio"} },
+				"oversized declarations": func(t *testing.T, v map[string]any) {
 					tools := make([]any, 1025)
 					for i := range tools {
 						tools[i] = map[string]any{}
 					}
 					v["tools"] = tools
 				},
-				"unrequested transcription": func(v map[string]any) {
-					internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["input"])["transcription"] = map[string]any{"model": "unexpected"}
+				"unrequested transcription": func(t *testing.T, v map[string]any) {
+					in := realtimeAudioInput(v)
+					if in == nil {
+						t.Errorf("session %#v", v)
+						return
+					}
+					in["transcription"] = map[string]any{"model": "unexpected"}
 				},
-				"server VAD": func(v map[string]any) {
-					internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["input"])["turn_detection"] = nil
+				"server VAD": func(t *testing.T, v map[string]any) {
+					in := realtimeAudioInput(v)
+					if in == nil {
+						t.Errorf("session %#v", v)
+						return
+					}
+					in["turn_detection"] = nil
 				},
-				"instructions": func(v map[string]any) { v["instructions"] = "changed" },
-				"tool schema": func(v map[string]any) {
-					internaltest.AssertType[map[string]any](t, internaltest.AssertType[[]any](t, v["tools"])[0])["parameters"] = map[string]any{"type": "string"}
+				"instructions": func(t *testing.T, v map[string]any) { v["instructions"] = "changed" },
+				"tool schema": func(t *testing.T, v map[string]any) {
+					tool := realtimeFirstTool(v)
+					if tool == nil {
+						t.Errorf("session %#v", v)
+						return
+					}
+					tool["parameters"] = map[string]any{"type": "string"}
 				},
 			} {
 				t.Run(name, func(t *testing.T) {
@@ -854,9 +881,13 @@ func TestClient(t *testing.T) {
 					endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 						realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":{"id":"sess_test","type":"realtime"}}`)
 						m := realtimetest.Read(t, ctx, ws)
-						v := internaltest.AssertType[map[string]any](t, m["session"])
+						v, ok := m["session"].(map[string]any)
+						if !ok {
+							t.Errorf("setup %#v", m)
+							return
+						}
 						v["id"] = "sess_test"
-						mutate(v)
+						mutate(t, v)
 						b, err := json.Marshal(map[string]any{"type": "session.updated", "session": v})
 						if err != nil {
 							t.Error(err)
@@ -890,9 +921,14 @@ func TestClient(t *testing.T) {
 						t.Error(err)
 						return
 					}
-					v := internaltest.AssertType[map[string]any](t, m["session"])
+					v, ok := m["session"].(map[string]any)
+					tool := realtimeFirstTool(v)
+					if !ok || tool == nil {
+						t.Errorf("setup %#v", m)
+						return
+					}
 					v["id"] = "sess_test"
-					internaltest.AssertType[map[string]any](t, internaltest.AssertType[[]any](t, v["tools"])[0])["parameters"] = ack
+					tool["parameters"] = ack
 					b, err := json.Marshal(map[string]any{"type": "session.updated", "session": v})
 					if err != nil {
 						t.Error(err)
@@ -921,9 +957,14 @@ func TestClient(t *testing.T) {
 						t.Error(err)
 						return
 					}
-					v := internaltest.AssertType[map[string]any](t, m["session"])
+					v, ok := m["session"].(map[string]any)
+					tool := realtimeFirstTool(v)
+					if !ok || tool == nil {
+						t.Errorf("setup %#v", m)
+						return
+					}
 					v["id"] = "sess_test"
-					internaltest.AssertType[map[string]any](t, internaltest.AssertType[[]any](t, v["tools"])[0])["parameters"] = jsontext.Value(`{"type":"object","properties":{"n":{"minimum":9007199254740993}}}`)
+					tool["parameters"] = jsontext.Value(`{"type":"object","properties":{"n":{"minimum":9007199254740993}}}`)
 					b, err := json.Marshal(map[string]any{"type": "session.updated", "session": v})
 					if err != nil {
 						t.Error(err)
@@ -1139,14 +1180,19 @@ func TestClient(t *testing.T) {
 					endpoint := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 						realtimetest.Write(t, ctx, ws, `{"type":"session.created","session":{"id":"sess_test","type":"realtime"}}`)
 						m := realtimetest.Read(t, ctx, ws)
-						v := internaltest.AssertType[map[string]any](t, m["session"])
+						v, ok := m["session"].(map[string]any)
+						in := realtimeAudioInput(v)
+						if !ok || in == nil {
+							t.Errorf("setup %#v", m)
+							return
+						}
 						v["id"] = "sess_test"
 						var transcription any
 						if err := json.Unmarshal([]byte(got), &transcription); err != nil {
 							t.Error(err)
 							return
 						}
-						internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["input"])["transcription"] = transcription
+						in["transcription"] = transcription
 						b, err := json.Marshal(map[string]any{"type": "session.updated", "session": v})
 						if err != nil {
 							t.Error(err)
@@ -1859,6 +1905,25 @@ func realtimePeer(t *testing.T, script func(context.Context, *websocket.Conn)) s
 		}
 	}, script)
 	return "ws" + strings.TrimPrefix(u, "http")
+}
+
+// realtimeAudioInput returns session.audio.input of a session object, or nil
+// when it is missing.
+func realtimeAudioInput(session map[string]any) map[string]any {
+	audio, _ := session["audio"].(map[string]any)
+	in, _ := audio["input"].(map[string]any)
+	return in
+}
+
+// realtimeFirstTool returns session.tools[0] of a session object, or nil when
+// it is missing.
+func realtimeFirstTool(session map[string]any) map[string]any {
+	tools, _ := session["tools"].([]any)
+	if len(tools) == 0 {
+		return nil
+	}
+	tool, _ := tools[0].(map[string]any)
+	return tool
 }
 
 func realtimeSetup(t *testing.T, ctx context.Context, ws *websocket.Conn) map[string]any {

@@ -92,7 +92,11 @@ func TestClient(t *testing.T) {
 				commands := make(chan []map[string]any, 1)
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimetest.Write(t, ctx, ws, nativeSession)
-					setup := internaltest.AssertType[map[string]any](t, realtimetest.Read(t, ctx, ws)["session"])
+					setup, ok := realtimetest.Read(t, ctx, ws)["session"].(map[string]any)
+					if !ok {
+						t.Error("missing session")
+						return
+					}
 					if !reflect.DeepEqual(setup["output_modalities"], []any{"audio", "text"}) || setup["max_output_tokens"] != float64(128) {
 						t.Errorf("setup %#v", setup)
 					}
@@ -211,8 +215,13 @@ func TestClient(t *testing.T) {
 
 						remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 							realtimetest.Write(t, ctx, ws, nativeSession)
-							settings := internaltest.AssertType[map[string]any](t, realtimetest.Read(t, ctx, ws)["session"])
-							out := internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, settings["audio"])["output"])
+							settings, _ := realtimetest.Read(t, ctx, ws)["session"].(map[string]any)
+							audio, _ := settings["audio"].(map[string]any)
+							out, ok := audio["output"].(map[string]any)
+							if !ok {
+								t.Errorf("session %#v", settings)
+								return
+							}
 							if v, _ := out["voice"].(string); v != tc.want {
 								t.Errorf("requested voice %q, want %q", v, tc.want)
 							}
@@ -241,14 +250,18 @@ func TestClient(t *testing.T) {
 				textOnly := strings.Replace(nativeSession, `,"output":{"format":{"type":"audio/pcm","rate":24000}}`, "", 1)
 				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 					realtimetest.Write(t, ctx, ws, textOnly)
-					settings := internaltest.AssertType[map[string]any](t, realtimetest.Read(t, ctx, ws)["session"])
-					audio := internaltest.AssertType[map[string]any](t, settings["audio"])
+					settings, ok := realtimetest.Read(t, ctx, ws)["session"].(map[string]any)
+					if !ok {
+						t.Error("missing session")
+						return
+					}
+					audio, _ := settings["audio"].(map[string]any)
 					if _, ok := audio["output"]; ok {
 						t.Errorf("audio output requested: %v", audio)
 					}
-					format := internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, audio["input"])["format"])
-					if format["rate"] != float64(48000) {
-						t.Errorf("input format %v", format)
+					input, _ := audio["input"].(map[string]any)
+					if format, _ := input["format"].(map[string]any); format["rate"] != float64(48000) {
+						t.Errorf("input format %v", audio)
 					}
 					settings["id"] = "local"
 					b, err := json.Marshal(map[string]any{"type": "session.updated", "session": settings})
@@ -281,7 +294,11 @@ func TestClient(t *testing.T) {
 					frame := strings.ReplaceAll(strings.ReplaceAll(nativeSession, `"rate":16000`, `"rate":8000`), `"rate":24000`, `"rate":48000`)
 					realtimetest.Write(t, ctx, ws, frame)
 					m := realtimetest.Read(t, ctx, ws)
-					settings := internaltest.AssertType[map[string]any](t, m["session"])
+					settings, ok := m["session"].(map[string]any)
+					if !ok {
+						t.Errorf("setup %#v", m)
+						return
+					}
 					if mode, ok := settings["output_modalities"]; !ok || mode != nil {
 						t.Errorf("default output mode must be automatic (null), got %#v", settings)
 					}
@@ -349,7 +366,8 @@ func TestClient(t *testing.T) {
 					}
 					m := realtimetest.Read(t, ctx, ws)
 					if m["type"] != "response.cancel" {
-						t.Fatal("missing cancel")
+						t.Error("missing cancel")
+						return
 					}
 					for _, b := range []string{
 						`{"type":"response.created","response":{"id":"old"}}`,
@@ -595,17 +613,33 @@ func TestClient(t *testing.T) {
 						remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
 							realtimetest.Write(t, ctx, ws, nativeSession)
 							m := realtimetest.Read(t, ctx, ws)
-							v := internaltest.AssertType[map[string]any](t, m["session"])
+							v, ok := m["session"].(map[string]any)
+							if !ok {
+								t.Errorf("setup %#v", m)
+								return
+							}
 							v["id"] = "local"
+							audio, _ := v["audio"].(map[string]any)
 							switch field {
 							case "rate":
-								internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["output"])["format"])["rate"] = 16000
+								out, _ := audio["output"].(map[string]any)
+								format, ok := out["format"].(map[string]any)
+								if !ok {
+									t.Errorf("session %#v", v)
+									return
+								}
+								format["rate"] = 16000
 							case "modality":
 								v["output_modalities"] = []string{"audio", "text", "audio"}
 							case "tools":
 								v["tools"] = []any{map[string]any{"type": "function", "name": "extra", "parameters": map[string]any{"type": "object"}}}
 							case "transcription":
-								internaltest.AssertType[map[string]any](t, internaltest.AssertType[map[string]any](t, v["audio"])["input"])["transcription"] = map[string]any{"model": "ignored"}
+								input, ok := audio["input"].(map[string]any)
+								if !ok {
+									t.Errorf("session %#v", v)
+									return
+								}
+								input["transcription"] = map[string]any{"model": "ignored"}
 							}
 							b, err := json.Marshal(map[string]any{"type": "session.updated", "session": v})
 							if err != nil {

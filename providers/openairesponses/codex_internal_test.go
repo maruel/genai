@@ -141,7 +141,8 @@ func TestCredentialStore(t *testing.T) {
 				}
 				b, err := json.Marshal(refreshResponse{AccessToken: fakeToken(4102444800), RefreshToken: "rotated-refresh", IDToken: fakeToken(4102444800)})
 				if err != nil {
-					t.Fatal(err)
+					t.Error(err)
+					return nil, err
 				}
 				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(string(b))), Header: make(http.Header)}, nil
 			})}}

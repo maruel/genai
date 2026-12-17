@@ -18,7 +18,6 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/maruel/genai"
-	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/internal/realtimetest"
 	"github.com/maruel/genai/providers/gemini"
 )
@@ -58,6 +57,23 @@ func livePeer(t *testing.T, script func(context.Context, *websocket.Conn, map[st
 	return "ws" + strings.TrimPrefix(u, "http")
 }
 
+// firstDeclaration returns tools[0].functionDeclarations[0] of a Live setup
+// message, or nil when the message lacks it.
+func firstDeclaration(setup map[string]any) map[string]any {
+	s, _ := setup["setup"].(map[string]any)
+	tools, _ := s["tools"].([]any)
+	if len(tools) == 0 {
+		return nil
+	}
+	tool, _ := tools[0].(map[string]any)
+	decls, _ := tool["functionDeclarations"].([]any)
+	if len(decls) == 0 {
+		return nil
+	}
+	d, _ := decls[0].(map[string]any)
+	return d
+}
+
 func TestRealtimeVoiceActivity(t *testing.T) {
 	t.Parallel()
 	endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
@@ -82,7 +98,11 @@ func TestRealtimeContextUpdate(t *testing.T) {
 		update, _ := m["contextUpdate"].(map[string]any)
 		instr, _ := update["systemInstruction"].(map[string]any)
 		parts, _ := instr["parts"].([]any)
-		if len(parts) != 1 || internaltest.AssertType[map[string]any](t, parts[0])["text"] != "be terse" {
+		var part map[string]any
+		if len(parts) == 1 {
+			part, _ = parts[0].(map[string]any)
+		}
+		if part["text"] != "be terse" {
 			t.Errorf("instructions %#v", m)
 		}
 		if _, ok := update["tools"]; ok {
@@ -107,7 +127,11 @@ func TestRealtimeContextUpdate(t *testing.T) {
 		update, _ = m["contextUpdate"].(map[string]any)
 		tools, _ = update["tools"].(map[string]any)
 		decls, _ := tools["tools"].([]any)
-		if len(decls) != 1 || internaltest.AssertType[map[string]any](t, decls[0])["functionDeclarations"] == nil {
+		var decl map[string]any
+		if len(decls) == 1 {
+			decl, _ = decls[0].(map[string]any)
+		}
+		if decl["functionDeclarations"] == nil {
 			t.Errorf("auto did not restore tools: %#v", m)
 		}
 		close(sent)
@@ -203,7 +227,8 @@ func TestRealtimeResumeToolCalls(t *testing.T) {
 			got <- nil
 			return
 		}
-		got <- internaltest.AssertType[map[string]any](t, fr[0])
+		r, _ := fr[0].(map[string]any)
+		got <- r
 	})
 	s, err := liveClient(t).ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint, ResumeHandle: "h", ResumeToolCalls: []genai.ToolCall{{ID: "genai-gemini-1", Name: "f"}}})
 	if err != nil {

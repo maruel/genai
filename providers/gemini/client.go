@@ -559,7 +559,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	if o.SessionResumption || o.ResumeHandle != "" {
 		setup.SessionResumption = &LiveSessionResumption{Handle: o.ResumeHandle}
 	}
-	if o.Compression != nil {
+	if !o.Compression.Disabled {
 		setup.ContextWindowCompression = &LiveCompression{TriggerTokens: o.Compression.TriggerTokens, SlidingWindow: LiveSlidingWindow{TargetTokens: o.Compression.TargetTokens}}
 	}
 	data, err := json.Marshal(LiveClientMessage{Setup: setup}, internal.JSONMarshalOptions)

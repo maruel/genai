@@ -25,6 +25,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/realtime"
 	"github.com/maruel/genai/websocketrecord"
 )
 
@@ -102,9 +103,12 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 	s, err := r.Provider.ConnectRealtime(ctx, opts...)
 	if err != nil {
 		if !r.Updating {
-			// A refusal is a result whose fixture keeps its call number. Any other
-			// failure must not leave a fixture that the next run replays as one.
-			if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
+			// A refusal, from genai or a server close, is a result whose fixture
+			// keeps its call number. Any other failure must not leave a fixture
+			// that the next run replays as one.
+			_, unsupported := errors.AsType[*base.ErrNotSupported](err)
+			_, closed := errors.AsType[*realtime.CloseError](err)
+			if unsupported || closed {
 				return nil, errors.Join(err, rec.Close())
 			}
 			return nil, errors.Join(err, rec.Discard())

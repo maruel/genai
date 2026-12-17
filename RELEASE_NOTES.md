@@ -1,5 +1,11 @@
 # Pending genai release notes
 
+- Breaking: gemini Live sessions enable sliding-window context compression by
+  default, so they outlive the context window by dropping the oldest turns, as
+  OpenAI Realtime's default truncation does, and audio sessions no longer end
+  after 15 minutes. `gemini.RealtimeOption.Compression` is a value: set
+  `Compression.Disabled` to keep the previous behavior, and drop
+  `&gemini.RealtimeCompression{}`, now the default.
 - A client for a model whose realtime sessions the scoreboard measured
   speaking reports those sessions' outputs from `OutputModalities` when
   `ProviderOptionModalities` is unset: audio for gemini live models, and audio

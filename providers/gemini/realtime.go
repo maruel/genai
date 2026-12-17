@@ -63,8 +63,9 @@ type RealtimeOption struct {
 	// toolCall. Gemini also accepted an ID it never issued: the server does not
 	// check response IDs, so the session's own correlation is the only check.
 	ResumeToolCalls []genai.ToolCall
-	// Compression enables Gemini's sliding-window context compression.
-	Compression *RealtimeCompression
+	// Compression configures sliding-window context compression, which
+	// sessions enable by default.
+	Compression RealtimeCompression
 	// PingInterval and PingTimeout control idle transport health. Zero selects
 	// 30 seconds and 10 seconds respectively; values must not be negative.
 	PingInterval time.Duration
@@ -97,7 +98,10 @@ func (o *RealtimeOption) Validate() error {
 			return fmt.Errorf("gemini live resumed tool call ID %q is duplicated", c.ID)
 		}
 	}
-	if c := o.Compression; c != nil {
+	if c := o.Compression; c.Disabled || c.TriggerTokens != 0 || c.TargetTokens != 0 {
+		if c.Disabled && (c.TriggerTokens != 0 || c.TargetTokens != 0) {
+			return errors.New("gemini live compression token counts require compression")
+		}
 		if c.TriggerTokens < 0 || c.TargetTokens < 0 {
 			return errors.New("gemini live compression token counts must not be negative")
 		}
@@ -110,13 +114,17 @@ func (o *RealtimeOption) Validate() error {
 
 // RealtimeCompression configures Gemini's sliding-window context reduction.
 //
-// Compression lifts the 15-minute limit on audio-only sessions. A zero
+// Compression drops the oldest turns once the context reaches TriggerTokens,
+// so a session outlives the context window as with OpenAI Realtime's default
+// truncation. It also lifts the 15-minute limit on audio-only sessions.
+// Disabled turns it off; the session then ends at those limits. A zero
 // TriggerTokens selects 80% of the model's context window; a zero TargetTokens
 // selects half the trigger. An explicit TargetTokens must be below an explicit
 // TriggerTokens.
 //
 // Documented at https://ai.google.dev/api/live#ContextWindowCompressionConfig
 type RealtimeCompression struct {
+	Disabled      bool
 	TriggerTokens int64
 	TargetTokens  int64
 }

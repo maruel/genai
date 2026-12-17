@@ -788,9 +788,11 @@ func realtimeNormalizeAnswer(s string) string {
 	return strings.Join(strings.Fields(strings.Map(normalize, s)), " ")
 }
 
-// realtimeHasToolAnswer reports whether s contains the expected tool answer.
+// realtimeHasToolAnswer reports whether s contains the expected tool answer,
+// with its number spelled out or as a digit.
 func realtimeHasToolAnswer(s string) bool {
-	return strings.Contains(realtimeNormalizeAnswer(s), realtimeToolCode)
+	n := realtimeNormalizeAnswer(s)
+	return strings.Contains(n, realtimeToolCode) || strings.Contains(n, "violet 7")
 }
 
 // realtimeCancel qualifies that a cancel interrupts a generating response.

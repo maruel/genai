@@ -493,6 +493,26 @@ func TestRunRealtime(t *testing.T) {
 			}
 		})
 
+		t.Run("audio tool accepts the code as digits", func(t *testing.T) {
+			t.Parallel()
+
+			f := newFakeRealtimeFactory(t)
+			f.info.Capabilities.AudioCommit = true
+			f.audioTool = fakeToolCalls
+			f.audioToolResults = []genai.RealtimeEvent{
+				{Kind: genai.RealtimeEventTranscriptOutput, ResponseID: "answer", Content: genai.RealtimeContent{Text: "Violet 7."}},
+				{Kind: genai.RealtimeEventContentAudio, ResponseID: "answer", Content: genai.RealtimeContent{Audio: []byte{1, 0}}},
+				{Kind: genai.RealtimeEventTurnDone, ResponseID: "answer"},
+			}
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p := probeResult(t, &report, smoke.RealtimeProbeAudioTool); p.Failed || p.Skipped {
+				t.Fatalf("audio tool probe=%+v", p)
+			}
+		})
+
 		t.Run("audio tool uses its own audio capability", func(t *testing.T) {
 			t.Parallel()
 

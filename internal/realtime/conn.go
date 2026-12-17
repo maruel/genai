@@ -200,7 +200,7 @@ func (c *Conn) fail(ctx context.Context, err error) error {
 		// sharing a status, such as Gemini Live's 1008 causes. RFC 6455 caps
 		// it at 123 bytes.
 		if ce, ok := errors.AsType[websocket.CloseError](err); ok {
-			err = fmt.Errorf("realtime WebSocket closed (status %d): %q", ce.Code, ce.Reason)
+			err = &CloseError{Code: int(ce.Code), Reason: ce.Reason}
 		} else {
 			// Transport errors can embed local addresses; preserve the category only.
 			err = errors.New("realtime WebSocket I/O failed")
@@ -208,4 +208,15 @@ func (c *Conn) fail(ctx context.Context, err error) error {
 	}
 	c.cancel(err)
 	return c.Err()
+}
+
+// CloseError is a close the server sent with a status other than normal
+// closure or going away: the server's answer, not a transport failure.
+type CloseError struct {
+	Code   int
+	Reason string
+}
+
+func (e *CloseError) Error() string {
+	return fmt.Sprintf("realtime WebSocket closed (status %d): %q", e.Code, e.Reason)
 }

@@ -73,7 +73,10 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 			if v.OutputTranscription {
 				unsupported = append(unsupported, "RealtimeOptionAudio.OutputTranscription")
 			}
-			lang, err := realtime.PrimaryLanguage("OpenAI", v.InputLanguage)
+			if v.OutputLanguage != "" {
+				unsupported = append(unsupported, "RealtimeOptionAudio.OutputLanguage")
+			}
+			lang, err := realtime.PrimaryLanguage("OpenAI", "RealtimeOptionAudio.InputLanguage", v.InputLanguage)
 			if err != nil {
 				return nil, err
 			}

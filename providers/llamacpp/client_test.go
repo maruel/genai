@@ -204,11 +204,12 @@ func TestClient(t *testing.T) {
 			t.Run("voice", func(t *testing.T) {
 				t.Parallel()
 
-				// The server reports its --tts-voice default when the client
-				// requests none, and the requested voice otherwise.
-				for _, tc := range []struct{ name, want, server string }{
-					{"server default", "", "male"},
-					{"requested", "female", "female"},
+				// The server reports its --tts-voice and --tts-lang defaults when
+				// the client requests none, and the requested values otherwise.
+				// The output language travels as its primary language.
+				for _, tc := range []struct{ name, want, server, tag, lang, serverLang string }{
+					{"server default", "", "male", "", "", "en"},
+					{"requested", "female", "female", "fr-CA", "fr", "fr"},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
 						t.Parallel()
@@ -225,7 +226,11 @@ func TestClient(t *testing.T) {
 							if v, _ := out["voice"].(string); v != tc.want {
 								t.Errorf("requested voice %q, want %q", v, tc.want)
 							}
+							if l, _ := out["language"].(string); l != tc.lang {
+								t.Errorf("requested language %q, want %q", l, tc.lang)
+							}
 							out["voice"] = tc.server
+							out["language"] = tc.serverLang
 							settings["id"] = "local"
 							b, err := json.Marshal(map[string]any{"type": "session.updated", "session": settings})
 							if err != nil {
@@ -235,7 +240,7 @@ func TestClient(t *testing.T) {
 							realtimetest.Write(t, ctx, ws, string(b))
 							_, _, _ = ws.Read(ctx)
 						})
-						s, err := realtimeClient(t, remote).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{Voice: tc.want})
+						s, err := realtimeClient(t, remote).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{Voice: tc.want, OutputLanguage: tc.tag})
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -538,6 +543,20 @@ func TestClient(t *testing.T) {
 				_, err := realtimeClient(t, remote).ConnectRealtime(t.Context(), genai.Modalities{genai.ModalityAudio})
 				if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
 					t.Fatalf("error = %v, want ErrNotSupported", err)
+				}
+			})
+			t.Run("output language from a text-only model", func(t *testing.T) {
+				t.Parallel()
+
+				textOnly := strings.Replace(nativeSession, `,"output":{"format":{"type":"audio/pcm","rate":24000}}`, "", 1)
+				remote := realtimePeer(t, func(ctx context.Context, ws *websocket.Conn) {
+					realtimetest.Write(t, ctx, ws, textOnly)
+					_, _, _ = ws.Read(ctx)
+				})
+				_, err := realtimeClient(t, remote).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{OutputLanguage: "fr-CA"}, genai.Modalities{genai.ModalityText})
+				e, ok := errors.AsType[*base.ErrNotSupported](err)
+				if !ok || !slices.Equal(e.Options, []string{"RealtimeOptionAudio.OutputLanguage"}) {
+					t.Fatalf("got %v, want ErrNotSupported for RealtimeOptionAudio.OutputLanguage", err)
 				}
 			})
 			t.Run("malformed native formats before setup write", func(t *testing.T) {

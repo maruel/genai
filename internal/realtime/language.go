@@ -2,7 +2,7 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// Input language mapping for providers that take an ISO-639-1 code.
+// Language mapping for providers that take an ISO-639-1 code.
 
 package realtime
 
@@ -16,9 +16,9 @@ import (
 
 // PrimaryLanguage returns the ISO-639-1 primary language of a BCP 47 tag that
 // [genai.RealtimeOptionAudio.Validate] accepted, or "" for an empty tag. A
-// language without a two-letter code is [base.ErrNotSupported]; provider names
-// the caller in that error.
-func PrimaryLanguage(provider, tag string) (string, error) {
+// language without a two-letter code is [base.ErrNotSupported] naming option,
+// such as "RealtimeOptionAudio.OutputLanguage"; provider names the caller.
+func PrimaryLanguage(provider, option, tag string) (string, error) {
 	if tag == "" {
 		return "", nil
 	}
@@ -30,5 +30,5 @@ func PrimaryLanguage(provider, tag string) (string, error) {
 	if s := b.String(); len(s) == 2 {
 		return s, nil
 	}
-	return "", fmt.Errorf("%s realtime input language %q has no ISO-639-1 code: %w", provider, tag, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputLanguage"}})
+	return "", fmt.Errorf("%s realtime language %q has no ISO-639-1 code: %w", provider, tag, &base.ErrNotSupported{Options: []string{option}})
 }

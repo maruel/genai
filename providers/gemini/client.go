@@ -370,6 +370,18 @@ func (c *Client) HTTPClient() *http.Client {
 // RealtimeOptionAudio.InputLanguage is sent as a languageCodes hint, for
 // transcription sessions and input transcription alike; it biases recognition
 // and does not force the language.
+// RealtimeOptionAudio.OutputLanguage is sent as speechConfig.languageCode,
+// which https://aistudio.google.com/docs/live-api/capabilities documents for
+// gemini-live-1, gemini-3.8-live, gemini-3.8-live-extended-thinking and
+// gemini-4-live as "voice language and accent conditioning"; without it,
+// prebuilt voices are conditioned on en-US. It does not select the reply
+// language: state that in the instructions. Observed 2026-12-17 on all but
+// gemini-live-1: fr-FR and ja-JP were accepted, yet an English text turn was
+// still answered in English, and with French instructions gemini-3.5-flash
+// judged the reply audio "French, standard accent" with or without fr-FR.
+// gemini-4-live and gemini-3.8-live also accepted unlisted tags such as fr-CA,
+// zh-TW, haw and qaa, so the tag is passed through unchecked. Transcription
+// sessions reject it.
 //
 // The session is a [*RealtimeSession]. Type assert the interface result to call
 // [RealtimeSession.SendRaw].
@@ -431,9 +443,15 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			// https://aistudio.google.com/docs/live-api/capabilities
 			inputFormat = o.InputFormat
 			inputLanguage = o.InputLanguage
+			if o.Voice != "" || o.OutputLanguage != "" {
+				setup.GenerationConfig.SpeechConfig = &SpeechConfig{LanguageCode: o.OutputLanguage}
+			}
 			if o.Voice != "" {
 				conversation = append(conversation, "RealtimeOptionAudio.Voice")
-				setup.GenerationConfig.SpeechConfig = &SpeechConfig{VoiceConfig: VoiceConfig{PrebuiltVoiceConfig: PrebuiltVoiceConfig{VoiceName: o.Voice}}}
+				setup.GenerationConfig.SpeechConfig.VoiceConfig = VoiceConfig{PrebuiltVoiceConfig: PrebuiltVoiceConfig{VoiceName: o.Voice}}
+			}
+			if o.OutputLanguage != "" {
+				conversation = append(conversation, "RealtimeOptionAudio.OutputLanguage")
 			}
 			if o.InputTranscription {
 				setup.InputAudioTranscription = &AudioTranscriptionConfig{}

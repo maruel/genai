@@ -273,10 +273,13 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			if v.OutputTranscription {
 				unsupported = append(unsupported, "RealtimeOptionAudio.OutputTranscription")
 			}
+			if v.OutputLanguage != "" {
+				unsupported = append(unsupported, "RealtimeOptionAudio.OutputLanguage")
+			}
 			if r := v.InputFormat.SampleRate; r != 0 {
 				cfg.AudioFormat.SampleRate = r
 			}
-			lang, err := realtime.PrimaryLanguage("Mistral", v.InputLanguage)
+			lang, err := realtime.PrimaryLanguage("Mistral", "RealtimeOptionAudio.InputLanguage", v.InputLanguage)
 			if err != nil {
 				return nil, err
 			}

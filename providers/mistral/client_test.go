@@ -238,6 +238,10 @@ func TestClient(t *testing.T) {
 					t.Errorf("%+v: %v", opts, err)
 				}
 			}
+			_, err := c.ConnectRealtime(t.Context(), genai.RealtimeOptionTranscription{}, &genai.RealtimeOptionAudio{OutputLanguage: "fr-CA"})
+			if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok || !slices.Equal(e.Options, []string{"RealtimeOptionAudio.OutputLanguage"}) {
+				t.Errorf("output language: got %v, want ErrNotSupported for RealtimeOptionAudio.OutputLanguage", err)
+			}
 			for _, opts := range [][]genai.RealtimeOption{
 				{nil},
 				{genai.RealtimeOptionTranscription{}, genai.RealtimeOptionTranscription{}},

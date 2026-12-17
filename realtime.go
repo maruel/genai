@@ -123,6 +123,14 @@ type RealtimeOptionAudio struct {
 	// may force the language or only bias recognition. A provider without one
 	// returns base.ErrNotSupported.
 	InputLanguage string
+	// OutputLanguage is the BCP 47 tag of the language the model replies in,
+	// for conversation sessions. Empty lets the model choose, usually the
+	// user's language. The provider passes it to the model's native setting,
+	// which may force the language or only bias it; each provider's
+	// ConnectRealtime documents which. A provider without one returns
+	// base.ErrNotSupported, so callers that also name the language in the
+	// instructions can retry without it.
+	OutputLanguage string
 	// InputFormat requests the format of [RealtimeInputContent.Audio]; the
 	// provider resamples it to the model rate. Zero keeps the provider's native
 	// format. A provider that cannot accept the rate returns
@@ -145,6 +153,11 @@ func (o *RealtimeOptionAudio) Validate() error {
 			return fmt.Errorf("input language %q: %w", o.InputLanguage, err)
 		}
 	}
+	if o.OutputLanguage != "" {
+		if _, err := language.Parse(o.OutputLanguage); err != nil {
+			return fmt.Errorf("output language %q: %w", o.OutputLanguage, err)
+		}
+	}
 	return nil
 }
 
@@ -158,8 +171,8 @@ func (o *RealtimeOptionAudio) Validate() error {
 // documents whether the session accepts another utterance afterwards.
 //
 // [RealtimeOptionAudio] may select InputFormat and InputLanguage. Providers
-// reject a voice, output transcription, instructions, tools, output modalities
-// and server turn detection.
+// reject a voice, an output language, output transcription, instructions,
+// tools, output modalities and server turn detection.
 type RealtimeOptionTranscription struct{}
 
 // Validate implements [RealtimeOption].

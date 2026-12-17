@@ -13,6 +13,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -39,7 +40,8 @@ func testConnectRealtime(t *testing.T) {
 			cfg, _ := setup["session"].(map[string]any)
 			vad, _ := cfg["turn_detection"].(map[string]any)
 			asr, _ := cfg["input_audio_transcription"].(map[string]any)
-			if setup["type"] != "session.update" || vad["type"] != "server_vad" || asr["language"] != "fr" {
+			out, _ := cfg["output_audio"].(map[string]any)
+			if setup["type"] != "session.update" || vad["type"] != "server_vad" || asr["language"] != "fr" || out["language"] != "fr" {
 				t.Errorf("unexpected session setup %#v", setup)
 			}
 			realtimetest.Write(t, ctx, ws, `{"type":"session.updated","session":{"id":"session-1","model":"qwen-audio-3.1-realtime-flash","modalities":["text","audio"],"turn_detection":{"type":"server_vad"}}}`)
@@ -63,7 +65,7 @@ func testConnectRealtime(t *testing.T) {
 		}
 		internaltest.CleanupCloser(t, c)
 		s, err := c.ConnectRealtime(t.Context(), &alibaba.RealtimeOption{Endpoint: "ws" + strings.TrimPrefix(u, "http")},
-			genai.RealtimeTurnServer, &genai.RealtimeOptionAudio{InputTranscription: true, InputLanguage: "fr-CA"})
+			genai.RealtimeTurnServer, &genai.RealtimeOptionAudio{InputTranscription: true, InputLanguage: "fr-CA", OutputLanguage: "fr-CA"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -172,6 +174,17 @@ func testConnectRealtime(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Run("unlisted output language", func(t *testing.T) {
+			c, err := alibaba.New(t.Context(), alibaba.BackendIntl, genai.ProviderOptionAPIKey("local-test"), genai.ProviderOptionModel(realtimeFlash))
+			if err != nil {
+				t.Fatal(err)
+			}
+			internaltest.CleanupCloser(t, c)
+			_, err = c.ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{OutputLanguage: "nl-BE"})
+			if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok || !slices.Equal(e.Options, []string{"RealtimeOptionAudio.OutputLanguage"}) {
+				t.Fatalf("ConnectRealtime() = %v", err)
+			}
+		})
 		for _, tc := range []struct {
 			name  string
 			event string

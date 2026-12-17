@@ -97,6 +97,7 @@ type realtimeConfig struct {
 	tools        *[]Tool
 	toolModes    map[string]ExecutionMode
 	outputRate   int
+	reply        base.Nullable[ReplyLanguage]
 }
 
 // RealtimeSession is the concrete MOSS-Live session returned by
@@ -254,8 +255,8 @@ func (s *RealtimeSession) setup(ctx context.Context, cfg *realtimeConfig) error 
 			return errors.New("moss realtime server did not accept the requested voice")
 		}
 	}
-	if cfg.instructions != nil || cfg.tools != nil {
-		if err := s.write(ctx, &ClientMessage{Action: ClientSessionUpdate, Session: &SessionConfig{Instructions: cfg.instructions, Tools: cfg.tools}}); err != nil {
+	if cfg.instructions != nil || cfg.tools != nil || cfg.reply.Set {
+		if err := s.write(ctx, &ClientMessage{Action: ClientSessionUpdate, Session: &SessionConfig{Instructions: cfg.instructions, Tools: cfg.tools, ReplyLanguage: cfg.reply}}); err != nil {
 			return err
 		}
 		if m, err = s.await(ctx, ServerSessionUpdated); err != nil {

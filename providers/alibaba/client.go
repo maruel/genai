@@ -247,6 +247,13 @@ func (c *Client) HTTPClient() *http.Client {
 // chat URL. Server VAD is the default. Audio output includes a transcript.
 // Tool calls block the response, so it ignores [genai.RealtimeTool.ReadOnly]
 // and [genai.RealtimeTool.Async].
+// [genai.RealtimeOptionAudio.OutputLanguage] sets output_audio.language to its
+// primary language, one of the [RealtimeLanguage] values. The docs scope it to
+// speech synthesis: the model makes "a best effort to produce speech in the
+// target language" and "the language of the response text is not changed", so
+// state the language in the instructions too. Observed 2026-12-17: fr made no
+// difference to an English text turn's reply, nor to the judged accent of a
+// French reply. Text-only sessions reject it.
 // The native formats are mono PCM16LE at 16 kHz input and 24 kHz output.
 // See https://docs.qwencloud.com/api-reference/qwen-audio-realtime/websocket-access.
 //
@@ -306,8 +313,18 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			}
 			cfg.Voice = o.Voice
 			outputTranscript = o.OutputTranscription
+			if o.OutputLanguage != "" {
+				lang, err := realtime.PrimaryLanguage(c.Name(), "RealtimeOptionAudio.OutputLanguage", o.OutputLanguage)
+				if err != nil {
+					return nil, err
+				}
+				if err := RealtimeLanguage(lang).Validate(); err != nil {
+					return nil, fmt.Errorf("alibaba realtime: %w: %w", err, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputLanguage"}})
+				}
+				cfg.OutputAudio = &RealtimeOutputAudio{Language: RealtimeLanguage(lang)}
+			}
 			if o.InputTranscription || o.InputLanguage != "" {
-				lang, err := realtime.PrimaryLanguage(c.Name(), o.InputLanguage)
+				lang, err := realtime.PrimaryLanguage(c.Name(), "RealtimeOptionAudio.InputLanguage", o.InputLanguage)
 				if err != nil {
 					return nil, err
 				}
@@ -331,15 +348,18 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		return nil, fmt.Errorf("alibaba realtime model %q: %w", c.impl.Model, &base.ErrNotSupported{})
 	}
 	audio := slices.Contains(cfg.Modalities, genai.ModalityAudio)
-	if !audio && (outputTranscript || cfg.Voice != "") {
+	if !audio && (outputTranscript || cfg.Voice != "" || cfg.OutputAudio != nil) {
 		var audioOpts []string
+		if cfg.OutputAudio != nil {
+			audioOpts = append(audioOpts, "RealtimeOptionAudio.OutputLanguage")
+		}
 		if outputTranscript {
 			audioOpts = append(audioOpts, "RealtimeOptionAudio.OutputTranscription")
 		}
 		if cfg.Voice != "" {
 			audioOpts = append(audioOpts, "RealtimeOptionAudio.Voice")
 		}
-		return nil, fmt.Errorf("alibaba realtime text output cannot request voice or output transcription: %w", &base.ErrNotSupported{Options: audioOpts})
+		return nil, fmt.Errorf("alibaba realtime text output cannot request a voice, a speech language or output transcription: %w", &base.ErrNotSupported{Options: audioOpts})
 	}
 	ws, err := realtime.Dial(ctx, endpoint+"?model="+realtimeFlash, c.HTTPClient(), 4<<20, 0, 0)
 	if err != nil {

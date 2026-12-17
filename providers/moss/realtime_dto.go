@@ -371,6 +371,18 @@ const (
 // ReplyLanguage is the language of the model's replies.
 type ReplyLanguage string
 
+// Validate rejects a value the server does not list, such as zh-CN, which
+// fails the whole session.update. Empty is valid and means [ReplyAuto].
+func (l ReplyLanguage) Validate() error {
+	switch l {
+	case "", ReplyAuto, ReplyChinese, ReplyEnglish, ReplyFrench, ReplyGerman, ReplyGreek, ReplyIndonesian, ReplyItalian,
+		ReplyJapanese, ReplyKorean, ReplyMalay, ReplyPortuguese, ReplyRussian, ReplySpanish, ReplyTurkish:
+		return nil
+	default:
+		return fmt.Errorf("moss reply language %q is not supported", string(l))
+	}
+}
+
 // Reply languages.
 const (
 	// ReplyAuto follows the user's language, as null or an empty string do.

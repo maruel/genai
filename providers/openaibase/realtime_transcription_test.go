@@ -11,6 +11,7 @@ import (
 	"errors"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -57,6 +58,10 @@ func TestConnectTranscriptionSession(t *testing.T) {
 		}
 		if _, err := ConnectRealtimeSession(t.Context(), http.DefaultClient, "", genai.RealtimeOptionTranscription{}); err == nil {
 			t.Error("empty model accepted")
+		}
+		_, err := connect(t, "", &genai.RealtimeOptionAudio{OutputLanguage: "fr-CA"})
+		if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok || !slices.Equal(e.Options, []string{"RealtimeOptionAudio.OutputLanguage"}) {
+			t.Errorf("output language: got %v, want ErrNotSupported for RealtimeOptionAudio.OutputLanguage", err)
 		}
 	})
 	t.Run("rejected setup", func(t *testing.T) {

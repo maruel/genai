@@ -25,12 +25,13 @@ func TestPrimaryLanguage(t *testing.T) {
 		{in: "FR", want: "fr"},
 		{in: "zh-Hant-TW", want: "zh"},
 	} {
-		got, err := realtime.PrimaryLanguage("test", tc.in)
+		got, err := realtime.PrimaryLanguage("test", "RealtimeOptionAudio.InputLanguage", tc.in)
 		if err != nil || got != tc.want {
 			t.Errorf("PrimaryLanguage(%q) = %q, %v; want %q", tc.in, got, err, tc.want)
 		}
 	}
-	if _, err := realtime.PrimaryLanguage("test", "fil"); !errors.As(err, new(*base.ErrNotSupported)) {
+	_, err := realtime.PrimaryLanguage("test", "RealtimeOptionAudio.OutputLanguage", "fil")
+	if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok || len(e.Options) != 1 || e.Options[0] != "RealtimeOptionAudio.OutputLanguage" {
 		t.Errorf("language without an ISO-639-1 code: %v", err)
 	}
 }

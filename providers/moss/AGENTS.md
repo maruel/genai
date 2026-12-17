@@ -69,9 +69,14 @@ API key env var: `MOSS_API_KEY`.
   - Not observed: timeout (needs 120 s per session).
 - `GET /v1/audio/voices` lists voice IDs, mostly user-cloned community voices, so the scoreboard lists
   none.
+- `RealtimeOptionAudio.OutputLanguage` sends its primary language as `reply_language` in the setup
+  `session.update`; a language outside `ReplyLanguage` is `ErrNotSupported`. The API has no input or
+  transcription language setting, so the session rejects `RealtimeOptionAudio.InputLanguage`.
+- Observed live 2026-12-17: under "Follow the user's request exactly.", the text turn "Say hello. Use only
+  one word." got "你好" without `reply_language` (5 of 5) and "Hello." with `en` (5 of 5). With `fr`, "What
+  is the capital of Italy?" got "La capitale de l'Italie est Rome.": the setting forces the reply language.
 - The session does not implement video, persona, scenario presets, standby (`idle_timeout_s`,
-  `wake_policy`), `reply_language`, memory scopes, delegation, task revise or cancel,
-  or image content parts.
+  `wake_policy`), memory scopes, delegation, task revise or cancel, or image content parts.
 - Recordings: `RECORD=failure_only go test ./providers/moss -run TestClient/Scoreboard`. Qualifying an
   untested model with `-update-scoreboard` opens an extra probe session, so re-record without the flag
   afterwards. `TestClient/BackgroundTool` records one `async_query` and one `async_effect` call with

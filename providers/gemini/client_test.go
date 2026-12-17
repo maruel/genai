@@ -296,7 +296,7 @@ func TestClient(t *testing.T) {
 					t.Errorf("model: %v", s)
 				}
 				g, _ := s["generationConfig"].(map[string]any)
-				if !reflect.DeepEqual(g["responseModalities"], []any{"AUDIO"}) || len(g) != 1 {
+				if !reflect.DeepEqual(g["responseModalities"], []any{"AUDIO"}) || !reflect.DeepEqual(g["speechConfig"], map[string]any{"languageCode": "fr-CA"}) || len(g) != 2 {
 					t.Errorf("unexpected generation config: %v", g)
 				}
 				ri, _ := s["realtimeInputConfig"].(map[string]any)
@@ -353,7 +353,7 @@ func TestClient(t *testing.T) {
 				}
 				_, _, _ = ws.Read(ctx)
 			})
-			s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 48000}, InputLanguage: "en-US", InputTranscription: true, OutputTranscription: true}, &gemini.RealtimeOption{Endpoint: endpoint, SessionResumption: true, Compression: &gemini.RealtimeCompression{}}, &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}})
+			s, err := liveClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 48000}, InputLanguage: "en-US", InputTranscription: true, OutputLanguage: "fr-CA", OutputTranscription: true}, &gemini.RealtimeOption{Endpoint: endpoint, SessionResumption: true, Compression: &gemini.RealtimeCompression{}}, &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "lookup", Description: "lookup", InputSchemaOverride: jsontext.Value(`{"type":"object"}`)}}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -990,6 +990,10 @@ func TestClient(t *testing.T) {
 				if s, err := c.ConnectRealtime(t.Context(), append([]genai.RealtimeOption{}, cfg...)...); err == nil || s != nil {
 					t.Errorf("accepted config: %+v", cfg)
 				}
+			}
+			_, err := c.ConnectRealtime(t.Context(), genai.RealtimeOptionTranscription{}, &genai.RealtimeOptionAudio{OutputLanguage: "fr-CA"})
+			if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok || !slices.Equal(e.Options, []string{"RealtimeOptionAudio.OutputLanguage"}) {
+				t.Errorf("transcription output language: got %v, want ErrNotSupported for RealtimeOptionAudio.OutputLanguage", err)
 			}
 			for _, opt := range []*gemini.RealtimeOption{nil, {Endpoint: "https://example.com"}, {Endpoint: "wss://example.com?key=secret"}, {PingTimeout: -time.Second}, {Compression: &gemini.RealtimeCompression{TriggerTokens: 1, TargetTokens: 2}}, {Compression: &gemini.RealtimeCompression{TargetTokens: -1}},
 				{ResumeToolCalls: []genai.ToolCall{{ID: "a", Name: "f"}}},

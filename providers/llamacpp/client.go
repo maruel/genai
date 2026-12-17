@@ -406,14 +406,25 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (chunks iter
 // function-call and interleaved text-and-audio format without forcing an output
 // modality. See the managed runtime configuration for slot and context sizing.
 //
+// RealtimeOptionAudio.OutputLanguage sets audio.output.language to its
+// ISO-639-1 primary language. On LFM3-Audio, llama.cpp adds "Speak in
+// <language>." to the system prompt and passes the language to speech
+// synthesis (common_chat_get_speech_system_prompt in common/chat.cpp), so it
+// biases the reply rather than forcing it. A model that generates no audio
+// rejects it.
+//
 // RealtimeOptionTranscription opens /v1/realtime?intent=transcription on a
 // server whose model has a streaming audio encoder or an "asr" chat template,
 // such as Voxtral Realtime or LFM3-Audio. The session transcribes one
 // utterance at the model's native input rate: Commit ends the input and later
-// audio is rejected. llama.cpp answers its session.update with a fixed
-// configuration and prompts with the "asr" template rendered without a
-// language (handle_realtime in tools/server/server-context.cpp), so
-// RealtimeOptionAudio.InputLanguage is rejected for both session types.
+// audio is rejected. That intent reaches the live ASR loop in handle_realtime
+// (tools/server/server-context.cpp), whose session.update reads only the input
+// rate and whose prompt is the "asr" template rendered once without a language.
+// A conversation session transcribes no input. RealtimeOptionAudio.InputLanguage
+// is therefore rejected for both session types. server-realtime.cpp's own
+// "transcription" session type does put audio.input.transcription.language
+// into its ASR prompt, but it starts as a realtime session on chat models and
+// needs a session.type switch, which this client does not open.
 //
 // A conversation session is a [*RealtimeSession]. Type assert the interface
 // result to call [RealtimeSession.SendRaw].
@@ -455,8 +466,8 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		case *genai.RealtimeOptionAudio:
 			inputFormat = o.InputFormat
 			if o.InputLanguage != "" {
-				// Neither session type passes it to the model; see
-				// RealtimeOptionTranscription above.
+				// Neither session type this client opens passes it to the
+				// model; see RealtimeOptionTranscription above.
 				return nil, fmt.Errorf("llama.cpp realtime input language: %w", &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputLanguage"}})
 			}
 			if o.InputTranscription {
@@ -475,6 +486,14 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 				setup.Audio.Input.Format = AudioFormat{Type: AudioPCM, Rate: r}
 			}
 			setup.Audio.Output.Voice = o.Voice
+			if o.OutputLanguage != "" {
+				conversation = append(conversation, "RealtimeOptionAudio.OutputLanguage")
+				lang, err := realtime.PrimaryLanguage("llama.cpp", "RealtimeOptionAudio.OutputLanguage", o.OutputLanguage)
+				if err != nil {
+					return nil, err
+				}
+				setup.Audio.Output.Language = lang
+			}
 		case genai.Modalities:
 			conversation = append(conversation, "Modalities")
 			for i, m := range o {
@@ -589,13 +608,16 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 				if out, err = nativeFormat(got.Audio.Output.Format); err != nil {
 					return nil, errors.Join(err, ws.Close())
 				}
-			} else if slices.Contains(setup.OutputModalities, genai.ModalityAudio) || setup.Audio.Output.Voice != "" {
+			} else if slices.Contains(setup.OutputModalities, genai.ModalityAudio) || setup.Audio.Output.Voice != "" || setup.Audio.Output.Language != "" {
 				var opts []string
 				if slices.Contains(setup.OutputModalities, genai.ModalityAudio) {
 					opts = append(opts, "Modalities")
 				}
 				if setup.Audio.Output.Voice != "" {
 					opts = append(opts, "RealtimeOptionAudio.Voice")
+				}
+				if setup.Audio.Output.Language != "" {
+					opts = append(opts, "RealtimeOptionAudio.OutputLanguage")
 				}
 				return nil, errors.Join(fmt.Errorf("llama.cpp model generates no audio: %w", &base.ErrNotSupported{Options: opts}), ws.Close())
 			}
@@ -623,7 +645,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			// setup, so normalize them after sending the caller's requested order.
 			slices.Sort(got.OutputModalities)
 			slices.Sort(want.OutputModalities)
-			if got.ID != info.ID || got.Type != SessionRealtime || got.Instructions != want.Instructions || !slices.Equal(got.OutputModalities, want.OutputModalities) || got.Audio.Input.Format != want.Audio.Input.Format || got.Audio.Output.Format != want.Audio.Output.Format || got.Audio.Input.TurnDetection != nil || got.Audio.Input.Transcription != nil || (want.Audio.Output.Voice != "" && got.Audio.Output.Voice != want.Audio.Output.Voice) {
+			if got.ID != info.ID || got.Type != SessionRealtime || got.Instructions != want.Instructions || !slices.Equal(got.OutputModalities, want.OutputModalities) || got.Audio.Input.Format != want.Audio.Input.Format || got.Audio.Output.Format != want.Audio.Output.Format || got.Audio.Input.TurnDetection != nil || got.Audio.Input.Transcription != nil || (want.Audio.Output.Voice != "" && got.Audio.Output.Voice != want.Audio.Output.Voice) || (want.Audio.Output.Language != "" && got.Audio.Output.Language != want.Audio.Output.Language) {
 				return nil, errors.Join(errors.New("llama.cpp did not accept realtime configuration"), ws.Close())
 			}
 			if want.MaxOutputTokens != nil && (got.MaxOutputTokens == nil || *want.MaxOutputTokens != *got.MaxOutputTokens) {

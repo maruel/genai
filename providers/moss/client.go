@@ -168,9 +168,11 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 //
 // It accepts [genai.RealtimeOptionInstructions], [genai.RealtimeOptionTools],
 // [genai.RealtimeTurnServer], [genai.Modalities] with audio only,
-// [genai.RealtimeOptionAudio] with a voice ID from MOSS's voice list and a
-// 16 kHz input format, [genai.IncludeReasoning], which returns no reasoning,
-// and [RealtimeOption].
+// [genai.RealtimeOptionAudio] with a voice ID from MOSS's voice list, a 16 kHz
+// input format and an OutputLanguage, [genai.IncludeReasoning], which returns
+// no reasoning, and [RealtimeOption]. OutputLanguage sets reply_language to its
+// primary language, which must be one of the [ReplyLanguage] values; it pins
+// the reply language. MOSS-Live has no input language setting.
 //
 // Sessions accept audio, user text, tool results, cancellation and updates of
 // instructions and tools. A text or context message with Generate asks for a
@@ -236,6 +238,17 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			}
 			if o.InputLanguage != "" {
 				return nil, fmt.Errorf("moss realtime has no input language setting: %w", &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputLanguage"}})
+			}
+			if o.OutputLanguage != "" {
+				p, err := realtime.PrimaryLanguage("moss", "RealtimeOptionAudio.OutputLanguage", o.OutputLanguage)
+				if err != nil {
+					return nil, err
+				}
+				l := ReplyLanguage(p)
+				if err := l.Validate(); err != nil {
+					return nil, fmt.Errorf("moss realtime: %w: %w", err, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputLanguage"}})
+				}
+				cfg.reply = base.Nullable[ReplyLanguage]{Set: true, Value: &l}
 			}
 			// Both transcripts are always sent, whatever the transcription fields request.
 			cfg.voice = o.Voice

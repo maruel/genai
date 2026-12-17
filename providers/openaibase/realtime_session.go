@@ -161,7 +161,7 @@ func (o *RealtimeOption) Validate() error {
 		if lang == "" {
 			return errors.New("OpenAI realtime input transcription language must not be empty")
 		}
-		if _, err := realtime.PrimaryLanguage("OpenAI", lang); err != nil {
+		if _, err := realtime.PrimaryLanguage("OpenAI", "RealtimeOption.InputTranscriptionLanguages", lang); err != nil {
 			return err
 		}
 	}
@@ -221,7 +221,9 @@ var _ genai.RealtimeOption = (*RealtimeOption)(nil)
 // separate modality and cannot request an audio voice or output transcription.
 // Input transcription needs an explicit model in [RealtimeOption] and is
 // asynchronous guidance, not an exact record. The caller owns tools and
-// playback.
+// playback. The API has no output language setting, so
+// [genai.RealtimeOptionAudio.OutputLanguage] is [base.ErrNotSupported]; state the
+// reply language in the instructions.
 //
 // With [genai.RealtimeOptionTranscription], model is a transcription model and
 // the session transcribes one utterance instead; see
@@ -284,6 +286,12 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 		case *genai.RealtimeOptionAudio:
 			if r := o.InputFormat.SampleRate; r != 0 && r != setup.Audio.Input.Format.Rate {
 				return nil, fmt.Errorf("OpenAI realtime input is PCM16 at %d Hz: %w", setup.Audio.Input.Format.Rate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputFormat"}})
+			}
+			if o.OutputLanguage != "" {
+				// The GA session's audio.output has format, voice and speed
+				// only (openai-go v4.3.0 AudioOutput, and the current realtime
+				// API reference); instructions select the reply language.
+				return nil, fmt.Errorf("OpenAI realtime has no output language setting: %w", &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputLanguage"}})
 			}
 			setup.Audio.Output.Voice.Name = o.Voice
 			inputLanguage = o.InputLanguage
@@ -415,7 +423,7 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 		if o.InputTranscriptionModel == "" {
 			return nil, errors.New("InputTranscription requires an explicit OpenAI transcription model")
 		}
-		lang, err := realtime.PrimaryLanguage("OpenAI", inputLanguage)
+		lang, err := realtime.PrimaryLanguage("OpenAI", "RealtimeOptionAudio.InputLanguage", inputLanguage)
 		if err != nil {
 			return nil, err
 		}
@@ -478,7 +486,7 @@ func normalizeLanguages(tags []string) ([]string, error) {
 	}
 	out := make([]string, len(tags))
 	for i, tag := range tags {
-		lang, err := realtime.PrimaryLanguage("OpenAI", tag)
+		lang, err := realtime.PrimaryLanguage("OpenAI", "RealtimeOption.InputTranscriptionLanguages", tag)
 		if err != nil {
 			return nil, err
 		}

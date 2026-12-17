@@ -10,7 +10,11 @@
 
 package alibaba
 
-import "github.com/maruel/genai"
+import (
+	"fmt"
+
+	"github.com/maruel/genai"
+)
 
 // RealtimeClientEvent is the type of a client event.
 type RealtimeClientEvent string
@@ -151,6 +155,18 @@ const (
 
 // RealtimeLanguage is the language of input transcription or speech output.
 type RealtimeLanguage string
+
+// Validate rejects a language the server does not list.
+func (l RealtimeLanguage) Validate() error {
+	switch l {
+	case RealtimeLanguageArabic, RealtimeLanguageChinese, RealtimeLanguageEnglish, RealtimeLanguageFrench, RealtimeLanguageGerman,
+		RealtimeLanguageIndonesian, RealtimeLanguageItalian, RealtimeLanguageJapanese, RealtimeLanguageKorean,
+		RealtimeLanguagePortuguese, RealtimeLanguageRussian, RealtimeLanguageSpanish, RealtimeLanguageThai, RealtimeLanguageVietnamese:
+		return nil
+	default:
+		return fmt.Errorf("alibaba realtime language %q is not supported", string(l))
+	}
+}
 
 // Languages.
 const (

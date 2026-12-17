@@ -74,10 +74,10 @@ func testConnectRealtime(t *testing.T) {
 			cfg, _ := m["session"].(map[string]any)
 			tools, _ := cfg["tools"].([]any)
 			tool, _ := tools[0].(map[string]any)
-			if m["action"] != "session.update" || cfg["instructions"] != "Be brief." || len(tools) != 1 || tool["type"] != "function" || tool["name"] != "lookup" {
+			if m["action"] != "session.update" || cfg["instructions"] != "Be brief." || cfg["reply_language"] != "en" || len(tools) != 1 || tool["type"] != "function" || tool["name"] != "lookup" {
 				t.Errorf("unexpected session update %#v", m)
 			}
-			realtimetest.Write(t, ctx, ws, `{"action":"session.updated","data":{"error":"","tools":["lookup"]}}`)
+			realtimetest.Write(t, ctx, ws, `{"action":"session.updated","data":{"error":"","tools":["lookup"],"reply_language":"en"}}`)
 			m = realtimetest.Read(t, ctx, ws)
 			out, _ := m["output_audio"].(map[string]any)
 			if m["action"] != "media.configure" || out["format"] != "pcm16" || out["sample_rate"] != 48000.0 || m["playback"] != "server" {
@@ -164,7 +164,7 @@ func testConnectRealtime(t *testing.T) {
 			&genai.RealtimeOptionTools{Tools: tools},
 			genai.Modalities{genai.ModalityAudio},
 			genai.RealtimeTurnServer,
-			&genai.RealtimeOptionAudio{Voice: "voice-1", InputTranscription: true, OutputTranscription: true},
+			&genai.RealtimeOptionAudio{Voice: "voice-1", InputTranscription: true, OutputTranscription: true, OutputLanguage: "en-GB"},
 			genai.IncludeReasoning,
 			&moss.RealtimeOption{Endpoint: endpoint(u), OutputSampleRate: 48000})
 		if err != nil {
@@ -390,6 +390,13 @@ func testConnectRealtime(t *testing.T) {
 			_, err := c.ConnectRealtime(t.Context(), genai.RealtimeTurnManual)
 			if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
 				t.Fatalf("manual turns returned %v", err)
+			}
+		})
+		t.Run("unlisted output language", func(t *testing.T) {
+			t.Parallel()
+			_, err := newClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{OutputLanguage: "nl-BE"})
+			if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok || !slices.Equal(e.Options, []string{"RealtimeOptionAudio.OutputLanguage"}) {
+				t.Fatalf("ConnectRealtime() = %v", err)
 			}
 		})
 		t.Run("media rejected", func(t *testing.T) {

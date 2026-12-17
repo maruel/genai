@@ -63,6 +63,19 @@
   detects turns; input is 16 kHz PCM16 and output is 24 kHz PCM16.
   `moss.RealtimeOption` selects 16 or 48 kHz output instead and replaces the
   WebSocket endpoint.
+- `RealtimeOptionAudio.OutputLanguage` is the BCP 47 tag of the language the
+  model replies in. moss sends it as `reply_language`, which forces the reply
+  language; llamacpp as `audio.output.language`, which LFM3-Audio turns into
+  "Speak in <language>." and a speech language; alibaba as
+  `output_audio.language`, which conditions speech synthesis only; gemini as
+  `speechConfig.languageCode`, which conditions the voice's language and
+  accent only. gemini-4-live and gemini-3.8-live accepted every tag tried,
+  including ones the docs do not list, such as fr-CA and haw. openaibase
+  (openaichat, openairesponses) and mistral return `base.ErrNotSupported`
+  naming the option.
+  State the language in the instructions as well; retry without the option on
+  `ErrNotSupported`. A primary language outside a provider's list, such as
+  Dutch on moss, is `ErrNotSupported` too.
 - Breaking: `openaibase.Nullable` moved to `base.Nullable`, so that other
   providers' DTOs can use it. Upgrade: replace `openaibase.Nullable[T]` with
   `base.Nullable[T]`.

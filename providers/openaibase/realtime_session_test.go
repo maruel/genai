@@ -15,6 +15,7 @@ import (
 	"math"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -98,6 +99,10 @@ func TestConnectRealtimeSession(t *testing.T) {
 		}
 		if _, err := ConnectRealtimeSession(t.Context(), http.DefaultClient, "gpt-realtime", genai.Modalities{genai.ModalityText}, &RealtimeOption{AudioOutputSpeed: 1.2}); !errors.As(err, new(*base.ErrNotSupported)) {
 			t.Fatalf("expected ErrNotSupported, got %v", err)
+		}
+		_, err := ConnectRealtimeSession(t.Context(), http.DefaultClient, "gpt-realtime", &genai.RealtimeOptionAudio{OutputLanguage: "fr-CA"})
+		if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok || !slices.Equal(e.Options, []string{"RealtimeOptionAudio.OutputLanguage"}) {
+			t.Fatalf("output language: got %v, want ErrNotSupported for RealtimeOptionAudio.OutputLanguage", err)
 		}
 	})
 

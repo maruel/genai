@@ -47,7 +47,7 @@ func TestRealtimeOptionAudio(t *testing.T) {
 		t.Run("valid", func(t *testing.T) {
 			t.Parallel()
 
-			for _, v := range []genai.RealtimeOptionAudio{{}, {InputFormat: genai.AudioFormat{SampleRate: 48000}}, {InputLanguage: "fr-CA"}} {
+			for _, v := range []genai.RealtimeOptionAudio{{}, {InputFormat: genai.AudioFormat{SampleRate: 48000}}, {InputLanguage: "fr-CA"}, {OutputLanguage: "fr-CA"}} {
 				if err := v.Validate(); err != nil {
 					t.Fatal(err)
 				}
@@ -56,7 +56,7 @@ func TestRealtimeOptionAudio(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
 
-			for _, v := range []genai.RealtimeOptionAudio{{InputFormat: genai.AudioFormat{SampleRate: -1}}, {InputLanguage: "not a tag"}} {
+			for _, v := range []genai.RealtimeOptionAudio{{InputFormat: genai.AudioFormat{SampleRate: -1}}, {InputLanguage: "not a tag"}, {OutputLanguage: "not a tag"}} {
 				if err := v.Validate(); err == nil {
 					t.Fatalf("%+v accepted", v)
 				}

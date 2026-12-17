@@ -109,7 +109,7 @@ func TestClient(t *testing.T) {
 			t.Run("embedding preference", func(t *testing.T) {
 				t.Parallel()
 
-				c, err := ollama.New(t.Context(), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
+				c, err := ollama.New(t.Context(), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 				if err == nil || c != nil {
 					t.Fatalf("client %v, error %v", c, err)
 				}
@@ -244,7 +244,7 @@ func TestClient(t *testing.T) {
 			t.Run("input", func(t *testing.T) {
 				t.Parallel()
 
-				c, err := ollama.New(t.Context(), genai.ProviderOptionModel("embedding-test"), genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
+				c, err := ollama.New(t.Context(), genai.ProviderOptionModel("embedding-test"), genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -325,7 +325,7 @@ func TestClient(t *testing.T) {
 			t.Run("input", func(t *testing.T) {
 				t.Parallel()
 
-				c, err := ollama.New(t.Context(), genai.ProviderOptionModel("unused"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
+				c, err := ollama.New(t.Context(), genai.ProviderOptionModel("unused"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -639,13 +639,6 @@ type embeddingResponseCase struct{ name, body string }
 type pullModelCase struct {
 	name, body string
 	wantErr    bool
-}
-
-type embeddingNoTransport struct{ t *testing.T }
-
-func (e embeddingNoTransport) RoundTrip(*http.Request) (*http.Response, error) {
-	e.t.Fatal("unexpected HTTP request")
-	return nil, errors.New("unexpected HTTP request")
 }
 
 type embeddingWireRequest struct {

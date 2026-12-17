@@ -507,3 +507,41 @@ func AssertEmbeddingRetrieval(t testing.TB, query, relevant, unrelated []float32
 func init() {
 	internal.BeLenient = false
 }
+
+// NoTransport fails the test on any HTTP request, for code that must not reach
+// the network.
+type NoTransport struct{ T testing.TB }
+
+// RoundTrip implements [http.RoundTripper].
+func (n NoTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	n.T.Error("unexpected HTTP request")
+	return nil, errors.New("unexpected HTTP request")
+}
+
+// ErrSent is the error [SentTransport] returns.
+var ErrSent = errors.New("request sent")
+
+// SentTransport fails every request with [ErrSent], so a test tells a call that
+// reached the network from one refused before it.
+type SentTransport struct{}
+
+// RoundTrip implements [http.RoundTripper].
+func (SentTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, ErrSent
+}
+
+// ChatErrors yields the name and error of a GenSync call, then of a drained
+// GenStream call, each with one text message.
+func ChatErrors(t testing.TB, p genai.Provider) iter.Seq2[string, error] {
+	return func(yield func(string, error) bool) {
+		msgs := genai.Messages{genai.NewTextMessage("hi")}
+		if _, err := p.GenSync(t.Context(), msgs); !yield("GenSync", err) {
+			return
+		}
+		frags, finish := p.GenStream(t.Context(), msgs)
+		for range frags {
+		}
+		_, err := finish()
+		yield("GenStream", err)
+	}
+}

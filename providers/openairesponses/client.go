@@ -130,6 +130,12 @@ type Client struct {
 // To use multiple models, create multiple clients.
 // Use one of the model from https://platform.openai.com/docs/models
 //
+// A model whose realtime sessions the scoreboard measured speaking, such as
+// gpt-realtime-2.1, defaults to those sessions' outputs and accepts only their
+// subsets in ProviderOptionModalities. The Responses API does not produce
+// audio, so chat calls return text, and fail when the output modalities hold
+// audio without text; use [Client.ConnectRealtime] for speech.
+//
 // # Documents
 //
 // OpenAI supports many types of documents, listed at
@@ -210,14 +216,23 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			err = &base.ErrAPIKeyRequired{EnvVar: "OPENAI_API_KEY", URL: apiKeyURL}
 		}
 	}
-	switch len(modalities) {
-	case 0:
+	// A model the scoreboard measured speaking in realtime sessions outputs
+	// what those sessions measured.
+	sb := Scoreboard()
+	var rtOutputs genai.Modalities
+	if rt := sb.RealtimeOutputs(model); slices.Contains(rt, genai.ModalityAudio) {
+		rtOutputs = rt
+	}
+	switch {
+	case len(modalities) == 0:
 		// Auto-detect below.
-	case 1:
+	case rtOutputs != nil:
+		if slices.ContainsFunc(modalities, func(m genai.Modality) bool { return !slices.Contains(rtOutputs, m) }) {
+			return nil, fmt.Errorf("unexpected option Modalities %s, model %s supports only %s", modalities, model, rtOutputs)
+		}
+	case len(modalities) == 1:
 		switch modalities[0] {
 		case genai.ModalityAudio, genai.ModalityEmbedding, genai.ModalityImage, genai.ModalityText:
-		case genai.ModalityDocument:
-			return nil, fmt.Errorf("unexpected option Modalities %s, only audio, embedding, image or text are supported", modalities)
 		default:
 			return nil, fmt.Errorf("unexpected option Modalities %s, only audio, embedding, image or text are supported", modalities)
 		}
@@ -292,18 +307,15 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			}
 		default:
 			c.impl.Model = model
-			switch len(modalities) {
-			case 0:
-				if sb := c.Scoreboard(); sb.Embedding(model) != nil {
-					c.impl.OutputModalities = genai.Modalities{genai.ModalityEmbedding}
-				} else {
-					c.impl.OutputModalities, err = c.shared.DetectModelModalities(ctx, model)
-				}
-			case 1:
+			switch {
+			case len(modalities) != 0:
 				c.impl.OutputModalities = modalities
+			case sb.Embedding(model) != nil:
+				c.impl.OutputModalities = genai.Modalities{genai.ModalityEmbedding}
+			case rtOutputs != nil:
+				c.impl.OutputModalities = rtOutputs
 			default:
-				// TODO: Maybe it's possible, need to double check.
-				return nil, fmt.Errorf("can't use model %s with option Modalities %s", model, modalities)
+				c.impl.OutputModalities, err = c.shared.DetectModelModalities(ctx, model)
 			}
 		}
 	}
@@ -327,8 +339,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in, out *Response) error {
 	if c.auth == AuthCodex {
 		return c.codexSyncRaw(ctx, in, out)
 	}
-	// Check if audio output was requested
-	if len(c.impl.OutputModalities) > 0 && c.impl.OutputModalities[0] == genai.ModalityAudio {
+	if c.shared.IsAudio() && !slices.Contains(c.impl.OutputModalities, genai.ModalityText) {
 		return errors.New("OpenAI Responses API does not support audio output as of December 2025; see https://platform.openai.com/docs/guides/audio")
 	}
 	return c.impl.GenSyncRaw(ctx, in, out)
@@ -341,8 +352,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *Response) (events iter.Se
 			return func(func(ResponseStreamChunkResponse) bool) {}, func() error { return err }
 		}
 	}
-	// Check if audio output was requested
-	if len(c.impl.OutputModalities) > 0 && c.impl.OutputModalities[0] == genai.ModalityAudio {
+	if c.shared.IsAudio() && !slices.Contains(c.impl.OutputModalities, genai.ModalityText) {
 		return func(yield func(ResponseStreamChunkResponse) bool) {}, func() error {
 			return errors.New("OpenAI Responses API does not support audio output as of December 2025; see https://platform.openai.com/docs/guides/audio")
 		}
@@ -912,7 +922,7 @@ func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return genai.Result{}, err
 	}
-	if c.shared.IsAudio() {
+	if c.shared.IsAudio() && !slices.Contains(c.impl.OutputModalities, genai.ModalityText) {
 		return genai.Result{}, errors.New("OpenAI Responses API does not support audio output as of December 2025; see https://platform.openai.com/docs/guides/audio")
 	}
 	if c.shared.IsImage() {
@@ -959,7 +969,7 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
 	}
-	if c.shared.IsAudio() {
+	if c.shared.IsAudio() && !slices.Contains(c.impl.OutputModalities, genai.ModalityText) {
 		return func(yield func(genai.Reply) bool) {}, func() (genai.Result, error) {
 			return genai.Result{}, errors.New("OpenAI Responses API does not support audio output as of December 2025; see https://platform.openai.com/docs/guides/audio")
 		}

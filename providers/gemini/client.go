@@ -144,6 +144,9 @@ type Client struct {
 	base.NotImplemented
 
 	impl base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, ChatStreamChunkResponse]
+	// realtime means the scoreboard measured the model speaking in realtime
+	// sessions.
+	realtime bool
 }
 
 // New creates a new client to talk to Google's Gemini platform API.
@@ -200,16 +203,27 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			err = &base.ErrAPIKeyRequired{EnvVar: "GEMINI_API_KEY", URL: apiKeyURL}
 		}
 	}
-	switch len(modalities) {
-	case 0:
+	// A model the scoreboard measured speaking in realtime sessions outputs
+	// what those sessions measured.
+	var rtOutputs genai.Modalities
+	sb := Scoreboard()
+	if rt := sb.RealtimeOutputs(strings.TrimPrefix(model, "models/")); slices.Contains(rt, genai.ModalityAudio) {
+		rtOutputs = rt
+	}
+	switch {
+	case len(modalities) == 0:
 		// Auto-detect below.
-	case 1:
+	case rtOutputs != nil:
+		if slices.ContainsFunc(modalities, func(m genai.Modality) bool { return !slices.Contains(rtOutputs, m) }) {
+			return nil, fmt.Errorf("unexpected option Modalities %s, model %s supports only %s", modalities, model, rtOutputs)
+		}
+	case len(modalities) == 1:
 		switch modalities[0] {
 		case genai.ModalityAudio, genai.ModalityDecision, genai.ModalityEmbedding, genai.ModalityImage, genai.ModalityText, genai.ModalityVideo:
 		default:
 			return nil, fmt.Errorf("unexpected option Modalities %s, only audio, decision, embedding, image, text, or video are supported", modalities)
 		}
-	case 2:
+	case len(modalities) == 2:
 		// The only combination supported is image + text.
 		mods := slices.Clone(modalities)
 		slices.Sort(mods)
@@ -289,10 +303,14 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			}
 		default:
 			c.impl.Model = model
-			if len(modalities) == 0 {
-				c.impl.OutputModalities, err = c.detectModelModalities(ctx, c.impl.Model)
-			} else {
+			c.realtime = rtOutputs != nil
+			switch {
+			case len(modalities) != 0:
 				c.impl.OutputModalities = modalities
+			case rtOutputs != nil:
+				c.impl.OutputModalities = rtOutputs
+			default:
+				c.impl.OutputModalities, err = c.detectModelModalities(ctx, c.impl.Model)
 			}
 			c.impl.GenSyncURL = "https://generativelanguage.googleapis.com/v1beta/models/" + url.PathEscape(c.impl.Model) + ":generateContent"
 			c.impl.GenStreamURL = "https://generativelanguage.googleapis.com/v1beta/models/" + url.PathEscape(c.impl.Model) + ":streamGenerateContent?alt=sse"
@@ -625,9 +643,19 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 // block reason and message. A continuation request that fails, including on a
 // blocked prompt, returns the merged result so far with a
 // [*ContinuationInterruptedError].
+//
+// GenSync and GenStream return [base.ErrNotSupported] when the output
+// modalities hold audio without text, as for live models.
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (res genai.Result, err error) {
 	if err := base.CheckDuplicateGenOptions(opts); err != nil {
 		return genai.Result{}, err
+	}
+	if slices.Contains(c.impl.OutputModalities, genai.ModalityAudio) && !slices.Contains(c.impl.OutputModalities, genai.ModalityText) {
+		hint := "use GenSyncRaw with an audio response modality"
+		if c.realtime {
+			hint = "use ConnectRealtime"
+		}
+		return genai.Result{}, fmt.Errorf("chat cannot produce audio with model %q; %s: %w", c.impl.Model, hint, &base.ErrNotSupported{Options: []string{"ProviderOptionModalities"}})
 	}
 	if !slices.Contains(c.impl.OutputModalities, genai.ModalityText) {
 		if len(msgs) != 1 {

@@ -450,6 +450,39 @@ func (s *Score) Embedding(model string) *EmbeddingFunctionality {
 	return nil
 }
 
+// ChatOutputs returns the output modalities that the chat rows naming model
+// measured, sorted. It returns nil when no row measured an output, as for queue
+// entries and refusals.
+func (s *Score) ChatOutputs(model string) []Modality {
+	return outputs[Chat](s.Chat, model)
+}
+
+// RealtimeOutputs returns the output modalities that the realtime rows naming
+// model measured, sorted. It returns nil when no row measured an output, as for
+// queue entries and refusals.
+func (s *Score) RealtimeOutputs(model string) []Modality {
+	return outputs[Realtime](s.Realtime, model)
+}
+
+// outputs returns the union of the output modalities of the rows naming model,
+// sorted.
+func outputs[T any, PT rowPointer[T]](rows []T, model string) []Modality {
+	var out []Modality
+	for i := range rows {
+		r := PT(&rows[i])
+		if !slices.Contains(r.Base().Models, model) {
+			continue
+		}
+		for m := range r.Outputs() {
+			if !slices.Contains(out, m) {
+				out = append(out, m)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
 // Validate returns an error if the Score is not correctly configured.
 func (s *Score) Validate() error {
 	if err := validateSection[Chat](s.Chat); err != nil {

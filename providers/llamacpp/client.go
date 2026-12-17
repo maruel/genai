@@ -208,7 +208,11 @@ type Client struct {
 // SystemOne uses /v1/systemone for typed decision inference. Pass ProviderOptionModalities with
 // ModalityDecision for decision models or ModalityEmbedding for loaded embedding
 // models. Selected models default to text; the model list does not reliably report
-// embedding capability.
+// embedding capability. A model whose realtime sessions the scoreboard measured
+// speaking, such as LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M, defaults to those
+// sessions' outputs and accepts only their subsets. Chat calls return text, and
+// fail with [base.ErrNotSupported] when the output modalities hold audio
+// without text; use [Client.ConnectRealtime] for speech.
 func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	var apiKey, baseURL, model string
 	var modalities genai.Modalities
@@ -243,10 +247,19 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	if baseURL == "" {
 		baseURL = "http://localhost:8080"
 	}
-	if slices.ContainsFunc(modalities, func(m genai.Modality) bool {
+	mod := genai.Modalities{genai.ModalityText}
+	sb := Scoreboard()
+	if rt := sb.RealtimeOutputs(model); slices.Contains(rt, genai.ModalityAudio) {
+		mod = rt
+	}
+	if slices.Contains(mod, genai.ModalityAudio) {
+		if slices.ContainsFunc(modalities, func(m genai.Modality) bool { return !slices.Contains(mod, m) }) {
+			return nil, fmt.Errorf("unexpected option Modalities %s, model %s supports only %s", modalities, model, mod)
+		}
+	} else if slices.ContainsFunc(modalities, func(m genai.Modality) bool {
 		return m != genai.ModalityText && m != genai.ModalityDecision && m != genai.ModalityEmbedding
 	}) {
-		return nil, fmt.Errorf("unexpected option Modalities %s, only text, decision and embedding are supported", modalities)
+		return nil, fmt.Errorf("unexpected option Modalities %s, only text, decision and embedding are supported; audio requires a realtime model that outputs it", modalities)
 	}
 	if slices.Contains(modalities, genai.ModalityEmbedding) && (model == string(genai.ModelCheap) || model == string(genai.ModelGood) || model == string(genai.ModelSOTA)) {
 		return nil, errors.New("embedding models must be selected explicitly")
@@ -289,7 +302,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	if len(modalities) != 0 {
 		c.impl.OutputModalities = modalities
 	} else if model != "" && err == nil {
-		c.impl.OutputModalities = genai.Modalities{genai.ModalityText}
+		c.impl.OutputModalities = mod
 	}
 
 	return c, err
@@ -334,6 +347,9 @@ func (c *Client) HTTPClient() *http.Client {
 
 // GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
+	if slices.Contains(c.impl.OutputModalities, genai.ModalityAudio) && !slices.Contains(c.impl.OutputModalities, genai.ModalityText) {
+		return genai.Result{}, fmt.Errorf("chat cannot produce audio with model %q; use ConnectRealtime, or include text in ProviderOptionModalities: %w", c.impl.Model, &base.ErrNotSupported{Options: []string{"ProviderOptionModalities"}})
+	}
 	return c.impl.GenSync(ctx, msgs, opts...)
 }
 
@@ -379,6 +395,10 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 
 // GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (fragments iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
+	if slices.Contains(c.impl.OutputModalities, genai.ModalityAudio) && !slices.Contains(c.impl.OutputModalities, genai.ModalityText) {
+		err := fmt.Errorf("chat cannot produce audio with model %q; use ConnectRealtime, or include text in ProviderOptionModalities: %w", c.impl.Model, &base.ErrNotSupported{Options: []string{"ProviderOptionModalities"}})
+		return func(func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
+	}
 	return c.impl.GenStream(ctx, msgs, opts...)
 }
 

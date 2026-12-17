@@ -1,5 +1,20 @@
 # Pending genai release notes
 
+- A client for a model whose realtime sessions the scoreboard measured
+  speaking reports those sessions' outputs from `OutputModalities` when
+  `ProviderOptionModalities` is unset: audio for gemini live models, and audio
+  and text for alibaba `qwen-audio-3.1-realtime-flash`, llamacpp LFM3 Audio and
+  Omni, and openaichat and openairesponses `gpt-realtime-2.1`. They reported
+  text. Chat still returns text when text is among the output modalities; with
+  audio alone, alibaba, gemini, llamacpp and openaichat chat calls return
+  `base.ErrNotSupported` before sending a request, and openairesponses keeps its
+  audio output error. Use `ConnectRealtime` for speech.
+- Breaking: `ProviderOptionModalities` for such a model accepts exactly the
+  subsets of those outputs. alibaba, llamacpp, openaichat and openairesponses
+  now accept audio, and audio with text; llamacpp rejects decision and
+  embedding for these models, and gemini rejects text for its live models.
+- `scoreboard.Score.ChatOutputs` and `RealtimeOutputs` return the output
+  modalities the scoreboard measured for a model.
 - Breaking: codex `RateLimitSnapshot.SpendControlReached` and
   `GetAccountRateLimitsResponse.OrdinaryUsageAllowed` are `*bool`; nil means
   Codex did not report the value. Compare with `nil` before dereferencing.

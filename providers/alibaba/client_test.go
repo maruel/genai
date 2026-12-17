@@ -8,6 +8,7 @@ package alibaba_test
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -302,6 +303,86 @@ func TestClient(t *testing.T) {
 		})
 	}
 	t.Run("ConnectRealtime", testConnectRealtime)
+}
+
+func TestNew(t *testing.T) {
+	t.Parallel()
+
+	newClient := func(t *testing.T, opts ...genai.ProviderOption) (*alibaba.Client, error) {
+		opts = append(opts, genai.ProviderOptionAPIKey("test"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.SentTransport{} }))
+		c, err := alibaba.New(t.Context(), opts...)
+		if c != nil {
+			internaltest.CleanupCloser(t, c)
+		}
+		return c, err
+	}
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
+		for _, tc := range []struct {
+			name string
+			opts []genai.ProviderOption
+			want genai.Modalities
+		}{
+			{"default", nil, genai.Modalities{genai.ModalityAudio, genai.ModalityText}},
+			{"audio and text", []genai.ProviderOption{genai.ProviderOptionModalities{genai.ModalityAudio, genai.ModalityText}}, genai.Modalities{genai.ModalityAudio, genai.ModalityText}},
+			{"text", []genai.ProviderOption{genai.ProviderOptionModalities{genai.ModalityText}}, genai.Modalities{genai.ModalityText}},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
+				c, err := newClient(t, append(tc.opts, alibaba.BackendIntl, genai.ProviderOptionModel(realtimeFlash))...)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got := c.OutputModalities(); !slices.Equal(got, tc.want) {
+					t.Fatalf("modalities %v, want %v", got, tc.want)
+				}
+				// Text is allowed, so chat sends its request.
+				for name, err := range internaltest.ChatErrors(t, c) {
+					if !errors.Is(err, internaltest.ErrSent) {
+						t.Fatalf("%s: %v", name, err)
+					}
+				}
+			})
+		}
+	})
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("chat with audio alone", func(t *testing.T) {
+			t.Parallel()
+
+			c, err := newClient(t, alibaba.BackendIntl, genai.ProviderOptionModel(realtimeFlash), genai.ProviderOptionModalities{genai.ModalityAudio})
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Chat cannot speak, so it refuses before sending a request.
+			const want = `chat cannot produce audio with model "qwen-audio-3.1-realtime-flash"; use ConnectRealtime, or include text in ProviderOptionModalities: not supported: ProviderOptionModalities`
+			for name, err := range internaltest.ChatErrors(t, c) {
+				if !internaltest.IsNotSupported(err) || err.Error() != want {
+					t.Fatalf("%s: %v", name, err)
+				}
+			}
+		})
+		for _, tc := range []struct {
+			name string
+			opts []genai.ProviderOption
+			want string
+		}{
+			{"text model", []genai.ProviderOption{alibaba.BackendIntl, genai.ProviderOptionModel("qwen-plus"), genai.ProviderOptionModalities{genai.ModalityAudio}}, "unexpected option Modalities audio, only text is supported; audio requires a realtime model that outputs it"},
+			{"US backend", []genai.ProviderOption{alibaba.BackendUS, genai.ProviderOptionModel(realtimeFlash), genai.ProviderOptionModalities{genai.ModalityAudio}}, "unexpected option Modalities audio, only text is supported; audio requires a realtime model that outputs it"},
+			{"realtime image", []genai.ProviderOption{alibaba.BackendIntl, genai.ProviderOptionModel(realtimeFlash), genai.ProviderOptionModalities{genai.ModalityImage}}, "unexpected option Modalities image, model qwen-audio-3.1-realtime-flash supports only audio,text"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
+				if _, err := newClient(t, tc.opts...); err == nil || err.Error() != tc.want {
+					t.Fatalf("got %v, want %q", err, tc.want)
+				}
+			})
+		}
+	})
 }
 
 func TestGenOption(t *testing.T) {

@@ -1261,7 +1261,7 @@ func TestClient(t *testing.T) {
 					t.Run(id, func(t *testing.T) {
 						t.Parallel()
 
-						c, err := openaichat.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel(id), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
+						c, err := openaichat.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel(id), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -1277,14 +1277,72 @@ func TestClient(t *testing.T) {
 					})
 				}
 			})
+			t.Run("realtime audio model", func(t *testing.T) {
+				t.Parallel()
+
+				for _, tc := range []struct {
+					name string
+					opts []genai.ProviderOption
+					want genai.Modalities
+				}{
+					{"default", nil, genai.Modalities{genai.ModalityAudio, genai.ModalityText}},
+					{"audio and text", []genai.ProviderOption{genai.ProviderOptionModalities{genai.ModalityAudio, genai.ModalityText}}, genai.Modalities{genai.ModalityAudio, genai.ModalityText}},
+					{"text", []genai.ProviderOption{genai.ProviderOptionModalities{genai.ModalityText}}, genai.Modalities{genai.ModalityText}},
+				} {
+					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
+						c, err := openaichat.New(t.Context(), append(tc.opts, genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gpt-realtime-2.1"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.SentTransport{} }))...)
+						if err != nil {
+							t.Fatal(err)
+						}
+						internaltest.CleanupCloser(t, c)
+						if got := c.OutputModalities(); !slices.Equal(got, tc.want) {
+							t.Fatalf("modalities %v, want %v", got, tc.want)
+						}
+						// Text is allowed, so chat sends its request.
+						for name, err := range internaltest.ChatErrors(t, c) {
+							if !errors.Is(err, internaltest.ErrSent) {
+								t.Fatalf("%s: %v", name, err)
+							}
+						}
+					})
+				}
+			})
 		})
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
 
+			t.Run("chat with audio alone", func(t *testing.T) {
+				t.Parallel()
+
+				c, err := openaichat.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gpt-realtime-2.1"), genai.ProviderOptionModalities{genai.ModalityAudio}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
+				if err != nil {
+					t.Fatal(err)
+				}
+				internaltest.CleanupCloser(t, c)
+				// Chat cannot speak with a realtime model, so it refuses before sending
+				// a request.
+				const want = `chat cannot produce audio with model "gpt-realtime-2.1"; use ConnectRealtime, or include text in ProviderOptionModalities: not supported: ProviderOptionModalities`
+				for name, err := range internaltest.ChatErrors(t, c) {
+					if !internaltest.IsNotSupported(err) || err.Error() != want {
+						t.Fatalf("%s: %v", name, err)
+					}
+				}
+			})
+			t.Run("realtime image", func(t *testing.T) {
+				t.Parallel()
+
+				const want = "unexpected option Modalities image, model gpt-realtime-2.1 supports only audio,text"
+				c, err := openaichat.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gpt-realtime-2.1"), genai.ProviderOptionModalities{genai.ModalityImage}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
+				if err == nil || c != nil || err.Error() != want {
+					t.Fatalf("client %v, error %v", c, err)
+				}
+			})
 			t.Run("embedding preference", func(t *testing.T) {
 				t.Parallel()
 
-				c, err := openaichat.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingNoTransport{t: t} }))
+				c, err := openaichat.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 				if err == nil || c != nil {
 					t.Fatalf("client %v, error %v", c, err)
 				}
@@ -1881,13 +1939,6 @@ func (i *injectReasoning) GenSync(ctx context.Context, msgs genai.Messages, opts
 func (i *injectReasoning) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
 	res, err := i.Provider.GenStream(ctx, msgs, opts...)
 	return res, err
-}
-
-type embeddingNoTransport struct{ t *testing.T }
-
-func (e embeddingNoTransport) RoundTrip(*http.Request) (*http.Response, error) {
-	e.t.Fatal("unexpected HTTP request")
-	return nil, errors.New("unexpected HTTP request")
 }
 
 func realtimeClient(t *testing.T) *openaichat.Client {

@@ -1199,13 +1199,82 @@ func TestClient(t *testing.T) {
 	t.Run("New", func(t *testing.T) {
 		t.Parallel()
 
+		newClient := func(t *testing.T, model string, opts ...genai.ProviderOption) (*gemini.Client, error) {
+			c, err := gemini.New(t.Context(), append(opts, genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel(model), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))...)
+			if c != nil {
+				internaltest.CleanupCloser(t, c)
+			}
+			return c, err
+		}
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
+			for _, tc := range []struct {
+				model string
+				opts  []genai.ProviderOption
+				want  genai.Modalities
+			}{
+				{"gemini-3.8-live", nil, genai.Modalities{genai.ModalityAudio}},
+				{"gemini-4-live", []genai.ProviderOption{genai.ProviderOptionModalities{genai.ModalityAudio}}, genai.Modalities{genai.ModalityAudio}},
+				{"gemini-3.5-transcribe-live", nil, genai.Modalities{genai.ModalityText}},
+			} {
+				t.Run(tc.model, func(t *testing.T) {
+					t.Parallel()
+
+					c, err := newClient(t, tc.model, tc.opts...)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if got := c.OutputModalities(); !slices.Equal(got, tc.want) {
+						t.Fatalf("modalities %v, want %v", got, tc.want)
+					}
+				})
+			}
+		})
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
 
+			t.Run("chat with audio alone", func(t *testing.T) {
+				t.Parallel()
+
+				for _, tc := range []struct {
+					model string
+					opts  []genai.ProviderOption
+					want  string
+				}{
+					// A live model speaks only in realtime sessions.
+					{"gemini-4-live", nil, `chat cannot produce audio with model "gemini-4-live"; use ConnectRealtime: not supported: ProviderOptionModalities`},
+					// A speech model has no realtime session.
+					{"gemini-3.8-flash-lite-tts", []genai.ProviderOption{genai.ProviderOptionModalities{genai.ModalityAudio}}, `chat cannot produce audio with model "gemini-3.8-flash-lite-tts"; use GenSyncRaw with an audio response modality: not supported: ProviderOptionModalities`},
+				} {
+					t.Run(tc.model, func(t *testing.T) {
+						t.Parallel()
+
+						c, err := newClient(t, tc.model, tc.opts...)
+						if err != nil {
+							t.Fatal(err)
+						}
+						// Chat cannot speak, so it refuses before sending a request.
+						for name, err := range internaltest.ChatErrors(t, c) {
+							if !internaltest.IsNotSupported(err) || err.Error() != tc.want {
+								t.Fatalf("%s: %v", name, err)
+							}
+						}
+					})
+				}
+			})
+			t.Run("live text", func(t *testing.T) {
+				t.Parallel()
+
+				const want = "unexpected option Modalities text, model gemini-4-live supports only audio"
+				if _, err := newClient(t, "gemini-4-live", genai.ProviderOptionModalities{genai.ModalityText}); err == nil || err.Error() != want {
+					t.Fatalf("got %v, want %q", err, want)
+				}
+			})
 			t.Run("embedding preference", func(t *testing.T) {
 				t.Parallel()
 
-				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingMetadataTransport{t: t} }))
+				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 				if err == nil || c != nil {
 					t.Fatalf("client %v, error %v", c, err)
 				}
@@ -2502,7 +2571,7 @@ func TestClient(t *testing.T) {
 			t.Run("input", func(t *testing.T) {
 				t.Parallel()
 
-				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("embedding-test"), genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingMetadataTransport{t: t} }))
+				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("embedding-test"), genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -2586,7 +2655,7 @@ func TestClient(t *testing.T) {
 		t.Run("recorded qualified model", func(t *testing.T) {
 			t.Parallel()
 
-			c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-embedding-2"), genai.ProviderOptionPreloadedModels(cachedModels), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingMetadataTransport{t: t} }))
+			c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-embedding-2"), genai.ProviderOptionPreloadedModels(cachedModels), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -2604,7 +2673,7 @@ func TestClient(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				t.Parallel()
 
-				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-unqualified-metadata"), genai.ProviderOptionPreloadedModels{&gemini.Model{Name: "models/gemini-unqualified-metadata", SupportedGenerationMethods: tc.methods}}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return embeddingMetadataTransport{t: t} }))
+				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gemini-unqualified-metadata"), genai.ProviderOptionPreloadedModels{&gemini.Model{Name: "models/gemini-unqualified-metadata", SupportedGenerationMethods: tc.methods}}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -3485,13 +3554,6 @@ The very language we use to describe the world is constantly adapting. New terms
 
 Ultimately, the human endeavor is a quest for understanding, not just of the external world, but of ourselves. It is a journey marked by triumphs and failures, by moments of profound insight and periods of confusion and doubt. It is a story that is still being written, by each of us, every day. The responsibility to write that story well, to learn from the past, to engage thoughtfully with the present, and to build a better future, rests on our collective shoulders. This requires courage – the courage to question, the courage to change, and the courage to hope. It requires humility – the humility to recognize the limits of our knowledge and the potential for error. And it requires a deep-seated curiosity – the insatiable desire to explore, to discover, and to understand that has driven human progress since the dawn of our species. The path ahead is uncertain, filled with both challenges and opportunities, but it is a path that we must walk together, guided by the light of reason, compassion, and an unwavering commitment to the pursuit of a more enlightened and humane world. The legacy we leave will be defined by how well we navigate this complex, ever-changing landscape, and by the wisdom we cultivate and pass on to future generations.
 `
-
-type embeddingMetadataTransport struct{ t *testing.T }
-
-func (e embeddingMetadataTransport) RoundTrip(*http.Request) (*http.Response, error) {
-	e.t.Fatal("preloaded metadata caused a network request")
-	return nil, errors.New("unexpected metadata request")
-}
 
 type embeddingMetadataCase struct {
 	name    string

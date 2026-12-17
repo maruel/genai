@@ -23,6 +23,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/internaltest"
 )
 
 func TestErrorResponse(t *testing.T) {
@@ -66,7 +67,7 @@ func TestClient(t *testing.T) {
 			t.Run("nil request", func(t *testing.T) {
 				t.Parallel()
 
-				c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: "embedding-test", Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+				c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: "embedding-test", Client: http.Client{Transport: internaltest.NoTransport{T: t}}}, BaseURL: "http://localhost/v1"}
 				if out, err := c.Embed(t.Context(), nil); out != nil || err == nil || !strings.Contains(err.Error(), "required") {
 					t.Fatalf("response %+v, error %v", out, err)
 				}
@@ -121,7 +122,7 @@ func TestClient(t *testing.T) {
 			t.Run("input", func(t *testing.T) {
 				t.Parallel()
 
-				c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: "embedding-test", Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+				c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Model: "embedding-test", Client: http.Client{Transport: internaltest.NoTransport{T: t}}}, BaseURL: "http://localhost/v1"}
 				var out EmbeddingResponse
 				if err := c.EmbedRaw(t.Context(), nil, &out); err == nil {
 					t.Fatal("expected nil request error")
@@ -237,7 +238,7 @@ func TestClient(t *testing.T) {
 		})
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
-			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: internaltest.NoTransport{T: t}}}, BaseURL: "http://localhost/v1"}
 			for _, tc := range []struct {
 				name string
 				req  *RealtimeClientSecretRequest
@@ -548,7 +549,7 @@ func TestClient(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
 			c := &Client{
-				Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: http.Client{Transport: embeddingNoTransport{t: t}}},
+				Impl:    &base.ProviderBase[*ErrorResponse]{Model: "gpt-image-2.5-sunburst", Client: http.Client{Transport: internaltest.NoTransport{T: t}}},
 				BaseURL: "http://localhost/v1",
 			}
 			t.Run("url doc", func(t *testing.T) {
@@ -913,7 +914,7 @@ func TestClient(t *testing.T) {
 
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
-			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: internaltest.NoTransport{T: t}}}, BaseURL: "http://localhost/v1"}
 			for _, tc := range []struct {
 				name string
 				opts *FileAddOptions
@@ -957,7 +958,7 @@ func TestClient(t *testing.T) {
 		})
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
-			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: internaltest.NoTransport{T: t}}}, BaseURL: "http://localhost/v1"}
 			if _, err := c.FileGetMeta(t.Context(), ""); err == nil {
 				t.Fatal("expected error for empty file ID")
 			}
@@ -1004,7 +1005,7 @@ func TestClient(t *testing.T) {
 		})
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
-			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: internaltest.NoTransport{T: t}}}, BaseURL: "http://localhost/v1"}
 			for _, tc := range []struct {
 				name string
 				opts *FilesListOptions
@@ -1131,7 +1132,7 @@ func TestClient(t *testing.T) {
 
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
-			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: embeddingNoTransport{t: t}}}, BaseURL: "http://localhost/v1"}
+			c := &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: internaltest.NoTransport{T: t}}}, BaseURL: "http://localhost/v1"}
 			if _, err := c.UploadCreate(t.Context(), nil); err == nil {
 				t.Fatal("expected error for nil UploadCreateRequest")
 			}
@@ -1276,13 +1277,6 @@ type embeddingAPIErrorCase struct {
 	body        string
 	dimensions  int
 	unsupported bool
-}
-
-type embeddingNoTransport struct{ t *testing.T }
-
-func (e embeddingNoTransport) RoundTrip(*http.Request) (*http.Response, error) {
-	e.t.Fatal("unexpected HTTP request")
-	return nil, errors.New("unexpected HTTP request")
 }
 
 // openaibase tests do not use internaltest, which sets strict mode for the

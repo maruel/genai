@@ -831,14 +831,84 @@ func TestClient(t *testing.T) {
 					}
 				})
 			})
+			t.Run("realtime audio model", func(t *testing.T) {
+				t.Parallel()
+
+				for _, tc := range []struct {
+					name string
+					opts []genai.ProviderOption
+					want genai.Modalities
+				}{
+					{"default", nil, genai.Modalities{genai.ModalityAudio, genai.ModalityText}},
+					{"audio and text", []genai.ProviderOption{genai.ProviderOptionModalities{genai.ModalityAudio, genai.ModalityText}}, genai.Modalities{genai.ModalityAudio, genai.ModalityText}},
+					{"text", []genai.ProviderOption{genai.ProviderOptionModalities{genai.ModalityText}}, genai.Modalities{genai.ModalityText}},
+				} {
+					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
+						c, err := llamacpp.New(t.Context(), append(tc.opts, genai.ProviderOptionModel("LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.SentTransport{} }))...)
+						if err != nil {
+							t.Fatal(err)
+						}
+						internaltest.CleanupCloser(t, c)
+						if got := c.OutputModalities(); !slices.Equal(got, tc.want) {
+							t.Fatalf("modalities %v, want %v", got, tc.want)
+						}
+						// Text is allowed, so chat sends its request.
+						for name, err := range internaltest.ChatErrors(t, c) {
+							if !errors.Is(err, internaltest.ErrSent) {
+								t.Fatalf("%s: %v", name, err)
+							}
+						}
+					})
+				}
+			})
 		})
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
 
+			t.Run("chat with audio alone", func(t *testing.T) {
+				t.Parallel()
+
+				c, err := llamacpp.New(t.Context(), genai.ProviderOptionModel("LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M"), genai.ProviderOptionModalities{genai.ModalityAudio}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
+				if err != nil {
+					t.Fatal(err)
+				}
+				internaltest.CleanupCloser(t, c)
+				// Chat cannot speak, so it refuses before sending a request.
+				const want = `chat cannot produce audio with model "LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M"; use ConnectRealtime, or include text in ProviderOptionModalities: not supported: ProviderOptionModalities`
+				for name, err := range internaltest.ChatErrors(t, c) {
+					if !internaltest.IsNotSupported(err) || err.Error() != want {
+						t.Fatalf("%s: %v", name, err)
+					}
+				}
+			})
+			t.Run("audio", func(t *testing.T) {
+				t.Parallel()
+
+				for _, tc := range []struct {
+					model string
+					mods  genai.Modalities
+					want  string
+				}{
+					{"ggml-org/Voxtral-Mini-4B-Realtime-2602-GGUF:Q4_K_M", genai.Modalities{genai.ModalityAudio}, "unexpected option Modalities audio, only text, decision and embedding are supported; audio requires a realtime model that outputs it"},
+					{"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M", genai.Modalities{genai.ModalityImage}, "unexpected option Modalities image, model LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M supports only audio,text"},
+					{"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M", genai.Modalities{genai.ModalityDecision}, "unexpected option Modalities decision, model LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M supports only audio,text"},
+				} {
+					t.Run(tc.model+"/"+tc.mods.String(), func(t *testing.T) {
+						t.Parallel()
+
+						c, err := llamacpp.New(t.Context(), genai.ProviderOptionModel(tc.model), genai.ProviderOptionModalities(tc.mods), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
+						if err == nil || c != nil || err.Error() != tc.want {
+							t.Fatalf("client %v, error %v", c, err)
+						}
+					})
+				}
+			})
 			t.Run("embedding preference", func(t *testing.T) {
 				t.Parallel()
 
-				c, err := llamacpp.New(t.Context(), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return compactNoTransport{t: t} }))
+				c, err := llamacpp.New(t.Context(), genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityEmbedding}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 				if err == nil || c != nil {
 					t.Fatalf("client %v, error %v", c, err)
 				}
@@ -934,7 +1004,7 @@ func TestClient(t *testing.T) {
 			t.Run("input", func(t *testing.T) {
 				t.Parallel()
 
-				c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return compactNoTransport{t: t} }))
+				c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1003,7 +1073,7 @@ func TestClient(t *testing.T) {
 			t.Run("input validation", func(t *testing.T) {
 				t.Parallel()
 
-				c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return compactNoTransport{t: t} }))
+				c, err := llamacpp.New(t.Context(), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return internaltest.NoTransport{T: t} }))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1738,14 +1808,6 @@ func TestClientChronologicalTemplate(t *testing.T) {
 	if !bytes.Equal(before, after) {
 		t.Fatal("template mutated input")
 	}
-}
-
-// compactNoTransport asserts invalid native requests fail before network I/O.
-type compactNoTransport struct{ t *testing.T }
-
-func (c compactNoTransport) RoundTrip(*http.Request) (*http.Response, error) {
-	c.t.Fatal("invalid compact request reached transport")
-	return nil, errors.New("unexpected compact request")
 }
 
 type embeddingCompactWireRequest struct {

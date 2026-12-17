@@ -8,6 +8,7 @@ package scoreboard
 
 import (
 	"encoding/json/v2"
+	"slices"
 	"testing"
 )
 
@@ -165,6 +166,52 @@ func TestScore(t *testing.T) {
 		}
 		if got := s.Embedding("absent"); got != nil {
 			t.Fatalf("got %#v", got)
+		}
+	})
+	t.Run("ChatOutputs", func(t *testing.T) {
+		t.Parallel()
+
+		text := map[Modality]ModalCapability{ModalityText: {Inline: true}}
+		image := map[Modality]ModalCapability{ModalityImage: {Inline: true}}
+		s := Score{
+			Chat: []Chat{
+				{Models: []string{"queued", "measured"}},
+				{Models: []string{"measured"}, Out: text},
+				{Models: []string{"measured"}, Reason: true, Out: image},
+			},
+			Realtime: []Realtime{{Models: []string{"queued"}, Out: text}},
+		}
+		if got := s.ChatOutputs("measured"); !slices.Equal(got, []Modality{ModalityImage, ModalityText}) {
+			t.Errorf("rows merge sorted: %v", got)
+		}
+		if got := s.ChatOutputs("queued"); got != nil {
+			t.Errorf("a queue entry measured nothing, and realtime rows do not count: %v", got)
+		}
+		if got := s.ChatOutputs("absent"); got != nil {
+			t.Errorf("absent: %v", got)
+		}
+	})
+	t.Run("RealtimeOutputs", func(t *testing.T) {
+		t.Parallel()
+
+		text := map[Modality]ModalCapability{ModalityText: {Inline: true}}
+		audio := map[Modality]ModalCapability{ModalityAudio: {Inline: true}}
+		s := Score{
+			Chat: []Chat{{Models: []string{"queued"}, Out: text}},
+			Realtime: []Realtime{
+				{Models: []string{"measured"}, Out: text},
+				{Models: []string{"measured"}, Reason: true, Out: audio},
+				{Models: []string{"queued"}},
+			},
+		}
+		if got := s.RealtimeOutputs("measured"); !slices.Equal(got, []Modality{ModalityAudio, ModalityText}) {
+			t.Errorf("rows merge sorted: %v", got)
+		}
+		if got := s.RealtimeOutputs("queued"); got != nil {
+			t.Errorf("a queue entry measured nothing, and chat rows do not count: %v", got)
+		}
+		if got := s.RealtimeOutputs("absent"); got != nil {
+			t.Errorf("absent: %v", got)
 		}
 	})
 }

@@ -388,3 +388,9 @@ func (u *unseekableReaderType) Seek(offset int64, whence int) (int64, error) {
 func unseekableReader(data string) io.ReadSeeker {
 	return &unseekableReaderType{r: strings.NewReader(data)}
 }
+
+// IsNotSupported reports whether err holds a [base.ErrNotSupported].
+func IsNotSupported(err error) bool {
+	_, ok := errors.AsType[*base.ErrNotSupported](err)
+	return ok
+}

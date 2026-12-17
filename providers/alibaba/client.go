@@ -82,6 +82,13 @@ type Client struct {
 // [ProviderOptionBackend] selects a named regional endpoint (e.g. BackendUS).
 // When set, the matching DASHSCOPE_API_KEY_<region> is tried first.
 // ProviderOptionRemote overrides all other endpoint selection with a full URL.
+//
+// Output defaults to text. A model whose realtime sessions the backend's
+// scoreboard measured speaking, such as qwen-audio-3.1-realtime-flash, defaults
+// to those sessions' outputs and accepts only their subsets in
+// ProviderOptionModalities. Chat calls return text, and fail with
+// [base.ErrNotSupported] when the output modalities hold audio without text; use
+// [Client.ConnectRealtime] for speech.
 func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	var apiKey, model, remote string
 	var backend ProviderOptionBackend
@@ -147,8 +154,18 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		}
 	}
 	mod := genai.Modalities{genai.ModalityText}
-	if len(modalities) != 0 && !slices.Equal(modalities, mod) {
-		return nil, fmt.Errorf("unexpected option Modalities %s, only text is supported", modalities)
+	sb := ScoreboardForBackend(backend)
+	if rt := sb.RealtimeOutputs(model); slices.Contains(rt, genai.ModalityAudio) {
+		mod = rt
+	}
+	if len(modalities) != 0 {
+		if slices.ContainsFunc(modalities, func(m genai.Modality) bool { return !slices.Contains(mod, m) }) {
+			if !slices.Contains(mod, genai.ModalityAudio) {
+				return nil, fmt.Errorf("unexpected option Modalities %s, only text is supported; audio requires a realtime model that outputs it", modalities)
+			}
+			return nil, fmt.Errorf("unexpected option Modalities %s, model %s supports only %s", modalities, model, mod)
+		}
+		mod = modalities
 	}
 	t := base.DefaultTransport
 	if wrapper != nil {
@@ -396,6 +413,9 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 
 // GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
+	if slices.Contains(c.impl.OutputModalities, genai.ModalityAudio) && !slices.Contains(c.impl.OutputModalities, genai.ModalityText) {
+		return genai.Result{}, fmt.Errorf("chat cannot produce audio with model %q; use ConnectRealtime, or include text in ProviderOptionModalities: %w", c.impl.Model, &base.ErrNotSupported{Options: []string{"ProviderOptionModalities"}})
+	}
 	return c.impl.GenSync(ctx, msgs, opts...)
 }
 
@@ -406,6 +426,10 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 
 // GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
+	if slices.Contains(c.impl.OutputModalities, genai.ModalityAudio) && !slices.Contains(c.impl.OutputModalities, genai.ModalityText) {
+		err := fmt.Errorf("chat cannot produce audio with model %q; use ConnectRealtime, or include text in ProviderOptionModalities: %w", c.impl.Model, &base.ErrNotSupported{Options: []string{"ProviderOptionModalities"}})
+		return func(func(genai.Reply) bool) {}, func() (genai.Result, error) { return genai.Result{}, err }
+	}
 	return c.impl.GenStream(ctx, msgs, opts...)
 }
 

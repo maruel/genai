@@ -8,6 +8,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/maruel/genai"
@@ -26,7 +27,7 @@ func TestTableRows(t *testing.T) {
 	t.Parallel()
 
 	// A model no section measured is one queue entry, and it comes after every
-	// measured row.
+	// measured row. A realtime model queues in the realtime tables instead.
 	sb := scoreboard.Score{
 		Chat: []scoreboard.Chat{
 			{Models: []string{"measured"}, GenSync: &scoreboard.Functionality{}},
@@ -41,9 +42,83 @@ func TestTableRows(t *testing.T) {
 	for _, r := range rows {
 		got = append(got, r.Model+" "+r.Mode)
 	}
-	want := []string{"sota🥇 Sync", "measured Sync", "audio ?", "queued ?"}
+	want := []string{"sota🥇 Sync", "measured Sync", "queued ?"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("rows:\n%q\nwant:\n%q", got, want)
+	}
+}
+
+func TestRealtimeTableRows(t *testing.T) {
+	t.Parallel()
+
+	audio := map[scoreboard.Modality]scoreboard.ModalCapability{scoreboard.ModalityAudio: {Inline: true}}
+	text := map[scoreboard.Modality]scoreboard.ModalCapability{scoreboard.ModalityText: {Inline: true}}
+	sb := scoreboard.Score{
+		Chat: []scoreboard.Chat{{Models: []string{"chat"}, GenSync: &scoreboard.Functionality{}}},
+		Realtime: []scoreboard.Realtime{
+			{Models: []string{"live"}, Reason: true, In: audio, Out: audio, Realtime: &scoreboard.RealtimeFunctionality{
+				Tools: scoreboard.True, AsyncTools: true, CancelResponse: true, InputTranscript: scoreboard.InputTranscriptUnrequested,
+				Voices: []string{"a", "b"}, InputSampleRate: 16000, OutputSampleRate: 24000, ReportTokenUsage: scoreboard.True,
+			}},
+			{Models: []string{"billed"}, In: audio, Out: audio, Realtime: &scoreboard.RealtimeFunctionality{
+				Tools: scoreboard.Flaky, InputTranscript: scoreboard.InputTranscriptRequested, InputTranscriptUsage: true,
+				InputSampleRate: 24000, OutputSampleRate: 22050, ReportRateLimits: true, Cost: true,
+			}},
+			{Models: []string{"plain"}, In: audio, Out: audio, Realtime: &scoreboard.RealtimeFunctionality{}},
+			{Models: []string{"stt"}, In: audio, Out: text, Realtime: &scoreboard.RealtimeFunctionality{
+				InputSampleRate: 16000, Transcription: &scoreboard.RealtimeTranscription{Drafts: true, InputLanguage: true, ForcesLanguage: true},
+			}},
+			{Models: []string{"stt-hint"}, In: audio, Out: text, Realtime: &scoreboard.RealtimeFunctionality{
+				Transcription: &scoreboard.RealtimeTranscription{InputLanguage: true},
+			}},
+			{Models: []string{"refused"}, Refused: "no"},
+			{Models: []string{"queued", "live"}},
+			{Models: []string{"stt-queued"}, Realtime: &scoreboard.RealtimeFunctionality{Transcription: &scoreboard.RealtimeTranscription{}}},
+		},
+	}
+	conversations, transcriptions := realtimeTableRows(&sb)
+	wantConversations := []tableRealtimeRow{
+		{Model: "billed", Inputs: "🎤", Outputs: "🎤", Tools: "💨", Cancel: "❌", InputTranscript: "on request💲", Voices: "❌", Rates: "24k/22.05k", RateLimits: "✅", Usage: "💲"},
+		{Model: "live🧠", Inputs: "🎤", Outputs: "🎤", Tools: "✅⏳", Cancel: "✅", InputTranscript: "auto", Voices: "2", Rates: "16k/24k", RateLimits: "❌", Usage: "✅"},
+		{Model: "plain", Inputs: "🎤", Outputs: "🎤", Tools: "❌", Cancel: "❌", InputTranscript: "❌", Voices: "❌", Rates: "❌", RateLimits: "❌", Usage: "❌"},
+		{Model: "queued", Inputs: "?", Outputs: "?", Tools: "?", Cancel: "?", InputTranscript: "?", Voices: "?", Rates: "?", RateLimits: "?", Usage: "?"},
+	}
+	if !slices.Equal(conversations, wantConversations) {
+		t.Fatalf("conversations:\n%+v\nwant:\n%+v", conversations, wantConversations)
+	}
+	wantTranscriptions := []tableTranscriptionRow{
+		{Model: "stt", Inputs: "🎤", Outputs: "💬", Drafts: "✅", InputLanguage: "forced", Rate: "16k", RateLimits: "❌", Usage: "❌"},
+		{Model: "stt-hint", Inputs: "🎤", Outputs: "💬", Drafts: "❌", InputLanguage: "hint", Rate: "❌", RateLimits: "❌", Usage: "❌"},
+		{Model: "stt-queued", Inputs: "?", Outputs: "?", Drafts: "?", InputLanguage: "?", Rate: "?", RateLimits: "?", Usage: "?"},
+	}
+	if !slices.Equal(transcriptions, wantTranscriptions) {
+		t.Fatalf("transcriptions:\n%+v\nwant:\n%+v", transcriptions, wantTranscriptions)
+	}
+	// The main table keeps no realtime model, measured or queued.
+	rows := tableRows(&sb, genai.ProviderCapabilities{})
+	got := make([]string, 0, len(rows))
+	for _, r := range rows {
+		got = append(got, r.Model+" "+r.Mode)
+	}
+	if want := []string{"chat Sync"}; !slices.Equal(got, want) {
+		t.Fatalf("rows:\n%q\nwant:\n%q", got, want)
+	}
+}
+
+func TestPrintLegend(t *testing.T) {
+	t.Parallel()
+
+	// A legend holds only the entries, and sub-entries, whose key its table uses.
+	legend := []legendEntry{
+		{key: "Tool", text: "Tool: calls", sub: []legendEntry{{key: "⏳", text: "⏳: async"}, {key: "🪨", text: "🪨: forced"}}},
+		{key: "Cancel", text: "Cancel: cancels"},
+		legendYes,
+	}
+	var b strings.Builder
+	printLegend(&b, "| Tool |\n| ✅⏳ |\n", legend)
+	want := "\n<details>\n<summary>‼️ Click here for the legend of columns and symbols</summary>\n\n- Tool: calls\n    - ⏳: async\n- ✅: Implemented and works great\n</details>\n"
+	if got := b.String(); got != want {
+		t.Fatalf("legend:\n%s\nwant:\n%s", got, want)
 	}
 }
 

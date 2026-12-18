@@ -14,6 +14,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/maruel/genai"
@@ -21,51 +22,164 @@ import (
 	"github.com/maruel/genai/scoreboard"
 )
 
-const legend = `<details>
-<summary>‼️ Click here for the legend of columns and symbols</summary>
+// legendEntry explains one symbol or word of a table. A table's legend holds
+// the entries whose key its rendered text contains, and of those, the
+// sub-entries whose key it contains.
+type legendEntry struct {
+	key string
+	// also lists other keys that select the entry.
+	also []string
+	text string
+	sub  []legendEntry
+}
 
-- 🏠: Runs locally.
-- Sync:   Runs synchronously, the reply is only returned once completely generated
-- Stream: Streams the reply as it is generated. Occasionally less features are supported in this mode
-- 🧠: Has chain-of-thought thinking process
-    - Both redacted (Anthropic, Gemini, OpenAI) and explicit (Deepseek R1, Qwen3, etc)
-    - Many models can be used in both mode. In this case they will have two rows, one with thinking and one
-      without. It is frequent that certain functionalities are limited in thinking mode, like tool calling.
-- ✅: Implemented and works great
-- ❌: Not supported by genai. The provider may support it, but genai does not (yet). Please send a PR to add
-  it!
-- 💬: Text
-- 🎯: Decision: typed answers returned by SystemOne
-- 🧬: Embedding: text vectors with qualified input order and semantic retrieval
-- Realtime: Bidirectional audio and text session through ConnectRealtime
-- WS: Measured over the WebSocket wire instead of HTTP.
-- 📄: PDF: process a PDF as input, possibly with OCR
-- 📸: Image: process an image as input; most providers support PNG, JPG, WEBP and non-animated GIF, or generate images
-- 🎤: Audio: process an audio file (e.g. MP3, WAV, Flac, Opus) as input, or generate audio
-- 🎥: Video: process a video (e.g. MP4) as input, or generate a video (e.g. Veo 3)
-- 💨: Feature is flaky (Tool calling) or inconsistent (Usage or Finish reason is not always reported)
-- 🌐: Country where the company is located
-- Tool: Tool calling, using [genai.ToolDef](https://pkg.go.dev/github.com/maruel/genai#ToolDef); best is ✅🪨🕸️🔀
-		- 🪨: Tool calling can be forced; aka you can force the model to call a tool. This is great.
-		- 🕸️: Web search
-		- 🔀: Supports messages and tool calls out of order
-- JSON: ability to output JSON in free form, or with a forced schema specified as a Go struct
-    - ✅: Supports both free form and with a schema
-    - ☁️ :Supports only free form
-		- 📐: Supports only a schema
-		- []: Also supports an array at the root of the schema, most providers require an object
-- Batch: Process asynchronously batches during off peak hours at a discounts
-- Text: Text features
-    - '🌱': Seed option for deterministic output
-    - '📏': MaxTokens option to cap the amount of returned tokens
-    - '🛑': Stop sequence to stop generation when a token is generated
-- File: Upload and store large files via a separate API
-- Cite: Citation generation from a provided document, specially useful for RAG
-- Probs: Return logprobs to analyse each token probabilities
-- Limits: Returns the rate limits, including the remaining quota
-- Usage: Reports token usage; 💲 also reports monetary cost
-</details>
-`
+// usedBy reports whether table contains one of the entry's keys.
+func (e *legendEntry) usedBy(table string) bool {
+	if strings.Contains(table, e.key) {
+		return true
+	}
+	for _, k := range e.also {
+		if strings.Contains(table, k) {
+			return true
+		}
+	}
+	return false
+}
+
+var (
+	legendYes    = legendEntry{key: "✅", text: "✅: Implemented and works great"}
+	legendNo     = legendEntry{key: "❌", text: "❌: Not supported by genai. The provider may support it, but genai does not (yet). Please send a PR to add\n  it!"}
+	legendFlaky  = legendEntry{key: "💨", text: "💨: Feature is flaky (Tool calling) or inconsistent (Usage or Finish reason is not always reported)"}
+	legendQueued = legendEntry{key: "?", text: "?: Queued: not measured yet"}
+	legendText   = legendEntry{key: "💬", text: "💬: Text"}
+	legendImage  = legendEntry{key: "📸", text: "📸: Image: process an image as input; most providers support PNG, JPG, WEBP and non-animated GIF, or generate images"}
+	legendAudio  = legendEntry{key: "🎤", text: "🎤: Audio: process an audio file (e.g. MP3, WAV, Flac, Opus) as input, or generate audio"}
+	legendVideo  = legendEntry{key: "🎥", text: "🎥: Video: process a video (e.g. MP4) as input, or generate a video (e.g. Veo 3)"}
+	legendLimits = legendEntry{key: "Limits", text: "Limits: Returns the rate limits, including the remaining quota"}
+	legendUsage  = legendEntry{key: "Usage", text: "Usage: Reports token usage", sub: []legendEntry{
+		{key: "💲", text: "💲: Also reports monetary cost"},
+	}}
+	legendSession = legendEntry{key: "🧠", text: "🧠 after the model: the thinking-mode row"}
+)
+
+// chatLegend explains the provider summary table and the chat, embedding and
+// decision table.
+var chatLegend = []legendEntry{
+	{key: "🏠", text: "🏠: Runs locally."},
+	{key: "Sync", text: "Sync:   Runs synchronously, the reply is only returned once completely generated"},
+	{key: "Stream", text: "Stream: Streams the reply as it is generated. Occasionally less features are supported in this mode"},
+	{key: "🧠", text: "🧠: Has chain-of-thought thinking process", sub: []legendEntry{
+		{key: "🧠", text: "Both redacted (Anthropic, Gemini, OpenAI) and explicit (Deepseek R1, Qwen3, etc)"},
+		{key: "🧠", text: "Many models can be used in both mode. In this case they will have two rows, one with thinking and one\n      without. It is frequent that certain functionalities are limited in thinking mode, like tool calling."},
+	}},
+	legendYes,
+	legendNo,
+	legendQueued,
+	legendText,
+	{key: "🎯", text: "🎯: Decision: typed answers returned by SystemOne"},
+	{key: "🧬", text: "🧬: Embedding: text vectors with qualified input order and semantic retrieval"},
+	{key: "Realtime", text: "Realtime: Bidirectional audio and text session through ConnectRealtime"},
+	{key: "WS", text: "WS: Measured over the WebSocket wire instead of HTTP."},
+	{key: "📄", text: "📄: PDF: process a PDF as input, possibly with OCR"},
+	legendImage,
+	legendAudio,
+	legendVideo,
+	legendFlaky,
+	{key: "🌐", text: "🌐: Country where the company is located"},
+	{key: "Tool", text: "Tool: Tool calling, using [genai.ToolDef](https://pkg.go.dev/github.com/maruel/genai#ToolDef); best is ✅🪨🕸️🔀", sub: []legendEntry{
+		{key: "🪨", text: "🪨: Tool calling can be forced; aka you can force the model to call a tool. This is great."},
+		{key: "🕸️", text: "🕸️: Web search"},
+		{key: "🔀", text: "🔀: Supports messages and tool calls out of order"},
+	}},
+	{key: "JSON", text: "JSON: ability to output JSON in free form, or with a forced schema specified as a Go struct", sub: []legendEntry{
+		{key: "✅", text: "✅: Supports both free form and with a schema"},
+		{key: "☁️", text: "☁️ :Supports only free form"},
+		{key: "📐", text: "📐: Supports only a schema"},
+		{key: "[]", text: "[]: Also supports an array at the root of the schema, most providers require an object"},
+	}},
+	{key: "Batch", text: "Batch: Process asynchronously batches during off peak hours at a discounts"},
+	{key: "Text", text: "Text: Text features", sub: []legendEntry{
+		{key: "🌱", text: "'🌱': Seed option for deterministic output"},
+		{key: "📏", text: "'📏': MaxTokens option to cap the amount of returned tokens"},
+		{key: "🛑", text: "'🛑': Stop sequence to stop generation when a token is generated"},
+	}},
+	{key: "File", text: "File: Upload and store large files via a separate API"},
+	{key: "Cite", text: "Cite: Citation generation from a provided document, specially useful for RAG"},
+	{key: "Probs", text: "Probs: Return logprobs to analyse each token probabilities"},
+	legendLimits,
+	legendUsage,
+}
+
+// realtimeLegend explains the realtime conversation table.
+var realtimeLegend = []legendEntry{
+	legendSession,
+	legendYes,
+	legendNo,
+	legendQueued,
+	legendText,
+	legendImage,
+	legendAudio,
+	legendVideo,
+	legendFlaky,
+	{key: "Tool", text: "Tool: A tool call and its result round trip", sub: []legendEntry{
+		{key: "⏳", text: "⏳: Honored an async tool: the turn ended before the result, and the result started the answer"},
+	}},
+	{key: "Cancel", text: "Cancel: Cancels a running response"},
+	{key: "Input transcript", text: "Input transcript: Sends transcripts of the user's speech", sub: []legendEntry{
+		{key: "auto", text: "auto: without a request"},
+		{key: "on request", text: "on request: only with RealtimeOptionAudio.InputTranscription"},
+		{key: "auto💲", also: []string{"request💲"}, text: "💲: a separate transcription model reports its own usage"},
+	}},
+	{key: "Voices", text: "Voices: Number of voices the provider advertises"},
+	{key: "Hz in/out", text: "Hz in/out: Native input and output sample rates"},
+	legendLimits,
+	legendUsage,
+}
+
+// transcriptionLegend explains the realtime transcription table.
+var transcriptionLegend = []legendEntry{
+	legendYes,
+	legendNo,
+	legendQueued,
+	legendText,
+	legendAudio,
+	legendFlaky,
+	{key: "Drafts", text: "Drafts: Sends transcripts before the final one"},
+	{key: "Input language", text: "Input language: Accepts RealtimeOptionAudio.InputLanguage", sub: []legendEntry{
+		{key: "hint", text: "hint: the language guides recognition"},
+		{key: "forced", text: "forced: a wrong language costs the transcript its words"},
+	}},
+	{key: "Hz in", text: "Hz in: Native input sample rate"},
+	legendLimits,
+	legendUsage,
+}
+
+// printLegend prints the entries of legend that table uses, after a blank
+// line so the table ends before the HTML block.
+func printLegend(w io.Writer, table string, legend []legendEntry) {
+	_, _ = io.WriteString(w, "\n<details>\n<summary>‼️ Click here for the legend of columns and symbols</summary>\n\n")
+	for i := range legend {
+		e := &legend[i]
+		if !e.usedBy(table) {
+			continue
+		}
+		_, _ = fmt.Fprintf(w, "- %s\n", e.text)
+		for j := range e.sub {
+			if e.sub[j].usedBy(table) {
+				_, _ = fmt.Fprintf(w, "    - %s\n", e.sub[j].text)
+			}
+		}
+	}
+	_, _ = io.WriteString(w, "</details>\n")
+}
+
+// printTableWithLegend prints rows as a markdown table followed by its legend.
+func printTableWithLegend[T any](w io.Writer, rows []T, legend []legendEntry) {
+	var b strings.Builder
+	printMarkdownTable(&b, rows)
+	_, _ = io.WriteString(w, b.String())
+	printLegend(w, b.String(), legend)
+}
 
 /*
 - 🧐: Tool calling is **not** biased towards the first value in an enum. This is good. If the provider doesn't
@@ -410,8 +524,7 @@ func printSummaryTable(ctx context.Context, w io.Writer, all map[string]provider
 	slices.SortFunc(rows, func(a, b tableSummaryRow) int {
 		return strings.Compare(a.Provider, b.Provider)
 	})
-	printMarkdownTable(w, rows)
-	_, _ = io.WriteString(w, legend)
+	printTableWithLegend(w, rows, chatLegend)
 	return nil
 }
 
@@ -424,7 +537,7 @@ func printProviderTable(p genai.Provider, w io.Writer) error {
 		}
 	}
 	sb := p.Scoreboard()
-	printScoreboardTable(p, w, &sb)
+	printScoreboardTable(p, w, &sb, "##")
 	return nil
 }
 
@@ -436,7 +549,7 @@ func printProviderVariantTables(p genai.Provider, w io.Writer, variants []genai.
 			_, _ = io.WriteString(w, "\n")
 		}
 		_, _ = fmt.Fprintf(w, "## %s\n\n", v.Name)
-		printScoreboardTable(p, w, &v.Score)
+		printScoreboardTable(p, w, &v.Score, "###")
 	}
 	return nil
 }
@@ -505,26 +618,18 @@ func tableRows(sb *scoreboard.Score, caps genai.ProviderCapabilities) []tableMod
 		markWire(tmpRows, r.Base())
 		rows = appendModels(rows, r.Base(), tmpRows)
 	}
+	// Realtime rows, measured or queued, have their own tables; such a model is
+	// not a queue entry here.
+	measured := map[string]struct{}{}
 	for i := range sb.Realtime {
-		r := &sb.Realtime[i]
-		var tmpRows []tableModelRow
-		if r.Realtime != nil {
-			row := tableModelRow{}
-			row.initFromRealtime(r)
-			fillEmptyFields(&row, "❌")
-			tmpRows = append(tmpRows, row)
+		if r := &sb.Realtime[i]; r.Refused == "" {
+			for _, m := range r.Models {
+				measured[m] = struct{}{}
+			}
 		}
-		if len(tmpRows) == 0 && r.Refused != "" {
-			// The table lists what a model does. A refusal is a result the scoreboard
-			// keeps, in the provider's own words.
-			continue
-		}
-		markWire(tmpRows, r.Base())
-		rows = appendModels(rows, r.Base(), tmpRows)
 	}
 	// A model no section measured is one queue entry, not one per section, and a
 	// model measured somewhere is not a queue entry at all.
-	measured := map[string]struct{}{}
 	for i := range rows {
 		if rows[i].Mode != "?" {
 			measured[rows[i].Model] = struct{}{}
@@ -558,17 +663,230 @@ func tableRows(sb *scoreboard.Score, caps genai.ProviderCapabilities) []tableMod
 	return rows
 }
 
-// printScoreboardTable prints a single scoreboard table.
-func printScoreboardTable(p genai.Provider, w io.Writer, sb *scoreboard.Score) {
+// printScoreboardTable prints the realtime, transcription, then chat tables of
+// one scoreboard, each with its legend, under headings of level heading.
+func printScoreboardTable(p genai.Provider, w io.Writer, sb *scoreboard.Score, heading string) {
+	conversations, transcriptions := realtimeTableRows(sb)
 	rows := tableRows(sb, p.Capabilities())
-	printMarkdownTable(w, rows)
-	_, _ = io.WriteString(w, legend)
+	headings := len(conversations)+len(transcriptions) != 0
+	if len(conversations) != 0 {
+		_, _ = fmt.Fprintf(w, "%s Realtime\n\n", heading)
+		printTableWithLegend(w, conversations, realtimeLegend)
+	}
+	if len(transcriptions) != 0 {
+		if len(conversations) != 0 {
+			_, _ = io.WriteString(w, "\n")
+		}
+		_, _ = fmt.Fprintf(w, "%s Transcription\n\n", heading)
+		printTableWithLegend(w, transcriptions, transcriptionLegend)
+	}
+	if len(rows) != 0 {
+		if headings {
+			_, _ = fmt.Fprintf(w, "\n%s Chat, embedding and decision\n\n", heading)
+		}
+		printTableWithLegend(w, rows, chatLegend)
+	}
 	if len(sb.Warnings) > 0 {
 		_, _ = io.WriteString(w, "\n## Warnings\n\n")
 		for _, wrn := range sb.Warnings {
 			_, _ = fmt.Fprintf(w, "- %s\n", wrn)
 		}
 	}
+}
+
+// tableRealtimeRow is one realtime conversation row.
+type tableRealtimeRow struct {
+	Model           string `title:"Model"`
+	Inputs          string `title:"➛In"`
+	Outputs         string `title:"Out➛"`
+	Tools           string `title:"Tool"`
+	Cancel          string `title:"Cancel"`
+	InputTranscript string `title:"Input transcript"`
+	Voices          string `title:"Voices"`
+	Rates           string `title:"Hz in/out"`
+	RateLimits      string `title:"Limits"`
+	Usage           string `title:"Usage"`
+}
+
+// tableTranscriptionRow is one realtime transcription row.
+type tableTranscriptionRow struct {
+	Model         string `title:"Model"`
+	Inputs        string `title:"➛In"`
+	Outputs       string `title:"Out➛"`
+	Drafts        string `title:"Drafts"`
+	InputLanguage string `title:"Input language"`
+	Rate          string `title:"Hz in"`
+	RateLimits    string `title:"Limits"`
+	Usage         string `title:"Usage"`
+}
+
+// realtimeTableRows builds the rows of the realtime conversation and
+// transcription tables, ordered like the main table: measured rows, then one
+// queue entry per model no realtime row measured. A queued row's kind is the
+// one its qualification marker requests: a transcription session when it
+// carries Transcription, otherwise a conversation, as the harness runs it.
+func realtimeTableRows(sb *scoreboard.Score) ([]tableRealtimeRow, []tableTranscriptionRow) {
+	var conversations []tableRealtimeRow
+	var transcriptions []tableTranscriptionRow
+	measured := map[string]struct{}{}
+	for i := range sb.Realtime {
+		if r := &sb.Realtime[i]; realtimeMeasured(r) {
+			for _, m := range r.Models {
+				measured[m] = struct{}{}
+			}
+		}
+	}
+	queued := map[string]struct{}{}
+	for i := range sb.Realtime {
+		r := &sb.Realtime[i]
+		f := r.Realtime
+		if r.Refused != "" {
+			// The table lists what a model does. A refusal is a result the scoreboard
+			// keeps, in the provider's own words.
+			continue
+		}
+		if !realtimeMeasured(r) {
+			for j, m := range realtimeModels(r) {
+				name := r.Models[j]
+				if _, ok := measured[name]; ok {
+					continue
+				}
+				if _, ok := queued[name]; ok {
+					continue
+				}
+				queued[name] = struct{}{}
+				if f != nil && f.Transcription != nil {
+					row := tableTranscriptionRow{Model: m}
+					fillEmptyFields(&row, "?")
+					transcriptions = append(transcriptions, row)
+				} else {
+					row := tableRealtimeRow{Model: m}
+					fillEmptyFields(&row, "?")
+					conversations = append(conversations, row)
+				}
+			}
+			continue
+		}
+		// The shared columns come from the main table's cell rules.
+		d := tableDataRow{}
+		d.initFromScenario(&sectionRow{Row: r.Row, Out: r.Out}, &scoreboard.Functionality{
+			Cost:             f.Cost,
+			Tools:            f.Tools,
+			ReportRateLimits: f.ReportRateLimits,
+			ReportTokenUsage: f.ReportTokenUsage,
+		})
+		for _, m := range realtimeModels(r) {
+			if t := f.Transcription; t != nil {
+				row := tableTranscriptionRow{
+					Model: m, Inputs: d.Inputs, Outputs: d.Outputs,
+					Rate: sampleRate(f.InputSampleRate), RateLimits: d.RateLimits, Usage: d.Usage,
+				}
+				if t.Drafts {
+					row.Drafts = "✅"
+				}
+				switch {
+				case t.ForcesLanguage:
+					row.InputLanguage = "forced"
+				case t.InputLanguage:
+					row.InputLanguage = "hint"
+				}
+				fillEmptyFields(&row, "❌")
+				transcriptions = append(transcriptions, row)
+				continue
+			}
+			row := tableRealtimeRow{
+				Model: m, Inputs: d.Inputs, Outputs: d.Outputs, Tools: d.Tools,
+				Rates: realtimeRates(f), RateLimits: d.RateLimits, Usage: d.Usage,
+			}
+			if f.AsyncTools {
+				row.Tools += "⏳"
+			}
+			if f.CancelResponse {
+				row.Cancel = "✅"
+			}
+			switch f.InputTranscript {
+			case scoreboard.InputTranscriptUnrequested:
+				row.InputTranscript = "auto"
+			case scoreboard.InputTranscriptRequested:
+				row.InputTranscript = "on request"
+			case scoreboard.InputTranscriptNone:
+			}
+			if row.InputTranscript != "" && f.InputTranscriptUsage {
+				row.InputTranscript += "💲"
+			}
+			if len(f.Voices) != 0 {
+				row.Voices = strconv.Itoa(len(f.Voices))
+			}
+			fillEmptyFields(&row, "❌")
+			conversations = append(conversations, row)
+		}
+	}
+	slices.SortStableFunc(conversations, func(a, b tableRealtimeRow) int {
+		if c := queuedRank(a.Usage) - queuedRank(b.Usage); c != 0 {
+			return c
+		}
+		return compareModels(a.Model, b.Model)
+	})
+	slices.SortStableFunc(transcriptions, func(a, b tableTranscriptionRow) int {
+		if c := queuedRank(a.Usage) - queuedRank(b.Usage); c != 0 {
+			return c
+		}
+		return compareModels(a.Model, b.Model)
+	})
+	return conversations, transcriptions
+}
+
+// realtimeMeasured reports whether a realtime row holds a measurement rather
+// than a queue entry or a qualification request.
+func realtimeMeasured(r *scoreboard.Realtime) bool {
+	return r.Realtime != nil && r.Refused == "" && (len(r.In) != 0 || len(r.Out) != 0)
+}
+
+// queuedRank sorts queue entries, whose cells are "?", after measured rows.
+func queuedRank(cell string) int {
+	if cell == "?" {
+		return 1
+	}
+	return 0
+}
+
+// realtimeModels returns the model cells of r: medals on the first model, then
+// 🧠 on every model of a thinking-mode row.
+func realtimeModels(r *scoreboard.Realtime) []string {
+	rows := appendModels(nil, &r.Row, []tableModelRow{{}})
+	out := make([]string, len(rows))
+	for i := range rows {
+		out[i] = rows[i].Model
+		if r.Reason {
+			out[i] += "🧠"
+		}
+	}
+	return out
+}
+
+// compareModels orders preferred models first, then by name.
+func compareModels(a, b string) int {
+	if c := medalRank(strings.TrimSuffix(a, "🧠")) - medalRank(strings.TrimSuffix(b, "🧠")); c != 0 {
+		return c
+	}
+	return strings.Compare(strings.TrimRight(a, "🥇🥈🥉🧠"), strings.TrimRight(b, "🥇🥈🥉🧠"))
+}
+
+// realtimeRates formats the native input and output rates, such as 16k/24k.
+// Alternative output rates belong after the native output rate.
+func realtimeRates(f *scoreboard.RealtimeFunctionality) string {
+	if f.InputSampleRate == 0 && f.OutputSampleRate == 0 {
+		return ""
+	}
+	return sampleRate(f.InputSampleRate) + "/" + sampleRate(f.OutputSampleRate)
+}
+
+// sampleRate formats a rate in kHz, such as 16k or 22.05k, or ❌ when unknown.
+func sampleRate(hz int) string {
+	if hz == 0 {
+		return "❌"
+	}
+	return strconv.FormatFloat(float64(hz)/1000, 'f', -1, 64) + "k"
 }
 
 // markWire names the wire of a row when it is not HTTP, the norm.
@@ -752,7 +1070,7 @@ func visibleWidth(s string) int {
 
 func runeWidth(r rune) int {
 	switch r {
-	case '🏠', '❌', '💬', '✅', '📄', '🎤', '🤪', '🚩', '💨', '💸', '📸', '🎥', '💥', '🤐', '🧐', '🌐', '🤏', '📡', '🌱', '🪨', '🔀':
+	case '🏠', '❌', '💬', '✅', '📄', '🎤', '🤪', '🚩', '💨', '💸', '📸', '🎥', '💥', '🤐', '🧐', '🌐', '🤏', '📡', '🌱', '🪨', '🔀', '⏳':
 		return 2
 	case '🖼', '🎞', '⚖': // '🕰️'
 		return 0

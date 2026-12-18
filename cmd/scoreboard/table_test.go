@@ -15,6 +15,38 @@ import (
 	"github.com/maruel/genai/scoreboard"
 )
 
+type summaryProvider struct {
+	genai.Provider
+
+	score scoreboard.Score
+}
+
+func (*summaryProvider) Name() string { return "test" }
+
+func (*summaryProvider) Capabilities() genai.ProviderCapabilities {
+	return genai.ProviderCapabilities{}
+}
+
+func (p *summaryProvider) Scoreboard() scoreboard.Score { return p.score }
+
+func TestTableSummaryRow(t *testing.T) {
+	t.Parallel()
+
+	chat := []scoreboard.Chat{
+		{GenSync: &scoreboard.Functionality{StopSequence: true, WebSearch: true, Tools: scoreboard.Flaky, JSON: true}},
+		{GenSync: &scoreboard.Functionality{MaxTokens: true, ToolCallRequired: true, Tools: scoreboard.True, JSONSchema: scoreboard.JSONSchema{Object: scoreboard.True, Array: scoreboard.True}}},
+		{GenSync: &scoreboard.Functionality{Seed: true, OutOfOrder: new(scoreboard.True), Tools: scoreboard.True, JSONSchema: scoreboard.JSONSchema{Object: scoreboard.True, Array: scoreboard.True}}},
+	}
+	for _, order := range [][]int{{0, 1, 2}, {2, 1, 0}, {1, 0, 2}} {
+		p := &summaryProvider{score: scoreboard.Score{Chat: []scoreboard.Chat{chat[order[0]], chat[order[1]], chat[order[2]]}}}
+		var row tableSummaryRow
+		row.initFromScoreboard(p)
+		if row.TextFeatures != "🌱📏🛑" || row.Tools != "✅🪨🕸️🔀" || row.JSON != "✅[]" {
+			t.Errorf("merge order %v: Text=%q, Tool=%q, JSON=%q; want 🌱📏🛑, ✅🪨🕸️🔀, ✅[]", order, row.TextFeatures, row.Tools, row.JSON)
+		}
+	}
+}
+
 func realtimeRow(in, out map[scoreboard.Modality]scoreboard.ModalCapability, f *scoreboard.RealtimeFunctionality) scoreboard.Realtime {
 	return scoreboard.Realtime{
 		In:       in,

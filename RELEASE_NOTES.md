@@ -1,5 +1,8 @@
 # Pending genai release notes
 
+- The provider scoreboard summary displays Text and Tool symbols in legend
+  order regardless of model result order. It also combines JSON capabilities
+  across models and displays the array marker once.
 - `scoreboard.RealtimeFunctionality.InputTranscript` records whether a
   realtime conversation sent transcripts of the user's speech: `unrequested`
   when they arrived without `RealtimeOptionAudio.InputTranscription`,

@@ -257,6 +257,8 @@ func (t *tableSummaryRow) initFromScoreboard(p genai.Provider) {
 		}
 	}
 	t.finishMode()
+	t.TextFeatures = orderSymbols(t.TextFeatures, "🌱", "📏", "🛑")
+	t.Tools = orderSymbols(t.Tools, "✅", "💨", "🪨", "🕸️", "🔀")
 	fillEmptyFields(t, "❌")
 }
 
@@ -391,22 +393,27 @@ func (t *tableDataRow) initFromScenario(s *sectionRow, f *scoreboard.Functionali
 		}
 	}
 	t.Outputs = sortString(t.Outputs)
+	json, array := strings.CutSuffix(t.JSON, "[]")
+	free := f.JSON || json == "☁️" || json == "✅"
+	object := f.JSONSchema.Object != scoreboard.False || json == "📐" || json == "✅"
 	switch {
-	case f.JSON && f.JSONSchema.Object != scoreboard.False:
+	case free && object:
 		t.JSON = "✅"
-	case f.JSON && !strings.Contains(t.JSON, "✅"):
+	case free:
 		t.JSON = "☁️"
-	case f.JSONSchema.Object != scoreboard.False && !strings.Contains(t.JSON, "✅"):
+	case object:
 		t.JSON = "📐"
+	default:
+		t.JSON = ""
 	}
-	if f.JSONSchema.Array != scoreboard.False {
+	if array || f.JSONSchema.Array != scoreboard.False {
 		t.JSON += "[]"
 	}
 	switch {
-	case f.Tools == scoreboard.True && !strings.Contains(t.Tools, "✅"):
-		t.Tools = "✅"
-	case f.Tools == scoreboard.Flaky && !strings.Contains(t.Tools, "✅"):
-		t.Tools = "💨"
+	case f.Tools == scoreboard.True:
+		t.Tools = "✅" + strings.TrimLeft(t.Tools, "✅💨")
+	case f.Tools == scoreboard.Flaky && !strings.HasPrefix(t.Tools, "✅"):
+		t.Tools = "💨" + strings.TrimPrefix(t.Tools, "💨")
 	}
 	if f.ToolCallRequired && !strings.Contains(t.Tools, "🪨") {
 		t.Tools += "🪨"
@@ -1053,6 +1060,17 @@ func printMarkdownTable[T any](w io.Writer, rows []T) {
 		})
 		_, _ = fmt.Fprintf(w, "\n")
 	}
+}
+
+// orderSymbols renders the present symbols in the given display order.
+func orderSymbols(cell string, symbols ...string) string {
+	var b strings.Builder
+	for _, s := range symbols {
+		if strings.Contains(cell, s) {
+			b.WriteString(s)
+		}
+	}
+	return b.String()
 }
 
 // sortString sorts the characters in a string.

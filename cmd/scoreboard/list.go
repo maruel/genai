@@ -142,6 +142,9 @@ func realtimeCapabilities(f *scoreboard.RealtimeFunctionality) string {
 		items = append(items, "tools=flaky")
 	case scoreboard.False:
 	}
+	if f.AsyncTools {
+		items = append(items, "asyncTools")
+	}
 	if f.InputTranscript != scoreboard.InputTranscriptNone {
 		s := "inputTranscript=" + string(f.InputTranscript)
 		if f.InputTranscriptUsage {

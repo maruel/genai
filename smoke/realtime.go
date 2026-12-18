@@ -94,6 +94,14 @@ type RealtimeReport struct {
 	// InputTranscriptUsage reports that an input transcript carried usage of its
 	// own, apart from the responses'.
 	InputTranscriptUsage bool
+	// AsyncToolTurnEnded reports that a tool probe's turn ended after the call of
+	// its [genai.RealtimeTool.Async] tool and before the result, and that the
+	// result then started the answer.
+	AsyncToolTurnEnded bool
+	// AsyncToolTurnHeld reports that a tool probe's turn did not end within the
+	// wait after the call of its async tool, and that the result then completed
+	// the turn with the answer.
+	AsyncToolTurnHeld bool
 	// Usage accumulates non-cumulative usage snapshots and keeps the latest rate
 	// limits. It is partial when the run fails. Duplicate response IDs are counted
 	// once.
@@ -116,12 +124,14 @@ type RealtimeReplay interface {
 // by asking about a recorded image and requiring its answer, as text or as an
 // output transcript. Separate sessions with tools qualify a text tool call and an
 // audio tool call, including the model's answer after the tool results. The text
-// probe requires a text answer; the audio probe requires a spoken answer. When no
-// session sent an input transcript unrequested, a last session requests input
-// transcription for one audio turn; a provider that rejects the request skips it,
-// and a session that sends no transcript fails it without failing the run. Audio
-// probes use recorded speech and are skipped when the session does not accept
-// audio turns. A provider that rejects tools or omits ToolResults skips both tool
+// probe requires a text answer; the audio probe requires a spoken answer. Their
+// tool is [genai.RealtimeTool.Async]: before sending the result, each waits for
+// the call's turn to end, and reports in AsyncToolTurnEnded or AsyncToolTurnHeld
+// whether it did. When no session sent an input transcript unrequested, a last
+// session requests input transcription for one audio turn; a provider that
+// rejects the request skips it, and a session that sends no transcript fails it
+// without failing the run. Audio probes use recorded speech and are skipped
+// when the session does not accept audio turns. A provider that rejects tools or omits ToolResults skips both tool
 // probes; a provider that rejects one tool output modality skips only that probe.
 // The image and audio-tool probes are optional: a failed probe is reported in
 // Probes instead of failing the run. Probes the reported capabilities exclude are
@@ -421,7 +431,11 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (sc
 	if report.Reasoning != reason {
 		internal.Logger(ctx).DebugContext(ctx, "realtime reasoning mode", "declared", reason, "measured", report.Reasoning)
 	}
-	previousTools := realtimePreviousTools(c, model)
+	previous := realtimePrevious(c, model)
+	previousTools := scoreboard.False
+	if previous != nil {
+		previousTools = previous.Tools
+	}
 	tools := scoreboard.False
 	if realtimeProbePassed(&report, RealtimeProbeTools) || realtimeProbePassed(&report, RealtimeProbeAudioTool) {
 		tools = scoreboard.True
@@ -437,6 +451,14 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (sc
 		}
 		return sc, usage, errors.New("tool result regressed")
 	}
+	// A session whose model never answered a tool call measured nothing; it must
+	// not clear an async result that an earlier session measured.
+	if previous != nil && previous.AsyncTools && !report.AsyncToolTurnEnded {
+		if report.AsyncToolTurnHeld {
+			return sc, usage, errors.New("async tools regressed: the turn waited for the result")
+		}
+		return sc, usage, errors.New("async tools regressed: no tool call was answered")
+	}
 	sc.Realtime = &scoreboard.RealtimeFunctionality{
 		Cost:                 !report.Usage.Cost.IsZero(),
 		InputSampleRate:      report.Info.InputFormat.SampleRate,
@@ -446,6 +468,7 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (sc
 		ReportRateLimits:     len(report.Usage.Limits) != 0,
 		ReportTokenUsage:     scoreboard.False,
 		InputTranscriptUsage: report.InputTranscriptUsage,
+		AsyncTools:           report.AsyncToolTurnEnded,
 	}
 	switch {
 	case report.InputTranscriptUnrequested:
@@ -502,17 +525,17 @@ func realtimePreviousImage(c genai.Provider, model string, reason bool) bool {
 	return false
 }
 
-// realtimePreviousTools returns the tool result a scoreboard already records for
-// model.
-func realtimePreviousTools(c genai.Provider, model string) scoreboard.TriState {
+// realtimePrevious returns the realtime functionality a scoreboard already
+// records for model, or nil.
+func realtimePrevious(c genai.Provider, model string) *scoreboard.RealtimeFunctionality {
 	score := c.Scoreboard()
 	for i := range score.Realtime {
 		s := &score.Realtime[i]
 		if s.Realtime != nil && slices.Contains(s.Models, model) {
-			return s.Realtime.Tools
+			return s.Realtime
 		}
 	}
-	return scoreboard.False
+	return nil
 }
 
 // realtimeEventBudget bounds the events one wait consumes so a stalled or chatty
@@ -531,13 +554,25 @@ const (
 	realtimeImageAnswer  = "banana"
 )
 
-// realtimeToolDefs returns the session tools the tool probe expects.
+// realtimeToolDefs returns the session tools the tool probe expects. The tool is
+// async so that the tool probes also measure whether the provider honors
+// genai.RealtimeTool.Async; a provider that ignores it sends the same request.
 func realtimeToolDefs() []genai.RealtimeTool {
 	return []genai.RealtimeTool{{
 		Name:                realtimeToolName,
 		Description:         "Look up the current access code",
-		InputSchemaOverride: genai.JSONSchema(`{"type":"object","properties":{}}`)}}
+		InputSchemaOverride: genai.JSONSchema(`{"type":"object","properties":{}}`),
+		Async:               true,
+	}}
 }
+
+// realtimeAsyncToolWait bounds the wait for the call's turn to end before the
+// tool probes send the result. A replayed recording delivers every event that
+// preceded the result at once, so it needs only realtimeAsyncToolReplayWait.
+var (
+	realtimeAsyncToolWait       = 15 * time.Second
+	realtimeAsyncToolReplayWait = 3 * time.Second
+)
 
 // realtimeValidateInfo checks the formats, the input kinds, and the turn mode the
 // session accepted.
@@ -783,10 +818,31 @@ func realtimeToolResults(ctx context.Context, ev *realtimeEvents, s genai.Realti
 		}
 		results[i] = genai.ToolCallResult{ID: call.ID, Name: call.Name, Result: realtimeToolResult}
 	}
+	// The tool is async: a provider that honors it ends the turn before the
+	// result, and the result starts the answer. One that does not holds the turn
+	// open until the result.
+	wait := realtimeAsyncToolWait
+	if r, ok := s.(RealtimeReplay); ok && r.IsReplay() {
+		wait = realtimeAsyncToolReplayWait
+	}
+	timer := time.NewTimer(wait)
+	_, held, err := ev.awaitUntil(probe, timer.C, realtimeTurnDone, nil)
+	timer.Stop()
+	if err != nil {
+		return err
+	}
 	if err := s.Send(ctx, genai.RealtimeInputContent{ToolResults: results, Generate: true}); err != nil {
 		return fmt.Errorf("probe %s: %w", probe, err)
 	}
-	return realtimeToolAnswer(probe, ev, calls, wantAudio)
+	if err := realtimeToolAnswer(probe, ev, calls, wantAudio); err != nil {
+		return err
+	}
+	if held {
+		ev.report.AsyncToolTurnHeld = true
+	} else {
+		ev.report.AsyncToolTurnEnded = true
+	}
+	return nil
 }
 
 // realtimeToolAnswer consumes the turn that answers a tool result and requires
@@ -905,12 +961,23 @@ func realtimeCancel(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSes
 	return err
 }
 
+// realtimePulled is the result of one pull from the session's events.
+type realtimePulled struct {
+	ev  genai.RealtimeEvent
+	err error
+	ok  bool
+}
+
 // realtimeEvents pulls validated events from one session.
 type realtimeEvents struct {
 	next     func() (genai.RealtimeEvent, error, bool)
-	release  func()
+	stop     func()
+	cancel   context.CancelFunc
 	report   *RealtimeReport
 	usageIDs map[string]struct{}
+	// inflight holds a pull that outlived a bounded wait; the next pull takes
+	// its result.
+	inflight chan realtimePulled
 	// requested reports that the session requested input transcription.
 	requested bool
 	// inputFinal reports that a final input transcript arrived; it carries the
@@ -920,24 +987,71 @@ type realtimeEvents struct {
 
 // newRealtimeEvents starts consuming the session's events.
 func newRealtimeEvents(ctx context.Context, s genai.RealtimeSession, report *RealtimeReport) *realtimeEvents {
-	next, release := iter.Pull2(s.Receive(ctx))
-	return &realtimeEvents{next: next, release: release, report: report, usageIDs: make(map[string]struct{})}
+	ctx, cancel := context.WithCancel(ctx)
+	next, stop := iter.Pull2(s.Receive(ctx))
+	return &realtimeEvents{next: next, stop: stop, cancel: cancel, report: report, usageIDs: make(map[string]struct{})}
+}
+
+// release stops consuming events. It cancels a pull left by a bounded wait.
+func (e *realtimeEvents) release() {
+	e.cancel()
+	if e.inflight != nil {
+		<-e.inflight
+		e.inflight = nil
+	}
+	e.stop()
+}
+
+// pull returns the next event, or timedOut when timer fires first. A nil timer
+// waits for the event. The pull that outlives a timeout stays in flight for the
+// next call.
+func (e *realtimeEvents) pull(timer <-chan time.Time) (p realtimePulled, timedOut bool) {
+	if e.inflight == nil {
+		if timer == nil {
+			ev, err, ok := e.next()
+			return realtimePulled{ev: ev, err: err, ok: ok}, false
+		}
+		ch := make(chan realtimePulled, 1)
+		go func() {
+			ev, err, ok := e.next()
+			ch <- realtimePulled{ev: ev, err: err, ok: ok}
+		}()
+		e.inflight = ch
+	}
+	select {
+	case p = <-e.inflight:
+		e.inflight = nil
+		return p, false
+	case <-timer:
+		return p, true
+	}
 }
 
 // await returns the first event matching match. abort rejects an event that ends
 // the wait early; it runs before match, so it wins over a matching event.
 func (e *realtimeEvents) await(probe RealtimeProbe, match func(*genai.RealtimeEvent) bool, abort func(*genai.RealtimeEvent) error) (genai.RealtimeEvent, error) {
+	ev, _, err := e.awaitUntil(probe, nil, match, abort)
+	return ev, err
+}
+
+// awaitUntil is await bounded by timer; timedOut reports that timer fired before
+// a matching event. A nil timer never fires.
+func (e *realtimeEvents) awaitUntil(probe RealtimeProbe, timer <-chan time.Time, match func(*genai.RealtimeEvent) bool, abort func(*genai.RealtimeEvent) error) (_ genai.RealtimeEvent, timedOut bool, _ error) {
 	var zero genai.RealtimeEvent
 	for range realtimeEventBudget {
-		ev, err, ok := e.next()
+		p, timedOut := e.pull(timer)
+		if timedOut {
+			return zero, true, nil
+		}
+		ev, err, ok := p.ev, p.err, p.ok
 		if !ok || errors.Is(err, io.EOF) {
-			return zero, fmt.Errorf("probe %s: session ended before the awaited event", probe)
+			return zero, false, fmt.Errorf("probe %s: session ended before the awaited event", probe)
 		}
 		if err != nil {
-			return zero, fmt.Errorf("probe %s: receive: %w", probe, err)
+			return zero, false, fmt.Errorf("probe %s: receive: %w", probe, err)
 		}
 		if err := ev.Content.Validate(); err != nil {
-			return zero, fmt.Errorf("probe %s: invalid %s content: %w", probe, ev.Kind, err)
+			return zero, false, fmt.Errorf("probe %s: invalid %s content: %w", probe, ev.Kind, err)
 		}
 		switch ev.Kind {
 		case genai.RealtimeEventContentAudio:
@@ -964,18 +1078,18 @@ func (e *realtimeEvents) await(probe RealtimeProbe, match func(*genai.RealtimeEv
 		default:
 		}
 		if ev.Kind == genai.RealtimeEventError {
-			return zero, fmt.Errorf("probe %s: provider error: %w", probe, realtimeEventError(ev.Error))
+			return zero, false, fmt.Errorf("probe %s: provider error: %w", probe, realtimeEventError(ev.Error))
 		}
 		if abort != nil {
 			if err := abort(&ev); err != nil {
-				return zero, fmt.Errorf("probe %s: %w", probe, err)
+				return zero, false, fmt.Errorf("probe %s: %w", probe, err)
 			}
 		}
 		if match(&ev) {
-			return ev, nil
+			return ev, false, nil
 		}
 	}
-	return zero, fmt.Errorf("probe %s: %d events without a matching event", probe, realtimeEventBudget)
+	return zero, false, fmt.Errorf("probe %s: %d events without a matching event", probe, realtimeEventBudget)
 }
 
 // addUsage accumulates one non-cumulative snapshot. A duplicate response ID

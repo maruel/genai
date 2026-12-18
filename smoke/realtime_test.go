@@ -90,6 +90,12 @@ func fakeToolCalls(tool string) []genai.RealtimeEvent {
 	}
 }
 
+// fakeAsyncToolCalls is a turn that calls tool once and ends before the result,
+// the way a provider that honors genai.RealtimeTool.Async does.
+func fakeAsyncToolCalls(tool string) []genai.RealtimeEvent {
+	return append(fakeToolCalls(tool), genai.RealtimeEvent{Kind: genai.RealtimeEventTurnDone, ResponseID: "call_response"})
+}
+
 // fakeProviderEvent is a provider-specific event the runner must ignore.
 type fakeProviderEvent struct{}
 
@@ -282,6 +288,9 @@ func TestRunRealtime(t *testing.T) {
 					f := newFakeRealtimeFactory(t)
 					f.info.TurnDetection = genai.RealtimeTurnServer
 					f.replay = replay
+					// Async tool turns end at once, so the tool probes add no wait.
+					f.toolPrompt = fakeAsyncToolCalls
+					f.audioTool = fakeAsyncToolCalls
 					start := time.Now()
 					if _, err := smoke.RunRealtime(t.Context(), f.open); err != nil {
 						t.Fatal(err)
@@ -569,6 +578,50 @@ func TestRunRealtime(t *testing.T) {
 			}
 		})
 
+		t.Run("async tool turn ends before the result", func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				f := newFakeRealtimeFactory(t)
+				f.info.Capabilities.AudioCommit = true
+				f.toolPrompt = fakeAsyncToolCalls
+				f.audioTool = fakeAsyncToolCalls
+				report, err := smoke.RunRealtime(t.Context(), f.open)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !report.AsyncToolTurnEnded || report.AsyncToolTurnHeld {
+					t.Fatalf("report %+v", report)
+				}
+				// The async tool is declared to every tool session.
+				for i, tools := range f.opens {
+					if len(tools) != 0 && !tools[0].Async {
+						t.Fatalf("session %d tools %+v", i, tools)
+					}
+				}
+			})
+		})
+		t.Run("sync tool turn waits for the result", func(t *testing.T) {
+			t.Parallel()
+
+			// The turn stays open past the wait, so the result is sent into it.
+			synctest.Test(t, func(t *testing.T) {
+				f := newFakeRealtimeFactory(t)
+				f.info.Capabilities.AudioCommit = true
+				f.audioTool = fakeToolCalls
+				start := time.Now()
+				report, err := smoke.RunRealtime(t.Context(), f.open)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if report.AsyncToolTurnEnded || !report.AsyncToolTurnHeld {
+					t.Fatalf("report %+v", report)
+				}
+				if time.Since(start) == 0 {
+					t.Fatal("the probe sent the result without waiting")
+				}
+			})
+		})
 		t.Run("input transcript unrequested", func(t *testing.T) {
 			t.Parallel()
 
@@ -1356,6 +1409,22 @@ func TestRunRealtimeScenario(t *testing.T) {
 			}
 		})
 
+		t.Run("async tools", func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				f := newFakeRealtimeFactory(t)
+				f.toolPrompt = fakeAsyncToolCalls
+				p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}
+				sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if sc.Realtime == nil || !sc.Realtime.AsyncTools {
+					t.Fatalf("realtime=%+v", sc.Realtime)
+				}
+			})
+		})
 		t.Run("reason", func(t *testing.T) {
 			t.Parallel()
 
@@ -1466,6 +1535,26 @@ func TestRunRealtimeScenario(t *testing.T) {
 			}
 		})
 
+		t.Run("async tools regression", func(t *testing.T) {
+			t.Parallel()
+
+			// A session that held the turn, or answered no call, must not clear an
+			// async result measured earlier.
+			for name, toolResults := range map[string]bool{"held": true, "no call": false} {
+				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
+					f := newFakeRealtimeFactory(t)
+					f.info.Capabilities.ToolResults = toolResults
+					score := realtimeScoreboard()
+					score.Realtime[0].Realtime.AsyncTools = true
+					p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: score}
+					if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false); err == nil || !strings.Contains(err.Error(), "async tools regressed") {
+						t.Fatalf("err=%v", err)
+					}
+				})
+			}
+		})
 		t.Run("tool regression", func(t *testing.T) {
 			t.Parallel()
 

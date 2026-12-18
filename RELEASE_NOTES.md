@@ -13,6 +13,12 @@
   openairesponses and their transcription sessions map OpenAI's
   `TranscriptionUsage` there. `genai.Usage.InputAudioSeconds` holds the audio
   duration that a duration-billed transcription model reports.
+- `scoreboard.RealtimeFunctionality.AsyncTools` records that a realtime
+  conversation honored `genai.RealtimeTool.Async`: the tool call's turn ended
+  before the result, and the late result started the answer. The smoke tool
+  probes now declare their tool async and wait up to 15 seconds after the call
+  for the turn to end before they send the result; `smoke.RealtimeReport`
+  reports `AsyncToolTurnEnded` or `AsyncToolTurnHeld`.
 - websocketrecord records the server's close status and reason as a final
   `{"dir":"<","type":"close",...}` fixture line and replays them, so a
   recorded refusal by close, such as Gemini Live's 1008 for a model without

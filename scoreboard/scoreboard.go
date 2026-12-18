@@ -469,6 +469,11 @@ type RealtimeFunctionality struct {
 	// InputTranscriptUsage reports that input transcripts carried usage of their
 	// own, apart from the responses': a separately billed transcription.
 	InputTranscriptUsage bool `json:"inputTranscriptUsage,omitzero"`
+	// AsyncTools reports that the conversation honored genai.RealtimeTool.Async:
+	// a tool call's turn ended before the result, and the late result started
+	// the answer. Otherwise the turn waited for the result, or no tool call was
+	// answered.
+	AsyncTools bool `json:"asyncTools,omitzero"`
 }
 
 // Validate returns an error if the sample rates are negative.
@@ -507,7 +512,7 @@ func (f *RealtimeFunctionality) empty() bool {
 	return len(f.Voices) == 0 && f.InputSampleRate == 0 && f.OutputSampleRate == 0 &&
 		!f.Cost && !f.CancelResponse && f.Tools == False && !f.ReportRateLimits && f.ReportTokenUsage == False &&
 		(f.Transcription == nil || *f.Transcription == RealtimeTranscription{}) &&
-		f.InputTranscript == InputTranscriptNone && !f.InputTranscriptUsage
+		f.InputTranscript == InputTranscriptNone && !f.InputTranscriptUsage && !f.AsyncTools
 }
 
 // InputTranscript is when a realtime conversation was measured to send

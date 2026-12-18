@@ -89,6 +89,14 @@ func TestClient(t *testing.T) {
 				t.Fatalf("unsupported input rate: %+v, %v", s, err)
 			}
 		})
+		t.Run("unsupported output rate", func(t *testing.T) {
+			t.Parallel()
+
+			s, err := realtimeClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{OutputFormat: genai.AudioFormat{SampleRate: 16000}})
+			if e, ok := errors.AsType[*base.ErrNotSupported](err); s != nil || !ok || !slices.Equal(e.Options, []string{"RealtimeOptionAudio.OutputFormat"}) {
+				t.Fatalf("unsupported output rate: %+v, %v", s, err)
+			}
+		})
 		t.Run("valid", func(t *testing.T) {
 			t.Parallel()
 

@@ -287,6 +287,11 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 			if r := o.InputFormat.SampleRate; r != 0 && r != setup.Audio.Input.Format.Rate {
 				return nil, fmt.Errorf("OpenAI realtime input is PCM16 at %d Hz: %w", setup.Audio.Input.Format.Rate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputFormat"}})
 			}
+			// audio/pcm supports only 24000 Hz; the other output formats are G.711:
+			// https://platform.openai.com/docs/api-reference/realtime-client-events/session/update
+			if r := o.OutputFormat.SampleRate; r != 0 && r != setup.Audio.Output.Format.Rate {
+				return nil, fmt.Errorf("OpenAI realtime output is PCM16 at %d Hz: %w", setup.Audio.Output.Format.Rate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputFormat"}})
+			}
 			if o.OutputLanguage != "" {
 				// The GA session's audio.output has format, voice and speed
 				// only (openai-go v4.3.0 AudioOutput, and the current realtime

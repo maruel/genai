@@ -450,6 +450,10 @@ type RealtimeFunctionality struct {
 	InputSampleRate int `json:"inputSampleRate,omitzero"`
 	// OutputSampleRate is the native mono PCM16LE output rate in Hz.
 	OutputSampleRate int `json:"outputSampleRate,omitzero"`
+	// OutputSampleRates lists, in ascending order, the other mono PCM16LE output
+	// rates in Hz that a conversation requested with
+	// genai.RealtimeOptionAudio.OutputFormat and spoke at.
+	OutputSampleRates []int `json:"outputSampleRates,omitzero"`
 	// CancelResponse reports that the cancellation probe passed.
 	CancelResponse bool `json:"cancelResponse,omitzero"`
 	// Tools reports whether a tool-call roundtrip passed. Flaky means the audio
@@ -476,7 +480,9 @@ type RealtimeFunctionality struct {
 	AsyncTools bool `json:"asyncTools,omitzero"`
 }
 
-// Validate returns an error if the sample rates are negative.
+// Validate returns an error if the sample rates are negative, the other output
+// rates are unsorted or repeat the native one, or the fields contradict each
+// other.
 func (f *RealtimeFunctionality) Validate() error {
 	for i, v := range f.Voices {
 		if strings.TrimSpace(v) == "" || (i > 0 && v <= f.Voices[i-1]) {
@@ -488,6 +494,11 @@ func (f *RealtimeFunctionality) Validate() error {
 	}
 	if f.OutputSampleRate < 0 {
 		return errors.New("output sample rate must not be negative")
+	}
+	for i, r := range f.OutputSampleRates {
+		if r <= 0 || r == f.OutputSampleRate || (i > 0 && r <= f.OutputSampleRates[i-1]) {
+			return errors.New("other output sample rates must be positive, sorted, unique and exclude the native rate")
+		}
 	}
 	if err := f.Tools.Validate(); err != nil {
 		return fmt.Errorf("tools: %w", err)
@@ -509,7 +520,7 @@ func (f *RealtimeFunctionality) Validate() error {
 
 // empty reports whether f is a qualification marker without measurements.
 func (f *RealtimeFunctionality) empty() bool {
-	return len(f.Voices) == 0 && f.InputSampleRate == 0 && f.OutputSampleRate == 0 &&
+	return len(f.Voices) == 0 && f.InputSampleRate == 0 && f.OutputSampleRate == 0 && len(f.OutputSampleRates) == 0 &&
 		!f.Cost && !f.CancelResponse && f.Tools == False && !f.ReportRateLimits && f.ReportTokenUsage == False &&
 		(f.Transcription == nil || *f.Transcription == RealtimeTranscription{}) &&
 		f.InputTranscript == InputTranscriptNone && !f.InputTranscriptUsage && !f.AsyncTools

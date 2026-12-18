@@ -22,7 +22,7 @@
     - on request: only with RealtimeOptionAudio.InputTranscription
     - 💲: a separate transcription model reports its own usage
 - Voices: Number of voices the provider advertises
-- Hz in/out: Native input and output sample rates
+- Hz in/out: Native input and output sample rates; other accepted output rates in parentheses
 - Limits: Returns the rate limits, including the remaining quota
 - Usage: Reports token usage
     - 💲: Also reports monetary cost

@@ -15,6 +15,7 @@ import (
 	"iter"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -37,8 +38,9 @@ import (
 // the recording proxy endpoint to opts before the provider connects.
 //
 // When Updating is true, existing fixtures are replaced, and a session is
-// recorded even where no fixture exists. Otherwise a missing fixture fails
-// unless RECORD is set. Set it from [UpdatingRecordings] so that cassettes
+// recorded even where no fixture exists. Otherwise a call that the provider
+// refuses before dialing returns the refusal without a fixture, and any other
+// missing fixture fails unless RECORD is set. Set it from [UpdatingRecordings] so that cassettes
 // follow RECORD and not -update-scoreboard, which only refreshes the scoreboard.
 // A failed session keeps its recording as Realtime-N.failed.ndjson. Audio
 // payloads are replaced with a two-byte marker so fixtures stay small; event
@@ -68,6 +70,15 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 			return nil, fmt.Errorf("remove realtime recording: %w", err)
 		}
 	} else if _, err := os.Stat(path + ".ndjson"); errors.Is(err, fs.ErrNotExist) {
+		// A refusal before dialing needs no fixture. Asking with an endpoint that
+		// cannot connect tells it apart from a session without risking a live call.
+		if r.Mutation != nil {
+			if _, err := r.Provider.ConnectRealtime(ctx, r.Mutation(slices.Clone(opts), deadEndpoint)...); err != nil {
+				if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
+					return nil, err
+				}
+			}
+		}
 		// A realtime fixture is numbered by position, so a missing number means the
 		// probe flow opens one more session than when it was recorded. Failing says
 		// so; skipping would make a gap look like a confirmation. Recording takes a
@@ -122,6 +133,10 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 	}
 	return s, nil
 }
+
+// deadEndpoint refuses connections, so a provider that accepts its options
+// fails to dial instead of reaching a server.
+const deadEndpoint = "ws://127.0.0.1:1/"
 
 // Unwrap returns the wrapped provider.
 func (r *RealtimeRecorder) Unwrap() genai.Provider {

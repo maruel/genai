@@ -7,6 +7,7 @@
 package internaltest
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -15,6 +16,9 @@ import (
 	"testing"
 
 	"github.com/coder/websocket"
+
+	"github.com/maruel/genai"
+	"github.com/maruel/genai/base"
 )
 
 func TestMaskRealtimeAudio(t *testing.T) {
@@ -92,4 +96,44 @@ func TestRetainFailedRecording(t *testing.T) {
 	if got, err := os.ReadFile(filepath.Join(dir, "Realtime-1.failed.ndjson")); err != nil || string(got) != "{}\n" { //nolint:gosec // Test-owned path.
 		t.Fatalf("failed recording: %q, %v", got, err)
 	}
+}
+
+func TestRealtimeRecorderRefusalWithoutFixture(t *testing.T) {
+	t.Setenv("RECORD", "")
+	dir := t.TempDir()
+	p := &refusingProvider{}
+	r := &RealtimeRecorder{
+		Provider: p,
+		T:        t,
+		Target:   "ws://127.0.0.1:1/",
+		Dir:      dir,
+		Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
+			p.endpoints = append(p.endpoints, endpoint)
+			return opts
+		},
+	}
+	_, err := r.ConnectRealtime(t.Context(), genai.RealtimeTurnManual)
+	if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
+		t.Fatalf("ConnectRealtime() = %v, want ErrNotSupported", err)
+	}
+	if !slices.Equal(p.endpoints, []string{deadEndpoint}) {
+		t.Fatalf("endpoints = %q", p.endpoints)
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
+		t.Fatalf("fixtures = %v, %v", entries, err)
+	}
+	if r.calls != 1 {
+		t.Fatalf("calls = %d", r.calls)
+	}
+}
+
+// refusingProvider refuses every realtime session before dialing.
+type refusingProvider struct {
+	genai.Provider
+
+	endpoints []string
+}
+
+func (p *refusingProvider) ConnectRealtime(context.Context, ...genai.RealtimeOption) (genai.RealtimeSession, error) {
+	return nil, &base.ErrNotSupported{Options: []string{"RealtimeTurnDetection"}}
 }

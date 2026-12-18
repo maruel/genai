@@ -47,7 +47,7 @@ func TestRealtimeFunctionality(t *testing.T) {
 		t.Run("valid", func(t *testing.T) {
 			t.Parallel()
 
-			f := RealtimeFunctionality{Voices: []string{"alpha", "zulu"}}
+			f := RealtimeFunctionality{Voices: []string{"alpha", "zulu"}, OutputSampleRate: 24000, OutputSampleRates: []int{16000, 48000}}
 			if err := f.Validate(); err != nil {
 				t.Fatal(err)
 			}
@@ -64,6 +64,12 @@ func TestRealtimeFunctionality(t *testing.T) {
 			for _, f := range []RealtimeFunctionality{{InputTranscript: "free"}, {InputTranscriptUsage: true}} {
 				if err := f.Validate(); err == nil {
 					t.Errorf("invalid input transcript accepted: %+v", f)
+				}
+			}
+			for _, rates := range [][]int{{0}, {48000, 16000}, {16000, 16000}, {24000}} {
+				f := RealtimeFunctionality{OutputSampleRate: 24000, OutputSampleRates: rates}
+				if err := f.Validate(); err == nil {
+					t.Errorf("invalid output rates accepted: %v", rates)
 				}
 			}
 		})

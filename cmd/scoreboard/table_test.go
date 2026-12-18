@@ -58,7 +58,7 @@ func TestRealtimeTableRows(t *testing.T) {
 		Realtime: []scoreboard.Realtime{
 			{Models: []string{"live"}, Reason: true, In: audio, Out: audio, Realtime: &scoreboard.RealtimeFunctionality{
 				Tools: scoreboard.True, AsyncTools: true, CancelResponse: true, InputTranscript: scoreboard.InputTranscriptUnrequested,
-				Voices: []string{"a", "b"}, InputSampleRate: 16000, OutputSampleRate: 24000, ReportTokenUsage: scoreboard.True,
+				Voices: []string{"a", "b"}, InputSampleRate: 16000, OutputSampleRate: 24000, OutputSampleRates: []int{16000, 48000}, ReportTokenUsage: scoreboard.True,
 			}},
 			{Models: []string{"billed"}, In: audio, Out: audio, Realtime: &scoreboard.RealtimeFunctionality{
 				Tools: scoreboard.Flaky, InputTranscript: scoreboard.InputTranscriptRequested, InputTranscriptUsage: true,
@@ -79,7 +79,7 @@ func TestRealtimeTableRows(t *testing.T) {
 	conversations, transcriptions := realtimeTableRows(&sb)
 	wantConversations := []tableRealtimeRow{
 		{Model: "billed", Inputs: "🎤", Outputs: "🎤", Tools: "💨", Cancel: "❌", InputTranscript: "on request💲", Voices: "❌", Rates: "24k/22.05k", RateLimits: "✅", Usage: "💲"},
-		{Model: "live🧠", Inputs: "🎤", Outputs: "🎤", Tools: "✅⏳", Cancel: "✅", InputTranscript: "auto", Voices: "2", Rates: "16k/24k", RateLimits: "❌", Usage: "✅"},
+		{Model: "live🧠", Inputs: "🎤", Outputs: "🎤", Tools: "✅⏳", Cancel: "✅", InputTranscript: "auto", Voices: "2", Rates: "16k/24k (16k, 48k)", RateLimits: "❌", Usage: "✅"},
 		{Model: "plain", Inputs: "🎤", Outputs: "🎤", Tools: "❌", Cancel: "❌", InputTranscript: "❌", Voices: "❌", Rates: "❌", RateLimits: "❌", Usage: "❌"},
 		{Model: "queued", Inputs: "?", Outputs: "?", Tools: "?", Cancel: "?", InputTranscript: "?", Voices: "?", Rates: "?", RateLimits: "?", Usage: "?"},
 	}

@@ -270,6 +270,9 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			if v.Voice != "" {
 				unsupported = append(unsupported, "RealtimeOptionAudio.Voice")
 			}
+			if v.OutputFormat != (genai.AudioFormat{}) {
+				unsupported = append(unsupported, "RealtimeOptionAudio.OutputFormat")
+			}
 			if v.OutputTranscription {
 				unsupported = append(unsupported, "RealtimeOptionAudio.OutputTranscription")
 			}

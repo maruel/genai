@@ -20,7 +20,7 @@
 - Cancel: Cancels a running response
 - Input transcript: Sends transcripts of the user's speech
 - Voices: Number of voices the provider advertises
-- Hz in/out: Native input and output sample rates
+- Hz in/out: Native input and output sample rates; other accepted output rates in parentheses
 - Limits: Returns the rate limits, including the remaining quota
 - Usage: Reports token usage
 </details>

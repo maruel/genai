@@ -2,10 +2,10 @@
 
 ## Realtime
 
-| Model                    | ➛In   | Out➛   | Tool | Cancel | Input transcript | Voices | Hz in/out | Limits | Usage |
-| ------------------------ | ----- | ------ | ---- | ------ | ---------------- | ------ | --------- | ------ | ----- |
-| moss-live-1.1🥇           | 🎤💬  | 🎤     | ✅⏳ | ✅     | auto             | ❌     | 16k/24k   | ❌     | ❌    |
-| moss-live-1.1-2026-12-03 | ?     | ?      | ?    | ?      | ?                | ?      | ?         | ?      | ?     |
+| Model                    | ➛In   | Out➛   | Tool | Cancel | Input transcript | Voices | Hz in/out          | Limits | Usage |
+| ------------------------ | ----- | ------ | ---- | ------ | ---------------- | ------ | ------------------ | ------ | ----- |
+| moss-live-1.1🥇           | 🎤💬  | 🎤     | ✅⏳ | ✅     | auto             | ❌     | 16k/24k (16k, 48k) | ❌     | ❌    |
+| moss-live-1.1-2026-12-03 | ?     | ?      | ?    | ?      | ?                | ?      | ?                  | ?      | ?     |
 
 <details>
 <summary>‼️ Click here for the legend of columns and symbols</summary>
@@ -22,7 +22,7 @@
 - Input transcript: Sends transcripts of the user's speech
     - auto: without a request
 - Voices: Number of voices the provider advertises
-- Hz in/out: Native input and output sample rates
+- Hz in/out: Native input and output sample rates; other accepted output rates in parentheses
 - Limits: Returns the rate limits, including the remaining quota
 - Usage: Reports token usage
 </details>

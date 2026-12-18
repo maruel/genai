@@ -19,6 +19,21 @@
   probes now declare their tool async and wait up to 15 seconds after the call
   for the turn to end before they send the result; `smoke.RealtimeReport`
   reports `AsyncToolTurnEnded` or `AsyncToolTurnHeld`.
+- `RealtimeOptionAudio.OutputFormat` requests the sample rate of generated
+  audio; `RealtimeSessionInfo.OutputFormat` reports the rate in use. moss maps
+  it to `media.configure` and accepts 16000, 24000 and 48000 Hz. alibaba,
+  gemini and openaichat accept only their native 24000 Hz, llamacpp rejects any
+  request because the server picks the model's rate, and transcription
+  sessions reject it. A rejected rate returns `base.ErrNotSupported` before
+  connecting.
+- Breaking: `moss.RealtimeOption.OutputSampleRate` is removed; set
+  `genai.RealtimeOptionAudio.OutputFormat.SampleRate` instead.
+- `scoreboard.RealtimeFunctionality.OutputSampleRates` lists the other output
+  rates a conversation spoke at, beside the native `OutputSampleRate`. smoke
+  measures it with one `output_rate_<Hz>` probe per rate in
+  `smoke.RealtimeOutputRates` except the native one; a rate refused before
+  connecting opens no session. The scoreboard table shows them in parentheses
+  after the native rates, such as `16k/24k (16k, 48k)`.
 - websocketrecord records the server's close status and reason as a final
   `{"dir":"<","type":"close",...}` fixture line and replays them, so a
   recorded refusal by close, such as Gemini Live's 1008 for a model without

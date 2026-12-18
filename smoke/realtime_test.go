@@ -37,6 +37,13 @@ var fakeRealtimeInfo = genai.RealtimeSessionInfo{
 	Capabilities:    genai.RealtimeCapabilities{CancelResponse: true, ToolResults: true},
 }
 
+// fakeRateProbes are the output rate probes of a session whose native output
+// rate is 24 kHz.
+var fakeRateProbes = []smoke.RealtimeProbe{
+	smoke.RealtimeProbeOutputRate(8000), smoke.RealtimeProbeOutputRate(16000), smoke.RealtimeProbeOutputRate(22050),
+	smoke.RealtimeProbeOutputRate(44100), smoke.RealtimeProbeOutputRate(48000),
+}
+
 // fakeImageTurn is the answer to the image prompt.
 var fakeImageTurn = []genai.RealtimeEvent{
 	{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Text: "banana"}},
@@ -150,8 +157,16 @@ type fakeRealtimeFactory struct {
 	opens [][]genai.RealtimeTool
 	// probes records the probe requested by each factory call, in order.
 	probes []smoke.RealtimeProbe
-	// sessions lists the sessions opened, in order.
+	// sessions lists the sessions opened, in order, except those of the output
+	// rate probes.
 	sessions []*realtimetest.FakeSession
+	// outputRates lists the output rates other than the native one that open a
+	// session; the others are refused before connecting.
+	outputRates []int
+	// rateProbes records the rate each output rate probe requested, in order.
+	rateProbes []int
+	// rateSessions lists the sessions the output rate probes opened, in order.
+	rateSessions []*realtimetest.FakeSession
 }
 
 func newFakeRealtimeFactory(t *testing.T) *fakeRealtimeFactory {
@@ -174,6 +189,24 @@ func newFakeRealtimeFactory(t *testing.T) *fakeRealtimeFactory {
 func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProbe, tools []genai.RealtimeTool) (genai.RealtimeSession, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	if rate := probe.OutputRate(); rate != 0 {
+		f.rateProbes = append(f.rateProbes, rate)
+		if !slices.Contains(f.outputRates, rate) {
+			return nil, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputFormat"}}
+		}
+		info := f.info
+		info.OutputFormat.SampleRate = rate
+		s := realtimetest.NewFakeSession(info)
+		s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
+			if v, ok := in.(genai.RealtimeInputContent); ok && strings.Contains(v.Text, "Say hello") {
+				return f.text
+			}
+			f.t.Fatalf("unexpected input %v", in)
+			return nil
+		}
+		f.rateSessions = append(f.rateSessions, s)
+		return s, nil
 	}
 	f.opens = append(f.opens, tools)
 	f.probes = append(f.probes, probe)
@@ -317,7 +350,7 @@ func TestRunRealtime(t *testing.T) {
 			if !cmp.Equal(report.Info, fakeRealtimeInfo) {
 				t.Fatalf("info=%+v", report.Info)
 			}
-			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript}
+			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript, fakeRateProbes[0], fakeRateProbes[1], fakeRateProbes[2], fakeRateProbes[3], fakeRateProbes[4]}
 			if got := ranProbes(&report); !slices.Equal(got, want) {
 				t.Fatalf("probes=%v, want %v", got, want)
 			}
@@ -413,7 +446,7 @@ func TestRunRealtime(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript}
+			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript, fakeRateProbes[0], fakeRateProbes[1], fakeRateProbes[2], fakeRateProbes[3], fakeRateProbes[4]}
 			if got := ranProbes(&report); !slices.Equal(got, want) {
 				t.Fatalf("probes=%v, want %v", got, want)
 			}
@@ -621,6 +654,70 @@ func TestRunRealtime(t *testing.T) {
 					t.Fatal("the probe sent the result without waiting")
 				}
 			})
+		})
+		t.Run("output rates", func(t *testing.T) {
+			t.Parallel()
+
+			// Each other rate opens one session; a refused rate costs no session.
+			f := newFakeRealtimeFactory(t)
+			f.outputRates = []int{16000, 48000}
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(report.OutputSampleRates, f.outputRates) {
+				t.Fatalf("output rates=%v", report.OutputSampleRates)
+			}
+			if !slices.Equal(f.rateProbes, []int{8000, 16000, 22050, 44100, 48000}) || len(f.rateSessions) != 2 {
+				t.Fatalf("rate probes=%v sessions=%d", f.rateProbes, len(f.rateSessions))
+			}
+			if r := probeResult(t, &report, smoke.RealtimeProbeOutputRate(8000)); !r.Skipped || r.Failed {
+				t.Fatalf("8000: %+v", r)
+			}
+			if r := probeResult(t, &report, smoke.RealtimeProbeOutputRate(16000)); r.Skipped || r.Failed {
+				t.Fatalf("16000: %+v", r)
+			}
+			v, ok := f.rateSessions[0].Sent[0].(genai.RealtimeInputContent)
+			if len(f.rateSessions[0].Sent) != 1 || !ok || !v.Generate || v.Text != "Say hello. Use only one word." {
+				t.Fatalf("sent=%v", f.rateSessions[0].Sent)
+			}
+		})
+		t.Run("output rate without audio", func(t *testing.T) {
+			t.Parallel()
+
+			// A session that accepts the rate and answers in text alone fails the
+			// probe, not the run.
+			f := newFakeRealtimeFactory(t)
+			f.outputRates = []int{16000}
+			f.text = fakeImageTurn
+			f.reuse = fakeImageTurn
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r := probeResult(t, &report, smoke.RealtimeProbeOutputRate(16000)); !r.Failed || !strings.Contains(r.Reason, "without audio") {
+				t.Fatalf("16000: %+v", r)
+			}
+			if len(report.OutputSampleRates) != 0 {
+				t.Fatalf("output rates=%v", report.OutputSampleRates)
+			}
+		})
+		t.Run("output rate of a text session", func(t *testing.T) {
+			t.Parallel()
+
+			f := newFakeRealtimeFactory(t)
+			f.info.OutputFormat = genai.AudioFormat{}
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(f.rateProbes) != 0 {
+				t.Fatalf("rate probes=%v", f.rateProbes)
+			}
+			want := smoke.RealtimeProbeOutputRate(8000)
+			if r := probeResult(t, &report, want); !r.Skipped {
+				t.Fatalf("8000: %+v", r)
+			}
 		})
 		t.Run("input transcript unrequested", func(t *testing.T) {
 			t.Parallel()
@@ -1188,7 +1285,6 @@ func (p *realtimeProvider) Capabilities() genai.ProviderCapabilities {
 }
 
 func (p *realtimeProvider) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
-	p.opens = append(p.opens, opts)
 	probe := smoke.RealtimeProbeSetup
 	var tools []genai.RealtimeTool
 	for _, o := range opts {
@@ -1205,7 +1301,13 @@ func (p *realtimeProvider) ConnectRealtime(ctx context.Context, opts ...genai.Re
 			if v.InputTranscription {
 				probe = smoke.RealtimeProbeInputTranscript
 			}
+			if r := v.OutputFormat.SampleRate; r != 0 {
+				probe = smoke.RealtimeProbeOutputRate(r)
+			}
 		}
+	}
+	if probe.OutputRate() == 0 {
+		p.opens = append(p.opens, opts)
 	}
 	return p.f.open(ctx, probe, tools)
 }
@@ -1424,6 +1526,23 @@ func TestRunRealtimeScenario(t *testing.T) {
 					t.Fatalf("realtime=%+v", sc.Realtime)
 				}
 			})
+		})
+		t.Run("output rates", func(t *testing.T) {
+			t.Parallel()
+
+			f := newFakeRealtimeFactory(t)
+			f.outputRates = []int{16000, 48000}
+			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}
+			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := sc.Validate(); err != nil {
+				t.Fatal(err)
+			}
+			if sc.Realtime == nil || !slices.Equal(sc.Realtime.OutputSampleRates, f.outputRates) || sc.Realtime.OutputSampleRate != 24000 {
+				t.Fatalf("realtime=%+v", sc.Realtime)
+			}
 		})
 		t.Run("reason", func(t *testing.T) {
 			t.Parallel()

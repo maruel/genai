@@ -512,6 +512,7 @@ func TestClient(t *testing.T) {
 					{"server turns", genai.RealtimeTurnServer, []string{"RealtimeTurnDetection"}},
 					{"output modality", genai.Modalities{genai.ModalityImage}, []string{"Modalities"}},
 					{"input rate", &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 4000}}, []string{"RealtimeOptionAudio.InputFormat"}},
+					{"output rate", &genai.RealtimeOptionAudio{OutputFormat: genai.AudioFormat{SampleRate: 24000}}, []string{"RealtimeOptionAudio.OutputFormat"}},
 				} {
 					t.Run(tc.name, func(t *testing.T) {
 						t.Parallel()

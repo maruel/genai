@@ -36,6 +36,10 @@
       "Realtime": {
         "inputSampleRate": 16000,
         "outputSampleRate": 24000,
+        "outputSampleRates": [
+          16000,
+          48000
+        ],
         "cancelResponse": true,
         "tools": "true",
         "inputTranscript": "unrequested",

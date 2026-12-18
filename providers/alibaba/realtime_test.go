@@ -174,6 +174,17 @@ func testConnectRealtime(t *testing.T) {
 		}
 	})
 	t.Run("error", func(t *testing.T) {
+		t.Run("unsupported output rate", func(t *testing.T) {
+			c, err := alibaba.New(t.Context(), alibaba.BackendIntl, genai.ProviderOptionAPIKey("local-test"), genai.ProviderOptionModel(realtimeFlash))
+			if err != nil {
+				t.Fatal(err)
+			}
+			internaltest.CleanupCloser(t, c)
+			_, err = c.ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{OutputFormat: genai.AudioFormat{SampleRate: 48000}})
+			if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok || !slices.Equal(e.Options, []string{"RealtimeOptionAudio.OutputFormat"}) {
+				t.Fatalf("ConnectRealtime() = %v", err)
+			}
+		})
 		t.Run("unlisted output language", func(t *testing.T) {
 			c, err := alibaba.New(t.Context(), alibaba.BackendIntl, genai.ProviderOptionAPIKey("local-test"), genai.ProviderOptionModel(realtimeFlash))
 			if err != nil {

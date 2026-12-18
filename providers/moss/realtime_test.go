@@ -164,9 +164,9 @@ func testConnectRealtime(t *testing.T) {
 			&genai.RealtimeOptionTools{Tools: tools},
 			genai.Modalities{genai.ModalityAudio},
 			genai.RealtimeTurnServer,
-			&genai.RealtimeOptionAudio{Voice: "voice-1", InputTranscription: true, OutputTranscription: true, OutputLanguage: "en-GB"},
+			&genai.RealtimeOptionAudio{Voice: "voice-1", InputTranscription: true, OutputTranscription: true, OutputLanguage: "en-GB", OutputFormat: genai.AudioFormat{SampleRate: 48000}},
 			genai.IncludeReasoning,
-			&moss.RealtimeOption{Endpoint: endpoint(u), OutputSampleRate: 48000})
+			&moss.RealtimeOption{Endpoint: endpoint(u)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -390,6 +390,13 @@ func testConnectRealtime(t *testing.T) {
 			_, err := c.ConnectRealtime(t.Context(), genai.RealtimeTurnManual)
 			if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
 				t.Fatalf("manual turns returned %v", err)
+			}
+		})
+		t.Run("unsupported output rate", func(t *testing.T) {
+			t.Parallel()
+			_, err := newClient(t).ConnectRealtime(t.Context(), &genai.RealtimeOptionAudio{OutputFormat: genai.AudioFormat{SampleRate: 22050}})
+			if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok || !slices.Equal(e.Options, []string{"RealtimeOptionAudio.OutputFormat"}) {
+				t.Fatalf("ConnectRealtime() = %v", err)
 			}
 		})
 		t.Run("unlisted output language", func(t *testing.T) {

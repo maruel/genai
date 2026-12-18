@@ -14,12 +14,14 @@ import (
 	"io"
 	"iter"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/realtime"
 	"github.com/maruel/genai/scoreboard"
 )
 
@@ -54,6 +56,35 @@ const (
 	// unrequested.
 	RealtimeProbeInputTranscript RealtimeProbe = "input_transcript"
 )
+
+// OutputRate returns the rate a [RealtimeProbeOutputRate] probe requests, or 0
+// for any other probe.
+func (p RealtimeProbe) OutputRate() int {
+	v, ok := strings.CutPrefix(string(p), realtimeOutputRatePrefix)
+	if !ok {
+		return 0
+	}
+	rate, err := strconv.Atoi(v)
+	if err != nil || rate <= 0 {
+		return 0
+	}
+	return rate
+}
+
+// realtimeOutputRatePrefix names the probes of [RealtimeProbeOutputRate].
+const realtimeOutputRatePrefix = "output_rate_"
+
+// RealtimeOutputRates lists the PCM16 output rates the output rate probes try,
+// except the session's native rate.
+var RealtimeOutputRates = []int{8000, 16000, 22050, 24000, 44100, 48000}
+
+// RealtimeProbeOutputRate names the probe that requests rate Hz output with
+// [genai.RealtimeOptionAudio.OutputFormat] and speaks one short reply. The
+// probes run last, in [RealtimeOutputRates] order, when the setup session
+// outputs audio.
+func RealtimeProbeOutputRate(rate int) RealtimeProbe {
+	return RealtimeProbe(realtimeOutputRatePrefix + strconv.Itoa(rate))
+}
 
 // RealtimeProbeResult is the capability-gated outcome of one core probe.
 type RealtimeProbeResult struct {
@@ -94,6 +125,9 @@ type RealtimeReport struct {
 	// InputTranscriptUsage reports that an input transcript carried usage of its
 	// own, apart from the responses'.
 	InputTranscriptUsage bool
+	// OutputSampleRates lists the requested output rates other than the native
+	// one at which a session opened and spoke, in ascending order.
+	OutputSampleRates []int
 	// AsyncToolTurnEnded reports that a tool probe's turn ended after the call of
 	// its [genai.RealtimeTool.Async] tool and before the result, and that the
 	// result then started the answer.
@@ -130,7 +164,11 @@ type RealtimeReplay interface {
 // whether it did. When no session sent an input transcript unrequested, a last
 // session requests input transcription for one audio turn; a provider that
 // rejects the request skips it, and a session that sends no transcript fails it
-// without failing the run. Audio probes use recorded speech and are skipped
+// without failing the run. When the setup session outputs audio, one session
+// per other rate in [RealtimeOutputRates] requests that output rate and asks for
+// a one-word spoken reply; the rates that spoke are reported in
+// OutputSampleRates, and a refused rate costs no session. Audio probes use
+// recorded speech and are skipped
 // when the session does not accept audio turns. A provider that rejects tools or omits ToolResults skips both tool
 // probes; a provider that rejects one tool output modality skips only that probe.
 // The image and audio-tool probes are optional: a failed probe is reported in
@@ -266,7 +304,82 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 		return report, err
 	}
 	report.Probes = append(report.Probes, res)
+	for _, rate := range RealtimeOutputRates {
+		if rate == info.OutputFormat.SampleRate {
+			continue
+		}
+		res, err := realtimeOutputRate(ctx, f, &report, rate)
+		if err != nil {
+			return report, err
+		}
+		report.Probes = append(report.Probes, res)
+	}
 	return report, nil
+}
+
+// realtimeOutputRatePrompt asks for the shortest spoken reply.
+const realtimeOutputRatePrompt = "Say hello. Use only one word."
+
+// realtimeOutputRate runs the [RealtimeProbeOutputRate] probe of rate. A
+// session that the provider refuses, before or at connection, skips it; a
+// session that reports another rate or does not speak fails it without failing
+// the run.
+func realtimeOutputRate(ctx context.Context, f RealtimeSessionFactory, report *RealtimeReport, rate int) (RealtimeProbeResult, error) {
+	probe := RealtimeProbeOutputRate(rate)
+	res := RealtimeProbeResult{Probe: probe}
+	if report.Info.OutputFormat.SampleRate == 0 {
+		res.Skipped = true
+		res.Reason = "session does not output audio"
+		return res, nil
+	}
+	s, err := f(ctx, probe, nil)
+	if err != nil {
+		_, unsupported := errors.AsType[*base.ErrNotSupported](err)
+		_, closed := errors.AsType[*realtime.CloseError](err)
+		if unsupported || closed {
+			res.Skipped = true
+		} else {
+			res.Failed = true
+		}
+		res.Reason = err.Error()
+		return res, nil
+	}
+	info := s.Info()
+	if err = realtimeValidateInfo(&info); err == nil && info.OutputFormat.SampleRate != rate {
+		err = fmt.Errorf("probe %s: session reports %d Hz output", probe, info.OutputFormat.SampleRate)
+	}
+	if err == nil {
+		ev := newRealtimeEvents(ctx, s, report)
+		err = realtimeSpeak(ctx, ev, s, probe)
+		ev.release()
+	}
+	if cerr := s.Close(); cerr != nil {
+		return res, errors.Join(err, cerr)
+	}
+	// A failed turn fails the probe, not the run.
+	switch {
+	case err != nil:
+		res.Failed = true
+		res.Reason = err.Error()
+	default:
+		report.OutputSampleRates = append(report.OutputSampleRates, rate)
+	}
+	return res, nil
+}
+
+// realtimeSpeak sends [realtimeOutputRatePrompt] and requires audio before the
+// turn completes.
+func realtimeSpeak(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession, probe RealtimeProbe) error {
+	if err := s.Send(ctx, genai.RealtimeInputContent{Text: realtimeOutputRatePrompt, Generate: true}); err != nil {
+		return fmt.Errorf("probe %s: %w", probe, err)
+	}
+	if _, err := ev.await(probe, func(e *genai.RealtimeEvent) bool {
+		return e.Kind == genai.RealtimeEventContentAudio && len(e.Content.Audio) != 0
+	}, realtimeAbort("turn completed without audio", genai.RealtimeEventGenerationDone, genai.RealtimeEventTurnDone)); err != nil {
+		return err
+	}
+	_, err := ev.await(probe, realtimeTurnDone, nil)
+	return err
 }
 
 // realtimeInputTranscriptWait bounds the wait for a requested transcript, which
@@ -401,6 +514,9 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (sc
 			instructions = "List of tools:"
 		}
 		connOpts := []genai.RealtimeOption{genai.RealtimeOptionInstructions(instructions)}
+		if rate := probe.OutputRate(); rate != 0 {
+			connOpts = append(connOpts, &genai.RealtimeOptionAudio{OutputFormat: genai.AudioFormat{SampleRate: rate}})
+		}
 		switch probe {
 		case RealtimeProbeImage:
 			// Text output is exact and cheap. A model that outputs audio only reports
@@ -469,6 +585,7 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (sc
 		ReportTokenUsage:     scoreboard.False,
 		InputTranscriptUsage: report.InputTranscriptUsage,
 		AsyncTools:           report.AsyncToolTurnEnded,
+		OutputSampleRates:    report.OutputSampleRates,
 	}
 	switch {
 	case report.InputTranscriptUnrequested:

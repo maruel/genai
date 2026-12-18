@@ -212,9 +212,6 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		}
 		switch o := opt.(type) {
 		case *RealtimeOption:
-			if o.OutputSampleRate != 0 {
-				cfg.outputRate = o.OutputSampleRate
-			}
 			if o.Endpoint != "" {
 				endpoint = o.Endpoint
 			}
@@ -235,6 +232,15 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		case *genai.RealtimeOptionAudio:
 			if o.InputFormat.SampleRate != 0 && o.InputFormat.SampleRate != realtimeInputRate {
 				return nil, fmt.Errorf("moss realtime input is PCM16 at %d Hz: %w", realtimeInputRate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputFormat"}})
+			}
+			// media.configure output_audio.sample_rate accepts 16000, 24000 and 48000:
+			// https://platform.moss.cn/en/docs/reference/moss-live
+			switch r := o.OutputFormat.SampleRate; r {
+			case 0:
+			case 16000, 24000, 48000:
+				cfg.outputRate = r
+			default:
+				return nil, fmt.Errorf("moss realtime output is PCM16 at 16000, 24000 or 48000 Hz: %w", &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputFormat"}})
 			}
 			if o.InputLanguage != "" {
 				return nil, fmt.Errorf("moss realtime has no input language setting: %w", &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputLanguage"}})

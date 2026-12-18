@@ -110,8 +110,8 @@ type RealtimeOptionInstructions string
 // Validate implements [RealtimeOption].
 func (RealtimeOptionInstructions) Validate() error { return nil }
 
-// RealtimeOptionAudio requests voice selection, the input audio format and
-// audio transcripts. Transcription is opt-in and independent of generated text
+// RealtimeOptionAudio requests voice selection, the input and output audio
+// formats and audio transcripts. Transcription is opt-in and independent of generated text
 // output. A false transcription field requests no transcription but does not
 // promise that the provider sends no transcript events; callers must handle
 // them either way.
@@ -136,7 +136,12 @@ type RealtimeOptionAudio struct {
 	// format. A provider that cannot accept the rate returns
 	// base.ErrNotSupported. [RealtimeSessionInfo.InputFormat] reports the
 	// accepted format.
-	InputFormat         AudioFormat
+	InputFormat AudioFormat
+	// OutputFormat requests the format of generated audio,
+	// [RealtimeEventContentAudio]. Zero keeps the provider's native format. A
+	// provider that cannot produce the rate returns base.ErrNotSupported before
+	// it connects. [RealtimeSessionInfo.OutputFormat] reports the actual format.
+	OutputFormat        AudioFormat
 	InputTranscription  bool
 	OutputTranscription bool
 }
@@ -146,6 +151,11 @@ func (o *RealtimeOptionAudio) Validate() error {
 	if o.InputFormat != (AudioFormat{}) {
 		if err := o.InputFormat.Validate(); err != nil {
 			return fmt.Errorf("input format: %w", err)
+		}
+	}
+	if o.OutputFormat != (AudioFormat{}) {
+		if err := o.OutputFormat.Validate(); err != nil {
+			return fmt.Errorf("output format: %w", err)
 		}
 	}
 	if o.InputLanguage != "" {
@@ -171,8 +181,8 @@ func (o *RealtimeOptionAudio) Validate() error {
 // documents whether the session accepts another utterance afterwards.
 //
 // [RealtimeOptionAudio] may select InputFormat and InputLanguage. Providers
-// reject a voice, an output language, output transcription, instructions,
-// tools, output modalities and server turn detection.
+// reject a voice, an output language, an output format, output transcription,
+// instructions, tools, output modalities and server turn detection.
 type RealtimeOptionTranscription struct{}
 
 // Validate implements [RealtimeOption].

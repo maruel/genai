@@ -461,6 +461,14 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			// https://aistudio.google.com/docs/live-api/capabilities
 			inputFormat = o.InputFormat
 			inputLanguage = o.InputLanguage
+			// Live output audio is always 24 kHz PCM16:
+			// https://aistudio.google.com/docs/live-api/capabilities
+			if r := o.OutputFormat.SampleRate; r != 0 {
+				conversation = append(conversation, "RealtimeOptionAudio.OutputFormat")
+				if r != liveOutputRate {
+					return nil, fmt.Errorf("gemini live output is PCM16 at %d Hz: %w", liveOutputRate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputFormat"}})
+				}
+			}
 			if o.Voice != "" || o.OutputLanguage != "" {
 				setup.GenerationConfig.SpeechConfig = &SpeechConfig{LanguageCode: o.OutputLanguage}
 			}
@@ -575,7 +583,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	}
 	info := genai.RealtimeSessionInfo{
 		InputFormat:   inputFormat,
-		OutputFormat:  genai.AudioFormat{SampleRate: 24000},
+		OutputFormat:  genai.AudioFormat{SampleRate: liveOutputRate},
 		TurnDetection: genai.RealtimeTurnServer,
 	}
 	if setup.RealtimeInputConfig.AutomaticActivityDetection != nil {

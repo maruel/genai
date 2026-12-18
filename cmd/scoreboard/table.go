@@ -131,7 +131,7 @@ var realtimeLegend = []legendEntry{
 		{key: "auto💲", also: []string{"request💲"}, text: "💲: a separate transcription model reports its own usage"},
 	}},
 	{key: "Voices", text: "Voices: Number of voices the provider advertises"},
-	{key: "Hz in/out", text: "Hz in/out: Native input and output sample rates"},
+	{key: "Hz in/out", text: "Hz in/out: Native input and output sample rates; other accepted output rates in parentheses"},
 	legendLimits,
 	legendUsage,
 }
@@ -872,13 +872,21 @@ func compareModels(a, b string) int {
 	return strings.Compare(strings.TrimRight(a, "🥇🥈🥉🧠"), strings.TrimRight(b, "🥇🥈🥉🧠"))
 }
 
-// realtimeRates formats the native input and output rates, such as 16k/24k.
-// Alternative output rates belong after the native output rate.
+// realtimeRates formats the native input and output rates, then the other
+// accepted output rates in parentheses, such as 16k/24k (16k, 48k).
 func realtimeRates(f *scoreboard.RealtimeFunctionality) string {
 	if f.InputSampleRate == 0 && f.OutputSampleRate == 0 {
 		return ""
 	}
-	return sampleRate(f.InputSampleRate) + "/" + sampleRate(f.OutputSampleRate)
+	s := sampleRate(f.InputSampleRate) + "/" + sampleRate(f.OutputSampleRate)
+	if len(f.OutputSampleRates) != 0 {
+		other := make([]string, len(f.OutputSampleRates))
+		for i, r := range f.OutputSampleRates {
+			other[i] = sampleRate(r)
+		}
+		s += " (" + strings.Join(other, ", ") + ")"
+	}
+	return s
 }
 
 // sampleRate formats a rate in kHz, such as 16k or 22.05k, or ❌ when unknown.

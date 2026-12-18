@@ -34,6 +34,9 @@ const maxMessageBytes = 16 << 20
 // maxDocBytes bounds one inline document.
 const maxDocBytes = 16 << 20
 
+// liveOutputRate is the PCM16 rate of all Live output audio.
+const liveOutputRate = 24000
+
 // maxPendingTools bounds the tool calls awaiting a result.
 const maxPendingTools = 1024
 

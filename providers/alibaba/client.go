@@ -328,6 +328,10 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			if o.InputFormat.SampleRate != 0 && o.InputFormat.SampleRate != realtimeInputRate {
 				return nil, fmt.Errorf("alibaba realtime input is PCM16 at %d Hz: %w", realtimeInputRate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputFormat"}})
 			}
+			// output_audio_format has a single value, pcm, at 24 kHz.
+			if o.OutputFormat.SampleRate != 0 && o.OutputFormat.SampleRate != realtimeOutputRate {
+				return nil, fmt.Errorf("alibaba realtime output is PCM16 at %d Hz: %w", realtimeOutputRate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputFormat"}})
+			}
 			cfg.Voice = o.Voice
 			outputTranscript = o.OutputTranscription
 			if o.OutputLanguage != "" {

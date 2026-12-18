@@ -499,6 +499,12 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			if o.Voice != "" {
 				conversation = append(conversation, "RealtimeOptionAudio.Voice")
 			}
+			if o.OutputFormat != (genai.AudioFormat{}) {
+				// The server ignores audio.output.format and sends the loaded model's
+				// native rate, which only session.created reports
+				// (tools/server/server-realtime.cpp, session.update).
+				return nil, fmt.Errorf("llama.cpp realtime output is the model's native rate, see Info().OutputFormat: %w", &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputFormat"}})
+			}
 			if r := o.InputFormat.SampleRate; r != 0 {
 				if r < minInputRate || r > maxInputRate {
 					return nil, fmt.Errorf("llama.cpp realtime input rate must be between %d and %d Hz: %w", minInputRate, maxInputRate, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputFormat"}})

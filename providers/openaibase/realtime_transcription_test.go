@@ -42,6 +42,7 @@ func TestConnectTranscriptionSession(t *testing.T) {
 			{&RealtimeOption{InputTranscriptionModel: "m", MaxOutputTokens: 1, Truncation: &Truncation{Strategy: TruncationAuto}, AudioOutputSpeed: 1.2, VoiceID: "voice_1", Tracing: &Tracing{Auto: true}, ParallelToolCalls: new(false), ImageDetail: DetailHigh}},
 			{genai.RealtimeOptionInstructions("x")},
 			{&genai.RealtimeOptionAudio{InputLanguage: "fil"}},
+			{&genai.RealtimeOptionAudio{OutputFormat: genai.AudioFormat{SampleRate: 24000}}},
 		} {
 			if _, err := connect(t, "", opts...); !errors.As(err, new(*base.ErrNotSupported)) {
 				t.Errorf("%+v: %v", opts, err)

@@ -32,8 +32,9 @@ const (
 	// without a header, sent in binary frames without the tagged-v1 prefix.
 	realtimeInputRate = 16000
 	// defaultOutputRate is the downstream PCM16 rate requested unless
-	// RealtimeOption overrides it. The server's own default is 48 kHz; 24 kHz
-	// halves the downstream bandwidth and matches other realtime providers.
+	// RealtimeOptionAudio.OutputFormat overrides it. The server's own default
+	// is 48 kHz; 24 kHz halves the downstream bandwidth and matches other
+	// realtime providers.
 	defaultOutputRate = 24000
 	maxMessageBytes   = 4 << 20
 	// maxInstructions is the session.instructions limit in Unicode characters.
@@ -61,9 +62,6 @@ type RealtimeOption struct {
 	// that receives the client's authorization. ConnectRealtime adds the model
 	// query parameter.
 	Endpoint string
-	// OutputSampleRate selects the PCM16 output rate: 16000, 24000 or 48000.
-	// Zero selects 24000.
-	OutputSampleRate int
 }
 
 // Validate implements [genai.RealtimeOption].
@@ -75,12 +73,7 @@ func (o *RealtimeOption) Validate() error {
 			return errors.New("moss realtime endpoint must be an absolute ws/wss URL without credentials, query, or fragment")
 		}
 	}
-	switch o.OutputSampleRate {
-	case 0, 16000, 24000, 48000:
-		return nil
-	default:
-		return fmt.Errorf("moss realtime output sample rate %d must be 16000, 24000 or 48000", o.OutputSampleRate)
-	}
+	return nil
 }
 
 // stoppedRun is a run whose audio stopped. ended reports that

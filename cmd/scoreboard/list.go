@@ -12,6 +12,7 @@ import (
 	"io"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/maruel/genai"
@@ -85,7 +86,7 @@ func printList(ctx context.Context, w io.Writer) error {
 				_, _ = fmt.Fprintf(w, "    thinking: enabled\n")
 			}
 			if f := r.Realtime; f != nil {
-				_, _ = fmt.Fprintf(w, "    Realtime: input=%dHz output=%dHz%s\n", f.InputSampleRate, f.OutputSampleRate, realtimeCapabilities(f))
+				_, _ = fmt.Fprintf(w, "    Realtime: input=%dHz output=%dHz%s%s\n", f.InputSampleRate, f.OutputSampleRate, otherOutputRates(f.OutputSampleRates), realtimeCapabilities(f))
 			}
 			printModalities(w, r.In, r.Out)
 		}
@@ -236,4 +237,17 @@ func getDeliveryConstraints(capabilities map[genai.Modality]scoreboard.ModalCapa
 		return " (url only)"
 	}
 	return ""
+}
+
+// otherOutputRates formats the other accepted output rates, such as
+// " (16000Hz, 48000Hz)", or nothing.
+func otherOutputRates(rates []int) string {
+	if len(rates) == 0 {
+		return ""
+	}
+	s := make([]string, len(rates))
+	for i, r := range rates {
+		s[i] = strconv.Itoa(r) + "Hz"
+	}
+	return " (" + strings.Join(s, ", ") + ")"
 }

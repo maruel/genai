@@ -1,0 +1,71 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 861
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."},{"role":"assistant","reasoning":"The user wants only the result, no explanation. Use square_root tool.","tool_calls":[{"type":"function","id":"1dd9b87b7","function":{"name":"square_root","arguments":"{\"number\": 132413}"}}]},{"role":"tool","content":"363.89","tool_call_id":"1dd9b87b7","name":"square_root"}],"tool_choice":"none","tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"parallel_tool_calls":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-86003eb3-ecbe-45e0-a3b2-ae720e1acdeb","choices":[{"finish_reason":"stop","index":0,"message":{"content":"363.89","reasoning":"We need answer with only result. Need use tool output. It says 363.89. Maybe exact sqrt? Let''s verify: 363.89^2 =? 363.89^2 = (364 -0.11)^2 =132496 -80.08 +0.0121=132415.93? Not exact. Let''s compute accurately mentally. 363^2=131769. 364^2=132496. Difference to target from 363^2: 644. derivative 726 -> .887. 363.887^2? Let''s check tool gave 363.89 likely rounded to 2 decimals. Need reply only result, probably 363.89. But let''s compute more precisely: Let x=363.886? (364^2=132496, difference=83). Solve (364-d)^2=132413 =>132496 -728d + d^2 =132413 =>728d - d^2=83. d≈83/728=0.11401, d^2 .0130 so adjust d=(83+d^2)/728 ≈83.013/728=0.114025. x=363.885975. Tool output 363.89 rounded to 2 decimals. User says reply with only the result. Use tool result exactly: 363.89.","role":"assistant"}}],"created":1797626137,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion","usage":{"total_tokens":404,"completion_tokens":302,"completion_tokens_details":{"reasoning_tokens":294},"prompt_tokens":102,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626137.0693743,"queue_time":0.006411160999999971,"prompt_time":0.004615367,"completion_time":0.225916735,"total_time":0.2413015365600586}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f47c497ea272-YUL
+            Content-Type:
+                - application/json
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=6,cfOrigin;dur=325
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079994"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44994"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "744"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215901536"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44901536"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "51536"
+        status: 200 OK
+        code: 200
+        duration: 343ms

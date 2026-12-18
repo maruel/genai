@@ -1,0 +1,97 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 791
+        host: router.huggingface.co
+        body: |
+            {"model":"deepseek-ai/DeepSeek-V4.1-Flash-1214","stream":true,"messages":[{"role":"system","content":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."},{"role":"user","content":"Check the status and reference of tasks 3, 7 and 11."},{"role":"user","content":"Start the checks together if possible."}],"stream_options":{"include_usage":true},"tool_choice":"auto","tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}]}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://router.huggingface.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"id":"call-158e0402-3e02-452f-91b2-0d306eeaa922","type":"function","function":{"name":"task_status","arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":"{\"task_id\":3"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":"}"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":1,"id":"call-a5654d9b-b53a-4f9c-b2d8-ba73e3fc14fa","type":"function","function":{"name":"task_status","arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":1,"function":{"arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":1,"function":{"arguments":"{\"task_id\":7}"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":2,"id":"call-4e0c32e7-96f7-43b3-9fed-1bf926edc771","type":"function","function":{"name":"task_status","arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":2,"function":{"arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":2,"function":{"arguments":"{\"task_id\":11"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":2,"function":{"arguments":"}"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"tool_calls","native_finish_reason":"tool_calls"}]}
+
+            data: {"id":"gen-1797624965-CNdqzWHKCFTP6NoKGodv","object":"chat.completion.chunk","created":1797624965,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","service_tier":null,"choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"tool_calls","native_finish_reason":"tool_calls"}],"usage":{"prompt_tokens":376,"completion_tokens":98,"total_tokens":474,"cost":0.0000768,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.0000768,"upstream_inference_prompt_cost":0.0000376,"upstream_inference_completions_cost":0.0000392},"completion_tokens_details":{"reasoning_tokens":0,"image_tokens":0,"audio_tokens":0}}}
+
+            data: [DONE]
+
+        headers:
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray,Accept-Ranges,Content-Range
+            Cache-Control:
+                - no-cache
+            Cf-Ray:
+                - a6c0d7e34d537427-IAD
+            Content-Type:
+                - text/event-stream
+            Cross-Origin-Opener-Policy:
+                - same-origin
+            Permissions-Policy:
+                - payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")
+            Referrer-Policy:
+                - no-referrer, strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000
+            Vary:
+                - Origin
+            Via:
+                - 1.1 af8026c3cd217cbfbd829a968d4c3628.cloudfront.net (CloudFront)
+            X-Amz-Cf-Id:
+                - 3u6aSULmo-4uEdLjqFpHVXBhQXtAuxln_aT3MeCmxmgAsD_yZiQjRA==
+            X-Amz-Cf-Pop:
+                - YTO53-P3
+            X-Cache:
+                - Miss from cloudfront
+            X-Content-Type-Options:
+                - nosniff
+            X-Generation-Id:
+                - gen-1797624965-CNdqzWHKCFTP6NoKGodv
+            X-Inference-Provider:
+                - openrouter
+            X-Openrouter-Release:
+                - api;36eb3288-68e2-40e4-afa9-1dd41fec7776
+            X-Powered-By:
+                - huggingface-moon
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 301ms

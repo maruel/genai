@@ -1,0 +1,91 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 327
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":[{"type":"text","text":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"type":"text","text":"What is the capital of Quackiland?"}]}],"stream":true,"stream_options":{"include_usage":true},"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","created":1797625095,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" user asks a","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" simple question with","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" a distractor.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Answer: Quack.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"The capital of Quackiland","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" is **Quack**.\n\n","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"(The","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" detail","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" about the Big Canard Statue","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" being located in Quack is","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" extra","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" information — it doesn't change","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" the answer,","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" since","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" the first","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" sentence directly","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" states that Quack is","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" the capital.)","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-18c64766-5678-91f9-8add-3c9c71286713","object":"chat.completion.chunk","created":1797625095,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":52,"total_tokens":119,"completion_tokens":67,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":52},"completion_tokens_details":{"reasoning_tokens":16}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797625095224"
+            Req-Cost-Time:
+                - "1018"
+            Resp-Start-Time:
+                - "1797625096242"
+            Server:
+                - istio-envoy
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-e62d1b06c3b44928b23e129c5f051acc-c4c09900aaedd378-01
+            X-Envoy-Upstream-Service-Time:
+                - "1017"
+        status: 200 OK
+        code: 200
+        duration: 1.33s

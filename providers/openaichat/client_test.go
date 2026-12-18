@@ -1502,6 +1502,10 @@ func TestClient(t *testing.T) {
 			} else {
 				// This will lead to spurious HTTP 500 but it is 25% of the cost.
 				tier := openaichat.ServiceTierFlex
+				if model.Model == "gpt-6.3-astra" {
+					// Astra rejects Flex and suggests background mode, which these probes do not exercise.
+					tier = openaichat.ServiceTierDefault
+				}
 				res := genai.EffortLow
 				if model.Reason {
 					txt := &openaichat.GenOptionText{ServiceTier: tier}

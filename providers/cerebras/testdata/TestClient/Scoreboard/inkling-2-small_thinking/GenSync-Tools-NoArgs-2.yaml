@@ -1,0 +1,71 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 773
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."},{"role":"assistant","reasoning":"The user explicitly wants hostname only. Need call get_hostname.","tool_calls":[{"type":"function","id":"3bdddc7f3","function":{"name":"get_hostname","arguments":"{}"}}]},{"role":"tool","content":"genai-smoke","tool_call_id":"3bdddc7f3","name":"get_hostname"}],"tool_choice":"auto","tools":[{"type":"function","function":{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object"}}}],"parallel_tool_calls":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-dd5da045-4147-4e43-b7ac-68a432fec6c5","choices":[{"finish_reason":"stop","index":0,"message":{"content":"genai-smoke","reasoning":"Need final only hostname, no explanation. Ensure exact output genai-smoke.","role":"assistant"}}],"created":1797626137,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion","usage":{"total_tokens":215,"completion_tokens":28,"completion_tokens_details":{"reasoning_tokens":19},"prompt_tokens":187,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626137.5814261,"queue_time":0.008058113000000002,"prompt_time":0.006358459,"completion_time":0.021512365,"total_time":0.03811502456665039}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f47f7f13a272-YUL
+            Content-Type:
+                - application/json
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=5,cfOrigin;dur=164
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079992"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44992"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "742"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215868707"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44868707"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "18707"
+        status: 200 OK
+        code: 200
+        duration: 186ms

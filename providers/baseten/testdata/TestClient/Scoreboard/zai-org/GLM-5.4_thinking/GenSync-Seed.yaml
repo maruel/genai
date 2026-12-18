@@ -1,0 +1,65 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 155
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"Say hello. Use only one word."}],"seed":42,"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 549
+        body: '{"id":"chatcmpl-33571d462fe848f9b7a22c258dfb1fe8","choices":[{"index":0,"message":{"content":"Hello!","role":"assistant","reasoning_content":"Simple: one word greeting."},"finish_reason":"stop"}],"created":1797624956,"model":"zai-org/GLM-5.4","object":"chat.completion","usage":{"prompt_tokens":21,"completion_tokens":10,"total_tokens":31,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":5,"audio_tokens":0,"reasoning_tokens":6,"rejected_prediction_tokens":11}}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Content-Length:
+                - "549"
+            Content-Type:
+                - application/json
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797624956477"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "7"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "2"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "5755214832932060118"
+            X-Baseten-Dyn-Worker-Id:
+                - "9209194272157047739"
+            X-Baseten-Received-At:
+                - "1797624956477"
+            X-Baseten-Replica-Id:
+                - 6ecd64-decode-5994784fd7-t59bq
+            X-Baseten-Request-Id:
+                - a945f01a28acc063d73289f31e248ff2cf86f
+            X-Baseten-Sent-At:
+                - "1797624957988"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "60"
+            X-Ratelimit-Remaining-Tokens:
+                - "499961"
+        status: 200 OK
+        code: 200
+        duration: 1.637s

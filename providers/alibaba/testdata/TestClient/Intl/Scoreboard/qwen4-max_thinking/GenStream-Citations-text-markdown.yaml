@@ -1,0 +1,83 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 343
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":[{"type":"text","text":"# Quackiland\n\nThe capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"type":"text","text":"What is the capital of Quackiland?"}]}],"stream":true,"stream_options":{"include_usage":true},"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","created":1797625098,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" user asks: capital","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" of Quackiland is Qu","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ack. Answer: Quack","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":".\n\n","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"There","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"'s a distractor about Big","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Canard Statue. Simple","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" answer.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"The","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" capital of Quackiland is","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" **Quack**","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" — which","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" is also where the Big Can","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"ard Statue is located.","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-1b27b281-cd9c-9c74-9781-3fd655f8020a","object":"chat.completion.chunk","created":1797625098,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":57,"total_tokens":116,"completion_tokens":59,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":57},"completion_tokens_details":{"reasoning_tokens":33}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797625097278"
+            Req-Cost-Time:
+                - "1966"
+            Resp-Start-Time:
+                - "1797625099244"
+            Server:
+                - istio-envoy
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-ff20663826bd82ba79f40cdc8ac88c4d-a77b4ef08a0f67a1-01
+            X-Envoy-Upstream-Service-Time:
+                - "1088"
+        status: 200 OK
+        code: 200
+        duration: 2.279s

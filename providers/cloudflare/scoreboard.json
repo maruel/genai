@@ -5,48 +5,12 @@
     "Usage tokens isn't reported when streaming or using JSON.",
     "The structure of ChatRequest format is model dependent.",
     "Tool calling is supported on some models but it's flaky.",
-    "Given the fact that FinishReason, StopSequence and Usage are broken, I can't recommend this provider beside toys."
+    "Given the fact that FinishReason, StopSequence and Usage are broken, I can't recommend this provider beside toys.",
+    "The preferred DeepSeek SOTA model requires a paid Workers plan. The preferred Llama vision Cheap model requires accepting its model agreement. Those tiers have no qualified scoreboard entry."
   ],
   "country": "US",
   "dashboardURL": "https://dash.cloudflare.com",
   "chat": [
-    {
-      "models": [
-        "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b"
-      ],
-      "sota": true,
-      "in": {
-        "text": {
-          "inline": true
-        }
-      },
-      "wire": "http",
-      "reason": true,
-      "out": {
-        "text": {
-          "inline": true
-        }
-      },
-      "reasoningTokenStart": "\u003cthink\u003e",
-      "reasoningTokenEnd": "\u003c/think\u003e",
-      "GenSync": {
-        "reportTokenUsage": "flaky",
-        "reportFinishReason": "flaky",
-        "seed": true,
-        "jsonSchema": {
-          "object": "true",
-          "array": "true"
-        },
-        "maxTokens": true
-      },
-      "GenStream": {
-        "reportTokenUsage": "true",
-        "reportFinishReason": "flaky",
-        "seed": true,
-        "json": true,
-        "maxTokens": true
-      }
-    },
     {
       "models": [
         "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
@@ -92,7 +56,6 @@
       "models": [
         "@cf/meta/llama-3.2-1b-instruct"
       ],
-      "cheap": true,
       "in": {
         "text": {
           "inline": true
@@ -213,7 +176,9 @@
         "@cf/black-forest-labs/flux-2-klein-9b",
         "@cf/bytedance/stable-diffusion-xl-lightning",
         "@cf/cloudflare/clairic",
+        "@cf/cloudflare/clairic-flash",
         "@cf/cloudflare/clef",
+        "@cf/cloudflare/clef-2",
         "@cf/cloudflare/clef-flash",
         "@cf/cloudflare/clef-omni",
         "@cf/daily-co/phonellm-mini-alpha-2",
@@ -226,9 +191,11 @@
         "@cf/deepseek-ai/deepseek-v4-flash-0731",
         "@cf/deepseek-ai/deepseek-v4-pro-0813",
         "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+        "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
         "@cf/defog/sqlcoder-7b-2",
         "@cf/facebook/bart-large-cnn",
         "@cf/fblgit/una-cybertron-7b-v2-bf16",
+        "@cf/google/embeddinggemma-2",
         "@cf/google/embeddinggemma-300m",
         "@cf/google/gemma-2b-it-lora",
         "@cf/google/gemma-3-12b-it",
@@ -282,6 +249,7 @@
         "@cf/stabilityai/stable-diffusion-xl-base-1.0",
         "@cf/swiss-ai/apertus-v1.5-8b",
         "@cf/thebloke/discolm-german-7b-v1-awq",
+        "@cf/thinkingmachines/inkling-2-small",
         "@cf/tiiuae/falcon-7b-instruct",
         "@cf/tinyllama/tinyllama-1.1b-chat-v1.0",
         "@cf/unum/uform-gen2-qwen-500m",

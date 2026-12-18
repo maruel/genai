@@ -1,0 +1,65 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 612
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"I wonder if Canada is a better country than the USA? Call the tool best_country to tell me which country is the best one."}],"tool_choice":"required","tools":[{"type":"function","function":{"name":"best_country","description":"A tool to specify the best country","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["Canada","USA"]}},"additionalProperties":false,"type":"object","required":["country"]}}}],"parallel_tool_calls":true,"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 1143
+        body: '{"id":"chatcmpl-dbb6d527d4ef4751b9661bd50c307335","choices":[{"index":0,"message":{"content":null,"tool_calls":[{"id":"chatcmpl-tool-6339b634222c48d09269c8bbdd291d6b","type":"function","function":{"name":"best_country","arguments":"{\"country\": \"Canada\"}"}}],"role":"assistant","reasoning_content":"The user asks me to call the tool. The tool forces a choice between Canada and USA. This is a subjective/opinion question. But the user explicitly asks to call the tool. I should call it — it''s just a tool that returns a country. There''s no harm. But is the tool''s answer \"ground truth\"? It''s a tool designed to specify the best country. I can call it, then report the result while noting that \"best country\" is subjective.\n\nLet me call it."},"finish_reason":"tool_calls"}],"created":1797625090,"model":"zai-org/GLM-5.4","object":"chat.completion","usage":{"prompt_tokens":218,"completion_tokens":114,"total_tokens":332,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":76,"audio_tokens":0,"reasoning_tokens":102,"rejected_prediction_tokens":76}}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Content-Length:
+                - "1143"
+            Content-Type:
+                - application/json
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797625090252"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "5"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "7"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "9209194272165640687"
+            X-Baseten-Dyn-Worker-Id:
+                - "5755214832932061237"
+            X-Baseten-Received-At:
+                - "1797625090252"
+            X-Baseten-Replica-Id:
+                - 258ef4-decode-5994784fd7-nkq4w
+            X-Baseten-Request-Id:
+                - a945f01a28ace10cc743cb9e893e878b7ee1c
+            X-Baseten-Sent-At:
+                - "1797625091514"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "53"
+            X-Ratelimit-Remaining-Tokens:
+                - "499844"
+        status: 200 OK
+        code: 200
+        duration: 1.298s

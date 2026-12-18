@@ -1,0 +1,94 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 113
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Say hello. Use only one word."}],"stream":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{"role":"assistant"},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{"reasoning":"The user asks: \"Say hello. Use only one word.\" Constraints"},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{"reasoning":": only one word. Need output one word. Probably \""},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{"reasoning":"Hello\" or \"Hi\". They said say hello; one word. Use"},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{"reasoning":" exactly one word, no extra explanation. Final should be one word"},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{"reasoning":" only. Choose \"Hello\". Ensure no punctuation? One word can include"},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{"reasoning":" punctuation but safer just Hello."},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{"content":"Hello"},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-21d86fc4-19e4-44ca-9ee5-7b64d9c4538d","choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk","usage":{"total_tokens":113,"completion_tokens":90,"completion_tokens_details":{"reasoning_tokens":84},"prompt_tokens":23,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626016.4575021,"queue_time":0.006746659000000002,"prompt_time":0.002995516,"completion_time":0.02943263,"total_time":0.041176795959472656}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f18a7e3c1801-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=45,cfOrigin;dur=48
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079998"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44998"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "748"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215967218"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44967218"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "117218"
+        status: 200 OK
+        code: 200
+        duration: 134ms

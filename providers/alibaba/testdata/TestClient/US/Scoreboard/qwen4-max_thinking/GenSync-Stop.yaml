@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 196
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Talk about Canada in great details. Start with: Canada is"}],"stream":false,"stop":["is"],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-24bb8be3-40c1-4f51-8fcc-97b09c28cca5","object":"chat.completion","created":1797624851,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user wants a detailed talk about Canada, starting with \"Canada is\". I should write a comprehensive, well-organized piece covering geography, history, politics, economy, culture, demographics, provinces/territories, Indigenous peoples, languages, symbols, sports, healthcare, immigration, foreign relations, challenges, etc. Start literally with \"Canada is\".\n\nLet me be thorough and accurate. Use headings for organization. Length: substantial, given \"great details.\"\n\nKey facts:\n- Second-largest country by total area (~9.98 million km²), largest by land area? Actually Russia is largest by land area too (~16.38 million km² land vs Canada ~9.09 million km² land). Canada is second largest by total area including water; Canada has largest proportion of water (largest freshwater area). Canada is largest country by total area in the Americas. Longest coastline in the world (~202,080 km per World Factbook / 243,000 km per Statistics Canada).\n- Population ~41-42 million (2024-2025). Q1 2025 ~41.5 million. Let''s say \"roughly 41 million\".\n- Capital Ottawa; largest city Toronto; other major: Montreal, Vancouver, Calgary, Edmonton, Winnipeg, Quebec City, Hamilton, Halifax.\n- 10 provinces, 3 territories.\n- Constitutional monarchy, parliamentary democracy, Westminster; King Charles III head of state, represented by Governor General Mary Simon (first Indigenous GG, since 2021). PM: Mark Carney (since March 2025, Liberal), after Justin Trudeau resigned. Parliament: Senate (105 seats) and House of Commons (343 seats after 2023 redistribution; 2025 election used 343). Official opposition: Conservative Party (Pierre Poilievre lost seat in 2025, won by-election Battle River—Crowfoot August 2025). NDP leader interim Don Davies after Jagmeet Singh resigned; leadership contest 2026. Bloc Québécois (Yves-François Blanchet), Greens (Elizabeth May / co-leader Jonathan Pedneault resigned).\n- Official languages English and French; bilingualism; Quebec''s Bill 96/101; French ~7.2 million native speakers, ~22% of population; Quebec ~85% francophone.\n- Indigenous: First Nations, Inuit, Métis; ~1.8 million (2021 census, 5%); 630+ First Nations communities, ~70 Indigenous languages; Indian Act; residential schools; TRC 2015, 94 Calls to Action; National Day for Truth and Reconciliation Sept 30 (statutory holiday for federal since 2021); MMIWG inquiry; Nunavut 1999; Nunavut land claim 1993; modern treaties; UNDRIP legislation 2021.\n- Geography: Canadian Shield, Rocky Mountains, Cordillera, Interior Plains, Great Lakes–St. Lawrence Lowlands, Appalachians, Arctic Archipelago, Hudson Bay, boreal forest, tundra, Prairie; highest peak Mount Logan (5,959 m) in Yukon; Mackenzie River longest system (~4,241 km incl. tributaries); St. Lawrence; Niagara Falls; Bay of Fundy highest tides; Great Lakes shared with US; Canada has more lakes than rest of world combined (claim); ~9% of land covered by fresh water; 20% of world''s freshwater (7% renewable).\n- Climate: continental, arctic north, temperate west coast (Vancouver mild), humid continental in Ontario/Quebec, four seasons; extremes: -63°C Snag Yukon 1947; +49.6°C Lytton BC June 2021.\n- Provinces/territories detail with capitals: Ontario (Toronto), Quebec (Quebec City), Nova Scotia (Halifax), New Brunswick (Fredericton), Manitoba (Winnipeg), British Columbia (Victoria), Prince Edward Island (Charlottetown), Saskatchewan (Regina), Alberta (Edmonton), Newfoundland and Labrador (St. John''s); Yukon (Whitehorse), Northwest Territories (Yellowknife), Nunavut (Iqaluit).\n- History: Indigenous habitation 14,000+ years (some sites older, e.g., Bluefish Caves ~24,000 years contested); Norse L''Anse aux Meadows ~1000 CE; John Cabot 1497; Jacques Cartier 1534; Samuel de Champlain 1608 Quebec; New France;","content":"# Canada\n\nCanada "},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":34,"total_tokens":1067,"completion_tokens":1033,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":34},"completion_tokens_details":{"reasoning_tokens":1024}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624851233"
+            Req-Cost-Time:
+                - "14904"
+            Resp-Start-Time:
+                - "1797624866137"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-b418ff08c489990d98ecefcdd8daa462-faf49c545d1993e6-01
+            X-Envoy-Upstream-Service-Time:
+                - "14904"
+        status: 200 OK
+        code: 200
+        duration: 14.927s

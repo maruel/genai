@@ -33,7 +33,7 @@ interactions:
             Cf-Cache-Status:
                 - DYNAMIC
             Cf-Ray:
-                - a6af29b30f1ca2c0-YUL
+                - a6c0caba5e7959c8-YUL
             Content-Security-Policy:
                 - default-src 'none'; frame-ancestors 'none'
             Content-Type:
@@ -41,7 +41,7 @@ interactions:
             Server:
                 - cloudflare
             Server-Timing:
-                - x-originResponse;dur=89
+                - x-originResponse;dur=60
             Strict-Transport-Security:
                 - max-age=31536000; includeSubDomains; preload
             Vary:
@@ -50,4 +50,4 @@ interactions:
                 - none
         status: 200 OK
         code: 200
-        duration: 180ms
+        duration: 305ms

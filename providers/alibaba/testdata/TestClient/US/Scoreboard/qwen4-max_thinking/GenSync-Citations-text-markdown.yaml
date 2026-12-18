@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 304
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":[{"type":"text","text":"# Quackiland\n\nThe capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"type":"text","text":"What is the capital of Quackiland?"}]}],"stream":false,"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-6ccef2fe-039e-4477-a885-57e959eb094e","object":"chat.completion","created":1797624891,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user asks a simple question: capital of Quackiland is Quack.","content":"The capital of Quackiland is **Quack** — which is also home to the Big Canard Statue."},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":57,"total_tokens":98,"completion_tokens":41,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":57},"completion_tokens_details":{"reasoning_tokens":16}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624891721"
+            Req-Cost-Time:
+                - "1583"
+            Resp-Start-Time:
+                - "1797624893305"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-a15d841b4d60fb752a67a8d774368d2d-967dfcf1e80ab17b-01
+            X-Envoy-Upstream-Service-Time:
+                - "1583"
+        status: 200 OK
+        code: 200
+        duration: 1.607s

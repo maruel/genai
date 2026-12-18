@@ -6,10 +6,10 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 268
+        content_length: 266
         host: dashscope-intl.aliyuncs.com
         body: |
-            {"model":"qwen3.8-max","messages":[{"role":"user","content":[{"type":"text","text":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"type":"text","text":"What is the capital of Quackiland?"}]}],"stream":false,"enable_thinking":false}
+            {"model":"qwen4-max","messages":[{"role":"user","content":[{"type":"text","text":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"type":"text","text":"What is the capital of Quackiland?"}]}],"stream":false,"enable_thinking":false}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -21,28 +21,28 @@ interactions:
         proto_minor: 0
         content_length: -1
         uncompressed: true
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"content":"The capital of Quackiland is **Quack**.","role":"assistant"}}],"created":1786984578,"id":"chatcmpl-aaf72821-ba6c-943f-aa74-c94e004fd492","model":"qwen3.8-max","object":"chat.completion","usage":{"completion_tokens":11,"prompt_tokens":41,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":41},"total_tokens":52}}'
+        body: '{"id":"chatcmpl-4f329f82-34d7-989c-8001-56f55bb684c6","object":"chat.completion","created":1797624865,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","content":"The capital of Quackiland is **Quack**."},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":53,"total_tokens":65,"completion_tokens":12,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":53},"completion_tokens_details":{}}}'
         headers:
             Content-Type:
                 - application/json
             Req-Arrive-Time:
-                - "1786984578467"
+                - "1797624865344"
             Req-Cost-Time:
-                - "679"
+                - "1218"
             Resp-Start-Time:
-                - "1786984579146"
+                - "1797624866563"
             Server:
                 - istio-envoy
             Vary:
-                - Origin,Access-Control-Request-Method,Access-Control-Request-Headers, Accept-Encoding
-            X-Dashscope-Call-Gateway:
-                - "true"
+                - Accept-Encoding
             X-Dashscope-Finished:
                 - "true"
             X-Dashscope-Timeout:
                 - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-6985216842826e5aa92d96e397f9fde0-111c2d6d9be4c441-01
             X-Envoy-Upstream-Service-Time:
-                - "678"
+                - "1218"
         status: 200 OK
         code: 200
-        duration: 925ms
+        duration: 1.482s

@@ -1,0 +1,107 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 207
+        host: router.huggingface.co
+        body: |
+            {"model":"deepseek-ai/DeepSeek-V4.1-Flash-1214","stream":true,"messages":[{"role":"user","content":"Say hello. Use only one word."}],"logprobs":true,"stream_options":{"include_usage":true},"top_logprobs":2}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://router.huggingface.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"We","reasoning_details":[{"type":"reasoning.text","text":"We","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" need answer only one","reasoning_details":[{"type":"reasoning.text","text":" need answer only one","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" word.","reasoning_details":[{"type":"reasoning.text","text":" word.","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" \"Hello.\"","reasoning_details":[{"type":"reasoning.text","text":" \"Hello.\"","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" That","reasoning_details":[{"type":"reasoning.text","text":" That","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"'s one word?","reasoning_details":[{"type":"reasoning.text","text":"'s one word?","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" Punctuation okay","reasoning_details":[{"type":"reasoning.text","text":" Punctuation okay","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":". Need","reasoning_details":[{"type":"reasoning.text","text":". Need","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" say","reasoning_details":[{"type":"reasoning.text","text":" say","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" hello. Use only","reasoning_details":[{"type":"reasoning.text","text":" hello. Use only","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" one word. Answer","reasoning_details":[{"type":"reasoning.text","text":" one word. Answer","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" \"Hello\"","reasoning_details":[{"type":"reasoning.text","text":" \"Hello\"","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" no","reasoning_details":[{"type":"reasoning.text","text":" no","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" period?","reasoning_details":[{"type":"reasoning.text","text":" period?","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" One word.","reasoning_details":[{"type":"reasoning.text","text":" One word.","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"Hello","role":"assistant"},"finish_reason":null,"native_finish_reason":null,"logprobs":{"content":[{"token":"</think>","bytes":[60,47,116,104,105,110,107,62],"logprob":-0.09264373779296876,"top_logprobs":[{"token":"</think>","bytes":[60,47,116,104,105,110,107,62],"logprob":-0.09264373779296876},{"token":" final","bytes":[32,102,105,110,97,108],"logprob":-2.9676437377929688}]},{"token":"Hello","bytes":[72,101,108,108,111],"logprob":0,"top_logprobs":[{"token":"Hello","bytes":[72,101,108,108,111],"logprob":0},{"token":"Hell","bytes":[72,101,108,108],"logprob":-15.125}]},{"token":"<｜end▁of▁sentence｜>","bytes":[60,239,189,156,101,110,100,226,150,129,111,102,226,150,129,115,101,110,116,101,110,99,101,239,189,156,62],"logprob":-0.000408172607421875,"top_logprobs":[{"token":"<｜end▁of▁sentence｜>","bytes":[60,239,189,156,101,110,100,226,150,129,111,102,226,150,129,115,101,110,116,101,110,99,101,239,189,156,62],"logprob":-0.000408172607421875},{"token":".","bytes":[46],"logprob":-8.250408172607422}]}],"refusal":null}}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":null},"finish_reason":"stop","native_finish_reason":"stop"}]}
+
+            data: {"id":"gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d","object":"chat.completion.chunk","created":1797624956,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Wafer","service_tier":null,"choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}],"usage":{"prompt_tokens":38,"completion_tokens":41,"total_tokens":79,"cost":0.000023008,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.000023008,"upstream_inference_prompt_cost":0.000002508,"upstream_inference_completions_cost":0.0000205},"completion_tokens_details":{"reasoning_tokens":39,"image_tokens":0,"audio_tokens":0}}}
+
+            data: [DONE]
+
+        headers:
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray,Accept-Ranges,Content-Range
+            Cache-Control:
+                - no-cache
+            Cf-Ray:
+                - a6c0d7aa9ec7aa17-IAD
+            Content-Type:
+                - text/event-stream
+            Cross-Origin-Opener-Policy:
+                - same-origin
+            Permissions-Policy:
+                - payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")
+            Referrer-Policy:
+                - no-referrer, strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000
+            Vary:
+                - Origin
+            Via:
+                - 1.1 af8026c3cd217cbfbd829a968d4c3628.cloudfront.net (CloudFront)
+            X-Amz-Cf-Id:
+                - rVaRrqHUjltR-fPPrvkwwg5F8-afDnmMn5EeF3LpTvbYp_7tIbc3YQ==
+            X-Amz-Cf-Pop:
+                - YTO53-P3
+            X-Cache:
+                - Miss from cloudfront
+            X-Content-Type-Options:
+                - nosniff
+            X-Generation-Id:
+                - gen-1797624956-KyJZ7Q5zWIIUzVVp9n5d
+            X-Inference-Provider:
+                - openrouter
+            X-Openrouter-Release:
+                - api;36eb3288-68e2-40e4-afa9-1dd41fec7776
+            X-Powered-By:
+                - huggingface-moon
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 208ms

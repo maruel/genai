@@ -4,7 +4,7 @@
   "chat": [
     {
       "models": [
-        "qwen3.8-max"
+        "qwen4-max"
       ],
       "sota": true,
       "in": {
@@ -35,23 +35,22 @@
         "seed": true,
         "outOfOrder": "true",
         "tools": "true",
-        "toolsBiased": "true",
-        "toolCallRequired": true,
-        "webSearch": true,
-        "json": true,
-        "topLogprobs": true,
-        "maxTokens": true,
-        "stopSequence": true
-      },
-      "GenStream": {
-        "seed": true,
-        "tools": "flaky",
         "toolsBiased": "flaky",
         "toolCallRequired": true,
         "webSearch": true,
         "json": true,
         "topLogprobs": true,
-        "maxTokens": true,
+        "stopSequence": true
+      },
+      "GenStream": {
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "flaky",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "json": true,
+        "topLogprobs": true,
         "stopSequence": true
       }
     },
@@ -211,6 +210,58 @@
       }
     },
     {
+      "models": [
+        "qwen3.8-max"
+      ],
+      "in": {
+        "image": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "image/gif",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "http",
+      "reason": true,
+      "out": {
+        "text": {
+          "inline": true
+        }
+      },
+      "GenSync": {
+        "reportTokenUsage": "true",
+        "reportFinishReason": "true",
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "true",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "json": true,
+        "topLogprobs": true,
+        "maxTokens": true,
+        "stopSequence": true
+      },
+      "GenStream": {
+        "seed": true,
+        "tools": "flaky",
+        "toolsBiased": "flaky",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "json": true,
+        "topLogprobs": true,
+        "maxTokens": true,
+        "stopSequence": true
+      }
+    },
+    {
       "comments": "Translation models.",
       "models": [
         "deepseek-v4-flash",
@@ -230,6 +281,7 @@
         "kimi-k2.5",
         "kimi-k2.7-code",
         "kimi-k3",
+        "kimi-k3.1-pro",
         "pre-qwen-mt-lite",
         "pre-zhongyun-test-chat",
         "qwen-flash-character",

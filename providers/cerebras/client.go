@@ -407,9 +407,9 @@ func processHeaders(h http.Header) []genai.RateLimit {
 
 var _ genai.Provider = &Client{}
 
-// selectBestTextModel selects Qwen 3.8 27B for SOTA and GPT OSS 120B for good and cheap.
+// selectBestTextModel selects Qwen 3.8 27B for SOTA and Inkling 2 Small for good and cheap.
 func (c *Client) selectBestTextModel(ctx context.Context, preference string) (string, error) {
-	model := "gpt-oss-120b"
+	model := "inkling-2-small"
 	if preference == string(genai.ModelSOTA) {
 		model = "qwen-3.8-27b"
 	}

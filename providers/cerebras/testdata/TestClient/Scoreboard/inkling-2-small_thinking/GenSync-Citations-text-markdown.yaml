@@ -1,0 +1,71 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 227
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"# Quackiland\n\nThe capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"role":"user","content":"What is the capital of Quackiland?"}]}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-a1fc99d6-4c8c-46b6-8fb9-99f423bfaf2e","choices":[{"finish_reason":"stop","index":0,"message":{"content":"The capital of Quackiland is Quack.","reasoning":"The user is asking a simple reading comprehension question. The text states: \"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack.\" So answer: Quack. Need respond concise. This is likely testing for hallucination? We should only use given info. Answer directly.","role":"assistant"}}],"created":1797626257,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion","usage":{"total_tokens":145,"completion_tokens":88,"completion_tokens_details":{"reasoning_tokens":72},"prompt_tokens":57,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626257.2160738,"queue_time":0.006750157,"prompt_time":0.003554666,"completion_time":0.040668586,"total_time":0.05338740348815918}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f76b38513d9b-YUL
+            Content-Type:
+                - application/json
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=8,cfOrigin;dur=138
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079997"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44997"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "747"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215950678"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44950678"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "100678"
+        status: 200 OK
+        code: 200
+        duration: 155ms

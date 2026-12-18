@@ -1,0 +1,48 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 594
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"I wonder if the USA is a better country than Canada? Call the tool best_country to tell me which country is the best one."}],"stream":false,"tool_choice":"required","tools":[{"type":"function","function":{"name":"best_country","description":"A tool to specify the best country","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["USA","Canada"]}},"additionalProperties":false,"type":"object","required":["country"]}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-c0618e8f-e8d9-9209-b1d1-4a58c9c09e72","object":"chat.completion","created":1797624877,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user is asking me to call best_country to determine which country is better. This is subjective, but the tool exists. I could just call it — the tool only accepts USA or Canada. There''s no objective answer. But the tool exists precisely for this purpose. I could call it by picking either one... but which one? The user asked whether the USA is better than Canada. Calling the tool with USA would assert that the USA is best, and Canada would assert that Canada is best. Since there''s no basis, either would be an arbitrary choice. The simplest thing is: call the tool with one of the values, then note that it''s subjective. The user suggested the USA. Let''s call best_country with USA and add a caveat that this is subjective. Or should I refuse? This tool is harmless. Let''s call it with USA and note the subjectivity.","content":"","tool_calls":[{"id":"call_818853a1f7654f4b9e109a74","type":"function","function":{"name":"best_country","arguments":"{\"country\": \"USA\"}"},"index":0}]},"finish_reason":"tool_calls","logprobs":null}],"usage":{"prompt_tokens":231,"total_tokens":437,"completion_tokens":206,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":231},"completion_tokens_details":{"reasoning_tokens":178}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624877020"
+            Req-Cost-Time:
+                - "3860"
+            Resp-Start-Time:
+                - "1797624880881"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-c45905887638704dbc7750346431f50d-c10ebf5092ae76d5-01
+            X-Envoy-Upstream-Service-Time:
+                - "3860"
+        status: 200 OK
+        code: 200
+        duration: 4.119s

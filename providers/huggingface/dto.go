@@ -438,11 +438,13 @@ type ChatResponse struct {
 	ID                string         `json:"id"`
 	Created           base.TimeS     `json:"created"`
 	Model             string         `json:"model"`
+	Provider          string         `json:"provider,omitzero"`
 	SystemFingerprint string         `json:"system_fingerprint"`
 	Prompt            []base.Unknown `json:"prompt,omitzero"` // Some models return empty prompt field
 
 	Choices []struct {
 		FinishReason         FinishReason         `json:"finish_reason"`
+		NativeFinishReason   string               `json:"native_finish_reason,omitzero"`
 		Index                int64                `json:"index"`
 		Message              MessageResponse      `json:"message"`
 		ContentFilterResults ContentFilterResults `json:"content_filter_results"`
@@ -600,13 +602,18 @@ const (
 
 // Usage is the provider-specific token usage.
 type Usage struct {
-	PromptTokens        int64   `json:"prompt_tokens"`
-	CompletionTokens    int64   `json:"completion_tokens"`
-	TotalTokens         int64   `json:"total_tokens"`
-	EstimatedCost       float64 `json:"estimated_cost,omitzero"`
+	PromptTokens        int64       `json:"prompt_tokens"`
+	CompletionTokens    int64       `json:"completion_tokens"`
+	TotalTokens         int64       `json:"total_tokens"`
+	EstimatedCost       float64     `json:"estimated_cost,omitzero"`
+	Cost                float64     `json:"cost,omitzero"`
+	CostDetails         CostDetails `json:"cost_details,omitzero"`
+	IsByok              bool        `json:"is_byok,omitzero"`
 	PromptTokensDetails struct {
 		AudioTokens              int64            `json:"audio_tokens"`
 		CachedTokens             int64            `json:"cached_tokens"`
+		CacheWriteTokens         int64            `json:"cache_write_tokens,omitzero"`
+		VideoTokens              int64            `json:"video_tokens,omitzero"`
 		CacheCreationInputTokens int64            `json:"cache_creation_input_tokens"`
 		CacheReadInputTokens     int64            `json:"cache_read_input_tokens"`
 		CreatedCacheTokens       int64            `json:"created_cache_tokens,omitzero"`
@@ -615,6 +622,7 @@ type Usage struct {
 	} `json:"prompt_tokens_details"`
 	CompletionTokensDetails struct {
 		AudioTokens              int64 `json:"audio_tokens"`
+		ImageTokens              int64 `json:"image_tokens,omitzero"`
 		ReasoningTokens          int64 `json:"reasoning_tokens"`
 		AcceptedPredictionTokens int64 `json:"accepted_prediction_tokens"`
 		RejectedPredictionTokens int64 `json:"rejected_prediction_tokens"`
@@ -630,6 +638,13 @@ func (u *Usage) To(out *genai.Usage) {
 	out.ReasoningTokens = u.CompletionTokensDetails.ReasoningTokens
 	out.OutputTokens = u.CompletionTokens
 	out.TotalTokens = u.TotalTokens
+}
+
+// CostDetails reports the upstream cost and its prompt and completion components.
+type CostDetails struct {
+	UpstreamInferenceCost            float64 `json:"upstream_inference_cost,omitzero"`
+	UpstreamInferencePromptCost      float64 `json:"upstream_inference_prompt_cost,omitzero"`
+	UpstreamInferenceCompletionsCost float64 `json:"upstream_inference_completions_cost,omitzero"`
 }
 
 // ContentFilterResults contains content filter results.
@@ -656,19 +671,28 @@ type ContentFilterResults struct {
 	} `json:"profanity"`
 }
 
+// ReasoningDetail describes a segment of a model's reasoning.
+type ReasoningDetail struct {
+	Type   string `json:"type,omitzero"`
+	Format string `json:"format,omitzero"`
+	Index  *int64 `json:"index,omitzero"`
+	Text   string `json:"text,omitzero"`
+}
+
 // MessageResponse uses a different structure than the request Message. :(.
 type MessageResponse struct {
-	Role             string       `json:"role"`
-	Name             string       `json:"name,omitzero"`
-	Content          string       `json:"content"`
-	ToolCallID       string       `json:"tool_call_id"`
-	ToolCalls        []ToolCall   `json:"tool_calls"`
-	Refusal          base.Unknown `json:"refusal"`
-	FunctionCall     base.Unknown `json:"function_call"`
-	ReasoningContent string       `json:"reasoning_content,omitzero"`
-	Annotations      base.Unknown `json:"annotations"`
-	Audio            base.Unknown `json:"audio"`
-	Reasoning        string       `json:"reasoning,omitzero"`
+	Role             string            `json:"role"`
+	Name             string            `json:"name,omitzero"`
+	Content          string            `json:"content"`
+	ToolCallID       string            `json:"tool_call_id"`
+	ToolCalls        []ToolCall        `json:"tool_calls"`
+	Refusal          base.Unknown      `json:"refusal"`
+	FunctionCall     base.Unknown      `json:"function_call"`
+	ReasoningContent string            `json:"reasoning_content,omitzero"`
+	Annotations      base.Unknown      `json:"annotations"`
+	Audio            base.Unknown      `json:"audio"`
+	Reasoning        string            `json:"reasoning,omitzero"`
+	ReasoningDetails []ReasoningDetail `json:"reasoning_details,omitzero"`
 }
 
 // To converts to the genai equivalent.
@@ -695,22 +719,25 @@ type ChatStreamChunkResponse struct {
 	Created           base.TimeS `json:"created"`
 	ID                string     `json:"id"`
 	Model             string     `json:"model"`
+	Provider          string     `json:"provider,omitzero"`
 	SystemFingerprint string     `json:"system_fingerprint"`
 	ServiceTier       string     `json:"service_tier,omitzero"`
 	PromptText        string     `json:"prompt_text,omitzero"`
 	PromptTokenIDs    []int64    `json:"prompt_token_ids,omitzero"`
 	Choices           []struct {
-		Index        int64        `json:"index,omitzero"`
-		FinishReason FinishReason `json:"finish_reason"`
-		Text         string       `json:"text,omitzero"`
-		Logprobs     Logprobs     `json:"logprobs,omitzero"`
-		Delta        struct {
-			Role             string     `json:"role"`
-			Content          string     `json:"content"`
-			ToolCalls        []ToolCall `json:"tool_calls"`
-			TokenID          int64      `json:"token_id,omitzero"`
-			Reasoning        string     `json:"reasoning,omitzero"`
-			ReasoningContent string     `json:"reasoning_content,omitzero"`
+		Index              int64        `json:"index,omitzero"`
+		FinishReason       FinishReason `json:"finish_reason"`
+		NativeFinishReason string       `json:"native_finish_reason,omitzero"`
+		Text               string       `json:"text,omitzero"`
+		Logprobs           Logprobs     `json:"logprobs,omitzero"`
+		Delta              struct {
+			Role             string            `json:"role"`
+			Content          string            `json:"content"`
+			ToolCalls        []ToolCall        `json:"tool_calls"`
+			TokenID          int64             `json:"token_id,omitzero"`
+			Reasoning        string            `json:"reasoning,omitzero"`
+			ReasoningContent string            `json:"reasoning_content,omitzero"`
+			ReasoningDetails []ReasoningDetail `json:"reasoning_details,omitzero"`
 		} `json:"delta"`
 		RawOutput            base.Unknown         `json:"raw_output,omitzero"`
 		ContentFilterResults ContentFilterResults `json:"content_filter_results,omitzero"`

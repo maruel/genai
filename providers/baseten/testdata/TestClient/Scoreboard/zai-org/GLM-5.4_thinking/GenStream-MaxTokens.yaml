@@ -1,0 +1,81 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 247
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"Explain the theory of relativity in great details."}],"max_completion_tokens":16,"stream":true,"stream_options":{"include_usage":true},"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-9119ae9ee87c4d6e88a7057bc49c51b0","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning_content":"The"}}],"created":1797625048,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":24,"completion_tokens":1,"total_tokens":25,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":1,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-9119ae9ee87c4d6e88a7057bc49c51b0","choices":[{"index":0,"delta":{"content":"","reasoning_content":" user wants a detailed explanation"}}],"created":1797625048,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":24,"completion_tokens":6,"total_tokens":30,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":6,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-9119ae9ee87c4d6e88a7057bc49c51b0","choices":[{"index":0,"delta":{"content":"","reasoning_content":" of relativity. This"}}],"created":1797625048,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":24,"completion_tokens":11,"total_tokens":35,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":11,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-9119ae9ee87c4d6e88a7057bc49c51b0","choices":[{"index":0,"delta":{"content":"","reasoning_content":" is a benign"}}],"created":1797625048,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":24,"completion_tokens":14,"total_tokens":38,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":14,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-9119ae9ee87c4d6e88a7057bc49c51b0","choices":[{"index":0,"delta":{"content":"","reasoning_content":" educational request"}}],"created":1797625048,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":24,"completion_tokens":16,"total_tokens":40,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":14,"audio_tokens":0,"reasoning_tokens":16,"rejected_prediction_tokens":2}}}
+
+            data: {"id":"chatcmpl-9119ae9ee87c4d6e88a7057bc49c51b0","choices":[{"index":0,"delta":{},"finish_reason":"length"}],"created":1797625048,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":24,"completion_tokens":16,"total_tokens":40,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":14,"audio_tokens":0,"reasoning_tokens":16,"rejected_prediction_tokens":2}}}
+
+            data: {"id":"chatcmpl-9119ae9ee87c4d6e88a7057bc49c51b0","choices":[],"created":1797625048,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":24,"completion_tokens":16,"total_tokens":40,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":14,"audio_tokens":0,"reasoning_tokens":16,"rejected_prediction_tokens":2}}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Cache-Control:
+                - no-cache
+            Content-Type:
+                - text/event-stream
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797625048217"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "2"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "3"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "5755214832932060118"
+            X-Baseten-Dyn-Worker-Id:
+                - "9209194272157046866"
+            X-Baseten-Received-At:
+                - "1797625048217"
+            X-Baseten-Replica-Id:
+                - 2c0450-decode-5994784fd7-98mjj
+            X-Baseten-Request-Id:
+                - a945f01a28acd6c9975ecaee8ee0b15a4d739
+            X-Baseten-Sent-At:
+                - "1797625049066"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "60"
+            X-Ratelimit-Remaining-Tokens:
+                - "499938"
+        status: 200 OK
+        code: 200
+        duration: 1.033s

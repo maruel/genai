@@ -1,0 +1,102 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 418
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON."}],"response_format":{"type":"json_schema","json_schema":{"name":"","schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"is_fruit":{"type":"boolean"}},"additionalProperties":false,"type":"object","required":["is_fruit"]},"strict":true}},"stream":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"role":"assistant"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"reasoning":"The user asks if a banana is a fruit, do not include"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"reasoning":" explanation"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"reasoning":", reply only as JSON matching schema {\""},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"reasoning":"is_fruit\": boolean}, additional"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"reasoning":"Properties false. Need output JSON object only. Banana is botanically"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"reasoning":" a"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"reasoning":" fruit (berry), culinarily fruit. is_"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"reasoning":"fruit true. Need final only JSON string."},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"reasoning":" Ensure valid JSON and no extra text."},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"content":""},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{"content":"{\"is_fruit\": true}"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-57ec7127-2a72-4627-9155-caf2e19842fb","choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk","usage":{"total_tokens":290,"completion_tokens":93,"completion_tokens_details":{"reasoning_tokens":79},"prompt_tokens":197,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626076.4405088,"queue_time":0.007990226000000003,"prompt_time":0.006858546,"completion_time":0.046995743,"total_time":0.06465983390808105}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f3015d0a255a-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=36,cfOrigin;dur=100
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079998"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44998"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "748"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215967184"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44967184"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "117184"
+        status: 200 OK
+        code: 200
+        duration: 148ms

@@ -302,6 +302,10 @@ func TestClient(t *testing.T) {
 			}
 			// This will lead to spurious HTTP 500 but it is 25% of the cost.
 			tier := openairesponses.ServiceTierFlex
+			if model.Model == "gpt-6.3-astra" {
+				// Astra rejects Flex and suggests background mode, which these probes do not exercise.
+				tier = openairesponses.ServiceTierDefault
+			}
 			res := genai.EffortLow
 			if model.Reason {
 				var p genai.Provider = &internaltest.InjectOptions{

@@ -1,0 +1,83 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 239
+        host: api.openai.com
+        body: |
+            {"model":"gpt-6.3-astra","stream":true,"messages":[{"role":"user","content":[{"type":"text","text":"Say hello. Use only one word."}]}],"store":true,"reasoning_effort":"low","service_tier":"default","stream_options":{"include_usage":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.openai.com/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-EwYgLX9j62SGIXRzNvp1zusZIwRfV","object":"chat.completion.chunk","created":1797625049,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"role":"assistant","content":"","refusal":null},"finish_reason":null}],"usage":null,"obfuscation":"kAeqUQ86J00zl"}
+
+            data: {"id":"chatcmpl-EwYgLX9j62SGIXRzNvp1zusZIwRfV","object":"chat.completion.chunk","created":1797625049,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"Hello"},"finish_reason":null}],"usage":null,"obfuscation":"5pz2EO3rwL"}
+
+            data: {"id":"chatcmpl-EwYgLX9j62SGIXRzNvp1zusZIwRfV","object":"chat.completion.chunk","created":1797625049,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"!"},"finish_reason":null}],"usage":null,"obfuscation":"j5kQCqkSyzrMwc"}
+
+            data: {"id":"chatcmpl-EwYgLX9j62SGIXRzNvp1zusZIwRfV","object":"chat.completion.chunk","created":1797625049,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":null,"obfuscation":"kTzDAk5pp"}
+
+            data: {"id":"chatcmpl-EwYgLX9j62SGIXRzNvp1zusZIwRfV","object":"chat.completion.chunk","created":1797625049,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[],"usage":{"prompt_tokens":14,"completion_tokens":5,"total_tokens":19,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0},"completion_tokens_details":{"reasoning_tokens":0,"audio_tokens":0,"accepted_prediction_tokens":0,"rejected_prediction_tokens":0}},"obfuscation":"7rpyKy4u"}
+
+            data: [DONE]
+
+        headers:
+            Access-Control-Expose-Headers:
+                - X-Request-ID
+                - CF-Ray
+                - CF-Ray
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0d9e7ed6bdb3d-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Openai-Processing-Ms:
+                - "1320"
+            Openai-Version:
+                - "2020-10-01"
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Vary:
+                - Origin
+            X-Content-Type-Options:
+                - nosniff
+            X-Openai-Proxy-Wasm:
+                - v0.1
+            X-Ratelimit-Limit-Requests:
+                - "5000"
+            X-Ratelimit-Limit-Tokens:
+                - "1000000"
+            X-Ratelimit-Remaining-Requests:
+                - "4999"
+            X-Ratelimit-Remaining-Tokens:
+                - "999990"
+            X-Ratelimit-Reset-Requests:
+                - 12ms
+            X-Ratelimit-Reset-Tokens:
+                - 0s
+            X-Sd-Band:
+                - "0"
+            X-Sd-Route-Type:
+                - "1"
+            X-Sd-Routed-To:
+                - u16
+        status: 200 OK
+        code: 200
+        duration: 1.681s

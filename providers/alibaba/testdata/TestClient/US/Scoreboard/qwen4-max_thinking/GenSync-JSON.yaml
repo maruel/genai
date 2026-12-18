@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 292
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON according to the provided schema: {\"is_fruit\": bool}."}],"stream":false,"response_format":{"type":"json_object"},"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-59fbb8eb-1ff2-43df-abd7-82937871d4f2","object":"chat.completion","created":1797624866,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"Simple JSON answer.","content":"{\"is_fruit\": true}"},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":51,"total_tokens":64,"completion_tokens":13,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":51},"completion_tokens_details":{"reasoning_tokens":4}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624866161"
+            Req-Cost-Time:
+                - "1441"
+            Resp-Start-Time:
+                - "1797624867602"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-cb606de8568b9410b4381b37f37d00c2-1e69d112f9f5dbf3-01
+            X-Envoy-Upstream-Service-Time:
+                - "1441"
+        status: 200 OK
+        code: 200
+        duration: 1.463s

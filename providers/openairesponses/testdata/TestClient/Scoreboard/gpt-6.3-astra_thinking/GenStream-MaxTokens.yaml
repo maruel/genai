@@ -1,0 +1,126 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 284
+        host: api.openai.com
+        body: |
+            {"model":"gpt-6.3-astra","max_output_tokens":16,"reasoning":{"effort":"low","summary":"auto"},"service_tier":"default","store":true,"input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"Explain the theory of relativity in great details."}]}],"stream":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.openai.com/v1/responses
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            event: response.created
+            data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_006df3a3d23843d0006b2594db781c87d29318814a00613635","object":"response","created_at":1797625051,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.3-astra","access_programs":{"cyber":"standard"},"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":1.0,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":16,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+            event: response.in_progress
+            data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_006df3a3d23843d0006b2594db781c87d29318814a00613635","object":"response","created_at":1797625051,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.3-astra","access_programs":{"cyber":"standard"},"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":1.0,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":16,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+            event: response.output_item.added
+            data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"message","id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","role":"assistant","status":"in_progress","content":[],"phase":"final_answer"}}
+
+            event: response.content_part.added
+            data: {"type":"response.content_part.added","sequence_number":3,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"part":{"type":"output_text","text":"","annotations":[],"logprobs":[]}}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":4,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":"#","logprobs":[],"obfuscation":"iSK4tPld5NfgqXP"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":5,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":" The","logprobs":[],"obfuscation":"S1Tr6K6pS7yW"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":6,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":" Theory","logprobs":[],"obfuscation":"nx0z87Y39"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":7,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":" of","logprobs":[],"obfuscation":"Xw4XJlf4FN3jW"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":8,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":" Rel","logprobs":[],"obfuscation":"fkoNRqcjePtq"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":9,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":"ativity","logprobs":[],"obfuscation":"kBHKCvAPO"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":10,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":":","logprobs":[],"obfuscation":"KkB0MEqcayH5wM1"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":11,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":" A","logprobs":[],"obfuscation":"3Sqiyd5oR6LVR0"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":12,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":" Detailed","logprobs":[],"obfuscation":"mgmlLuM"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":13,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":" Explanation","logprobs":[],"obfuscation":"kmii"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":14,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":"\n\n","logprobs":[],"obfuscation":"ffPski8memYa9t"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":15,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":"The","logprobs":[],"obfuscation":"oPog1amGtqz7m"}
+
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","sequence_number":16,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"delta":" **","logprobs":[],"obfuscation":"KSAhSLPVeIuMZ"}
+
+            event: response.output_text.done
+            data: {"type":"response.output_text.done","sequence_number":17,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"text":"# The Theory of Relativity: A Detailed Explanation\n\nThe **","logprobs":[]}
+
+            event: response.content_part.done
+            data: {"type":"response.content_part.done","sequence_number":18,"item_id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","output_index":0,"content_index":0,"part":{"type":"output_text","text":"# The Theory of Relativity: A Detailed Explanation\n\nThe **","annotations":[],"logprobs":[]}}
+
+            event: response.output_item.done
+            data: {"type":"response.output_item.done","sequence_number":19,"output_index":0,"item":{"type":"message","id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","role":"assistant","status":"incomplete","content":[{"type":"output_text","text":"# The Theory of Relativity: A Detailed Explanation\n\nThe **","annotations":[],"logprobs":[]}],"phase":"final_answer"}}
+
+            event: response.incomplete
+            data: {"type":"response.incomplete","sequence_number":20,"response":{"input_transformations":[],"id":"resp_006df3a3d23843d0006b2594db781c87d29318814a00613635","object":"response","created_at":1797625051,"completed_at":null,"status":"incomplete","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.3-astra","access_programs":{"cyber":"standard"},"previous_response_id":null,"instructions":null,"output":[{"type":"message","id":"msg_006df3a3d23843d0006b2594dd2bf887d2ba08294c16146bbe","role":"assistant","status":"incomplete","content":[{"type":"output_text","text":"# The Theory of Relativity: A Detailed Explanation\n\nThe **","annotations":[],"logprobs":[]}],"phase":"final_answer"}],"error":null,"incomplete_details":{"reason":"max_output_tokens"},"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":1.0,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":{"input_tokens":16,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":16,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":32},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":16,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+        headers:
+            Access-Control-Expose-Headers:
+                - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
+                - CF-Ray
+                - CF-Ray
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0d9fb5c4ca296-YUL
+            Content-Type:
+                - text/event-stream
+            Openai-Processing-Ms:
+                - "119"
+            Openai-Version:
+                - "2020-10-01"
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests:
+                - "5000"
+            X-Ratelimit-Limit-Tokens:
+                - "1000000"
+            X-Ratelimit-Remaining-Requests:
+                - "4999"
+            X-Ratelimit-Remaining-Tokens:
+                - "999119"
+            X-Ratelimit-Reset-Requests:
+                - 12ms
+            X-Ratelimit-Reset-Tokens:
+                - 52ms
+        status: 200 OK
+        code: 200
+        duration: 183ms

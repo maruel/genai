@@ -1,0 +1,61 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 779
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."},{"role":"assistant","tool_calls":[{"id":"call_ef67cae480d7447e8632aa42","type":"function","function":{"name":"get_hostname","arguments":"{}"}}]},{"role":"tool","content":"genai-smoke","tool_call_id":"call_ef67cae480d7447e8632aa42"}],"stream":true,"stream_options":{"include_usage":true},"tool_choice":"auto","tools":[{"type":"function","function":{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object"}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-394f2fe7-224b-4059-9db1-13fa0a1f9be1","created":1797625053,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-394f2fe7-224b-4059-9db1-13fa0a1f9be1","object":"chat.completion.chunk","created":1797625053,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-394f2fe7-224b-4059-9db1-13fa0a1f9be1","object":"chat.completion.chunk","created":1797625053,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" user wants only the hostname.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-394f2fe7-224b-4059-9db1-13fa0a1f9be1","object":"chat.completion.chunk","created":1797625053,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"genai-smoke","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-394f2fe7-224b-4059-9db1-13fa0a1f9be1","object":"chat.completion.chunk","created":1797625053,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-394f2fe7-224b-4059-9db1-13fa0a1f9be1","object":"chat.completion.chunk","created":1797625053,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":232,"total_tokens":245,"completion_tokens":13,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":232},"completion_tokens_details":{"reasoning_tokens":7}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797625053761"
+            Req-Cost-Time:
+                - "2294"
+            Resp-Start-Time:
+                - "1797625056055"
+            Server:
+                - istio-envoy
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-5e681df141572c1290c9a8b761c3eaf8-79c265c1778b6417-01
+            X-Envoy-Upstream-Service-Time:
+                - "2294"
+        status: 200 OK
+        code: 200
+        duration: 2.313s

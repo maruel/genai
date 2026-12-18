@@ -936,6 +936,7 @@ type ImageModel struct {
 	PricingVariants       []PricingVariant             `json:"pricing_variants,omitzero"`
 	Title                 string                       `json:"title"`
 	VideoCapabilities     []string                     `json:"video_capabilities,omitzero"`
+	VideoTasks            []string                     `json:"video_tasks,omitzero"`
 	RequiredSafety        []string                     `json:"required_safety,omitzero"`
 	Resolutions           []string                     `json:"resolutions,omitzero"`
 	Sizes                 []string                     `json:"sizes,omitzero"`
@@ -960,10 +961,12 @@ type ImageModel struct {
 		ImagePrice             base.Float64 `json:"image_price"`
 		InputTokenPrice        base.Float64 `json:"input_token_price,omitzero"`
 		OutputTokenPrice       base.Float64 `json:"output_token_price,omitzero"`
+		PromptAudioTokens      base.Float64 `json:"promptAudioTokens,omitzero"`
 		PromptCachedTokens     base.Float64 `json:"promptCachedTokens,omitzero"`
 		PromptImageTokens      base.Float64 `json:"promptImageTokens,omitzero"`
 		PromptTextTokens       base.Float64 `json:"promptTextTokens,omitzero"`
 		PromptVideoSeconds     base.Float64 `json:"promptVideoSeconds,omitzero"`
+		PromptVideoTokens      base.Float64 `json:"promptVideoTokens,omitzero"`
 	} `json:"pricing,omitzero"`
 }
 

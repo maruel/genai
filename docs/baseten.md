@@ -2,13 +2,17 @@
 
 | Model                                         | Mode    | ➛In   | Out➛   | Tool   | JSON | Batch | File | Cite | Text | Probs | Limits | Usage | Finish |
 | --------------------------------------------- | ------- | ----- | ------ | ------ | ---- | ----- | ---- | ---- | ---- | ----- | ------ | ----- | ------ |
-| zai-org/GLM-5.3-Flash🥇                        | Sync🧠   | 💬📸  | 💬     | ✅🪨🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅    | ✅     |
-| zai-org/GLM-5.3-Flash🥇                        | Stream🧠 | 💬📸  | 💬     | ✅🪨🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅    | ✅     |
+| zai-org/GLM-5.4🥇                              | Sync🧠   | 💬📸  | 💬     | ✅🪨🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| zai-org/GLM-5.4🥇                              | Stream🧠 | 💬📸  | 💬     | ✅🪨🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 | deepseek-ai/DeepSeek-V4.1-Flash🥈              | Sync🧠   | 💬📸  | 💬     | ✅🪨🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅    | ✅     |
 | deepseek-ai/DeepSeek-V4.1-Flash🥈              | Stream🧠 | 💬📸  | 💬     | ✅🪨🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅    | ✅     |
 | openai/gpt-oss-120b🥉                          | Sync🧠   | 💬    | 💬     | ✅🪨🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | ✅     |
 | openai/gpt-oss-120b🥉                          | Stream🧠 | 💬    | 💬     | ✅🪨🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | ✅     |
+| zai-org/GLM-5.3-Flash                         | Sync🧠   | 💬📸  | 💬     | ✅🪨🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅    | ✅     |
+| zai-org/GLM-5.3-Flash                         | Stream🧠 | 💬📸  | 💬     | ✅🪨🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅    | ✅     |
+| decision-models/baseten-bison-latest          | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | decision-models/baseten-elephant-9b-latest    | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
+| decision-models/baseten-groundhog-latest      | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | decision-models/baseten-joey-2b-latest        | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | decision-models/baseten-mammoth-27b-latest    | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | deepseek-ai/DeepSeek-V4-Flash-0731            | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
@@ -16,12 +20,15 @@
 | deepseek-ai/DeepSeek-V4-Pro-0813              | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017          | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast     | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
+| deepseek-ai/DeepSeek-V4.1-Flash-1214          | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
+| deepseek-ai/DeepSeek-V4.1-Flash-1214-Fast     | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | deepseek-ai/DeepSeek-V4.1-Flash-Fast          | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | meta-models/muse-spark-open                   | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | moonshotai/Kimi-K2.5                          | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | moonshotai/Kimi-K2.6                          | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | moonshotai/Kimi-K2.7-Code                     | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | moonshotai/Kimi-K3                            | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
+| moonshotai/Kimi-K3.1-Pro                      | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B      | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | nvidia/Nemotron-120B-A12B                     | ?       | ?     | ?      | ?      | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |

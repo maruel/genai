@@ -1,0 +1,703 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 235
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Talk about Canada in great details. Start with: Canada is"}],"stream":true,"stop":["is"],"stream_options":{"include_usage":true},"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","created":1797624852,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" user wants a detailed talk","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" about Canada, starting with \"","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"Canada is\".","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Let","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" me write a comprehensive, well","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"-organized essay","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" covering geography, history, politics","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", economy, culture, demographics","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", Indigenous","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" peoples, regions","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", symbols","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", challenges","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", etc. Should","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" be detailed and","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" start","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" exactly","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" with \"Canada is\".","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"\n\nLet me produce","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" a thorough","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" piece","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" with headers","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", well","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"-re","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"searched facts. Be","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" careful with accuracy","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":":","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" population","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" ~4","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"1 million (202","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"4-2025","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" estimates","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" ~41.5 million","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":").","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Area ","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"9,984","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",670","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" km² total","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" (","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"including","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" water","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"), land","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" ~","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"9.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"0","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"9 million km². Second","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" largest country","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" by total","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" area, fourth","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" largest","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" by land area (after","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Russia, China, US","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" —","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" actually land","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" area ranking: Russia, China","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", US, Canada","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" —","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Canada is fourth","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" by land area because","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" US","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" and China have more","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" land).","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Coastline longest","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" in world ~","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"202","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",08","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"0 km. ","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"10 provinces,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 3 territories","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". Capital","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Ottawa","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". Largest","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" cities","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Toronto","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Montreal, Vancouver","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Calgary, Edmonton, Ottawa","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":".","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Official","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" languages English","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" and French. Currency","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Canadian","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" dollar. Head","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" of state","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" King","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Charles III, represented","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" by Governor General","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Mary Simon (","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"first","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Indigenous GG","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" appointed 2021","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"). PM —","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" as of 202","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"5, Mark Carney became","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" PM March","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 2025 after","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Trudeau","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" resigned","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". I should note","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" this","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" carefully with","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" hedging since","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" my","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" knowledge may be dated. Actually","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" I","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" know Mark Carney won","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Liberal","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" leadership March","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 2025 and","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" became PM March","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 14, 2","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"025, then","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" won election","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" April 28, ","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"2025. I","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" can","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" mention it","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" with a caveat about","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" verifying","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" current","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" office","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"holders.\n\nGeography:","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Canadian Shield, Rocky","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Mountains, Great","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Lakes, St","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". Lawrence,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Prairies, Appalach","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ians, Arctic Arch","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ipelago, Baff","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"in Island","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" (","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"5","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"th largest island","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" in","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" world), Elles","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"mere Island","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", Mount","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Logan (","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"5,9","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"59 m) highest peak","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", longest","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" river","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Mack","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"enzie (","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"1","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",73","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"8 km)","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" — actually Mackenzie river","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" system 4","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",241","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" km;","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" the Mackenzie proper","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" ","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"1,738 km","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". Bay","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" of Fundy highest","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" tides. Niagara Falls.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Lowest temperature","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" recorded","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Sn","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ag,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Yukon -","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"63°C in","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 194","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"7. Lowest","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" point sea","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" level;","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" highest Mount","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Logan. Nun","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"avut Alert","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" northern","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"most permanently","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" inhabited place. Point","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Pelee southern","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"most mainland","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" point","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":";","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Middle Island in","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Lake Erie is","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" southern","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"most point","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":".","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Canada","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"'s","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" southern","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"most point is Middle Island,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Ontario (","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"41","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"°41","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"'N). Cape","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Columbia","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Ellesmere Island","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" northernmost land","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":".\n\nPro","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"vinces: Ontario, Quebec","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", Nova Scotia, New","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Brunswick, Manitoba","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", British","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Columbia, Prince","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Edward Island, Saskatchewan, Alberta","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", Newfoundland","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" and Labrador. Territories: Northwest","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Territories, Yukon, Nun","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"avut. Confeder","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ation ","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"1867","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" July","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 1 (Ontario,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Quebec, Nova","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Scotia, New Brunswick).","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Manitoba 1870","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", NWT 18","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"70, BC 1","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"871, PE","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"I 1873","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", Yuk","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"on 189","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"8, Alberta &","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Saskatchewan 1905","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", Newfoundland 194","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"9, Nunavut ","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"1999.\n\n","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"History: Indigenous presence","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" ","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"14","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",000+ years","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" (","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"some sites","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" suggest","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" older, e.g., Blue","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"fish C","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"aves ~24","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",000 years","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" contested","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"). Norse L","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"'Anse aux","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Meadows ~","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"1000 AD","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". John Cabot 1","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"497. Jacques Cart","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ier 153","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"4. Samuel","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" de Champlain founded","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Quebec ","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"1608","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", Port-R","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"oyal 1605","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". Fur","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" trade, Hudson's Bay Company","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 167","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"0. Seven","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Years' War,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Battle of the","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Plains of Abraham 17","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"59, Treaty of Paris","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 1763.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Quebec Act 177","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"4. L","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"oyalists after","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" American","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Revolution.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" War","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" of 1812","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", burning","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" of Washington","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" White House.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Re","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"bellions ","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"1837-","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"38, Durham Report,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Act of Union 18","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"41","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" responsible government 184","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"8. Confeder","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ation 1867","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" B","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"NA Act","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". John","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" A. Macdonald.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Riel rebell","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ions 186","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"9-70, ","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"1885. CPR","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" completed","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 1885.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Kl","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ondike Gold","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Rush 1896","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"-99. WW","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"I Vim","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"y Ridge","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 1917,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" conscription crisis","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":".","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Statute of Westminster","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 1931.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" WWII","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". Newfoundland","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" conf","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ederation 194","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"9. Universal","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" healthcare:","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Saskatchewan 1962","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" federal","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Medical","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Care Act","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 1966.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Flag 1965","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". Centennial 19","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"67 Expo 6","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"7. Official","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Languages","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Act 1969","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". October","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Crisis 197","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"0. Quebec referendums","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 1980,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"Canada ","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-aaeabe95-f66a-405f-8fe0-0d92b1602dff","object":"chat.completion.chunk","created":1797624852,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":34,"total_tokens":1062,"completion_tokens":1028,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":34},"completion_tokens_details":{"reasoning_tokens":1024}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797624851410"
+            Req-Cost-Time:
+                - "1922"
+            Resp-Start-Time:
+                - "1797624853332"
+            Server:
+                - istio-envoy
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-51ae44e8087a2ea25ff6a5d976b0cf99-7b2e5c8e57fd75f9-01
+            X-Envoy-Upstream-Service-Time:
+                - "1921"
+        status: 200 OK
+        code: 200
+        duration: 1.944s

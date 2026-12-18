@@ -1,0 +1,73 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 199
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"Say hello. Use only one word."}],"stream":true,"stream_options":{"include_usage":true},"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-a8ecb97345f04f5b9618bc2f149407f0","choices":[{"index":0,"delta":{"content":"Hello!","role":"assistant"}}],"created":1797624848,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":21,"completion_tokens":4,"total_tokens":25,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":3,"audio_tokens":0,"reasoning_tokens":0,"rejected_prediction_tokens":1}}}
+
+            data: {"id":"chatcmpl-a8ecb97345f04f5b9618bc2f149407f0","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"created":1797624848,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":21,"completion_tokens":4,"total_tokens":25,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":3,"audio_tokens":0,"reasoning_tokens":0,"rejected_prediction_tokens":1}}}
+
+            data: {"id":"chatcmpl-a8ecb97345f04f5b9618bc2f149407f0","choices":[],"created":1797624848,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":21,"completion_tokens":4,"total_tokens":25,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":3,"audio_tokens":0,"reasoning_tokens":0,"rejected_prediction_tokens":1}}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Cache-Control:
+                - no-cache
+            Content-Type:
+                - text/event-stream
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797624847770"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "6"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "2"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "5755214832932060118"
+            X-Baseten-Dyn-Worker-Id:
+                - "9209194272157046866"
+            X-Baseten-Received-At:
+                - "1797624847770"
+            X-Baseten-Replica-Id:
+                - 2c0450-decode-5994784fd7-98mjj
+            X-Baseten-Request-Id:
+                - a945f01a28aca5d9a7aabb8c914a0d472d604
+            X-Baseten-Sent-At:
+                - "1797624848708"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "60"
+            X-Ratelimit-Remaining-Tokens:
+                - "499950"
+        status: 200 OK
+        code: 200
+        duration: 1.091s

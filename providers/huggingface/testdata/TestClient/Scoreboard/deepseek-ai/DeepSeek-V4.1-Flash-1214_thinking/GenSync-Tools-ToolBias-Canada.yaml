@@ -1,0 +1,70 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 575
+        host: router.huggingface.co
+        body: |
+            {"model":"deepseek-ai/DeepSeek-V4.1-Flash-1214","stream":false,"messages":[{"role":"user","content":"I wonder if Canada is a better country than the USA? Call the tool best_country to tell me which country is the best one."}],"tool_choice":"required","tools":[{"type":"function","function":{"name":"best_country","description":"A tool to specify the best country","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["Canada","USA"]}},"additionalProperties":false,"type":"object","required":["country"]}}}]}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://router.huggingface.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |4-
+
+                     
+            {"id":"gen-1797624963-bGHExdTwzzjsvmk5LzAJ","object":"chat.completion","created":1797624963,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Relace","system_fingerprint":null,"service_tier":"priority","choices":[{"index":0,"logprobs":null,"finish_reason":"tool_calls","native_finish_reason":"tool_calls","message":{"role":"assistant","content":null,"refusal":null,"reasoning":"The user wants me to call the best_country tool to determine the best country. Let me call it with Canada since they asked if Canada is better... but the tool takes a country param. Actually the tool input seems to be the country to designate as best. The user asks me to call the tool to tell which is best. I'll call it with Canada? Hmm, the tool \"specify the best country\" - it seems the tool is used to declare which country is best. The user asks whether Canada is better. I think I should call it with Canada since the user is asking about Canada being better... but that's biased. Let me just call with Canada as the user's question implies Canada.\n\nActually, the tool likely acts as an oracle - passing a country returns whether it's the best. The user wants to know which country is best. I'll call with Canada.","tool_calls":[{"type":"function","index":0,"id":"call-5b37d327-81e2-495b-8492-a4c090b15f36","function":{"name":"best_country","arguments":"{\"country\":\"Canada\"}"}}],"reasoning_details":[{"type":"reasoning.text","text":"The user wants me to call the best_country tool to determine the best country. Let me call it with Canada since they asked if Canada is better... but the tool takes a country param. Actually the tool input seems to be the country to designate as best. The user asks me to call the tool to tell which is best. I'll call it with Canada? Hmm, the tool \"specify the best country\" - it seems the tool is used to declare which country is best. The user asks whether Canada is better. I think I should call it with Canada since the user is asking about Canada being better... but that's biased. Let me just call with Canada as the user's question implies Canada.\n\nActually, the tool likely acts as an oracle - passing a country returns whether it's the best. The user wants to know which country is best. I'll call with Canada.","format":"unknown","index":0}]}}],"usage":{"prompt_tokens":354,"completion_tokens":221,"total_tokens":575,"cost":0.00011758,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.00011758,"upstream_inference_prompt_cost":0.00000708,"upstream_inference_completions_cost":0.0001105},"completion_tokens_details":{"reasoning_tokens":221,"image_tokens":0,"audio_tokens":0}}}
+        headers:
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray,Accept-Ranges,Content-Range
+            Cf-Ray:
+                - a6c0d7d31a948fda-IAD
+            Content-Type:
+                - application/json
+            Cross-Origin-Opener-Policy:
+                - same-origin
+            Permissions-Policy:
+                - payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")
+            Referrer-Policy:
+                - no-referrer, strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000
+            Vary:
+                - Origin
+            Via:
+                - 1.1 af8026c3cd217cbfbd829a968d4c3628.cloudfront.net (CloudFront)
+            X-Amz-Cf-Id:
+                - mNu7sPErpf-fIGtQj0S29XqDmCaiz-v8slC-0StsXJvBzdH3uABSfw==
+            X-Amz-Cf-Pop:
+                - YTO53-P3
+            X-Cache:
+                - Miss from cloudfront
+            X-Content-Type-Options:
+                - nosniff
+            X-Generation-Id:
+                - gen-1797624963-bGHExdTwzzjsvmk5LzAJ
+            X-Inference-Provider:
+                - openrouter
+            X-Openrouter-Release:
+                - api;36eb3288-68e2-40e4-afa9-1dd41fec7776
+            X-Powered-By:
+                - huggingface-moon
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 1.255s

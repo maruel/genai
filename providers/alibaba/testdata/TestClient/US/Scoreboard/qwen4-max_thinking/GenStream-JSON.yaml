@@ -1,0 +1,65 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 331
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON according to the provided schema: {\"is_fruit\": bool}."}],"stream":true,"response_format":{"type":"json_object"},"stream_options":{"include_usage":true},"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-338cf103-b6a1-4ce7-b413-691d98a3a79f","created":1797624865,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-338cf103-b6a1-4ce7-b413-691d98a3a79f","object":"chat.completion.chunk","created":1797624865,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"Simple","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-338cf103-b6a1-4ce7-b413-691d98a3a79f","object":"chat.completion.chunk","created":1797624865,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" JSON","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-338cf103-b6a1-4ce7-b413-691d98a3a79f","object":"chat.completion.chunk","created":1797624865,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" answer","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-338cf103-b6a1-4ce7-b413-691d98a3a79f","object":"chat.completion.chunk","created":1797624865,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"{\"is_fruit","reasoning_content":"."},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-338cf103-b6a1-4ce7-b413-691d98a3a79f","object":"chat.completion.chunk","created":1797624865,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"\": true}","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-338cf103-b6a1-4ce7-b413-691d98a3a79f","object":"chat.completion.chunk","created":1797624865,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-338cf103-b6a1-4ce7-b413-691d98a3a79f","object":"chat.completion.chunk","created":1797624865,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":51,"total_tokens":64,"completion_tokens":13,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":51},"completion_tokens_details":{"reasoning_tokens":4}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797624865124"
+            Req-Cost-Time:
+                - "1112"
+            Resp-Start-Time:
+                - "1797624866236"
+            Server:
+                - istio-envoy
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-87172683d94ff1d5da507b9c792cb264-8afb554a07d16ba4-01
+            X-Envoy-Upstream-Service-Time:
+                - "1112"
+        status: 200 OK
+        code: 200
+        duration: 1.134s

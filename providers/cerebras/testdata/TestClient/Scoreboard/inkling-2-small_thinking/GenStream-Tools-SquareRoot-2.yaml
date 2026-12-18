@@ -1,0 +1,100 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 872
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."},{"role":"assistant","reasoning":"The user wants square root of 132413 only. Need use tool. Compute.","tool_calls":[{"type":"function","id":"004bf919a","function":{"name":"square_root","arguments":"{\"number\": 132413}"}}]},{"role":"tool","content":"363.89","tool_call_id":"004bf919a","name":"square_root"}],"stream":true,"tool_choice":"none","tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"parallel_tool_calls":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"role":"assistant"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"reasoning":""},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"reasoning":"We need answer only result. Tool returned 363.89 likely rounded"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"reasoning":". Need reply exactly result"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"reasoning":", no explanation. Need consider if square root exact?"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"reasoning":" "},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"reasoning":"363^2=131769, 364^2"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"reasoning":"=132496. sqrt ~363"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"reasoning":".885? Tool says"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"reasoning":" 363.89. Use only result."},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{"content":"363.89"},"index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-8a9d2ceb-e44b-4032-9f59-cbdf5e86a7f9","choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1797626076,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk","usage":{"total_tokens":176,"completion_tokens":73,"completion_tokens_details":{"reasoning_tokens":65},"prompt_tokens":103,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626076.9101143,"queue_time":0.006427481999999998,"prompt_time":0.004868506,"completion_time":0.045088382,"total_time":0.058396100997924805}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f304589a255a-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=5,cfOrigin;dur=78
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079995"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44995"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "745"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215917949"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44917949"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "67949"
+        status: 200 OK
+        code: 200
+        duration: 94ms

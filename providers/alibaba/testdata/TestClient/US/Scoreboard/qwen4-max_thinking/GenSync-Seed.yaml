@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 164
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Say hello. Use only one word."}],"stream":false,"seed":42,"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-4ae1ea82-cc3d-4efa-9e40-8789ea96355d","object":"chat.completion","created":1797624849,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user says \"Say hello. Use only one word.\" So respond \"Hello\".","content":"Hello"},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":30,"total_tokens":50,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":30},"completion_tokens_details":{"reasoning_tokens":17}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624849221"
+            Req-Cost-Time:
+                - "1648"
+            Resp-Start-Time:
+                - "1797624850869"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-ea31a69ab71072a35fb4f33295c80ea6-64998af057902e8d-01
+            X-Envoy-Upstream-Service-Time:
+                - "1647"
+        status: 200 OK
+        code: 200
+        duration: 1.67s

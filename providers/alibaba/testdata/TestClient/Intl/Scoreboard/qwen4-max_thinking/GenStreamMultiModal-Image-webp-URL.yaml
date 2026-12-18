@@ -1,0 +1,67 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 369
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":[{"type":"text","text":"What fruit is it? Reply with only one word."},{"type":"image_url","image_url":{"url":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.webp"}}]}],"stream":true,"stream_options":{"include_usage":true},"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-29c3896f-7c5f-9794-a2ae-3efb534f408f","created":1797625148,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-29c3896f-7c5f-9794-a2ae-3efb534f408f","object":"chat.completion.chunk","created":1797625148,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-29c3896f-7c5f-9794-a2ae-3efb534f408f","object":"chat.completion.chunk","created":1797625148,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" image shows","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-29c3896f-7c5f-9794-a2ae-3efb534f408f","object":"chat.completion.chunk","created":1797625148,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" a yellow curved fruit","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-29c3896f-7c5f-9794-a2ae-3efb534f408f","object":"chat.completion.chunk","created":1797625148,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" —","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-29c3896f-7c5f-9794-a2ae-3efb534f408f","object":"chat.completion.chunk","created":1797625148,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" banana","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-29c3896f-7c5f-9794-a2ae-3efb534f408f","object":"chat.completion.chunk","created":1797625148,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". One word answer","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-29c3896f-7c5f-9794-a2ae-3efb534f408f","object":"chat.completion.chunk","created":1797625148,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"Banana","reasoning_content":"."},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-29c3896f-7c5f-9794-a2ae-3efb534f408f","object":"chat.completion.chunk","created":1797625148,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-29c3896f-7c5f-9794-a2ae-3efb534f408f","object":"chat.completion.chunk","created":1797625148,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":125,"total_tokens":143,"completion_tokens":18,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":92,"text_tokens":33},"completion_tokens_details":{"reasoning_tokens":14}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797625148047"
+            Req-Cost-Time:
+                - "2056"
+            Resp-Start-Time:
+                - "1797625150103"
+            Server:
+                - istio-envoy
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-7794852128868140bd94a66ca2778fde-2f0fd441a1dc1818-01
+            X-Envoy-Upstream-Service-Time:
+                - "2056"
+        status: 200 OK
+        code: 200
+        duration: 2.317s

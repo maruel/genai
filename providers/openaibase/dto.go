@@ -470,6 +470,7 @@ type ImageUsage struct {
 // ImageResponse is the provider-specific image generation response.
 type ImageResponse struct {
 	Created          base.TimeS        `json:"created"`
+	Model            string            `json:"model,omitzero"`
 	Data             []ImageChoiceData `json:"data"`
 	Usage            ImageUsage        `json:"usage"`
 	Background       string            `json:"background"`                 // "opaque"
@@ -507,10 +508,11 @@ type ImageStreamEvent struct {
 
 // ImageChoiceData is the data for one image generation choice.
 type ImageChoiceData struct {
-	B64JSON       []byte `json:"b64_json"`
-	GenerationID  string `json:"generation_id"`
-	RevisedPrompt string `json:"revised_prompt"` // dall-e-3 only
-	URL           string `json:"url"`            // Unsupported for gpt-image-1
+	EncryptedEditState string `json:"encrypted_edit_state,omitzero"`
+	B64JSON            []byte `json:"b64_json"`
+	GenerationID       string `json:"generation_id"`
+	RevisedPrompt      string `json:"revised_prompt"` // dall-e-3 only
+	URL                string `json:"url"`            // Unsupported for gpt-image-1
 }
 
 // GenOptionImage defines OpenAI specific options for image generation and edits.
@@ -997,6 +999,11 @@ func (er *ErrorResponse) Error() string {
 // IsAPIError implements [base.ErrAPI].
 func (er *ErrorResponse) IsAPIError() bool {
 	return true
+}
+
+// IsInputValidationError reports whether the API rejected the input payload.
+func (er *ErrorResponse) IsInputValidationError() bool {
+	return er.ErrorVal.Type == "invalid_request_error" && er.ErrorVal.Code == "validation_error" && er.ErrorVal.Param == "input"
 }
 
 // ErrorMisalignmentSteer carries an optional continuation instruction on a

@@ -450,6 +450,7 @@ type ChatResponse struct {
 	Object            string     `json:"object"` // "chat.completion"
 	SystemFingerprint string     `json:"system_fingerprint"`
 	Created           base.TimeS `json:"created"`
+	NVExt             NVExt      `json:"nvext,omitzero"`
 	Choices           []struct {
 		Index        int64        `json:"index"`
 		FinishReason FinishReason `json:"finish_reason"`
@@ -474,6 +475,12 @@ func (c *ChatResponse) ToResult() (genai.Result, error) {
 	}
 	out.Logprobs = c.Choices[0].Logprobs.To()
 	return out, err
+}
+
+// NVExt reports backend-specific stop metadata.
+type NVExt struct {
+	// MatchedStop holds the stop sequence or token that ended generation.
+	MatchedStop jsontext.Value `json:"matched_stop,omitzero"`
 }
 
 // FinishReason is a provider-specific finish reason.
@@ -516,6 +523,7 @@ type ChatStreamChunkResponse struct {
 	ServiceTier       string     `json:"service_tier"`
 	SystemFingerprint string     `json:"system_fingerprint"`
 	Created           base.TimeS `json:"created"`
+	NVExt             NVExt      `json:"nvext,omitzero"`
 	Choices           []struct {
 		Delta struct {
 			Role             string       `json:"role"`
@@ -538,10 +546,12 @@ type ChatStreamChunkResponse struct {
 type Logprobs struct {
 	Content []struct {
 		Token       string       `json:"token"`
+		TokenID     int64        `json:"token_id,omitzero"`
 		Bytes       []base.Uint8 `json:"bytes"`
 		Logprob     float64      `json:"logprob"`
 		TopLogprobs []struct {
 			Token   string       `json:"token"`
+			TokenID int64        `json:"token_id,omitzero"`
 			Bytes   []base.Uint8 `json:"bytes"`
 			Logprob float64      `json:"logprob"`
 		} `json:"top_logprobs"`
@@ -573,6 +583,7 @@ type Usage struct {
 	PromptTokensDetails struct {
 		AudioTokens  int64 `json:"audio_tokens"`
 		CachedTokens int64 `json:"cached_tokens"`
+		ImageTokens  int64 `json:"image_tokens,omitzero"`
 	} `json:"prompt_tokens_details"`
 	CompletionTokensDetails struct {
 		AcceptedPredictionTokens int64 `json:"accepted_prediction_tokens"`

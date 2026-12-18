@@ -1,0 +1,87 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 951
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."},{"role":"assistant","tool_calls":[{"type":"function","id":"chatcmpl-tool-ddb24dcf9d3244109e741a231c04ecf2","function":{"name":"square_root","arguments":"{\"number\": 132413}"}}]},{"role":"tool","content":"363.89","tool_call_id":"chatcmpl-tool-ddb24dcf9d3244109e741a231c04ecf2","name":"square_root"}],"stream":true,"stream_options":{"include_usage":true},"tool_choice":"none","tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"parallel_tool_calls":true,"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-54962e8c841c4f38b164be6e08758c95","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning_content":"The"}}],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":63,"completion_tokens":1,"total_tokens":64,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":1,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-54962e8c841c4f38b164be6e08758c95","choices":[{"index":0,"delta":{"content":"","reasoning_content":" result"}}],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":63,"completion_tokens":2,"total_tokens":65,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":2,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-54962e8c841c4f38b164be6e08758c95","choices":[{"index":0,"delta":{"content":"","reasoning_content":" is"}}],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":63,"completion_tokens":3,"total_tokens":66,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":3,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-54962e8c841c4f38b164be6e08758c95","choices":[{"index":0,"delta":{"content":"","reasoning_content":" 363.89"}}],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":63,"completion_tokens":8,"total_tokens":71,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":8,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-54962e8c841c4f38b164be6e08758c95","choices":[{"index":0,"delta":{"content":"","reasoning_content":". Reply"}}],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":63,"completion_tokens":10,"total_tokens":73,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":10,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-54962e8c841c4f38b164be6e08758c95","choices":[{"index":0,"delta":{"content":"","reasoning_content":" with"}}],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":63,"completion_tokens":11,"total_tokens":74,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":11,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-54962e8c841c4f38b164be6e08758c95","choices":[{"index":0,"delta":{"content":"","reasoning_content":" only the result."}}],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":63,"completion_tokens":16,"total_tokens":79,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":15,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-54962e8c841c4f38b164be6e08758c95","choices":[{"index":0,"delta":{"content":"363.89"}}],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":63,"completion_tokens":21,"total_tokens":84,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":13,"audio_tokens":0,"reasoning_tokens":15,"rejected_prediction_tokens":15}}}
+
+            data: {"id":"chatcmpl-54962e8c841c4f38b164be6e08758c95","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":63,"completion_tokens":21,"total_tokens":84,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":13,"audio_tokens":0,"reasoning_tokens":15,"rejected_prediction_tokens":15}}}
+
+            data: {"id":"chatcmpl-54962e8c841c4f38b164be6e08758c95","choices":[],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":63,"completion_tokens":21,"total_tokens":84,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":13,"audio_tokens":0,"reasoning_tokens":15,"rejected_prediction_tokens":15}}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Cache-Control:
+                - no-cache
+            Content-Type:
+                - text/event-stream
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797625089223"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "4"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "4"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "5755215851459641602"
+            X-Baseten-Dyn-Worker-Id:
+                - "5073483457866273417"
+            X-Baseten-Received-At:
+                - "1797625089223"
+            X-Baseten-Replica-Id:
+                - db4efe-decode-bfccd6b9d-x5846
+            X-Baseten-Request-Id:
+                - a945f01a28ace0cc77e7f99749add28a01d7e
+            X-Baseten-Sent-At:
+                - "1797625089627"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "54"
+            X-Ratelimit-Remaining-Tokens:
+                - "499761"
+        status: 200 OK
+        code: 200
+        duration: 439ms

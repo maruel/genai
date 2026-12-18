@@ -1,0 +1,48 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 292
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON according to the provided schema: {\"is_fruit\": bool}."}],"stream":false,"response_format":{"type":"json_object"},"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-261240d8-3afe-9e3b-b132-663d3983b52e","object":"chat.completion","created":1797624864,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"Simple: {\"is_fruit\": true}","content":"{\"is_fruit\": true}"},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":51,"total_tokens":69,"completion_tokens":18,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":51},"completion_tokens_details":{"reasoning_tokens":9}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624864653"
+            Req-Cost-Time:
+                - "1200"
+            Resp-Start-Time:
+                - "1797624865854"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-640b788a568d03277e36c868b7e00e9d-afb4542da6d2d63d-01
+            X-Envoy-Upstream-Service-Time:
+                - "1200"
+        status: 200 OK
+        code: 200
+        duration: 1.459s

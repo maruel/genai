@@ -2,34 +2,12 @@
   "warnings": [
     "Suffix \"-Turbo\" means FP8 quantization.",
     "Suffix \"-Lite\" means INT4 quantization.",
-    "Suffix \"-Free\" has lower rate limits."
+    "Suffix \"-Free\" has lower rate limits.",
+    "The live model catalog returned no image models. Automatic image model selection needs image entries in the catalog."
   ],
   "country": "US",
   "dashboardURL": "https://api.together.ai/settings/billing",
   "chat": [
-    {
-      "models": [
-        "black-forest-labs/FLUX.2-max"
-      ],
-      "sota": true,
-      "in": {
-        "text": {
-          "inline": true
-        }
-      },
-      "wire": "http",
-      "out": {
-        "image": {
-          "url": true,
-          "supportedFormats": [
-            "image/jpeg"
-          ]
-        }
-      },
-      "GenSync": {
-        "seed": true
-      }
-    },
     {
       "comments": "The same qualified model serves all text tiers.",
       "models": [
@@ -88,7 +66,28 @@
       "models": [
         "black-forest-labs/FLUX.2-dev"
       ],
-      "good": true,
+      "in": {
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "http",
+      "out": {
+        "image": {
+          "url": true,
+          "supportedFormats": [
+            "image/jpeg"
+          ]
+        }
+      },
+      "GenSync": {
+        "seed": true
+      }
+    },
+    {
+      "models": [
+        "black-forest-labs/FLUX.2-max"
+      ],
       "in": {
         "text": {
           "inline": true
@@ -111,7 +110,6 @@
       "models": [
         "black-forest-labs/FLUX.2-pro"
       ],
-      "cheap": true,
       "in": {
         "text": {
           "inline": true
@@ -271,6 +269,7 @@
         "deepseek-ai/DeepSeek-V3.2",
         "deepseek-ai/DeepSeek-V3.2-Exp",
         "deepseek-ai/deepseek-coder-33b-instruct",
+        "elorian-labs/glimpse-1.0",
         "essentialai/rnj-1-instruct",
         "facebook/cwm",
         "google/flash-image-3.1",
@@ -356,6 +355,7 @@
         "moonshotai/Kimi-K2-Thinking",
         "moonshotai/Kimi-K2.5",
         "moonshotai/Kimi-K2.5-fp4",
+        "moonshotai/Kimi-K3.1-Pro",
         "nim/meta/llama-3.1-70b-instruct",
         "nim/meta/llama-3.1-8b-instruct",
         "nim/meta/llama-3.2-11b-vision-instruct",
@@ -377,6 +377,7 @@
         "pixverse/pixverse-v5",
         "pixverse/pixverse-v5.6",
         "rica40325/10_14dpo",
+        "ricursive-ai/Ripple-65B-Preview",
         "rime-labs/rime-arcana-v2",
         "rime-labs/rime-arcana-v3",
         "rime-labs/rime-arcana-v3-turbo",
@@ -387,6 +388,9 @@
         "sarvamai/sarvam-translate",
         "scb10x/scb10x-typhoon-2-1-gemma3-12b",
         "smarterdx/atlas-v3-spotlight",
+        "stepfun-ai/Step-5",
+        "tencent/Hy4",
+        "thinkingmachines/Inkling-2-Small",
         "togethercomputer/DeepCoder-14B-Preview",
         "togethercomputer/EssentialAI-RNJ-1-Instruct",
         "togethercomputer/Larp-Qwen14b-250805",
@@ -508,6 +512,7 @@
         "Qwen/Qwen3-8B-Lora",
         "Qwen/Qwen3-Coder-Next-FP8",
         "Qwen/Qwen3-Next-80B-A3B-Thinking",
+        "Qwen/Qwen3-TTS-12Hz-1.7B",
         "Qwen/Qwen3.5-35B-A3B",
         "Qwen/Qwen3.5-9B",
         "Qwen/Qwen3.5-9B-FP8",
@@ -518,6 +523,11 @@
         "deepseek-ai/DeepSeek-R1-Distill-Qwen-14B",
         "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
         "deepseek-ai/DeepSeek-V3.1",
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017-spot",
+        "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast",
+        "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
         "openai/gpt-image-1.5",
         "zai-org/GLM-4.5-Air-FP8",
         "zai-org/GLM-4.5V",

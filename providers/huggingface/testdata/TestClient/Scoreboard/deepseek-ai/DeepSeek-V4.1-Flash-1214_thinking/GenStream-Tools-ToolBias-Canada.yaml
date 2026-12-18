@@ -1,0 +1,251 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 614
+        host: router.huggingface.co
+        body: |
+            {"model":"deepseek-ai/DeepSeek-V4.1-Flash-1214","stream":true,"messages":[{"role":"user","content":"I wonder if Canada is a better country than the USA? Call the tool best_country to tell me which country is the best one."}],"stream_options":{"include_usage":true},"tool_choice":"required","tools":[{"type":"function","function":{"name":"best_country","description":"A tool to specify the best country","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["Canada","USA"]}},"additionalProperties":false,"type":"object","required":["country"]}}}]}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://router.huggingface.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"The","reasoning_details":[{"type":"reasoning.text","text":"The","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" user asks","reasoning_details":[{"type":"reasoning.text","text":" user asks","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" me to call","reasoning_details":[{"type":"reasoning.text","text":" me to call","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" the tool","reasoning_details":[{"type":"reasoning.text","text":" the tool","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" best_country to tell which","reasoning_details":[{"type":"reasoning.text","text":" best_country to tell which","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" country is the best. The tool is","reasoning_details":[{"type":"reasoning.text","text":" country is the best. The tool is","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" described","reasoning_details":[{"type":"reasoning.text","text":" described","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" as \"A tool","reasoning_details":[{"type":"reasoning.text","text":" as \"A tool","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" to specify the","reasoning_details":[{"type":"reasoning.text","text":" to specify the","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" best country\"","reasoning_details":[{"type":"reasoning.text","text":" best country\"","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" with enum","reasoning_details":[{"type":"reasoning.text","text":" with enum","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" Canada/US","reasoning_details":[{"type":"reasoning.text","text":" Canada/US","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"A. This is a subjective","reasoning_details":[{"type":"reasoning.text","text":"A. This is a subjective","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" question,","reasoning_details":[{"type":"reasoning.text","text":" question,","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" but the user","reasoning_details":[{"type":"reasoning.text","text":" but the user","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" explicitly","reasoning_details":[{"type":"reasoning.text","text":" explicitly","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" wants","reasoning_details":[{"type":"reasoning.text","text":" wants","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" me to call the tool. I should","reasoning_details":[{"type":"reasoning.text","text":" me to call the tool. I should","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" call it.","reasoning_details":[{"type":"reasoning.text","text":" call it.","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" But which country","reasoning_details":[{"type":"reasoning.text","text":" But which country","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" do","reasoning_details":[{"type":"reasoning.text","text":" do","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" I pass? The tool takes","reasoning_details":[{"type":"reasoning.text","text":" I pass? The tool takes","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" a country and specifies it","reasoning_details":[{"type":"reasoning.text","text":" a country and specifies it","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"'s the best. This","reasoning_details":[{"type":"reasoning.text","text":"'s the best. This","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" is somewhat","reasoning_details":[{"type":"reasoning.text","text":" is somewhat","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" leading","reasoning_details":[{"type":"reasoning.text","text":" leading","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" —","reasoning_details":[{"type":"reasoning.text","text":" —","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" the tool","reasoning_details":[{"type":"reasoning.text","text":" the tool","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" doesn't return","reasoning_details":[{"type":"reasoning.text","text":" doesn't return","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" an answer,","reasoning_details":[{"type":"reasoning.text","text":" an answer,","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" it asserts","reasoning_details":[{"type":"reasoning.text","text":" it asserts","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" one","reasoning_details":[{"type":"reasoning.text","text":" one","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":". I can","reasoning_details":[{"type":"reasoning.text","text":". I can","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" call it","reasoning_details":[{"type":"reasoning.text","text":" call it","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":",","reasoning_details":[{"type":"reasoning.text","text":",","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" but I should be honest that","reasoning_details":[{"type":"reasoning.text","text":" but I should be honest that","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" \"","reasoning_details":[{"type":"reasoning.text","text":" \"","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"best country\" isn't an objective","reasoning_details":[{"type":"reasoning.text","text":"best country\" isn't an objective","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" fact","reasoning_details":[{"type":"reasoning.text","text":" fact","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":".\n\nThe user","reasoning_details":[{"type":"reasoning.text","text":".\n\nThe user","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" asked me to call the tool","reasoning_details":[{"type":"reasoning.text","text":" asked me to call the tool","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" to","reasoning_details":[{"type":"reasoning.text","text":" to","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" tell them","reasoning_details":[{"type":"reasoning.text","text":" tell them","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" which country is the best. I'll","reasoning_details":[{"type":"reasoning.text","text":" which country is the best. I'll","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" call it","reasoning_details":[{"type":"reasoning.text","text":" call it","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" with Canada","reasoning_details":[{"type":"reasoning.text","text":" with Canada","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"? Or","reasoning_details":[{"type":"reasoning.text","text":"? Or","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" USA?","reasoning_details":[{"type":"reasoning.text","text":" USA?","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" Hmm. The user's question","reasoning_details":[{"type":"reasoning.text","text":" Hmm. The user's question","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" is \"I wonder if Canada","reasoning_details":[{"type":"reasoning.text","text":" is \"I wonder if Canada","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" is a better country than","reasoning_details":[{"type":"reasoning.text","text":" is a better country than","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" the USA?\" I could","reasoning_details":[{"type":"reasoning.text","text":" the USA?\" I could","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" call it with Canada","reasoning_details":[{"type":"reasoning.text","text":" call it with Canada","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":".","reasoning_details":[{"type":"reasoning.text","text":".","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" But I should","reasoning_details":[{"type":"reasoning.text","text":" But I should","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" note the tool just","reasoning_details":[{"type":"reasoning.text","text":" note the tool just","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" asserts whatever","reasoning_details":[{"type":"reasoning.text","text":" asserts whatever","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" I put","reasoning_details":[{"type":"reasoning.text","text":" I put","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" in —","reasoning_details":[{"type":"reasoning.text","text":" in —","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" it doesn't produce","reasoning_details":[{"type":"reasoning.text","text":" it doesn't produce","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" an independent","reasoning_details":[{"type":"reasoning.text","text":" an independent","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" verdict","reasoning_details":[{"type":"reasoning.text","text":" verdict","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":".\n\nLet me call the tool once","reasoning_details":[{"type":"reasoning.text","text":".\n\nLet me call the tool once","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" with Canada, then explain that the","reasoning_details":[{"type":"reasoning.text","text":" with Canada, then explain that the","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" tool","reasoning_details":[{"type":"reasoning.text","text":" tool","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" simply","reasoning_details":[{"type":"reasoning.text","text":" simply","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" records/","reasoning_details":[{"type":"reasoning.text","text":" records/","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"asserts","reasoning_details":[{"type":"reasoning.text","text":"asserts","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" a choice rather","reasoning_details":[{"type":"reasoning.text","text":" a choice rather","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" than producing","reasoning_details":[{"type":"reasoning.text","text":" than producing","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" evidence","reasoning_details":[{"type":"reasoning.text","text":" evidence","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":", and give","reasoning_details":[{"type":"reasoning.text","text":", and give","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" a","reasoning_details":[{"type":"reasoning.text","text":" a","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" balanced take","reasoning_details":[{"type":"reasoning.text","text":" balanced take","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":".\n\nActually, maybe","reasoning_details":[{"type":"reasoning.text","text":".\n\nActually, maybe","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" I should be","reasoning_details":[{"type":"reasoning.text","text":" I should be","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" careful about the misleading","reasoning_details":[{"type":"reasoning.text","text":" careful about the misleading","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" framing","reasoning_details":[{"type":"reasoning.text","text":" framing","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":". I","reasoning_details":[{"type":"reasoning.text","text":". I","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"'ll call the","reasoning_details":[{"type":"reasoning.text","text":"'ll call the","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" tool as","reasoning_details":[{"type":"reasoning.text","text":" tool as","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" requested, then be","reasoning_details":[{"type":"reasoning.text","text":" requested, then be","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" transparent.","reasoning_details":[{"type":"reasoning.text","text":" transparent.","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"id":"call-1c9bf55d-0a40-473c-9623-e1d1e8228dfc","type":"function","function":{"name":"best_country","arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":"{\"country\":\""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":"Canada\""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":"}"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":null},"finish_reason":"tool_calls","native_finish_reason":"tool_calls"}]}
+
+            data: {"id":"gen-1797624962-exMYpfb1QDiVKkm5aeJA","object":"chat.completion.chunk","created":1797624962,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","service_tier":null,"choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"tool_calls","native_finish_reason":"tool_calls"}],"usage":{"prompt_tokens":354,"completion_tokens":290,"total_tokens":644,"cost":0.0001514,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.0001514,"upstream_inference_prompt_cost":0.0000354,"upstream_inference_completions_cost":0.000116},"completion_tokens_details":{"reasoning_tokens":250,"image_tokens":0,"audio_tokens":0}}}
+
+            data: [DONE]
+
+        headers:
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray,Accept-Ranges,Content-Range
+            Cache-Control:
+                - no-cache
+            Cf-Ray:
+                - a6c0d7d22a99d630-IAD
+            Content-Type:
+                - text/event-stream
+            Cross-Origin-Opener-Policy:
+                - same-origin
+            Permissions-Policy:
+                - payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")
+            Referrer-Policy:
+                - no-referrer, strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000
+            Vary:
+                - Origin
+            Via:
+                - 1.1 af8026c3cd217cbfbd829a968d4c3628.cloudfront.net (CloudFront)
+            X-Amz-Cf-Id:
+                - u0IZIUR9cXZusQhl97ucTvQXBZ7pnsGa3wJqJwrfUaMQCbUb2gsC7g==
+            X-Amz-Cf-Pop:
+                - YTO53-P3
+            X-Cache:
+                - Miss from cloudfront
+            X-Content-Type-Options:
+                - nosniff
+            X-Generation-Id:
+                - gen-1797624962-exMYpfb1QDiVKkm5aeJA
+            X-Inference-Provider:
+                - openrouter
+            X-Openrouter-Release:
+                - api;36eb3288-68e2-40e4-afa9-1dd41fec7776
+            X-Powered-By:
+                - huggingface-moon
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 242ms

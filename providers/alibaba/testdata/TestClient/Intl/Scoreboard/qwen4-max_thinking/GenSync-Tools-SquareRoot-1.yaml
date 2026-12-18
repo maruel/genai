@@ -1,0 +1,48 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 584
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}],"stream":false,"tool_choice":"required","tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-94567f2b-6789-94eb-b9b9-df440a03258b","object":"chat.completion","created":1797624866,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user wants to find the square root of 132413 using the tool, and return only the result.","content":"","tool_calls":[{"id":"call_3e43995960dc470dbaaa9c97","type":"function","function":{"name":"square_root","arguments":"{\"number\": 132413}"},"index":0}]},"finish_reason":"tool_calls","logprobs":null}],"usage":{"prompt_tokens":229,"total_tokens":288,"completion_tokens":59,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":229},"completion_tokens_details":{"reasoning_tokens":26}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624866114"
+            Req-Cost-Time:
+                - "1871"
+            Resp-Start-Time:
+                - "1797624867986"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-c5ad45b91de05e87998332e5a6e3ed59-ea3459907edac716-01
+            X-Envoy-Upstream-Service-Time:
+                - "1870"
+        status: 200 OK
+        code: 200
+        duration: 2.129s

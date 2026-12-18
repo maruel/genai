@@ -1,0 +1,71 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 237
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON according to the provided schema: {\"is_fruit\": bool}."}],"response_format":{"type":"json_object"}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-36cb78bb-b8f3-4811-b75e-815a2cb15a97","choices":[{"finish_reason":"stop","index":0,"message":{"content":"{\"is_fruit\": true}","reasoning":"The user asks if banana is a fruit, no explanation. Need reply ONLY as JSON according to schema {\"type\":\"object\"} but also provided schema {\"is_fruit\": bool}. Need output JSON object matching required property likely is_fruit. Ensure valid JSON string only. No extra text. Need final only JSON. Banana is botanically a fruit (berry). Answer {\"is_fruit\": true}.","role":"assistant"}}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion","usage":{"total_tokens":247,"completion_tokens":110,"completion_tokens_details":{"reasoning_tokens":96},"prompt_tokens":137,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626077.2466693,"queue_time":0.007745216999999999,"prompt_time":0.005286092,"completion_time":0.071259677,"total_time":0.08655762672424316}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f30688c4255a-YUL
+            Content-Type:
+                - application/json
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=27,cfOrigin;dur=179
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079992"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44992"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "742"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215868723"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44868723"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "18723"
+        status: 200 OK
+        code: 200
+        duration: 215ms

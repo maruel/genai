@@ -1,0 +1,69 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 203
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Say hello. Use only one word."}],"stream":true,"stream_options":{"include_usage":true},"seed":42,"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-c72f84d2-cc2f-4d96-97a1-4bf3c0b73152","created":1797624849,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-c72f84d2-cc2f-4d96-97a1-4bf3c0b73152","object":"chat.completion.chunk","created":1797624849,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c72f84d2-cc2f-4d96-97a1-4bf3c0b73152","object":"chat.completion.chunk","created":1797624849,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" user says","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c72f84d2-cc2f-4d96-97a1-4bf3c0b73152","object":"chat.completion.chunk","created":1797624849,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" \"Say hello. Use only","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c72f84d2-cc2f-4d96-97a1-4bf3c0b73152","object":"chat.completion.chunk","created":1797624849,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" one word.\" So respond","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c72f84d2-cc2f-4d96-97a1-4bf3c0b73152","object":"chat.completion.chunk","created":1797624849,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" \"","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c72f84d2-cc2f-4d96-97a1-4bf3c0b73152","object":"chat.completion.chunk","created":1797624849,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"Hello\".","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c72f84d2-cc2f-4d96-97a1-4bf3c0b73152","object":"chat.completion.chunk","created":1797624849,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"Hello","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c72f84d2-cc2f-4d96-97a1-4bf3c0b73152","object":"chat.completion.chunk","created":1797624849,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c72f84d2-cc2f-4d96-97a1-4bf3c0b73152","object":"chat.completion.chunk","created":1797624849,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":30,"total_tokens":50,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":30},"completion_tokens_details":{"reasoning_tokens":17}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797624849525"
+            Req-Cost-Time:
+                - "1317"
+            Resp-Start-Time:
+                - "1797624850843"
+            Server:
+                - istio-envoy
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-71e584e6e2b6e147fa3245f657bdef4f-918ea37279675102-01
+            X-Envoy-Upstream-Service-Time:
+                - "1317"
+        status: 200 OK
+        code: 200
+        duration: 1.34s

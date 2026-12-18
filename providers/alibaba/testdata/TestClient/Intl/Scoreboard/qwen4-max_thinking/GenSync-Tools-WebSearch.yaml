@@ -1,0 +1,48 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 283
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Search the web to tell who is currently the Prime Minister of Canada. Only search for one result. Give only the name with no explanation."}],"stream":false,"enable_search":true,"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-4872f317-8edd-9836-a16b-05d77ca19d68","object":"chat.completion","created":1797624886,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user asks to search the web. I don''t have a search tool available in this conversation. I need to answer with only the name. As of my knowledge, Mark Carney became Prime Minister of Canada in March 2025. I should give just the name. But I can''t search — no tools available. The instruction says give only the name with no explanation. I''ll answer \"Mark Carney.\"\n\nThere''s a tension: I can''t actually search. But best answer: Mark Carney.","content":"Mark Carney"},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":50,"total_tokens":161,"completion_tokens":111,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":50},"completion_tokens_details":{"reasoning_tokens":106}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624886892"
+            Req-Cost-Time:
+                - "2380"
+            Resp-Start-Time:
+                - "1797624889273"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-f4a1d517e4ee6861de07c242ad1ee7fb-80b22196826edd34-01
+            X-Envoy-Upstream-Service-Time:
+                - "2380"
+        status: 200 OK
+        code: 200
+        duration: 2.639s

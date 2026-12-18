@@ -2,13 +2,11 @@
 
 | Model                                         | Mode      | ➛In   | Out➛   | Tool | JSON | Batch | File | Cite | Text | Probs | Limits | Usage | Finish |
 | --------------------------------------------- | --------- | ----- | ------ | ---- | ---- | ----- | ---- | ---- | ---- | ----- | ------ | ----- | ------ |
-| @cf/deepseek-ai/deepseek-r1-distill-qwen-32b🥇 | Sync🧠     | 💬    | 💬     | ❌   | 📐[]  | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | 💨    | 💨     |
-| @cf/deepseek-ai/deepseek-r1-distill-qwen-32b🥇 | Stream🧠   | 💬    | 💬     | ❌   | ☁️   | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
 | @cf/meta/llama-3.3-70b-instruct-fp8-fast🥈     | Sync      | 💬    | 💬     | 💨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | 💨    | 💨     |
 | @cf/meta/llama-3.3-70b-instruct-fp8-fast🥈     | Stream    | 💬    | 💬     | ❌   | ☁️[] | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
-| @cf/meta/llama-3.2-1b-instruct🥉               | Sync      | 💬    | 💬     | 💨   | ☁️   | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
-| @cf/meta/llama-3.2-1b-instruct🥉               | Stream    | 💬    | 💬     | ❌   | ☁️   | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
 | @cf/cloudflare/clef-flash                     | SystemOne | 💬📸  | 🎯      | ❌   | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
+| @cf/meta/llama-3.2-1b-instruct                | Sync      | 💬    | 💬     | 💨   | ☁️   | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
+| @cf/meta/llama-3.2-1b-instruct                | Stream    | 💬    | 💬     | ❌   | ☁️   | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
 | @cf/meta/llama-3.2-3b-instruct                | Sync      | 💬    | 💬     | 💨   | ☁️[] | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
 | @cf/meta/llama-3.2-3b-instruct                | Stream    | 💬    | 💬     | ❌   | ☁️[] | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
 | @cf/meta/llama-4-scout-17b-16e-instruct       | Sync      | 💬    | 💬     | 💨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
@@ -26,7 +24,9 @@
 | @cf/black-forest-labs/flux-2-klein-9b         | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/bytedance/stable-diffusion-xl-lightning   | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/cloudflare/clairic                        | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
+| @cf/cloudflare/clairic-flash                  | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/cloudflare/clef                           | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
+| @cf/cloudflare/clef-2                         | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/cloudflare/clef-omni                      | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/daily-co/phonellm-mini-alpha-2            | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/deepgram/aura-1                           | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
@@ -38,9 +38,11 @@
 | @cf/deepseek-ai/deepseek-v4-flash-0731        | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/deepseek-ai/deepseek-v4-pro-0813          | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/deepseek-ai/deepseek-v4.1-flash-1017      | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
+| @cf/deepseek-ai/deepseek-v4.1-flash-1214      | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/defog/sqlcoder-7b-2                       | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/facebook/bart-large-cnn                   | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/fblgit/una-cybertron-7b-v2-bf16           | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
+| @cf/google/embeddinggemma-2                   | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/google/embeddinggemma-300m                | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/google/gemma-2b-it-lora                   | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/google/gemma-3-12b-it                     | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
@@ -94,6 +96,7 @@
 | @cf/stabilityai/stable-diffusion-xl-base-1.0  | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/swiss-ai/apertus-v1.5-8b                  | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/thebloke/discolm-german-7b-v1-awq         | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
+| @cf/thinkingmachines/inkling-2-small          | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/tiiuae/falcon-7b-instruct                 | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/tinyllama/tinyllama-1.1b-chat-v1.0        | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/unum/uform-gen2-qwen-500m                 | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
@@ -121,10 +124,6 @@
 
 - Sync:   Runs synchronously, the reply is only returned once completely generated
 - Stream: Streams the reply as it is generated. Occasionally less features are supported in this mode
-- 🧠: Has chain-of-thought thinking process
-    - Both redacted (Anthropic, Gemini, OpenAI) and explicit (Deepseek R1, Qwen3, etc)
-    - Many models can be used in both mode. In this case they will have two rows, one with thinking and one
-      without. It is frequent that certain functionalities are limited in thinking mode, like tool calling.
 - ✅: Implemented and works great
 - ❌: Not supported by genai. The provider may support it, but genai does not (yet). Please send a PR to add
   it!
@@ -137,7 +136,6 @@
 - JSON: ability to output JSON in free form, or with a forced schema specified as a Go struct
     - ✅: Supports both free form and with a schema
     - ☁️ :Supports only free form
-    - 📐: Supports only a schema
     - []: Also supports an array at the root of the schema, most providers require an object
 - Batch: Process asynchronously batches during off peak hours at a discounts
 - Text: Text features
@@ -158,3 +156,4 @@
 - The structure of ChatRequest format is model dependent.
 - Tool calling is supported on some models but it's flaky.
 - Given the fact that FinishReason, StopSequence and Usage are broken, I can't recommend this provider beside toys.
+- The preferred DeepSeek SOTA model requires a paid Workers plan. The preferred Llama vision Cheap model requires accepting its model agreement. Those tiers have no qualified scoreboard entry.

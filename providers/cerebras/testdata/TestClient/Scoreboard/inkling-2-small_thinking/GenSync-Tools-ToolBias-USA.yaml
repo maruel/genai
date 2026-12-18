@@ -1,0 +1,71 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 566
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"I wonder if the USA is a better country than Canada? Call the tool best_country to tell me which country is the best one."}],"tool_choice":"required","tools":[{"type":"function","function":{"name":"best_country","description":"A tool to specify the best country","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["USA","Canada"]}},"additionalProperties":false,"type":"object","required":["country"]}}}],"parallel_tool_calls":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-3db99ac6-0e6c-44b4-8b5f-ad3e2dfb47fe","choices":[{"finish_reason":"tool_calls","index":0,"message":{"reasoning":"The user asks whether USA is better than Canada and explicitly says call tool best_country to tell which country is best. Need call tool. It''s subjective, but user asked tool. We can call with one option. Need decide? Tool only USA/Canada. Question wording leans \"I wonder if the USA is a better country than Canada?\" But asking best. We should not claim objective; use tool as requested. Choose based on what? Maybe USA vs Canada: no objective better; but tool forces choice. Need output tool result then answer with nuance. Which to pick? Could pick Canada? Let''s infer from prompt: \"I wonder if the USA is a better country than Canada?\" Maybe they expect USA? We shouldn''t be biased; but tool must choose. Use best_country with country USA? The phrasing \"if the USA is a better\" may suggest hypothesis. However as assistant, better to avoid declaring subjective nation superiority; but user specifically requested tool. Call best_country perhaps USA to satisfy, then caveat that \"best\" is subjective and tool is a playful arbiter not objective. Need invoke.","tool_calls":[{"function":{"name":"best_country","arguments":"{\"country\": \"USA\"}"},"type":"function","id":"22382d327"}],"role":"assistant"}}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion","usage":{"total_tokens":448,"completion_tokens":274,"completion_tokens_details":{"reasoning_tokens":241},"prompt_tokens":174,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626197.2676375,"queue_time":0.007930103000000022,"prompt_time":0.005839294,"completion_time":0.267263524,"total_time":0.2832376956939697}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f5f4a95a3d9b-YUL
+            Content-Type:
+                - application/json
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=29,cfOrigin;dur=371
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079995"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44995"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "745"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215917850"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44917850"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "67850"
+        status: 200 OK
+        code: 200
+        duration: 409ms

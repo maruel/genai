@@ -1,0 +1,77 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 2186
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"system","content":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."},{"role":"user","content":"Check the status and reference of tasks 3, 7 and 11."},{"role":"user","content":"Start the checks together if possible."},{"role":"assistant","tool_calls":[{"id":"call_c58c313f432940818534c02d","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 3}"}},{"id":"call_33e8a7947a3240279461b150","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 7}"}},{"id":"call_231264cbea1e438cb1922261","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 11}"}}]},{"role":"user","content":"Actually, I only need task 7's reference. The other checks can finish in the background."},{"role":"user","content":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."},{"role":"assistant","content":"Still waiting on task 7's result — I don't have its reference yet. I'll share it as soon as the check comes back."},{"role":"tool","content":"{\"id\":11,\"status\":\"paused\",\"reference\":\"cyan\"}","tool_call_id":"call_231264cbea1e438cb1922261"},{"role":"tool","content":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}","tool_call_id":"call_33e8a7947a3240279461b150"},{"role":"tool","content":"{\"id\":3,\"status\":\"running\",\"reference\":\"amber\"}","tool_call_id":"call_c58c313f432940818534c02d"},{"role":"user","content":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}],"stream":true,"stream_options":{"include_usage":true},"tool_choice":"auto","tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","created":1797625089,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"Task","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 7's results","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" have","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" arrived: reference","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" is purple","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":",","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" status is waiting. User","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" requested","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" only the reference.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"Yes — task 7's","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":" reference is violet","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":".","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-0951a0ed-0429-9295-8ad7-6dac269dee5c","object":"chat.completion.chunk","created":1797625089,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":548,"total_tokens":582,"completion_tokens":34,"prompt_tokens_details":{"cached_tokens":256,"text_tokens":548},"completion_tokens_details":{"reasoning_tokens":22}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797625089671"
+            Req-Cost-Time:
+                - "1093"
+            Resp-Start-Time:
+                - "1797625090764"
+            Server:
+                - istio-envoy
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-57e60fe7b7d121ddef7c7a1bb7f41f5d-6471ba6ebf703716-01
+            X-Envoy-Upstream-Service-Time:
+                - "1092"
+        status: 200 OK
+        code: 200
+        duration: 1.714s

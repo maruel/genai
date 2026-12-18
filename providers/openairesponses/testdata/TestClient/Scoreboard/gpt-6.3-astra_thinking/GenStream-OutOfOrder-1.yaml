@@ -1,0 +1,108 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 906
+        host: api.openai.com
+        body: |
+            {"model":"gpt-6.3-astra","instructions":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result.","parallel_tool_calls":true,"reasoning":{"effort":"low","summary":"auto"},"service_tier":"default","store":true,"tool_choice":"auto","tools":[{"type":"function","name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}],"input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"Check the status and reference of tasks 3, 7 and 11."}]},{"type":"message","role":"user","content":[{"type":"input_text","text":"Start the checks together if possible."}]}],"stream":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.openai.com/v1/responses
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            event: response.created
+            data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_0ae18689925f20d4006b2594e85cd887d2a39773ae3551cd18","object":"response","created_at":1797625064,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.3-astra","access_programs":{"cyber":"standard"},"previous_response_id":null,"instructions":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result.","output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]},"output_schema":null,"strict":true}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":1.0,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+            event: response.in_progress
+            data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_0ae18689925f20d4006b2594e85cd887d2a39773ae3551cd18","object":"response","created_at":1797625064,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.3-astra","access_programs":{"cyber":"standard"},"previous_response_id":null,"instructions":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result.","output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]},"output_schema":null,"strict":true}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":1.0,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+            event: response.output_item.added
+            data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"function_call","id":"fc_0ae18689925f20d4006b2594e9536087d28ce7e1da62804f86","call_id":"call_b9f14b76af2242d1ace0573e646a8118","name":"task_status","arguments":"","status":"in_progress"}}
+
+            event: response.function_call_arguments.delta
+            data: {"type":"response.function_call_arguments.delta","sequence_number":3,"item_id":"fc_0ae18689925f20d4006b2594e9536087d28ce7e1da62804f86","output_index":0,"delta":"{\"task_id\": 3}","obfuscation":"Ev"}
+
+            event: response.function_call_arguments.done
+            data: {"type":"response.function_call_arguments.done","sequence_number":4,"item_id":"fc_0ae18689925f20d4006b2594e9536087d28ce7e1da62804f86","output_index":0,"arguments":"{\"task_id\": 3}"}
+
+            event: response.output_item.done
+            data: {"type":"response.output_item.done","sequence_number":5,"output_index":0,"item":{"type":"function_call","id":"fc_0ae18689925f20d4006b2594e9536087d28ce7e1da62804f86","call_id":"call_b9f14b76af2242d1ace0573e646a8118","name":"task_status","arguments":"{\"task_id\": 3}","status":"completed"}}
+
+            event: response.output_item.added
+            data: {"type":"response.output_item.added","sequence_number":6,"output_index":1,"item":{"type":"function_call","id":"fc_0ae18689925f20d4006b2594e9d8e887d2b00aaf4d60150629","call_id":"call_c3c93e9ee2ea409ca5456138290bd3a2","name":"task_status","arguments":"","status":"in_progress"}}
+
+            event: response.function_call_arguments.delta
+            data: {"type":"response.function_call_arguments.delta","sequence_number":7,"item_id":"fc_0ae18689925f20d4006b2594e9d8e887d2b00aaf4d60150629","output_index":1,"delta":"{\"task_id\": 7}","obfuscation":"49"}
+
+            event: response.function_call_arguments.done
+            data: {"type":"response.function_call_arguments.done","sequence_number":8,"item_id":"fc_0ae18689925f20d4006b2594e9d8e887d2b00aaf4d60150629","output_index":1,"arguments":"{\"task_id\": 7}"}
+
+            event: response.output_item.done
+            data: {"type":"response.output_item.done","sequence_number":9,"output_index":1,"item":{"type":"function_call","id":"fc_0ae18689925f20d4006b2594e9d8e887d2b00aaf4d60150629","call_id":"call_c3c93e9ee2ea409ca5456138290bd3a2","name":"task_status","arguments":"{\"task_id\": 7}","status":"completed"}}
+
+            event: response.output_item.added
+            data: {"type":"response.output_item.added","sequence_number":10,"output_index":2,"item":{"type":"function_call","id":"fc_0ae18689925f20d4006b2594e9d8e887d2a274c175accaf74c","call_id":"call_c42eae47bb9943a4aad9f855ca6b3cf8","name":"task_status","arguments":"","status":"in_progress"}}
+
+            event: response.function_call_arguments.delta
+            data: {"type":"response.function_call_arguments.delta","sequence_number":11,"item_id":"fc_0ae18689925f20d4006b2594e9d8e887d2a274c175accaf74c","output_index":2,"delta":"{\"task_id\": 11}","obfuscation":"v"}
+
+            event: response.function_call_arguments.done
+            data: {"type":"response.function_call_arguments.done","sequence_number":12,"item_id":"fc_0ae18689925f20d4006b2594e9d8e887d2a274c175accaf74c","output_index":2,"arguments":"{\"task_id\": 11}"}
+
+            event: response.output_item.done
+            data: {"type":"response.output_item.done","sequence_number":13,"output_index":2,"item":{"type":"function_call","id":"fc_0ae18689925f20d4006b2594e9d8e887d2a274c175accaf74c","call_id":"call_c42eae47bb9943a4aad9f855ca6b3cf8","name":"task_status","arguments":"{\"task_id\": 11}","status":"completed"}}
+
+            event: response.completed
+            data: {"type":"response.completed","sequence_number":14,"response":{"input_transformations":[],"id":"resp_0ae18689925f20d4006b2594e85cd887d2a39773ae3551cd18","object":"response","created_at":1797625064,"completed_at":1797625065,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6.3-astra","access_programs":{"cyber":"standard"},"previous_response_id":null,"instructions":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result.","output":[{"type":"function_call","id":"fc_0ae18689925f20d4006b2594e9536087d28ce7e1da62804f86","call_id":"call_b9f14b76af2242d1ace0573e646a8118","name":"task_status","arguments":"{\"task_id\": 3}","status":"completed"},{"type":"function_call","id":"fc_0ae18689925f20d4006b2594e9d8e887d2b00aaf4d60150629","call_id":"call_c3c93e9ee2ea409ca5456138290bd3a2","name":"task_status","arguments":"{\"task_id\": 7}","status":"completed"},{"type":"function_call","id":"fc_0ae18689925f20d4006b2594e9d8e887d2a274c175accaf74c","call_id":"call_c42eae47bb9943a4aad9f855ca6b3cf8","name":"task_status","arguments":"{\"task_id\": 11}","status":"completed"}],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]},"output_schema":null,"strict":true}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":1.0,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"all_turns","mode":"standard"},"user":null,"usage":{"input_tokens":110,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":65,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":175},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":true,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+        headers:
+            Access-Control-Expose-Headers:
+                - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
+                - CF-Ray
+                - CF-Ray
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0da4beb5aa296-YUL
+            Content-Type:
+                - text/event-stream
+            Openai-Processing-Ms:
+                - "144"
+            Openai-Version:
+                - "2020-10-01"
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests:
+                - "5000"
+            X-Ratelimit-Limit-Tokens:
+                - "1000000"
+            X-Ratelimit-Remaining-Requests:
+                - "4999"
+            X-Ratelimit-Remaining-Tokens:
+                - "998722"
+            X-Ratelimit-Reset-Requests:
+                - 12ms
+            X-Ratelimit-Reset-Tokens:
+                - 76ms
+        status: 200 OK
+        code: 200
+        duration: 225ms

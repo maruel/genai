@@ -64,7 +64,7 @@ func TestNew(t *testing.T) {
 			if cl != nil {
 				internaltest.CleanupCloser(t, cl)
 			}
-			if err == nil || !strings.Contains(err.Error(), `failed to find preferred model "gpt-oss-120b"`) {
+			if err == nil || !strings.Contains(err.Error(), `failed to find preferred model "inkling-2-small"`) {
 				t.Fatalf("unexpected error: %v", err)
 			}
 		})

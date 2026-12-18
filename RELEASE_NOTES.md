@@ -3,6 +3,18 @@
 - The provider scoreboard summary displays Text and Tool symbols in legend
   order regardless of model result order. It also combines JSON capabilities
   across models and displays the array marker once.
+- Refreshed the hosted provider model catalogs and scoreboards. Preferred
+  model IDs can change with the live catalog. Use an explicit model ID when
+  an application depends on a specific model.
+- Cerebras now selects `inkling-2-small` for both `genai.ModelGood` and
+  `genai.ModelCheap`.
+- Cloudflare excludes models outside its text generation task when selecting
+  a text model. OpenAI can select a Flare image model for `genai.ModelCheap`
+  when its catalog no longer lists a Mini image model.
+- Updated the provider wire types for current catalog and inference responses
+  from Baseten, Hugging Face, Mistral, OpenAI, OpenRouter, and Pollinations.
+  Alibaba streaming also handles responses that send reasoning and answer
+  text in one chunk.
 - `scoreboard.RealtimeFunctionality.InputTranscript` records whether a
   realtime conversation sent transcripts of the user's speech: `unrequested`
   when they arrived without `RealtimeOptionAudio.InputTranscription`,

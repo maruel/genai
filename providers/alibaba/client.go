@@ -593,9 +593,6 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 					return
 				}
 				f := genai.Reply{}
-				if s := pkt.Choices[0].Delta.ReasoningContent; s != "" {
-					f.Reasoning = s
-				}
 				for _, c := range pkt.Choices[0].Delta.Content {
 					switch c.Type {
 					case ContentText:
@@ -628,6 +625,9 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 					}
 					pending = map[int64]*ToolCall{}
 					pendingOrder = nil
+				}
+				if s := pkt.Choices[0].Delta.ReasoningContent; s != "" && !yield(genai.Reply{Reasoning: s}) {
+					return
 				}
 				if !f.IsZero() {
 					if !yield(f) {

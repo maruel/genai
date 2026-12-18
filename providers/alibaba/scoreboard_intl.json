@@ -4,7 +4,7 @@
   "chat": [
     {
       "models": [
-        "qwen3.8-max"
+        "qwen4-max"
       ],
       "sota": true,
       "in": {
@@ -35,24 +35,22 @@
         "seed": true,
         "outOfOrder": "true",
         "tools": "true",
-        "toolsBiased": "flaky",
+        "toolsBiased": "true",
         "toolCallRequired": true,
         "webSearch": true,
         "json": true,
         "topLogprobs": true,
-        "maxTokens": true,
         "stopSequence": true
       },
       "GenStream": {
         "seed": true,
         "outOfOrder": "true",
         "tools": "true",
-        "toolsBiased": "flaky",
+        "toolsBiased": "true",
         "toolCallRequired": true,
         "webSearch": true,
         "json": true,
         "topLogprobs": true,
-        "maxTokens": true,
         "stopSequence": true
       }
     },
@@ -213,10 +211,64 @@
       }
     },
     {
+      "models": [
+        "qwen3.8-max"
+      ],
+      "in": {
+        "image": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "image/gif",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "http",
+      "reason": true,
+      "out": {
+        "text": {
+          "inline": true
+        }
+      },
+      "GenSync": {
+        "reportTokenUsage": "true",
+        "reportFinishReason": "true",
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "flaky",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "json": true,
+        "topLogprobs": true,
+        "maxTokens": true,
+        "stopSequence": true
+      },
+      "GenStream": {
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "flaky",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "json": true,
+        "topLogprobs": true,
+        "maxTokens": true,
+        "stopSequence": true
+      }
+    },
+    {
       "comments": "Old models.",
       "models": [
         "ZHIPU/GLM-5.3",
         "ccai-pro",
+        "decision-model",
         "deepseek-v3.2",
         "deepseek-v4-flash",
         "deepseek-v4-flash-0731",
@@ -224,15 +276,18 @@
         "deepseek-v4-pro-0813",
         "deepseek-v4.1-flash",
         "deepseek-v4.1-flash-1017",
+        "deepseek-v4.1-flash-1214",
         "glm-5.1",
         "glm-5.2",
         "glm-5.2-fast-preview",
         "glm-5.3",
         "glm-5.3-prime",
+        "glm-5.4",
         "kimi-k2.6",
         "kimi-k2.7-code",
         "kimi-k3",
         "kimi/kimi-k3",
+        "mindlab/macaron-v1.1-venti-pro",
         "pre-mock_new_gateway_session_affinity",
         "qwen-audio-3.0-asr-flash",
         "qwen-audio-3.1-realtime-plus",
@@ -342,6 +397,7 @@
         "qwen3.8-max-0902",
         "qwen3.8-omni-flash",
         "qwen3.8-omni-flash-realtime",
+        "qwen4-35b-a3b",
         "wan2.7-image",
         "wan2.7-image-pro"
       ],

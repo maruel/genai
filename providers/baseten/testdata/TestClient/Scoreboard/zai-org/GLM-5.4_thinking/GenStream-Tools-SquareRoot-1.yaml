@@ -1,0 +1,77 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 656
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}],"stream":true,"stream_options":{"include_usage":true},"tool_choice":"required","tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"parallel_tool_calls":true,"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-b1a223d8567b4a6da316b339c51fe088","choices":[{"index":0,"delta":{"content":"","tool_calls":[{"index":0,"id":"chatcmpl-tool-ddb24dcf9d3244109e741a231c04ecf2","type":"function","function":{"name":"square_root","arguments":"{"}}],"role":"assistant"}}],"created":1797625088,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":213,"completion_tokens":6,"total_tokens":219,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":0,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-b1a223d8567b4a6da316b339c51fe088","choices":[{"index":0,"delta":{"content":"","tool_calls":[{"index":0,"function":{"arguments":"\"number\": "}}]}}],"created":1797625088,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":213,"completion_tokens":11,"total_tokens":224,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":0,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-b1a223d8567b4a6da316b339c51fe088","choices":[{"index":0,"delta":{"content":"","tool_calls":[{"index":0,"function":{"arguments":"132413}"}}]}}],"created":1797625088,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":213,"completion_tokens":14,"total_tokens":227,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":11,"audio_tokens":0,"reasoning_tokens":0,"rejected_prediction_tokens":1}}}
+
+            data: {"id":"chatcmpl-b1a223d8567b4a6da316b339c51fe088","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"created":1797625088,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":213,"completion_tokens":14,"total_tokens":227,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":11,"audio_tokens":0,"reasoning_tokens":0,"rejected_prediction_tokens":1}}}
+
+            data: {"id":"chatcmpl-b1a223d8567b4a6da316b339c51fe088","choices":[],"created":1797625088,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":213,"completion_tokens":14,"total_tokens":227,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":11,"audio_tokens":0,"reasoning_tokens":0,"rejected_prediction_tokens":1}}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Cache-Control:
+                - no-cache
+            Content-Type:
+                - text/event-stream
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797625088052"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "6"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "1"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "5073483457866273421"
+            X-Baseten-Dyn-Worker-Id:
+                - "5073483457866306015"
+            X-Baseten-Received-At:
+                - "1797625088052"
+            X-Baseten-Replica-Id:
+                - eed659-decode-bfccd6b9d-jm7p9
+            X-Baseten-Request-Id:
+                - a945f01a28ace08347d8299b72e3d82e93736
+            X-Baseten-Sent-At:
+                - "1797625088770"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "56"
+            X-Ratelimit-Remaining-Tokens:
+                - "499692"
+        status: 200 OK
+        code: 200
+        duration: 753ms

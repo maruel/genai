@@ -1,0 +1,65 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 187
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"Talk about Canada in great details. Start with: Canada is"}],"stop":["is"],"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 793
+        body: '{"id":"chatcmpl-4a050ac416604608aaa40c5192ec66f6","choices":[{"index":0,"message":{"content":"Canada ","role":"assistant","reasoning_content":"The user wants a detailed description of Canada, starting with \"Canada is\". I should write a comprehensive overview covering geography, history, government, economy, culture, etc. Use headers and structure. Make it detailed but readable."},"finish_reason":"stop"}],"created":1797625048,"model":"zai-org/GLM-5.4","object":"chat.completion","usage":{"prompt_tokens":25,"completion_tokens":49,"total_tokens":74,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":45,"rejected_prediction_tokens":0}},"nvext":{"matched_stop":"is"}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Content-Length:
+                - "793"
+            Content-Type:
+                - application/json
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797625048861"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "6"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "7"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "5755215851459641602"
+            X-Baseten-Dyn-Worker-Id:
+                - "5073483457866306027"
+            X-Baseten-Received-At:
+                - "1797625048861"
+            X-Baseten-Replica-Id:
+                - 213d6d-decode-bfccd6b9d-grj2l
+            X-Baseten-Request-Id:
+                - a945f01a28acd6f1d7828a14e2ddbd7b9b095
+            X-Baseten-Sent-At:
+                - "1797625049695"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "58"
+            X-Ratelimit-Remaining-Tokens:
+                - "499953"
+        status: 200 OK
+        code: 200
+        duration: 872ms

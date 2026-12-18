@@ -1,0 +1,85 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 216
+        host: router.huggingface.co
+        body: |
+            {"model":"deepseek-ai/DeepSeek-V4.1-Flash-1214","stream":true,"messages":[{"role":"user","content":"Talk about Canada in great details. Start with: Canada is"}],"stop":["is"],"stream_options":{"include_usage":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://router.huggingface.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"gen-1797624957-pusOrXJQjeerxxJsvodI","object":"chat.completion.chunk","created":1797624957,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Pearl Research","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"W","reasoning_details":[{"type":"reasoning.text","text":"W","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624957-pusOrXJQjeerxxJsvodI","object":"chat.completion.chunk","created":1797624957,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Pearl Research","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"e need answer. Use","reasoning_details":[{"type":"reasoning.text","text":"e need answer. Use","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624957-pusOrXJQjeerxxJsvodI","object":"chat.completion.chunk","created":1797624957,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Pearl Research","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"r asks \"Talk about Canada i","reasoning_details":[{"type":"reasoning.text","text":"r asks \"Talk about Canada i","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624957-pusOrXJQjeerxxJsvodI","object":"chat.completion.chunk","created":1797624957,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Pearl Research","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"n great details. Start with","reasoning_details":[{"type":"reasoning.text","text":"n great details. Start with","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624957-pusOrXJQjeerxxJsvodI","object":"chat.completion.chunk","created":1797624957,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Pearl Research","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":": Canada","reasoning_details":[{"type":"reasoning.text","text":": Canada","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624957-pusOrXJQjeerxxJsvodI","object":"chat.completion.chunk","created":1797624957,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Pearl Research","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":null},"finish_reason":"stop","native_finish_reason":"stop"}]}
+
+            data: {"id":"gen-1797624957-pusOrXJQjeerxxJsvodI","object":"chat.completion.chunk","created":1797624957,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Pearl Research","service_tier":null,"choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}],"usage":{"prompt_tokens":42,"completion_tokens":19,"total_tokens":61,"cost":0.0000078,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.0000078,"upstream_inference_prompt_cost":0.0000021,"upstream_inference_completions_cost":0.0000057},"completion_tokens_details":{"reasoning_tokens":19,"image_tokens":0,"audio_tokens":0}}}
+
+            data: [DONE]
+
+        headers:
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray,Accept-Ranges,Content-Range
+            Cache-Control:
+                - no-cache
+            Cf-Ray:
+                - a6c0d7af9bad5328-IAD
+            Content-Type:
+                - text/event-stream
+            Cross-Origin-Opener-Policy:
+                - same-origin
+            Permissions-Policy:
+                - payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")
+            Referrer-Policy:
+                - no-referrer, strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000
+            Vary:
+                - Origin
+            Via:
+                - 1.1 af8026c3cd217cbfbd829a968d4c3628.cloudfront.net (CloudFront)
+            X-Amz-Cf-Id:
+                - 3-t6xLaXaTSUxvqLw634dA_0DaTGDLhtiormFnf2kjwCvNg4pPMrFg==
+            X-Amz-Cf-Pop:
+                - YTO53-P3
+            X-Cache:
+                - Miss from cloudfront
+            X-Content-Type-Options:
+                - nosniff
+            X-Generation-Id:
+                - gen-1797624957-pusOrXJQjeerxxJsvodI
+            X-Inference-Provider:
+                - openrouter
+            X-Openrouter-Release:
+                - api;36eb3288-68e2-40e4-afa9-1dd41fec7776
+            X-Powered-By:
+                - huggingface-moon
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 648ms

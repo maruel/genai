@@ -695,6 +695,7 @@ func (c *Client) SelectBestImageModel(ctx context.Context, preference string) (s
 	}
 	cheap := preference == string(genai.ModelCheap)
 	selectedModel := ""
+	selectedMini := false
 	var created base.TimeS
 	for _, mdl := range mdls {
 		m := mdl.(*Model) //nolint:forcetypeassert // ListModels constructs only provider Model values.
@@ -707,9 +708,12 @@ func (c *Client) SelectBestImageModel(ctx context.Context, preference string) (s
 		if UndatedModelID(m.ID) != m.ID {
 			continue
 		}
-		if selectedModel == "" || m.Created > created {
+		// Keep Mini as the cheap choice when both image families are available.
+		mini := strings.HasSuffix(m.ID, "-mini")
+		if selectedModel == "" || mini && !selectedMini || mini == selectedMini && m.Created > created {
 			created = m.Created
 			selectedModel = m.ID
+			selectedMini = mini
 		}
 	}
 	if selectedModel == "" {
@@ -734,7 +738,7 @@ func isImageModelMatch(id string, cheap bool) bool {
 	}
 	isMini := strings.HasSuffix(id, "-mini")
 	if cheap {
-		return isMini
+		return isMini || strings.HasSuffix(id, "-flare")
 	}
 	return !isMini
 }

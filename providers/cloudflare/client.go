@@ -393,6 +393,9 @@ func (c *Client) selectBestTextModel(ctx context.Context, preference string) (st
 		if !ok {
 			return "", fmt.Errorf("unexpected model type %T", mdl)
 		}
+		if m.Task.Name != "" && m.Task.Name != "Text Generation" {
+			continue
+		}
 		if strings.Contains(m.Name, "guard") || strings.HasPrefix(m.Name, "@cf/meta/llama-2") {
 			// llama-guard is not a generation model.
 			// @cf/meta/llama-2-7b-chat-fp16 is super expensive.

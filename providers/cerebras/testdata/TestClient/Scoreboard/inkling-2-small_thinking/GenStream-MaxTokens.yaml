@@ -1,0 +1,82 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 161
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Explain the theory of relativity in great details."}],"max_completion_tokens":16,"stream":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-851fb4b6-8c30-4ff6-b3ac-426dee452f84","choices":[{"delta":{"role":"assistant"},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-851fb4b6-8c30-4ff6-b3ac-426dee452f84","choices":[{"delta":{},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-851fb4b6-8c30-4ff6-b3ac-426dee452f84","choices":[{"delta":{"reasoning":""},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-851fb4b6-8c30-4ff6-b3ac-426dee452f84","choices":[{"delta":{"reasoning":"The user asks explain relativity in great detail. Need produce educational answer"},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-851fb4b6-8c30-4ff6-b3ac-426dee452f84","choices":[{"delta":{},"finish_reason":"length","index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk","usage":{"total_tokens":41,"completion_tokens":16,"completion_tokens_details":{"reasoning_tokens":15},"prompt_tokens":25,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626016.839466,"queue_time":0.006411710999999999,"prompt_time":0.00284663,"completion_time":0.006455449,"total_time":0.01760721206665039}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f18cff371801-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=31,cfOrigin;dur=50
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079991"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44991"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "741"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215868802"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44868802"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "18802"
+        status: 200 OK
+        code: 200
+        duration: 90ms

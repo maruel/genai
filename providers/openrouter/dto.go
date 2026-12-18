@@ -988,6 +988,7 @@ type ModelBenchmarks struct {
 type ModelArtificialAnalysisBenchmark struct {
 	IntelligenceIndex         float64 `json:"intelligence_index,omitzero"`
 	CodingIndex               float64 `json:"coding_index,omitzero"`
+	CodingAgentIndex          float64 `json:"coding_agent_index,omitzero"`
 	AgenticIndex              float64 `json:"agentic_index,omitzero"`
 	LegalIndex                float64 `json:"legal_index,omitzero"`
 	HealthcareAndMedicalIndex float64 `json:"healthcare_and_medical_index,omitzero"`

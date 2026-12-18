@@ -1,0 +1,92 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 796
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."},{"role":"assistant","reasoning":"The user wants only the hostname, no explanation. Need call get_hostname.","tool_calls":[{"type":"function","id":"a55750754","function":{"name":"get_hostname","arguments":"{}"}}]},{"role":"tool","content":"genai-smoke","tool_call_id":"a55750754","name":"get_hostname"}],"stream":true,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object"}}}],"parallel_tool_calls":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-ed96712c-230d-4abc-90c3-43159efe4d4b","choices":[{"delta":{"role":"assistant"},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-ed96712c-230d-4abc-90c3-43159efe4d4b","choices":[{"delta":{},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-ed96712c-230d-4abc-90c3-43159efe4d4b","choices":[{"delta":{"reasoning":"We have hostname genai"},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-ed96712c-230d-4abc-90c3-43159efe4d4b","choices":[{"delta":{"reasoning":"-"},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-ed96712c-230d-4abc-90c3-43159efe4d4b","choices":[{"delta":{"reasoning":"smoke. Need reply only hostname, no extra. Final"},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-ed96712c-230d-4abc-90c3-43159efe4d4b","choices":[{"delta":{"reasoning":" should be exactly genai-smoke."},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-ed96712c-230d-4abc-90c3-43159efe4d4b","choices":[{"delta":{},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-ed96712c-230d-4abc-90c3-43159efe4d4b","choices":[{"delta":{"content":"gen"},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-ed96712c-230d-4abc-90c3-43159efe4d4b","choices":[{"delta":{"content":"ai-smoke"},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-ed96712c-230d-4abc-90c3-43159efe4d4b","choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk","usage":{"total_tokens":228,"completion_tokens":38,"completion_tokens_details":{"reasoning_tokens":29},"prompt_tokens":190,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626077.2961783,"queue_time":0.008214184,"prompt_time":0.006646664,"completion_time":0.021348151,"total_time":0.03856492042541504}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f306b95e255a-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=12,cfOrigin;dur=130
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079991"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44991"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "741"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215852307"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44852307"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "2307"
+        status: 200 OK
+        code: 200
+        duration: 152ms

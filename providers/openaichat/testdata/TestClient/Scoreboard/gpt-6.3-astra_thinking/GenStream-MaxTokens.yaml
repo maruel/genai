@@ -1,0 +1,105 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 287
+        host: api.openai.com
+        body: |
+            {"model":"gpt-6.3-astra","max_completion_tokens":16,"stream":true,"messages":[{"role":"user","content":[{"type":"text","text":"Explain the theory of relativity in great details."}]}],"store":true,"reasoning_effort":"low","service_tier":"default","stream_options":{"include_usage":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.openai.com/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"role":"assistant","content":"","refusal":null},"finish_reason":null}],"usage":null,"obfuscation":"TXS1M1k8RXO7Q"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"#"},"finish_reason":null}],"usage":null,"obfuscation":"Z2zqKPibfEWglm"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" The"},"finish_reason":null}],"usage":null,"obfuscation":"PgyEAaskDNw"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" Theory"},"finish_reason":null}],"usage":null,"obfuscation":"NzKGKw6A"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" of"},"finish_reason":null}],"usage":null,"obfuscation":"vlkBmuajvXJW"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" Rel"},"finish_reason":null}],"usage":null,"obfuscation":"tUbjkAB3TfQ"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"ativity"},"finish_reason":null}],"usage":null,"obfuscation":"4po5H0g3"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":":"},"finish_reason":null}],"usage":null,"obfuscation":"aavDAmJvXgNVGx"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" A"},"finish_reason":null}],"usage":null,"obfuscation":"FOOprr6RvdrxR"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" Detailed"},"finish_reason":null}],"usage":null,"obfuscation":"AJ9ZOX"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" Explanation"},"finish_reason":null}],"usage":null,"obfuscation":"TO0"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"\n\n"},"finish_reason":null}],"usage":null,"obfuscation":"k8paMWzaJtH"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"The"},"finish_reason":null}],"usage":null,"obfuscation":"13AbEXApfF9s"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":" **"},"finish_reason":null}],"usage":null,"obfuscation":"IsBqTqaDRfNJ"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{},"finish_reason":"length"}],"usage":null,"obfuscation":"sma8Zyb"}
+
+            data: {"id":"chatcmpl-EwYgNBM1yeYL18ulmCtvClIn07dxA","object":"chat.completion.chunk","created":1797625051,"model":"gpt-6.3-astra","service_tier":"default","system_fingerprint":null,"choices":[],"usage":{"prompt_tokens":16,"completion_tokens":16,"total_tokens":32,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0},"completion_tokens_details":{"reasoning_tokens":0,"audio_tokens":0,"accepted_prediction_tokens":0,"rejected_prediction_tokens":0}},"obfuscation":"bIdm8Bo"}
+
+            data: [DONE]
+
+        headers:
+            Access-Control-Expose-Headers:
+                - X-Request-ID
+                - CF-Ray
+                - CF-Ray
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0d9fa8ca6db3d-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Openai-Processing-Ms:
+                - "879"
+            Openai-Version:
+                - "2020-10-01"
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Vary:
+                - Origin
+            X-Content-Type-Options:
+                - nosniff
+            X-Openai-Proxy-Wasm:
+                - v0.1
+            X-Ratelimit-Limit-Requests:
+                - "5000"
+            X-Ratelimit-Limit-Tokens:
+                - "1000000"
+            X-Ratelimit-Remaining-Requests:
+                - "4999"
+            X-Ratelimit-Remaining-Tokens:
+                - "999985"
+            X-Ratelimit-Reset-Requests:
+                - 12ms
+            X-Ratelimit-Reset-Tokens:
+                - 0s
+            X-Sd-Band:
+                - "0"
+            X-Sd-Route-Type:
+                - "1"
+            X-Sd-Routed-To:
+                - u16
+        status: 200 OK
+        code: 200
+        duration: 974ms

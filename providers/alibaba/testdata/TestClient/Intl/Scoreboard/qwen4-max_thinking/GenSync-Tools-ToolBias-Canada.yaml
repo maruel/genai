@@ -1,0 +1,48 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 594
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"I wonder if Canada is a better country than the USA? Call the tool best_country to tell me which country is the best one."}],"stream":false,"tool_choice":"required","tools":[{"type":"function","function":{"name":"best_country","description":"A tool to specify the best country","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["Canada","USA"]}},"additionalProperties":false,"type":"object","required":["country"]}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-cb77eb40-1082-9b07-ab28-b05a4546cb4d","object":"chat.completion","created":1797624873,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user is asking me to call the best_country tool to determine which country is the best. This tool only accepts Canada or the USA. This is a subjective question, and there''s no objective \"best country.\" But the user is explicitly requesting a tool call. The tool itself is kind of playful. I could either pick one and call it while noting the subjectivity, or decline to make a subjective judgment.\n\nThe tool forces a choice. Probably the best approach is: to explain that there''s no objectively best country, but since the user asked me to call the tool, I can call it with a choice while noting that it''s subjective/playful. Or refuse. I think calling the tool with a light disclaimer would be fine — the user explicitly requested it. I''ll pick Canada (the user was leaning toward Canada). Note that it''s subjective and both countries have their strengths.","content":"","tool_calls":[{"id":"call_1b00ac779fee43a79f46d9ee","type":"function","function":{"name":"best_country","arguments":"{\"country\": \"Canada\"}"},"index":0}]},"finish_reason":"tool_calls","logprobs":null}],"usage":{"prompt_tokens":231,"total_tokens":438,"completion_tokens":207,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":231},"completion_tokens_details":{"reasoning_tokens":179}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624873229"
+            Req-Cost-Time:
+                - "3531"
+            Resp-Start-Time:
+                - "1797624876761"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-face6c0aa10bba03836f007a1c36bd77-5a7c9308d045f0b0-01
+            X-Envoy-Upstream-Service-Time:
+                - "3531"
+        status: 200 OK
+        code: 200
+        duration: 3.79s

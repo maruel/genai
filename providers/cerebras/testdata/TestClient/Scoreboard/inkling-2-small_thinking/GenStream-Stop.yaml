@@ -1,0 +1,80 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 155
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Talk about Canada in great details. Start with: Canada is"}],"stop":["is"],"stream":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-e4705454-2700-466b-8f6e-abb291ba82a9","choices":[{"delta":{"role":"assistant"},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-e4705454-2700-466b-8f6e-abb291ba82a9","choices":[{"delta":{},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-e4705454-2700-466b-8f6e-abb291ba82a9","choices":[{"delta":{"reasoning":"The user wants a detailed d"},"index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-e4705454-2700-466b-8f6e-abb291ba82a9","choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk","usage":{"total_tokens":49,"completion_tokens":8,"completion_tokens_details":{"reasoning_tokens":7},"prompt_tokens":27,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626016.9351895,"queue_time":0.006229683,"prompt_time":0.002964394,"completion_time":0.007432209,"total_time":0.018586158752441406}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f18d89531801-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=5,cfOrigin;dur=76
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079989"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44989"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "739"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215852376"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44852376"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "2376"
+        status: 200 OK
+        code: 200
+        duration: 90ms

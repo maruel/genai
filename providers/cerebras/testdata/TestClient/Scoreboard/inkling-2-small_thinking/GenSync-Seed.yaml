@@ -1,0 +1,71 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 109
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Say hello. Use only one word."}],"seed":42}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-ba9972f4-f4e2-47ea-8a22-ff4b30fe2a38","choices":[{"finish_reason":"stop","index":0,"message":{"content":"Hello","reasoning":"The user asks to say hello using only one word. Need answer exactly one word. Could say \"Hello\". That''s one word. Ensure final is only that word, no punctuation maybe. Need not use extra. Final exactly Hello.","role":"assistant"}}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion","usage":{"total_tokens":81,"completion_tokens":58,"completion_tokens_details":{"reasoning_tokens":52},"prompt_tokens":23,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626016.5869489,"queue_time":0.006419121,"prompt_time":0.002479388,"completion_time":0.043350237,"total_time":0.05449032783508301}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f18b694a1801-YUL
+            Content-Type:
+                - application/json
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=5,cfOrigin;dur=124
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079995"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44995"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "745"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215918024"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44918024"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "68024"
+        status: 200 OK
+        code: 200
+        duration: 139ms

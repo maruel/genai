@@ -1,0 +1,48 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 154
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Say hello. Use only one word."}],"stream":false,"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-d307a03e-0e1b-925c-8e50-7e58b9c2e5d8","object":"chat.completion","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user wants a one-word hello.","content":"Hello."},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":30,"total_tokens":42,"completion_tokens":12,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":30},"completion_tokens_details":{"reasoning_tokens":8}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624848939"
+            Req-Cost-Time:
+                - "1035"
+            Resp-Start-Time:
+                - "1797624849974"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-6b19c726fbb2c37142170428f21980cf-7beddc2f4d4d4f80-01
+            X-Envoy-Upstream-Service-Time:
+                - "1035"
+        status: 200 OK
+        code: 200
+        duration: 2.115s

@@ -1,0 +1,88 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 494
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."}],"stream":true,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object"}}}],"parallel_tool_calls":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-fcc488e0-3b55-428b-a16f-3aea263226f7","choices":[{"delta":{"role":"assistant"},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-fcc488e0-3b55-428b-a16f-3aea263226f7","choices":[{"delta":{},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-fcc488e0-3b55-428b-a16f-3aea263226f7","choices":[{"delta":{"reasoning":"The user wants only the hostname, no explanation. Need call get_hostname"},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-fcc488e0-3b55-428b-a16f-3aea263226f7","choices":[{"delta":{"reasoning":"."},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-fcc488e0-3b55-428b-a16f-3aea263226f7","choices":[{"delta":{},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-fcc488e0-3b55-428b-a16f-3aea263226f7","choices":[{"delta":{"content":""},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-fcc488e0-3b55-428b-a16f-3aea263226f7","choices":[{"delta":{"tool_calls":[{"function":{"name":"get_hostname","arguments":"{}"},"type":"function","id":"a55750754","index":0}]},"index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-fcc488e0-3b55-428b-a16f-3aea263226f7","choices":[{"delta":{},"finish_reason":"tool_calls","index":0}],"created":1797626077,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk","usage":{"total_tokens":180,"completion_tokens":44,"completion_tokens_details":{"reasoning_tokens":19},"prompt_tokens":136,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626077.0677717,"queue_time":0.009978386,"prompt_time":0.005654812,"completion_time":0.010906364,"total_time":0.030238628387451172}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f3054c19255a-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=10,cfOrigin;dur=192
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079994"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44994"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "744"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215901536"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44901536"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "51536"
+        status: 200 OK
+        code: 200
+        duration: 212ms

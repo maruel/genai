@@ -863,6 +863,7 @@ type Model struct {
 	Name                           string                          `json:"name"`
 	Description                    string                          `json:"description"`
 	MaxContextLength               int64                           `json:"max_context_length"`
+	MaxImages                      int64                           `json:"max_images,omitzero"`
 	Aliases                        []string                        `json:"aliases"`
 	Deprecation                    string                          `json:"deprecation"`
 	ReleasedAt                     string                          `json:"released_at,omitzero"`
@@ -870,6 +871,7 @@ type Model struct {
 	DefaultModelTemperature        float64                         `json:"default_model_temperature"`
 	BillingModelName               string                          `json:"billing_model_name,omitzero"`
 	Type                           string                          `json:"type"` // "base"
+	ReasoningEfforts               []ReasoningEffort               `json:"reasoning_efforts,omitzero"`
 	AudioTranscriptionCapabilities *AudioTranscriptionCapabilities `json:"audio_transcription_capabilities,omitzero"`
 	AudioSpeechCapabilities        *AudioSpeechCapabilities        `json:"audio_speech_capabilities,omitzero"`
 }

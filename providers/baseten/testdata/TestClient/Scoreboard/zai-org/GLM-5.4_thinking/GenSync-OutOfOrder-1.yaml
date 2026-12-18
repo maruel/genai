@@ -1,0 +1,65 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 789
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"system","content":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."},{"role":"user","content":"Check the status and reference of tasks 3, 7 and 11."},{"role":"user","content":"Start the checks together if possible."}],"tool_choice":"auto","tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}],"parallel_tool_calls":true,"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 1137
+        body: '{"id":"chatcmpl-8a452763c51a42a48863c6d34d1b986b","choices":[{"index":0,"message":{"content":null,"tool_calls":[{"id":"chatcmpl-tool-25ab722546764d1292a3a5c1c418bf82","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 3}"}},{"id":"chatcmpl-tool-dcf6c6c7cb3c45d1bfdfe12d64632d4b","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 7}"}},{"id":"chatcmpl-tool-60289cde3d7b450e89cb239cbb9db117","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 11}"}}],"role":"assistant","reasoning_content":"The user asks to check status and reference of tasks 3, 7, and 11. I have a tool task_status that takes a single task_id. I can make three independent calls in the same block."},"finish_reason":"tool_calls"}],"created":1797625092,"model":"zai-org/GLM-5.4","object":"chat.completion","usage":{"prompt_tokens":243,"completion_tokens":79,"total_tokens":322,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":59,"audio_tokens":0,"reasoning_tokens":44,"rejected_prediction_tokens":17}}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Content-Length:
+                - "1137"
+            Content-Type:
+                - application/json
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797625092613"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "6"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "7"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "5755215851460673716"
+            X-Baseten-Dyn-Worker-Id:
+                - "9209195290676202063"
+            X-Baseten-Received-At:
+                - "1797625092613"
+            X-Baseten-Replica-Id:
+                - 328020-decode-bfccd6b9d-l9hgx
+            X-Baseten-Request-Id:
+                - a945f01a28ace1a05739695ecefa35412b249
+            X-Baseten-Sent-At:
+                - "1797625093663"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "53"
+            X-Ratelimit-Remaining-Tokens:
+                - "499802"
+        status: 200 OK
+        code: 200
+        duration: 1.08s

@@ -1,0 +1,92 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 225
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"role":"user","content":"What is the capital of Quackiland?"}],"stream":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-89d7ef79-d629-402b-ad63-57df9ef92631","choices":[{"delta":{"role":"assistant"},"index":0}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-89d7ef79-d629-402b-ad63-57df9ef92631","choices":[{"delta":{},"index":0}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-89d7ef79-d629-402b-ad63-57df9ef92631","choices":[{"delta":{"reasoning":"The user is asking a reading comprehens"},"index":0}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-89d7ef79-d629-402b-ad63-57df9ef92631","choices":[{"delta":{"reasoning":"ion question. The context: \"The capital of Quackiland is Qu"},"index":0}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-89d7ef79-d629-402b-ad63-57df9ef92631","choices":[{"delta":{"reasoning":"ack. The Big Canard Statue is located in Quack. What is"},"index":0}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-89d7ef79-d629-402b-ad63-57df9ef92631","choices":[{"delta":{"reasoning":" the capital of Quackiland?\" Answer directly:"},"index":0}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-89d7ef79-d629-402b-ad63-57df9ef92631","choices":[{"delta":{"reasoning":" Quack. Need not overthink. Final should be concise."},"index":0}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-89d7ef79-d629-402b-ad63-57df9ef92631","choices":[{"delta":{},"index":0}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-89d7ef79-d629-402b-ad63-57df9ef92631","choices":[{"delta":{"content":"The capital of Quackiland is **Quack**."},"index":0}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-89d7ef79-d629-402b-ad63-57df9ef92631","choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1797626197,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk","usage":{"total_tokens":136,"completion_tokens":85,"completion_tokens_details":{"reasoning_tokens":67},"prompt_tokens":51,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626197.0581708,"queue_time":0.006461400000000006,"prompt_time":0.00362435,"completion_time":0.029731346,"total_time":0.041666507720947266}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f5f34c2f3d9b-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=5,cfOrigin;dur=88
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079997"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44997"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "747"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215950679"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44950679"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "100679"
+        status: 200 OK
+        code: 200
+        duration: 103ms

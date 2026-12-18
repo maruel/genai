@@ -1,0 +1,101 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 349
+        host: router.huggingface.co
+        body: |
+            {"model":"deepseek-ai/DeepSeek-V4.1-Flash-1214","stream":true,"messages":[{"role":"user","content":[{"type":"text","text":"What fruit is it? Reply with only one word."},{"type":"image_url","image_url":{"url":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.jpg"}}]}],"stream_options":{"include_usage":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://router.huggingface.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"1","reasoning_details":[{"type":"reasoning.text","text":"1","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":".  **Identify the core request:** The user wants to","reasoning_details":[{"type":"reasoning.text","text":".  **Identify the core request:** The user wants to","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" know what fruit is shown in the image and requires a","reasoning_details":[{"type":"reasoning.text","text":" know what fruit is shown in the image and requires a","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" response with *only one word*.\n2. ","reasoning_details":[{"type":"reasoning.text","text":" response with *only one word*.\n2. ","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" **Analyze the image:** The image shows a yellow,","reasoning_details":[{"type":"reasoning.text","text":" **Analyze the image:** The image shows a yellow,","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" curved fruit with a stem at one end and","reasoning_details":[{"type":"reasoning.text","text":" curved fruit with a stem at one end and","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" a dark tip at the other. This","reasoning_details":[{"type":"reasoning.text","text":" a dark tip at the other. This","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" is clearly a banana.\n3.  **Form","reasoning_details":[{"type":"reasoning.text","text":" is clearly a banana.\n3.  **Form","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"ulate the response:** \"Banana\" (one word","reasoning_details":[{"type":"reasoning.text","text":"ulate the response:** \"Banana\" (one word","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":").\n4.  **Verify constraints:** Only","reasoning_details":[{"type":"reasoning.text","text":").\n4.  **Verify constraints:** Only","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" one word. No punctuation needed? A","reasoning_details":[{"type":"reasoning.text","text":" one word. No punctuation needed? A","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" simple \"Banana\" suffices.","reasoning_details":[{"type":"reasoning.text","text":" simple \"Banana\" suffices.","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"Banana","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":null},"finish_reason":"stop","native_finish_reason":"stop"}]}
+
+            data: {"id":"gen-1797624971-Z8P6GWOGyrCHTl89LtkS","object":"chat.completion.chunk","created":1797624971,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inferact vLLM","system_fingerprint":"default","service_tier":null,"choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}],"usage":{"prompt_tokens":238,"completion_tokens":114,"total_tokens":352,"cost":0.000076492,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.000076492,"upstream_inference_prompt_cost":0.000008092,"upstream_inference_completions_cost":0.0000684},"completion_tokens_details":{"reasoning_tokens":110,"image_tokens":0,"audio_tokens":0}}}
+
+            data: [DONE]
+
+        headers:
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray,Accept-Ranges,Content-Range
+            Cache-Control:
+                - no-cache
+            Cf-Ray:
+                - a6c0d8070f00d6ad-IAD
+            Content-Type:
+                - text/event-stream
+            Cross-Origin-Opener-Policy:
+                - same-origin
+            Permissions-Policy:
+                - payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")
+            Referrer-Policy:
+                - no-referrer, strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000
+            Vary:
+                - Origin
+            Via:
+                - 1.1 af8026c3cd217cbfbd829a968d4c3628.cloudfront.net (CloudFront)
+            X-Amz-Cf-Id:
+                - ZmHrOVJD65-WGkqdhHB1Q4HXrDWpzkexp7X2DtLDvak3cC_w4zLjHg==
+            X-Amz-Cf-Pop:
+                - YTO53-P3
+            X-Cache:
+                - Miss from cloudfront
+            X-Content-Type-Options:
+                - nosniff
+            X-Generation-Id:
+                - gen-1797624971-Z8P6GWOGyrCHTl89LtkS
+            X-Inference-Provider:
+                - openrouter
+            X-Openrouter-Release:
+                - api;36eb3288-68e2-40e4-afa9-1dd41fec7776
+            X-Powered-By:
+                - huggingface-moon
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 746ms

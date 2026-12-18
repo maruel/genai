@@ -1,0 +1,65 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 193
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"Explain the theory of relativity in great details."}],"max_completion_tokens":16,"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 610
+        body: '{"id":"chatcmpl-d3f647e0535f45e29a4a755e72abe37a","choices":[{"index":0,"message":{"content":null,"role":"assistant","reasoning_content":"The user wants a detailed explanation of relativity. This is an educational request —"},"finish_reason":"length"}],"created":1797625048,"model":"zai-org/GLM-5.4","object":"chat.completion","usage":{"prompt_tokens":24,"completion_tokens":16,"total_tokens":40,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":10,"audio_tokens":0,"reasoning_tokens":16,"rejected_prediction_tokens":10}}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Content-Length:
+                - "610"
+            Content-Type:
+                - application/json
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797625048216"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "4"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "3"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "9209194272161358219"
+            X-Baseten-Dyn-Worker-Id:
+                - "9209194272161358472"
+            X-Baseten-Received-At:
+                - "1797625048216"
+            X-Baseten-Replica-Id:
+                - b66bfa-decode-5994784fd7-7pqhl
+            X-Baseten-Request-Id:
+                - a945f01a28acd6c987b6b9975ec0441c50b02
+            X-Baseten-Sent-At:
+                - "1797625048823"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "60"
+            X-Ratelimit-Remaining-Tokens:
+                - "499952"
+        status: 200 OK
+        code: 200
+        duration: 789ms

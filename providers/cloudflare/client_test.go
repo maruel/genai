@@ -174,6 +174,8 @@ func TestClient(t *testing.T) {
 		smoketest.Run(t, smoke.HTTP(testRecorder.Records, getClientRT), models, nil)
 	})
 
+	// TODO: Qualify the SOTA and Cheap models and mark their scoreboard tiers once the
+	// test account has paid Workers AI access for DeepSeek and accepts Meta's Llama license.
 	t.Run("Preferred", func(t *testing.T) {
 		t.Parallel()
 
@@ -195,7 +197,7 @@ func TestClient(t *testing.T) {
 		t.Parallel()
 
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
-			return getClient(t, string(genai.ModelCheap))
+			return getClient(t, string(genai.ModelGood))
 		})
 	})
 

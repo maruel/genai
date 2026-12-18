@@ -1,0 +1,95 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 843
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"system","content":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."},{"role":"user","content":"Check the status and reference of tasks 3, 7 and 11."},{"role":"user","content":"Start the checks together if possible."}],"stream":true,"stream_options":{"include_usage":true},"tool_choice":"auto","tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}],"parallel_tool_calls":true,"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning_content":"The"}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":1,"total_tokens":244,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":1,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","reasoning_content":" user wants status"}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":4,"total_tokens":247,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":4,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","reasoning_content":" of tasks 3,"}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":9,"total_tokens":252,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":9,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","reasoning_content":" 7, 11"}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":14,"total_tokens":257,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":14,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","reasoning_content":". I can call in"}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":19,"total_tokens":262,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":19,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","reasoning_content":" parallel."}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":24,"total_tokens":267,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":21,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","tool_calls":[{"index":0,"id":"chatcmpl-tool-5ab5257392874c429ca3ada0c0003198","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": "}}]}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":29,"total_tokens":272,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":21,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"3}"}}]}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","tool_calls":[{"index":1,"id":"chatcmpl-tool-d862d914c2c642cc9a72b7314f1cbc73","type":"function","function":{"name":"task_status","arguments":"{"}}]}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":39,"total_tokens":282,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":21,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","tool_calls":[{"index":1,"function":{"arguments":"\"task_id\": 7}"}}]}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":44,"total_tokens":287,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":21,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","tool_calls":[{"index":2,"id":"chatcmpl-tool-d10dacba23a2484daca63cbee50ecd21","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 11"}}]}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":54,"total_tokens":297,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":21,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{"content":"","tool_calls":[{"index":2,"function":{"arguments":"}"}}]}}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":56,"total_tokens":299,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":44,"audio_tokens":0,"reasoning_tokens":21,"rejected_prediction_tokens":4}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":56,"total_tokens":299,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":44,"audio_tokens":0,"reasoning_tokens":21,"rejected_prediction_tokens":4}}}
+
+            data: {"id":"chatcmpl-03241a2d93144c8fbf419c234f597f1e","choices":[],"created":1797625097,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":243,"completion_tokens":56,"total_tokens":299,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":192,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":44,"audio_tokens":0,"reasoning_tokens":21,"rejected_prediction_tokens":4}}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Cache-Control:
+                - no-cache
+            Content-Type:
+                - text/event-stream
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797625097453"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "4"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "7"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "5755215851460673716"
+            X-Baseten-Dyn-Worker-Id:
+                - "5073483457866306027"
+            X-Baseten-Received-At:
+                - "1797625097453"
+            X-Baseten-Replica-Id:
+                - 213d6d-decode-bfccd6b9d-grj2l
+            X-Baseten-Request-Id:
+                - a945f01a28ace2ced7962ae23ff4a093cd489
+            X-Baseten-Sent-At:
+                - "1797625098205"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "57"
+            X-Ratelimit-Remaining-Tokens:
+                - "499788"
+        status: 200 OK
+        code: 200
+        duration: 788ms

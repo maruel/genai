@@ -1,0 +1,63 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 368
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":[{"type":"text","text":"What fruit is it? Reply with only one word."},{"type":"image_url","image_url":{"url":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.gif"}}]}],"stream":true,"stream_options":{"include_usage":true},"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-78705998-4f0d-9272-84c9-d7a643b899d6","created":1797625133,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-78705998-4f0d-9272-84c9-d7a643b899d6","object":"chat.completion.chunk","created":1797625133,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-78705998-4f0d-9272-84c9-d7a643b899d6","object":"chat.completion.chunk","created":1797625133,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" image shows","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-78705998-4f0d-9272-84c9-d7a643b899d6","object":"chat.completion.chunk","created":1797625133,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" a yellow curved fruit —","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-78705998-4f0d-9272-84c9-d7a643b899d6","object":"chat.completion.chunk","created":1797625133,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" a banana. One word answer","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-78705998-4f0d-9272-84c9-d7a643b899d6","object":"chat.completion.chunk","created":1797625133,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"Banana","reasoning_content":"."},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-78705998-4f0d-9272-84c9-d7a643b899d6","object":"chat.completion.chunk","created":1797625133,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-78705998-4f0d-9272-84c9-d7a643b899d6","object":"chat.completion.chunk","created":1797625133,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":125,"total_tokens":144,"completion_tokens":19,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":92,"text_tokens":33},"completion_tokens_details":{"reasoning_tokens":15}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797625133601"
+            Req-Cost-Time:
+                - "3151"
+            Resp-Start-Time:
+                - "1797625136752"
+            Server:
+                - istio-envoy
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-17817342532f0a5b5a2aac958ba59e7e-9138f3b02490d6f6-01
+            X-Envoy-Upstream-Service-Time:
+                - "3150"
+        status: 200 OK
+        code: 200
+        duration: 3.412s

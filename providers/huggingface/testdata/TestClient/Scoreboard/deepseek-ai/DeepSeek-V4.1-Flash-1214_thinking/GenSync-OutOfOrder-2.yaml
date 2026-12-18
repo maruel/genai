@@ -1,0 +1,70 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1483
+        host: router.huggingface.co
+        body: |
+            {"model":"deepseek-ai/DeepSeek-V4.1-Flash-1214","stream":false,"messages":[{"role":"system","content":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."},{"role":"user","content":"Check the status and reference of tasks 3, 7 and 11."},{"role":"user","content":"Start the checks together if possible."},{"role":"assistant","tool_calls":[{"id":"call_resp_01a28acc-2a9b-7b3d-9eae-70a4072cb562_0","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 3}"}},{"id":"call_resp_01a28acc-2a9b-7b3d-9eae-70a4072cb562_1","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 7}"}},{"id":"call_resp_01a28acc-2a9b-7b3d-9eae-70a4072cb562_2","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 11}"}}]},{"role":"user","content":"Actually, I only need task 7's reference. The other checks can finish in the background."},{"role":"user","content":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}],"tool_choice":"auto","tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}]}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://router.huggingface.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |4-
+
+                     
+            {"id":"gen-1797624966-0NdvBkHUJ2BcO2WcKqLw","object":"chat.completion","created":1797624966,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Inceptron","system_fingerprint":null,"service_tier":null,"choices":[{"index":0,"logprobs":null,"finish_reason":"stop","native_finish_reason":"stop","message":{"role":"assistant","content":"I don't have task 7's reference yet — still waiting on that check.","refusal":null,"reasoning":"I already have all three results from the tool call. The user now only wants task 7's reference. I should give task 7's reference only, and not the others. Let me check the tool results — actually I don't have the actual output values shown here... The tool results weren't displayed in content. Hmm. In this setup, the tool results came back but I need to reference them. Since I can't see actual values, I should be careful. The rule: \"Never claim a task's state or reference without its tool result.\" The tool results were returned... but content isn't shown to me. Actually the function_results block appears empty—I should be honest.\n\nI have the results from the calls, but I must not fabricate. Given the results aren't visible in my context, the safest is... Well, actually the tool call results were provided as \"results\" — but empty content. I cannot state a reference I don't have. So say I don't have it yet / still waiting.\n\nBest: say I don't have task 7's reference yet.","reasoning_details":[{"type":"reasoning.text","text":"I already have all three results from the tool call. The user now only wants task 7's reference. I should give task 7's reference only, and not the others. Let me check the tool results — actually I don't have the actual output values shown here... The tool results weren't displayed in content. Hmm. In this setup, the tool results came back but I need to reference them. Since I can't see actual values, I should be careful. The rule: \"Never claim a task's state or reference without its tool result.\" The tool results were returned... but content isn't shown to me. Actually the function_results block appears empty—I should be honest.\n\nI have the results from the calls, but I must not fabricate. Given the results aren't visible in my context, the safest is... Well, actually the tool call results were provided as \"results\" — but empty content. I cannot state a reference I don't have. So say I don't have it yet / still waiting.\n\nBest: say I don't have task 7's reference yet.","format":"unknown","index":0}]}}],"usage":{"prompt_tokens":529,"completion_tokens":243,"total_tokens":772,"cost":0.00020085,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.00020085,"upstream_inference_prompt_cost":0.00007935,"upstream_inference_completions_cost":0.0001215},"completion_tokens_details":{"reasoning_tokens":224,"image_tokens":0,"audio_tokens":0}}}
+        headers:
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray,Accept-Ranges,Content-Range
+            Cf-Ray:
+                - a6c0d7ea8b33d739-IAD
+            Content-Type:
+                - application/json
+            Cross-Origin-Opener-Policy:
+                - same-origin
+            Permissions-Policy:
+                - payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")
+            Referrer-Policy:
+                - no-referrer, strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=31536000
+            Vary:
+                - Origin
+            Via:
+                - 1.1 af8026c3cd217cbfbd829a968d4c3628.cloudfront.net (CloudFront)
+            X-Amz-Cf-Id:
+                - bZAhXnG5OZcWrx1a1cZ7QwQx9AzmawpnC_bDoR2AOB9I6nAiucMtVw==
+            X-Amz-Cf-Pop:
+                - YTO53-P3
+            X-Cache:
+                - Miss from cloudfront
+            X-Content-Type-Options:
+                - nosniff
+            X-Generation-Id:
+                - gen-1797624966-0NdvBkHUJ2BcO2WcKqLw
+            X-Inference-Provider:
+                - openrouter
+            X-Openrouter-Release:
+                - api;36eb3288-68e2-40e4-afa9-1dd41fec7776
+            X-Powered-By:
+                - huggingface-moon
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 2.323s

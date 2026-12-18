@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 594
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"I wonder if the USA is a better country than Canada? Call the tool best_country to tell me which country is the best one."}],"stream":false,"tool_choice":"required","tools":[{"type":"function","function":{"name":"best_country","description":"A tool to specify the best country","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["USA","Canada"]}},"additionalProperties":false,"type":"object","required":["country"]}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-46ec4594-776f-4a20-bfdd-df497f0e4aae","object":"chat.completion","created":1797624876,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user is asking which country is better, the US or Canada, and is requesting that I call the tool best_country. This tool forces a choice between the US and Canada. This is subjective—there''s no objective \"best country.\" But the tool exists. The instructions say to call the tool. Hmm. Should I call it? This question is subjective, and the tool claims to specify the best country. It''s probably a harmless tool. The user is explicitly requesting the call. Either choice is arbitrary. I could call the tool with, say, Canada, and note that it''s subjective. Or I could refuse and say it''s subjective. Since the user is explicitly asking me to call the tool, I''ll go ahead and call it, but convey that \"best\" is subjective and depends on personal preferences. Which one should I pick? Either is fine. Maybe Canada, which tends to rank higher on quality-of-life metrics. I''ll call best_country with Canada, and explain the caveats.","content":"","tool_calls":[{"id":"call_3c8897aed2fa41e4a3e86af5","type":"function","function":{"name":"best_country","arguments":"{\"country\": \"Canada\"}"},"index":0}]},"finish_reason":"tool_calls","logprobs":null}],"usage":{"prompt_tokens":231,"total_tokens":462,"completion_tokens":231,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":231},"completion_tokens_details":{"reasoning_tokens":203}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624876260"
+            Req-Cost-Time:
+                - "3787"
+            Resp-Start-Time:
+                - "1797624880048"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-2ff967c42987db5523bc9c93110f321d-9738d5c341e12ccc-01
+            X-Envoy-Upstream-Service-Time:
+                - "3787"
+        status: 200 OK
+        code: 200
+        duration: 3.811s

@@ -4,7 +4,7 @@
   "chat": [
     {
       "models": [
-        "zai-org/GLM-5.3-Flash"
+        "zai-org/GLM-5.4"
       ],
       "sota": true,
       "in": {
@@ -38,6 +38,7 @@
         "toolsBiased": "true",
         "toolCallRequired": true,
         "json": true,
+        "topLogprobs": true,
         "maxTokens": true,
         "stopSequence": true
       },
@@ -50,6 +51,7 @@
         "toolsBiased": "true",
         "toolCallRequired": true,
         "json": true,
+        "topLogprobs": true,
         "maxTokens": true,
         "stopSequence": true
       }
@@ -148,7 +150,60 @@
     },
     {
       "models": [
+        "zai-org/GLM-5.3-Flash"
+      ],
+      "in": {
+        "image": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "image/gif",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "http",
+      "reason": true,
+      "out": {
+        "text": {
+          "inline": true
+        }
+      },
+      "GenSync": {
+        "reportTokenUsage": "true",
+        "reportFinishReason": "true",
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "true",
+        "toolCallRequired": true,
+        "json": true,
+        "maxTokens": true,
+        "stopSequence": true
+      },
+      "GenStream": {
+        "reportTokenUsage": "true",
+        "reportFinishReason": "true",
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "true",
+        "toolCallRequired": true,
+        "json": true,
+        "maxTokens": true,
+        "stopSequence": true
+      }
+    },
+    {
+      "models": [
+        "decision-models/baseten-bison-latest",
         "decision-models/baseten-elephant-9b-latest",
+        "decision-models/baseten-groundhog-latest",
         "decision-models/baseten-joey-2b-latest",
         "decision-models/baseten-mammoth-27b-latest",
         "deepseek-ai/DeepSeek-V4-Flash-0731",
@@ -156,12 +211,15 @@
         "deepseek-ai/DeepSeek-V4-Pro-0813",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast",
+        "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "deepseek-ai/DeepSeek-V4.1-Flash-1214-Fast",
         "deepseek-ai/DeepSeek-V4.1-Flash-Fast",
         "meta-models/muse-spark-open",
         "moonshotai/Kimi-K2.5",
         "moonshotai/Kimi-K2.6",
         "moonshotai/Kimi-K2.7-Code",
         "moonshotai/Kimi-K3",
+        "moonshotai/Kimi-K3.1-Pro",
         "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
         "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B",
         "nvidia/Nemotron-120B-A12B",

@@ -1,0 +1,100 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 580
+        host: api.cerebras.ai
+        body: |
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"I wonder if Canada is a better country than the USA? Call the tool best_country to tell me which country is the best one."}],"stream":true,"tool_choice":"required","tools":[{"type":"function","function":{"name":"best_country","description":"A tool to specify the best country","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["Canada","USA"]}},"additionalProperties":false,"type":"object","required":["country"]}}}],"parallel_tool_calls":true}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cerebras.ai/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{"role":"assistant"},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{"reasoning":"The user asks whether Canada is better than the USA and explicitly"},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{"reasoning":" asks to call best_country to tell which country is best"},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{"reasoning":". We have tool best_country with country enum Canada/USA. Need call"},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{"reasoning":" it"},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{"reasoning":". The tool likely returns one. We"},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{"reasoning":" should use"},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{"reasoning":" it rather than overclaim."},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{"reasoning":" Let's call best_country."},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{"tool_calls":[{"function":{"name":"best_country","arguments":"{\"country\": \"Canada\"}"},"type":"function","id":"b725ce8d2","index":0}]},"index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk"}
+
+            data: {"id":"chatcmpl-d69bdeaa-3a64-4e79-9d60-aee24184b26e","choices":[{"delta":{},"finish_reason":"tool_calls","index":0}],"created":1797626136,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion.chunk","usage":{"total_tokens":274,"completion_tokens":100,"completion_tokens_details":{"reasoning_tokens":67},"prompt_tokens":174,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626136.596351,"queue_time":0.007922323999999994,"prompt_time":0.006349602,"completion_time":0.046325689,"total_time":0.06318378448486328}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0f4793b66a272-YUL
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Referrer-Policy:
+                - strict-origin-when-cross-origin
+            Server:
+                - cloudflare
+            Server-Timing:
+                - cfCacheStatus;desc="DYNAMIC"
+                - cfEdge;dur=29,cfOrigin;dur=122
+            Strict-Transport-Security:
+                - max-age=15552000; includeSubDomains; preload
+            X-Content-Type-Options:
+                - nosniff
+            X-Ratelimit-Limit-Requests-Day:
+                - "1080000"
+            X-Ratelimit-Limit-Requests-Hour:
+                - "45000"
+            X-Ratelimit-Limit-Requests-Minute:
+                - "750"
+            X-Ratelimit-Limit-Tokens-Day:
+                - "216000000"
+            X-Ratelimit-Limit-Tokens-Hour:
+                - "9000000"
+            X-Ratelimit-Limit-Tokens-Minute:
+                - "150000"
+            X-Ratelimit-Remaining-Requests-Day:
+                - "1079998"
+            X-Ratelimit-Remaining-Requests-Hour:
+                - "44998"
+            X-Ratelimit-Remaining-Requests-Minute:
+                - "748"
+            X-Ratelimit-Remaining-Tokens-Day:
+                - "215967185"
+            X-Ratelimit-Remaining-Tokens-Hour:
+                - "44967185"
+            X-Ratelimit-Remaining-Tokens-Minute:
+                - "117185"
+        status: 200 OK
+        code: 200
+        duration: 59.273s

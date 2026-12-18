@@ -1,0 +1,79 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 623
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}],"stream":true,"stream_options":{"include_usage":true},"tool_choice":"required","tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","created":1797625064,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" user wants to","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" find","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" the square root of 1","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"32413 using","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" the tool,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" and reply","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" with only the result.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"tool_calls":[{"id":"call_814b90d1cd564aa786a0d928","type":"function","index":0,"function":{"name":"square_root","arguments":""}}]},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"tool_calls":[{"type":"function","index":0,"function":{"arguments":"{\"number\": 132"}}]},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"tool_calls":[{"type":"function","index":0,"function":{"arguments":"413"}}]},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"tool_calls":[{"type":"function","index":0,"function":{"arguments":"}"}}]},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{"tool_calls":[{"type":"function","index":0,"function":{"arguments":""}}]},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-5df69a09-8dac-99fc-b415-4bf46d766881","object":"chat.completion.chunk","created":1797625064,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":229,"total_tokens":289,"completion_tokens":60,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":229},"completion_tokens_details":{"reasoning_tokens":27}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797625064404"
+            Req-Cost-Time:
+                - "1490"
+            Resp-Start-Time:
+                - "1797625065894"
+            Server:
+                - istio-envoy
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-b60d513e87486c71690497ef7eb80d58-b89597876b230164-01
+            X-Envoy-Upstream-Service-Time:
+                - "1489"
+        status: 200 OK
+        code: 200
+        duration: 1.751s

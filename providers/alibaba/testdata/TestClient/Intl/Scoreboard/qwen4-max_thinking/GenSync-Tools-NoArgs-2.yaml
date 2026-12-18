@@ -1,0 +1,48 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 740
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."},{"role":"assistant","tool_calls":[{"id":"call_2464f2a60d834ba98ecb948b","type":"function","function":{"name":"get_hostname","arguments":"{}"}}]},{"role":"tool","content":"genai-smoke","tool_call_id":"call_2464f2a60d834ba98ecb948b"}],"stream":false,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object"}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-1b20c8de-bf27-9ec5-ae5a-6dec62fa54ea","object":"chat.completion","created":1797624871,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user asked only for the hostname. The result shows \"genai-smoke\". Just reply with that.","content":"genai-smoke"},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":232,"total_tokens":260,"completion_tokens":28,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":232},"completion_tokens_details":{"reasoning_tokens":22}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624871586"
+            Req-Cost-Time:
+                - "1383"
+            Resp-Start-Time:
+                - "1797624872970"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-6d626cd6b51dcfe5f73bc420646e9681-177610c7f135dab1-01
+            X-Envoy-Upstream-Service-Time:
+                - "1383"
+        status: 200 OK
+        code: 200
+        duration: 1.642s

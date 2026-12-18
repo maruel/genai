@@ -6,10 +6,10 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 208
+        content_length: 211
         host: api.cerebras.ai
         body: |
-            {"model":"qwen-3.8-27b","messages":[{"role":"user","content":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"role":"user","content":"What is the capital of Quackiland?"}]}
+            {"model":"inkling-2-small","messages":[{"role":"user","content":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"role":"user","content":"What is the capital of Quackiland?"}]}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -21,14 +21,14 @@ interactions:
         proto_minor: 0
         content_length: -1
         uncompressed: true
-        body: '{"id":"chatcmpl-c07cee9b-71dc-4ecd-9691-e566066b4f2f","choices":[{"finish_reason":"stop","index":0,"message":{"content":"\n\nThe capital of Quackiland is Quack.","reasoning":"We need to respond to user: \"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack.\n\nWhat is the capital of Quackiland?\" Simple factual retrieval from provided statements. Need final answer concise.\n","role":"assistant"}}],"created":1790984168,"model":"qwen-3.8-27b","system_fingerprint":"fp_829e8c8e5020fd230ff0","object":"chat.completion","usage":{"total_tokens":152,"completion_tokens":65,"completion_tokens_details":{"reasoning_tokens":53},"prompt_tokens":87,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1790984168.1484025,"queue_time":0.001423718,"prompt_time":0.104337849,"completion_time":0.044344873,"total_time":0.151167631149292}}'
+        body: '{"id":"chatcmpl-7a630475-41f3-4f94-a55d-00690a467d0b","choices":[{"finish_reason":"stop","index":0,"message":{"content":"The capital of Quackiland is Quack.","reasoning":"The user asks a simple reading comprehension question based on given statements. Need answer: Quack. Need not overthink. Ensure no hidden trick? Statements: capital of Quackiland is Quack. Big Canard Statue located in Quack. Question: What is capital? Answer Quack. Need concise.","role":"assistant"}}],"created":1797626016,"model":"inkling-2-small","system_fingerprint":"fp_9f930102bbda6d0f1cd3","object":"chat.completion","usage":{"total_tokens":135,"completion_tokens":84,"completion_tokens_details":{"reasoning_tokens":68},"prompt_tokens":51,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":0}},"time_info":{"created":1797626016.461125,"queue_time":0.006448071,"prompt_time":0.003735967,"completion_time":0.03503008,"total_time":0.04718351364135742}}'
         headers:
             Alt-Svc:
                 - h3=":443"; ma=86400
             Cf-Cache-Status:
                 - DYNAMIC
             Cf-Ray:
-                - a447870a8d08d7a3-YUL
+                - a6c0f18a7e361801-YUL
             Content-Type:
                 - application/json
             Referrer-Policy:
@@ -37,17 +37,17 @@ interactions:
                 - cloudflare
             Server-Timing:
                 - cfCacheStatus;desc="DYNAMIC"
-                - cfEdge;dur=5,cfOrigin;dur=249
+                - cfEdge;dur=24,cfOrigin;dur=120
             Strict-Transport-Security:
                 - max-age=15552000; includeSubDomains; preload
             X-Content-Type-Options:
                 - nosniff
             X-Ratelimit-Limit-Requests-Day:
-                - "648000"
+                - "1080000"
             X-Ratelimit-Limit-Requests-Hour:
-                - "27000"
+                - "45000"
             X-Ratelimit-Limit-Requests-Minute:
-                - "450"
+                - "750"
             X-Ratelimit-Limit-Tokens-Day:
                 - "216000000"
             X-Ratelimit-Limit-Tokens-Hour:
@@ -55,85 +55,17 @@ interactions:
             X-Ratelimit-Limit-Tokens-Minute:
                 - "150000"
             X-Ratelimit-Remaining-Requests-Day:
-                - "647998"
+                - "1079997"
             X-Ratelimit-Remaining-Requests-Hour:
-                - "26999"
+                - "44997"
             X-Ratelimit-Remaining-Requests-Minute:
-                - "448"
+                - "747"
             X-Ratelimit-Remaining-Tokens-Day:
-                - "215967176"
+                - "215950806"
             X-Ratelimit-Remaining-Tokens-Hour:
-                - "44983588"
+                - "44950806"
             X-Ratelimit-Remaining-Tokens-Minute:
-                - "117176"
+                - "100806"
         status: 200 OK
         code: 200
-        duration: 262ms
-    - id: 1
-      request:
-        proto: HTTP/1.1
-        proto_major: 1
-        proto_minor: 1
-        content_length: 208
-        host: api.cerebras.ai
-        body: |
-            {"model":"gpt-oss-120b","messages":[{"role":"user","content":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"role":"user","content":"What is the capital of Quackiland?"}]}
-        headers:
-            Content-Type:
-                - application/json; charset=utf-8
-        url: https://api.cerebras.ai/v1/chat/completions
-        method: POST
-      response:
-        proto: HTTP/2.0
-        proto_major: 2
-        proto_minor: 0
-        content_length: -1
-        uncompressed: true
-        body: '{"id":"chatcmpl-181f4b3f-7c84-44f8-a6c3-dbe7a97a5a3c","choices":[{"finish_reason":"stop","index":0,"message":{"content":"The capital of Quackiland is **Quack**. (And that’s also where the Big Canard Statue is located.)","reasoning":"The user gave a statement: \"The capital of Quickiland is Quack. The Big Canard Statue is located in Quack.\" and asks: \"What is the capital of Quackiland?\" It''s a simple retrieval question: answer \"Quack\". Possibly mention the Big Canard Statue location also. Just answer.","role":"assistant"}}],"created":1790985261,"model":"gpt-oss-120b","system_fingerprint":"fp_b546658c8e93d2e57ef2","object":"chat.completion","usage":{"total_tokens":202,"completion_tokens":101,"completion_tokens_details":{"accepted_prediction_tokens":0,"rejected_prediction_tokens":0,"reasoning_tokens":65},"prompt_tokens":101,"prompt_tokens_details":{"cached_tokens":0}},"time_info":{"created":1790985261.8458424,"queue_time":0.003704193,"prompt_time":0.002204272,"completion_time":0.168394466,"total_time":0.17574524879455566}}'
-        headers:
-            Alt-Svc:
-                - h3=":443"; ma=86400
-            Cf-Cache-Status:
-                - DYNAMIC
-            Cf-Ray:
-                - a447a1be2c069507-YUL
-            Content-Type:
-                - application/json
-            Referrer-Policy:
-                - strict-origin-when-cross-origin
-            Server:
-                - cloudflare
-            Server-Timing:
-                - cfCacheStatus;desc="DYNAMIC"
-                - cfEdge;dur=5,cfOrigin;dur=259
-            Strict-Transport-Security:
-                - max-age=15552000; includeSubDomains; preload
-            X-Content-Type-Options:
-                - nosniff
-            X-Ratelimit-Limit-Requests-Day:
-                - "2400"
-            X-Ratelimit-Limit-Requests-Hour:
-                - "150"
-            X-Ratelimit-Limit-Requests-Minute:
-                - "5"
-            X-Ratelimit-Limit-Tokens-Day:
-                - "1000000"
-            X-Ratelimit-Limit-Tokens-Hour:
-                - "1000000"
-            X-Ratelimit-Limit-Tokens-Minute:
-                - "30000"
-            X-Ratelimit-Remaining-Requests-Day:
-                - "2399"
-            X-Ratelimit-Remaining-Requests-Hour:
-                - "149"
-            X-Ratelimit-Remaining-Requests-Minute:
-                - "4"
-            X-Ratelimit-Remaining-Tokens-Day:
-                - "958084"
-            X-Ratelimit-Remaining-Tokens-Hour:
-                - "2983588"
-            X-Ratelimit-Remaining-Tokens-Minute:
-                - "13588"
-        status: 200 OK
-        code: 200
-        duration: 313ms
+        duration: 183ms

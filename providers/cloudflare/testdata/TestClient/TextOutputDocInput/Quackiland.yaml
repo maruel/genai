@@ -13,7 +13,7 @@ interactions:
         headers:
             Content-Type:
                 - application/json; charset=utf-8
-        url: https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/run/@cf/meta/llama-3.2-1b-instruct
+        url: https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast
         method: POST
       response:
         proto: HTTP/2.0
@@ -21,24 +21,24 @@ interactions:
         proto_minor: 0
         content_length: -1
         uncompressed: true
-        body: '{"result":{"response":"I think there may be a problem here. Quack is not a real country or a country with a capital. It''s actually a made-up word. I couldn''t find any information about Quack being a country, so I''m assuming it''s a word that''s just being used as a placeholder. Am I correct?","usage":{"prompt_tokens":46,"completion_tokens":66,"total_tokens":112}},"success":true,"errors":[],"messages":[]}'
+        body: '{"result":{"id":"chatcmpl-195269fb-6fc7-4021-ac0d-4fcc13330165","object":"chat.completion","created":1797624970,"model":"@cf/meta/llama-3.3-70b-instruct-sd","choices":[{"index":0,"message":{"role":"assistant","content":"The capital of Quackiland is Quack.","refusal":null,"annotations":null,"audio":null,"function_call":null,"reasoning":null},"logprobs":null,"finish_reason":"stop","stop_reason":null,"token_ids":null,"routed_experts":null}],"service_tier":null,"usage":{"prompt_tokens":70,"completion_tokens":11,"total_tokens":81,"prompt_tokens_details":{"cached_tokens":0},"neurons":4.119595527648926},"prompt_logprobs":null,"prompt_token_ids":null,"prompt_text":null,"kv_transfer_params":null,"ec_transfer_params":null,"metrics":null,"response":"The capital of Quackiland is Quack.","tool_calls":[]},"success":true,"errors":[],"messages":[]}'
         headers:
             Api-Version:
-                - "2025-12-18"
+                - 2026-10-01.epoch
+            Cache-Control:
+                - no-store
             Cf-Ai-Neurons:
-                - "1.32"
+                - "4.12"
             Cf-Ai-Req-Id:
-                - 04e8353a-408a-47c8-9fa3-f05fa464292c
+                - 195269fb-6fc7-4021-ac0d-4fcc13330165
             Cf-Auditlog-Id:
-                - 019b3373-2366-7b65-9e4d-d6804d5e0ba9
+                - 01a28acc-3d61-7cb3-9e12-e8b8fafbb44b
             Cf-Ray:
-                - 9b01e30b79e4a2eb-YUL
+                - a6c0d8022dcea267-YUL
             Content-Type:
                 - application/json
             Server:
                 - cloudflare
-            Vary:
-                - Accept-Encoding
         status: 200 OK
         code: 200
-        duration: 574ms
+        duration: 785ms

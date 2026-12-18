@@ -1,0 +1,65 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 193
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Say hello. Use only one word."}],"stream":true,"stream_options":{"include_usage":true},"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-3821b4fe-a9ee-9092-9340-bdc559d85d08","created":1797624848,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-3821b4fe-a9ee-9092-9340-bdc559d85d08","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-3821b4fe-a9ee-9092-9340-bdc559d85d08","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" user wants a","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-3821b4fe-a9ee-9092-9340-bdc559d85d08","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" one-word hello","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-3821b4fe-a9ee-9092-9340-bdc559d85d08","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". \"Hello\"","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-3821b4fe-a9ee-9092-9340-bdc559d85d08","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" is one","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-3821b4fe-a9ee-9092-9340-bdc559d85d08","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"Hello","reasoning_content":" word."},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-3821b4fe-a9ee-9092-9340-bdc559d85d08","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-3821b4fe-a9ee-9092-9340-bdc559d85d08","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":30,"total_tokens":48,"completion_tokens":18,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":30},"completion_tokens_details":{"reasoning_tokens":15}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797624848938"
+            Req-Cost-Time:
+                - "766"
+            Resp-Start-Time:
+                - "1797624849705"
+            Server:
+                - istio-envoy
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-91d7a452757383a48facb59ee5b59978-aecbfa72774c084b-01
+            X-Envoy-Upstream-Service-Time:
+                - "765"
+        status: 200 OK
+        code: 200
+        duration: 1.845s

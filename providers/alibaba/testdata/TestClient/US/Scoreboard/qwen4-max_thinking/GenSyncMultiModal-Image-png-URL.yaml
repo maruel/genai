@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 329
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":[{"type":"text","text":"What fruit is it? Reply with only one word."},{"type":"image_url","image_url":{"url":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.png"}}]}],"stream":false,"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-8255ae89-974c-4e3b-91df-1fffb67d9fe9","object":"chat.completion","created":1797624907,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The image shows a yellow curved fruit, clearly a banana. One word response.","content":"Banana"},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":125,"total_tokens":145,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":0,"image_tokens":92,"text_tokens":33},"completion_tokens_details":{"reasoning_tokens":16}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624907734"
+            Req-Cost-Time:
+                - "2129"
+            Resp-Start-Time:
+                - "1797624909863"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-5f052e1d8464e9018536457e414ed210-1c1cfefb13875a7c-01
+            X-Envoy-Upstream-Service-Time:
+                - "2129"
+        status: 200 OK
+        code: 200
+        duration: 2.152s

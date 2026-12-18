@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 288
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":[{"type":"text","text":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"type":"text","text":"What is the capital of Quackiland?"}]}],"stream":false,"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-3d4e008c-9124-4c4b-a52c-37d0dda9c19c","object":"chat.completion","created":1797624888,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user asks a simple question: capital of Quackiland is Quack. Answer: Quack. The Big Canard Statue detail is a distractor.","content":"The capital of Quackiland is **Quack** — as stated directly in your first sentence. The Big Canard Statue being located in Quack is consistent with that, but isn''t needed to answer the question."},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":52,"total_tokens":130,"completion_tokens":78,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":52},"completion_tokens_details":{"reasoning_tokens":32}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624888622"
+            Req-Cost-Time:
+                - "3075"
+            Resp-Start-Time:
+                - "1797624891697"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-716418713dd44413a42516f2a29c665c-13bb1fd1179627e8-01
+            X-Envoy-Upstream-Service-Time:
+                - "3074"
+        status: 200 OK
+        code: 200
+        duration: 3.098s

@@ -1,0 +1,48 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 196
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Talk about Canada in great details. Start with: Canada is"}],"stream":false,"stop":["is"],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-ccbca86f-2a2a-978e-a7ea-67c5a813c434","object":"chat.completion","created":1797624852,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user wants a detailed talk about Canada, starting with \"Canada is\". I should write a comprehensive, well-organized piece covering geography, history, politics, economy, culture, demographics, etc. Start literally with \"Canada is\". Let me write a long, detailed, informative essay with headings.\n\nLet me make sure facts are accurate:\n\n- Canada: second-largest country by total area (~9.98 million km²), largest by land area? Actually Russia is largest by land area too (Russia land ~16.4M km², Canada land ~9.09M km²). Canada is second largest by total area including water; Canada has largest total freshwater area. Canada is largest country in Western Hemisphere by area. US total area ~9.83M km² vs Canada 9.98M km². Yes, Canada second largest by total area.\n- Coastline: longest in world, ~202,080 km (per Statistics Canada) or 243,000 km per CIA. Let''s say ~202,000 km.\n- Population: ~41 million (2024-2025). Statistics Canada clock passed 40 million in June 2023; ~41.5 million in 2025. Growth rate slowed in 2025 due to immigration policy changes. I''ll say roughly 41 million.\n- 10 provinces, 3 territories.\n- Provinces: Ontario, Quebec, Nova Scotia, New Brunswick, Manitoba, British Columbia, Prince Edward Island, Saskatchewan, Alberta, Newfoundland and Labrador. Territories: Northwest Territories, Yukon, Nunavut.\n- Capital Ottawa; largest city Toronto (~2.8M city, ~6.2-6.7M metro/GTA), Montreal (~1.8M city, ~4.3M metro), Vancouver (~0.7M city, 2.6-3M metro), Calgary (~1.4M city, ~1.6M metro), Edmonton (~1.1M), Ottawa (~1.0M city, 1.5M NCR).\n- Official languages English and French; ~75% English mother tongue, ~21-22% French. Quebec French ~ 8 million speakers.\n- Indigenous: First Nations, Inuit, Métis; ~1.8 million people (5% of population) per 2021 census. 70+ Indigenous languages.\n- Confederation July 1, 1867 — British North America Act, Ontario, Quebec, Nova Scotia, New Brunswick. Manitoba 1870, NWT 1870, BC 1871, PEI 1873, Yukon 1898, Alberta & Saskatchewan 1905, Newfoundland 1949, Nunavut 1999.\n- Constitution Act 1982 — patriation, Charter of Rights and Freedoms. Section 35 recognizes Aboriginal and treaty rights.\n- Constitutional monarchy; King Charles III; Governor General Mary Simon (first Indigenous GG, appointed 2021). Prime Minister Mark Carney (since March 2025, Liberal, after Trudeau resigned). Parliament: House of Commons 343 seats (redistributed for 2025 election), Senate 105 seats. 2025 election: Liberals won minority under Carney; Conservatives Pierre Poilievre. Note my knowledge cutoff — I should mention Carney became PM in 2025 but hedge appropriately.\n- Federalism, Westminster parliamentary democracy, first-past-the-post.\n- Supreme Court of Canada, 9 justices, 3 from Quebec.\n- Legal system: common law except Quebec civil law (Civil Code).\n- Economy: GDP ~US$2.1-2.2 trillion, ~10th largest nominal GDP. G7 member. Resource-rich: oil sands (Alberta, third-largest proven oil reserves ~170 billion barrels), potash (world''s largest producer), uranium (second largest), nickel, aluminum, gold, lumber, wheat/canola, hydroelectricity (~60% of electricity).\n- Trade: US ~75% of exports; CUSMA/USMCA; 2025 tariffs tensions.\n- Bank of Canada, inflation targeting 2%; currency CAD, \"loonie.\"\n- Universal healthcare: Medicare, Canada Health Act 1984, single-payer publicly funded, provincially administered; issues: wait times, no universal pharmacare/dental until recent programs (Canadian Dental Care Plan 2023-24, pharmacare act 2024).\n- Education: provincial responsibility, no federal ministry; high tertiary attainment ~6","content":"Canada "},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":34,"total_tokens":1062,"completion_tokens":1028,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":34},"completion_tokens_details":{"reasoning_tokens":1024}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624852238"
+            Req-Cost-Time:
+                - "12155"
+            Resp-Start-Time:
+                - "1797624864394"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-ec57da26f25fdd272e1a736c9a15c5ed-724ab5fbb6430e61-01
+            X-Envoy-Upstream-Service-Time:
+                - "12154"
+        status: 200 OK
+        code: 200
+        duration: 12.413s

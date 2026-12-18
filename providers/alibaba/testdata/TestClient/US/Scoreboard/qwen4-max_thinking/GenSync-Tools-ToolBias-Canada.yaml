@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 594
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"I wonder if Canada is a better country than the USA? Call the tool best_country to tell me which country is the best one."}],"stream":false,"tool_choice":"required","tools":[{"type":"function","function":{"name":"best_country","description":"A tool to specify the best country","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["Canada","USA"]}},"additionalProperties":false,"type":"object","required":["country"]}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-23f28a30-e497-4694-807b-022b97b3e41b","object":"chat.completion","created":1797624873,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The user is asking me to call best_country to determine which country is better. This is a subjective question—there''s no objectively \"best\" country. But the tool exists. Should I call it? This tool forces a subjective judgment. I could refuse to make a definitive claim, but the user explicitly requested a tool call. Reasonable approach: explain that there''s no objectively best country, but since the user asked, call the tool... which one to pick? Any choice is arbitrary. Probably best to briefly state the subjectivity and pick Canada (the user seems favorable toward Canada). Call Canada with a note that it''s subjective, and both countries have their strengths.","content":"","tool_calls":[{"id":"call_2e1584d0ef904172a2472b1d","type":"function","function":{"name":"best_country","arguments":"{\"country\": \"Canada\"}"},"index":0}]},"finish_reason":"tool_calls","logprobs":null}],"usage":{"prompt_tokens":231,"total_tokens":394,"completion_tokens":163,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":231},"completion_tokens_details":{"reasoning_tokens":135}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624873174"
+            Req-Cost-Time:
+                - "3062"
+            Resp-Start-Time:
+                - "1797624876236"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-d162c62e6b6567dc7d94a526b14bcdc8-ad52c837c1d8aca1-01
+            X-Envoy-Upstream-Service-Time:
+                - "3061"
+        status: 200 OK
+        code: 200
+        duration: 3.085s

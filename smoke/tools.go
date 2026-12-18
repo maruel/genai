@@ -585,8 +585,15 @@ func conversationContinuationRejected(err error) bool {
 	if e, ok := errors.AsType[*base.ErrNotSupported](err); ok {
 		return slices.Contains(e.Options, "GenOptionTools") || slices.Contains(e.Options, "GenOptionTools.Tools")
 	}
-	e, ok := errors.AsType[*httpjson.Error](err)
-	return ok && (e.StatusCode == http.StatusBadRequest || e.StatusCode == http.StatusUnprocessableEntity)
+	if e, ok := errors.AsType[*httpjson.Error](err); ok {
+		return e.StatusCode == http.StatusBadRequest || e.StatusCode == http.StatusUnprocessableEntity
+	}
+	// Responses streams can report a validation error after HTTP 200.
+	e, ok := errors.AsType[interface {
+		error
+		IsInputValidationError() bool
+	}](err)
+	return ok && e.IsInputValidationError()
 }
 
 // Check observable reference delivery without prescribing spoken wording.

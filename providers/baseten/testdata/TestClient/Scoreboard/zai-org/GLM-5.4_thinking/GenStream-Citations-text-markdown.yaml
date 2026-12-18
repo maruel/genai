@@ -1,0 +1,89 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 327
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"# Quackiland\n\nThe capital of Quackiland is Quack. The Big Canard Statue is located in Quack."},{"role":"user","content":"What is the capital of Quackiland?"}],"stream":true,"stream_options":{"include_usage":true},"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning_content":"Simple"}}],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":1,"total_tokens":50,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":1,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[{"index":0,"delta":{"content":"","reasoning_content":":"}}],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":2,"total_tokens":51,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":2,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[{"index":0,"delta":{"content":"","reasoning_content":" Qu"}}],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":3,"total_tokens":52,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":3,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[{"index":0,"delta":{"content":"","reasoning_content":"ack."}}],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":8,"total_tokens":57,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":5,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[{"index":0,"delta":{"content":"The capital of Quackiland is"}}],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":13,"total_tokens":62,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":5,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[{"index":0,"delta":{"content":" **Quack**."}}],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":18,"total_tokens":67,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":5,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[{"index":0,"delta":{"content":" It's also home"}}],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":22,"total_tokens":71,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":5,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[{"index":0,"delta":{"content":" to the Big Canard"}}],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":27,"total_tokens":76,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":0,"audio_tokens":0,"reasoning_tokens":5,"rejected_prediction_tokens":0}}}
+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[{"index":0,"delta":{"content":" Statue."}}],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":30,"total_tokens":79,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":22,"audio_tokens":0,"reasoning_tokens":5,"rejected_prediction_tokens":10}}}
+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":30,"total_tokens":79,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":22,"audio_tokens":0,"reasoning_tokens":5,"rejected_prediction_tokens":10}}}
+
+            data: {"id":"chatcmpl-fd6c74997f68413e887cd4ae436d27f1","choices":[],"created":1797625102,"model":"zai-org/GLM-5.4","object":"chat.completion.chunk","usage":{"prompt_tokens":49,"completion_tokens":30,"total_tokens":79,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":0,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":22,"audio_tokens":0,"reasoning_tokens":5,"rejected_prediction_tokens":10}}}
+
+            data: [DONE]
+
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Cache-Control:
+                - no-cache
+            Content-Type:
+                - text/event-stream
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797625102064"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "3"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "2"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "5755215851460673716"
+            X-Baseten-Dyn-Worker-Id:
+                - "9209195290676202058"
+            X-Baseten-Received-At:
+                - "1797625102064"
+            X-Baseten-Replica-Id:
+                - 6d88be-decode-bfccd6b9d-lzk9t
+            X-Baseten-Request-Id:
+                - a945f01a28ace3ef07b53a69366cb1de24f3f
+            X-Baseten-Sent-At:
+                - "1797625102513"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "57"
+            X-Ratelimit-Remaining-Tokens:
+                - "499918"
+        status: 200 OK
+        code: 200
+        duration: 478ms

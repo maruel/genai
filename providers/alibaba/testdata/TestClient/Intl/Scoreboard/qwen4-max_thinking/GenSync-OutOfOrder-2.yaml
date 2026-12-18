@@ -1,0 +1,48 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1445
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"system","content":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."},{"role":"user","content":"Check the status and reference of tasks 3, 7 and 11."},{"role":"user","content":"Start the checks together if possible."},{"role":"assistant","tool_calls":[{"id":"call_c572d0695a1a444483c45001","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 3}"}},{"id":"call_bdec8ecf95d54de6b6fb1979","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 7}"}},{"id":"call_26f726a082b64563ac23b3d3","type":"function","function":{"name":"task_status","arguments":"{\"task_id\": 11}"}}]},{"role":"user","content":"Actually, I only need task 7's reference. The other checks can finish in the background."},{"role":"user","content":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}],"stream":false,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"id":"chatcmpl-2ff5e479-803d-9dad-a2b4-ac5f45c11279","object":"chat.completion","created":1797624883,"model":"qwen4-max","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The tool results haven''t come back yet. I shouldn''t claim anything. I''m still waiting.","content":"Still waiting on task 7''s result — I don''t have its reference yet. I''ll share it as soon as it comes back."},"finish_reason":"stop","logprobs":null}],"usage":{"prompt_tokens":416,"total_tokens":466,"completion_tokens":50,"prompt_tokens_details":{"cached_tokens":256,"text_tokens":416},"completion_tokens_details":{"reasoning_tokens":20}}}'
+        headers:
+            Content-Type:
+                - application/json
+            Req-Arrive-Time:
+                - "1797624883118"
+            Req-Cost-Time:
+                - "2159"
+            Resp-Start-Time:
+                - "1797624885278"
+            Server:
+                - istio-envoy
+            Vary:
+                - Accept-Encoding
+            X-Dashscope-Finished:
+                - "true"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-13d2fbb87ef5e50529d139965a3317c3-8e8987e447f8ca59-01
+            X-Envoy-Upstream-Service-Time:
+                - "2159"
+        status: 200 OK
+        code: 200
+        duration: 2.418s

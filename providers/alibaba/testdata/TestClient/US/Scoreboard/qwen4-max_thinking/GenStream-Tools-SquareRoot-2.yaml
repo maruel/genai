@@ -1,0 +1,65 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 863
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."},{"role":"assistant","tool_calls":[{"id":"call_f4f5959174694649a34061b3","type":"function","function":{"name":"square_root","arguments":"{\"number\": 132413}"}}]},{"role":"tool","content":"363.89","tool_call_id":"call_f4f5959174694649a34061b3"}],"stream":true,"stream_options":{"include_usage":true},"tool_choice":"none","tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-612c5907-ef1a-4e89-a378-59df9270e5cd","created":1797625050,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-612c5907-ef1a-4e89-a378-59df9270e5cd","object":"chat.completion.chunk","created":1797625050,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-612c5907-ef1a-4e89-a378-59df9270e5cd","object":"chat.completion.chunk","created":1797625050,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" tool returned 363","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-612c5907-ef1a-4e89-a378-59df9270e5cd","object":"chat.completion.chunk","created":1797625050,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":".89. Reply with","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-612c5907-ef1a-4e89-a378-59df9270e5cd","object":"chat.completion.chunk","created":1797625050,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"3","reasoning_content":" only the result."},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-612c5907-ef1a-4e89-a378-59df9270e5cd","object":"chat.completion.chunk","created":1797625050,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"63.89","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-612c5907-ef1a-4e89-a378-59df9270e5cd","object":"chat.completion.chunk","created":1797625050,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-612c5907-ef1a-4e89-a378-59df9270e5cd","object":"chat.completion.chunk","created":1797625050,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":103,"total_tokens":128,"completion_tokens":25,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":103},"completion_tokens_details":{"reasoning_tokens":17}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797625049929"
+            Req-Cost-Time:
+                - "1518"
+            Resp-Start-Time:
+                - "1797625051448"
+            Server:
+                - istio-envoy
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-9a370dc4ece154ad52ffb3e952da8d5d-d6f562c023ee6e66-01
+            X-Envoy-Upstream-Service-Time:
+                - "1518"
+        status: 200 OK
+        code: 200
+        duration: 1.537s

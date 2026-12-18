@@ -1,0 +1,151 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 322
+        host: dashscope-intl.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Search the web to tell who is currently the Prime Minister of Canada. Only search for one result. Give only the name with no explanation."}],"stream":true,"stream_options":{"include_usage":true},"enable_search":true,"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","created":1797625091,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"The","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" user asks","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" me","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" to search the web.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" I don't have a search","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" tool available in","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" this conversation. I should answer","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" based on my knowledge.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" The current Prime","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Minister of Canada is Mark Car","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"ney (since","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" March 2025","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"). The user wants only the","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" name,","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" no explanation. But","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" I can't search — no","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" tools","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" available","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". I should give","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" the name.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" However","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", honesty: I cannot","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" search","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". But instruction","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" says give","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" only name","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". I'll give","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" \"","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"Mark Carney\".\n\nGiven","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" knowledge","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" cutoff, Mark Carney became","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" PM March","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" 14, 2","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"025, won","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" election","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" April 28","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":", 2025","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":". So answer","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Mark","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" Carney.\n\n","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"Should I note","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" I","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" can't search? The user","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" wants only the name. Minimal","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" compliance","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":":","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" \"Mark Carney\". I","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" think that's fine.","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"Mark Carney","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-9292c71d-16d4-9a43-9cf9-1e2fe0068a31","object":"chat.completion.chunk","created":1797625091,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":50,"total_tokens":222,"completion_tokens":172,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":50},"completion_tokens_details":{"reasoning_tokens":167}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797625091501"
+            Req-Cost-Time:
+                - "1679"
+            Resp-Start-Time:
+                - "1797625093181"
+            Server:
+                - istio-envoy
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-723986a142eaf815ef026fed3c060d6f-87df04909bf855bc-01
+            X-Envoy-Upstream-Service-Time:
+                - "1679"
+        status: 200 OK
+        code: 200
+        duration: 1.993s

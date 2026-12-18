@@ -17,19 +17,22 @@ interactions:
         proto: HTTP/2.0
         proto_major: 2
         proto_minor: 0
-        content_length: 311
-        body: '{"models":[{"name":"jev-latest","description":"The latest iteration of TypeSafe''s System One Model: Jev","release_date":"2026-09-10T18:38:01.391457+00:00"},{"name":"jev-preview","description":"A preview version of `jev-latest`: should be better in most ways","release_date":"2026-09-10T18:39:06.057655+00:00"}]}'
+        content_length: -1
+        uncompressed: true
+        body: '{"models":[{"name":"jev-latest","description":"The latest iteration of TypeSafe''s System One Model: Jev","release_date":"2026-10-22T02:00:00+00:00"},{"name":"jev-preview","description":"Preview the next version of Jev before it gets promoted to jev-latest. Most of the time this is the same as jev-latest","release_date":"2026-10-14T20:14:00+00:00"}]}'
         headers:
-            Content-Length:
-                - "311"
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6c0caba9d311f03-EWR
             Content-Type:
                 - application/json
             Server:
-                - istio-envoy
-            X-Envoy-Upstream-Service-Time:
-                - "25"
+                - cloudflare
             X-Typesafe-Request-Id:
-                - req_01a0b225512978a98a83a196f54eb833
+                - req_01a28ac3f0a970848fd64cb902abc7f1
         status: 200 OK
         code: 200
-        duration: 250ms
+        duration: 268ms

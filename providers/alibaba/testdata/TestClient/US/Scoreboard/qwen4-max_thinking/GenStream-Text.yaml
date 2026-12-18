@@ -1,0 +1,63 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 193
+        host: dashscope-us.aliyuncs.com
+        body: |
+            {"model":"qwen4-max","messages":[{"role":"user","content":"Say hello. Use only one word."}],"stream":true,"stream_options":{"include_usage":true},"enable_thinking":true,"thinking_budget":1024}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: |+
+            data: {"model":"qwen4-max","id":"chatcmpl-c0d5248a-a458-48cd-931d-66276f115fe5","created":1797624848,"object":"chat.completion.chunk","usage":null,"choices":[{"logprobs":null,"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":null}]}
+
+            data: {"id":"chatcmpl-c0d5248a-a458-48cd-931d-66276f115fe5","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":"One","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c0d5248a-a458-48cd-931d-66276f115fe5","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" word:","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c0d5248a-a458-48cd-931d-66276f115fe5","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"reasoning_content":" \"Hello.\"","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c0d5248a-a458-48cd-931d-66276f115fe5","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"Hello.","reasoning_content":""},"logprobs":null,"finish_reason":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c0d5248a-a458-48cd-931d-66276f115fe5","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[{"index":0,"delta":{"content":"","reasoning_content":""},"finish_reason":"stop","logprobs":null}],"usage":null}
+
+            data: {"id":"chatcmpl-c0d5248a-a458-48cd-931d-66276f115fe5","object":"chat.completion.chunk","created":1797624848,"model":"qwen4-max","choices":[],"usage":{"prompt_tokens":30,"total_tokens":40,"completion_tokens":10,"prompt_tokens_details":{"cached_tokens":0,"text_tokens":30},"completion_tokens_details":{"reasoning_tokens":6}}}
+
+            data: [DONE]
+
+        headers:
+            Content-Type:
+                - text/event-stream;charset=utf-8
+            Req-Arrive-Time:
+                - "1797624848195"
+            Req-Cost-Time:
+                - "1158"
+            Resp-Start-Time:
+                - "1797624849353"
+            Server:
+                - istio-envoy
+            X-Accel-Buffering:
+                - "no"
+            X-Dashscope-Finished:
+                - "false"
+            X-Dashscope-Timeout:
+                - "3600"
+            X-Dashscope-Traceresponse:
+                - 00-90a777246e01c3f3d8671d62517c595b-768814f2897d5a8b-01
+            X-Envoy-Upstream-Service-Time:
+                - "1158"
+        status: 200 OK
+        code: 200
+        duration: 1.375s

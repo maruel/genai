@@ -1,0 +1,65 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 814
+        host: inference.baseten.co
+        body: |
+            {"model":"zai-org/GLM-5.4","messages":[{"role":"user","content":"Use the get_hostname tool to get the machine's hostname and reply with only the hostname. Do not give an explanation."},{"role":"assistant","tool_calls":[{"type":"function","id":"chatcmpl-tool-4fc2a1b4a7ab4d3ba1a82ab9e4bcfaef","function":{"name":"get_hostname","arguments":"{}"}}]},{"role":"tool","content":"genai-smoke","tool_call_id":"chatcmpl-tool-4fc2a1b4a7ab4d3ba1a82ab9e4bcfaef","name":"get_hostname"}],"tool_choice":"auto","tools":[{"type":"function","function":{"name":"get_hostname","description":"Returns the machine's hostname","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{},"additionalProperties":false,"type":"object"}}}],"parallel_tool_calls":true,"chat_template_args":{"enable_thinking":true}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://inference.baseten.co/v1/chat/completions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 507
+        body: '{"id":"chatcmpl-9d7d5b198c3c4cadb8e2be22863a8900","choices":[{"index":0,"message":{"content":"genai-smoke","role":"assistant"},"finish_reason":"stop"}],"created":1797625089,"model":"zai-org/GLM-5.4","object":"chat.completion","usage":{"prompt_tokens":202,"completion_tokens":6,"total_tokens":208,"prompt_tokens_details":{"audio_tokens":0,"cached_tokens":128,"image_tokens":0},"completion_tokens_details":{"accepted_prediction_tokens":4,"audio_tokens":0,"reasoning_tokens":0,"rejected_prediction_tokens":0}}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000
+            Content-Length:
+                - "507"
+            Content-Type:
+                - application/json
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains
+            Vary:
+                - Origin,Origin
+            Via:
+                - 1.1 google
+            X-Baseten-Accepted-At:
+                - "1797625089446"
+            X-Baseten-Dyn-Decode-Dp-Rank:
+                - "0"
+            X-Baseten-Dyn-Prefill-Dp-Rank:
+                - "5"
+            X-Baseten-Dyn-Prefill-Worker-Id:
+                - "5073483457866273421"
+            X-Baseten-Dyn-Worker-Id:
+                - "9209195290676202058"
+            X-Baseten-Received-At:
+                - "1797625089446"
+            X-Baseten-Replica-Id:
+                - 6d88be-decode-bfccd6b9d-lzk9t
+            X-Baseten-Request-Id:
+                - a945f01a28ace0da67e078c13c93b1cccfefb
+            X-Baseten-Sent-At:
+                - "1797625090213"
+            X-Ratelimit-Limit-Requests:
+                - "120"
+            X-Ratelimit-Limit-Tokens:
+                - "500000"
+            X-Ratelimit-Remaining-Requests:
+                - "54"
+            X-Ratelimit-Remaining-Tokens:
+                - "499795"
+        status: 200 OK
+        code: 200
+        duration: 804ms

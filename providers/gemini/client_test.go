@@ -41,6 +41,7 @@ import (
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
+	"github.com/maruel/genai/internal/realtime"
 	"github.com/maruel/genai/internal/realtimetest"
 	"github.com/maruel/genai/providers/gemini"
 	"github.com/maruel/genai/scoreboard"
@@ -251,7 +252,21 @@ func TestClient(t *testing.T) {
 			t.Fatal(err)
 		}
 		// The resumed connection accepts the result of the previous connection's call.
-		s2, err := r.ConnectRealtime(ctx, append(opts, &gemini.RealtimeOption{ResumeHandle: handle, ResumeToolCalls: []genai.ToolCall{call}})...)
+		resume := slices.Concat(opts, []genai.RealtimeOption{&gemini.RealtimeOption{ResumeHandle: handle, ResumeToolCalls: []genai.ToolCall{call}}})
+		s2, err := r.ConnectRealtime(ctx, resume...)
+		if ce, ok := errors.AsType[*realtime.CloseError](err); ok && ce.Code == 1008 && strings.Contains(ce.Reason, "already connected to an existing client") {
+			// Observed live once: Gemini had not yet released s1's session when the
+			// resume arrived, and a retry passed. The refusal keeps its fixture, so a
+			// replay takes this path only when its recording did, without the wait.
+			if _, replay := s1.(interface{ IsReplay() bool }); !replay {
+				select {
+				case <-ctx.Done():
+					t.Fatal(ctx.Err())
+				case <-time.After(2 * time.Second):
+				}
+			}
+			s2, err = r.ConnectRealtime(ctx, resume...)
+		}
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -2800,14 +2815,14 @@ func TestClient(t *testing.T) {
 			}
 			// Realtime sessions have no reasoning mode; the scoreboard owns their
 			// Reason value so qualification selects each realtime scenario.
-			realtime := false
+			live := false
 			for i := range sb.Realtime {
 				if sb.Realtime[i].Realtime != nil && slices.Contains(sb.Realtime[i].Models, id) {
 					models = append(models, scoreboard.Model{Model: id, Reason: sb.Realtime[i].Reason})
-					realtime = true
+					live = true
 				}
 			}
-			if realtime {
+			if live {
 				continue
 			}
 			if strings.HasPrefix(id, "gemini-decision-") {

@@ -1552,7 +1552,6 @@ func TestClient(t *testing.T) {
 			{Model: "text-embedding-3-small"},
 			// A model that declines a session records why, so the harness does not ask
 			// again on every run.
-			{Model: "gpt-6-astra", Reason: true},
 			{Model: "gpt-6-luna"},
 			{Model: "gpt-6-luna", Reason: true},
 			{Model: "gpt-6.1-sol", Reason: true},

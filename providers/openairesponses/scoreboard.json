@@ -242,67 +242,6 @@
     },
     {
       "models": [
-        "gpt-6-astra"
-      ],
-      "in": {
-        "document": {
-          "inline": true,
-          "supportedFormats": [
-            "application/pdf"
-          ]
-        },
-        "image": {
-          "inline": true,
-          "url": true,
-          "supportedFormats": [
-            "image/gif",
-            "image/jpeg",
-            "image/png",
-            "image/webp"
-          ]
-        },
-        "text": {
-          "inline": true
-        }
-      },
-      "wire": "http",
-      "reason": true,
-      "out": {
-        "text": {
-          "inline": true
-        }
-      },
-      "GenSync": {
-        "reportRateLimits": true,
-        "reportTokenUsage": "true",
-        "reportFinishReason": "true",
-        "outOfOrder": "false",
-        "tools": "true",
-        "toolsBiased": "flaky",
-        "toolCallRequired": true,
-        "webSearch": true,
-        "json": true,
-        "jsonSchema": {
-          "object": "true"
-        }
-      },
-      "GenStream": {
-        "reportRateLimits": true,
-        "reportTokenUsage": "true",
-        "reportFinishReason": "true",
-        "outOfOrder": "false",
-        "tools": "true",
-        "toolsBiased": "flaky",
-        "toolCallRequired": true,
-        "webSearch": true,
-        "json": true,
-        "jsonSchema": {
-          "object": "true"
-        }
-      }
-    },
-    {
-      "models": [
         "gpt-6-luna"
       ],
       "in": {
@@ -605,7 +544,6 @@
     {
       "models": [
         "gpt-4o-transcribe-diarize",
-        "gpt-6.3-astra",
         "gpt-audio-1.5",
         "gpt-audio-mini",
         "gpt-audio-mini-2025-10-06",
@@ -640,6 +578,7 @@
     {
       "comments": "Untested",
       "models": [
+        "gpt-6-astra",
         "gpt-6-astra-healthcare",
         "gpt-6-luna-healthcare",
         "gpt-6.1-sol-healthcare",

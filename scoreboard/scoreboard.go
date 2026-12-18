@@ -472,6 +472,14 @@ type RealtimeFunctionality struct {
 	// genai.RealtimeOptionTranscription, instead of a conversation. A non-nil
 	// empty value requests its qualification.
 	Transcription *RealtimeTranscription `json:"transcription,omitzero"`
+
+	// TODO: declare an untested model's session kind, conversation or
+	// transcription, with an explicit Kind field on the Realtime row instead of
+	// Transcription's empty marker, so declaring it never doubles as a qualification
+	// request. The harness then picks the scenario from Kind, cmd/scoreboard's
+	// realtimeTableRows places queued rows by it, and Validate rejects a
+	// measurement whose kind differs from the declared one.
+
 	// InputTranscript reports when a conversation sent transcripts of the
 	// user's speech.
 	InputTranscript InputTranscript `json:"inputTranscript,omitzero"`

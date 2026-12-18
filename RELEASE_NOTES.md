@@ -1,5 +1,11 @@
 # Pending genai release notes
 
+- websocketrecord records the server's close status and reason as a final
+  `{"dir":"<","type":"close",...}` fixture line and replays them, so a
+  recorded refusal by close, such as Gemini Live's 1008 for a model without
+  bidiGenerateContent, replays as the same close instead of a normal one.
+  Fixtures without the line replay as before; older releases reject fixtures
+  that contain it.
 - Breaking: gemini Live sessions enable sliding-window context compression by
   default, so they outlive the context window by dropping the oldest turns, as
   OpenAI Realtime's default truncation does, and audio sessions no longer end

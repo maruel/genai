@@ -778,7 +778,7 @@
       "models": [
         "gemini-flash-lite-latest"
       ],
-      "refused": "the session closed without a message",
+      "refused": "realtime WebSocket closed (status 1008): \"models/gemini-flash-lite-latest is not found for API version v1beta, or is not supported for bidiGenerateContent. Call Mode\"",
       "wire": "session",
       "reason": true
     }

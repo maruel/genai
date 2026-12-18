@@ -20,7 +20,12 @@
 //	{"dir":">","msg":"{\"type\":\"request\"}"}
 //	{"dir":"<","type":"binary","data":"AQID"}
 //
-// Text messages omit the type. Binary messages use base64 data.
+// Text messages omit the type. Binary messages use base64 data. A "close" line
+// records the status and reason of the server's close frame; replay closes the
+// client with them. It is the last line, and a fixture without one ends with a
+// normal closure.
+//
+//	{"dir":"<","type":"close","code":1008,"reason":"model not found"}
 package websocketrecord
 
 import (
@@ -40,6 +45,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/coder/websocket"
 
@@ -65,6 +71,9 @@ type message struct {
 	Data    []byte      `json:"data,omitempty"`
 	Status  int         `json:"status,omitzero"`
 	Headers http.Header `json:"headers,omitempty"`
+	// Code and Reason are the server's close status and reason.
+	Code   websocket.StatusCode `json:"code,omitzero"`
+	Reason string               `json:"reason,omitzero"`
 }
 
 func (m *message) payload() []byte {
@@ -90,6 +99,15 @@ func (m *message) validate() error {
 	}
 	if m.Dir != ">" && m.Dir != "<" {
 		return fmt.Errorf("websocketrecord: invalid fixture direction %q", m.Dir)
+	}
+	if m.Type == "close" {
+		if m.Dir != "<" || m.Code == 0 || m.Msg != "" || m.Data != nil {
+			return errors.New("websocketrecord: close line must come from the server with a code and no message")
+		}
+		return nil
+	}
+	if m.Code != 0 || m.Reason != "" {
+		return errors.New("websocketrecord: message line carries a close status")
 	}
 	switch m.Type {
 	case "", "text":
@@ -279,6 +297,9 @@ func (r *Recorder) load() error {
 			r.handshake = m.Headers
 			continue
 		}
+		if len(r.lines) != 0 && r.lines[len(r.lines)-1].Type == "close" {
+			return errors.New("websocketrecord: fixture line after the close")
+		}
 		r.lines = append(r.lines, m)
 	}
 	if err := sc.Err(); err != nil {
@@ -355,13 +376,7 @@ func (r *Recorder) recordHandshake(resp *http.Response) error {
 		}
 		h[k] = v
 	}
-	m := message{Dir: "=", Status: resp.StatusCode, Headers: h}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.enc != nil {
-		return json.MarshalEncode(r.enc, &m)
-	}
-	return errors.New("websocketrecord: not recording")
+	return r.write(&message{Dir: "=", Status: resp.StatusCode, Headers: h})
 }
 
 // handshakeHeader reports whether a header belongs to the WebSocket handshake and
@@ -378,9 +393,11 @@ func handshakeHeader(k string) bool {
 func (r *Recorder) relayBoth(ctx context.Context, c, u *websocket.Conn) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	// clientClosed keeps the server's echo of a client close out of the fixture.
+	var clientClosed atomic.Bool
 	errs := make(chan error, 2)
-	go func() { errs <- r.relay(ctx, c, u, ">") }()
-	go func() { errs <- r.relay(ctx, u, c, "<") }()
+	go func() { errs <- r.relay(ctx, c, u, ">", &clientClosed) }()
+	go func() { errs <- r.relay(ctx, u, c, "<", &clientClosed) }()
 	<-errs //nolint:errcheck // Either relay ending triggers shutdown of both sides.
 	cancel()
 	<-errs //nolint:errcheck // Wait for the other relay to finish cleanup.
@@ -389,12 +406,18 @@ func (r *Recorder) relayBoth(ctx context.Context, c, u *websocket.Conn) {
 // relay forwards src's messages to dst. When src closes with a status, relay
 // closes dst with the same status and reason before returning, so that the
 // client sees why the provider ended the session; the handler's CloseNow would
-// otherwise leave it an abnormal closure.
-func (r *Recorder) relay(ctx context.Context, src, dst *websocket.Conn, dir string) error {
+// otherwise leave it an abnormal closure. It records the server's close so a
+// replay ends the same way, unless the client closed first.
+func (r *Recorder) relay(ctx context.Context, src, dst *websocket.Conn, dir string, clientClosed *atomic.Bool) error {
 	for {
 		typ, data, err := src.Read(ctx)
 		if err != nil {
 			if ce, ok := errors.AsType[websocket.CloseError](err); ok {
+				if dir == ">" {
+					clientClosed.Store(true)
+				} else if !clientClosed.Load() {
+					err = errors.Join(err, r.write(&message{Dir: dir, Type: "close", Code: ce.Code, Reason: ce.Reason}))
+				}
 				_ = dst.Close(ce.Code, ce.Reason)
 			}
 			return err
@@ -430,6 +453,12 @@ func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn) {
 				return
 			}
 		case "<":
+			if m.Type == "close" {
+				// Mirror relay: the same status, and the same failure for a status
+				// that cannot be sent.
+				_ = c.Close(m.Code, m.Reason)
+				return
+			}
 			payload := m.payload()
 			if r.Normalize != nil {
 				payload = r.Normalize(m.messageType(), payload)
@@ -459,12 +488,17 @@ func (r *Recorder) record(dir string, typ websocket.MessageType, data []byte) er
 	} else {
 		m.Msg = string(data)
 	}
+	return r.write(&m)
+}
+
+// write appends m to the fixture.
+func (r *Recorder) write(m *message) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.enc == nil {
 		return errors.New("websocketrecord: not recording")
 	}
-	return json.MarshalEncode(r.enc, &m)
+	return json.MarshalEncode(r.enc, m)
 }
 
 func (r *Recorder) upstreamURL(req *http.Request) (string, error) {

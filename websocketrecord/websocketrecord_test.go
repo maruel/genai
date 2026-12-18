@@ -162,11 +162,15 @@ func TestNew(t *testing.T) {
 		t.Parallel()
 
 		for name, data := range map[string]string{
-			"invalid_json":      "not json\n",
-			"invalid_direction": `{"dir":"?","msg":"x"}` + "\n",
-			"invalid_type":      `{"dir":">","type":"other","msg":"x"}` + "\n",
-			"text_with_data":    `{"dir":">","msg":"x","data":"AQ=="}` + "\n",
-			"binary_with_text":  `{"dir":">","type":"binary","msg":"x"}` + "\n",
+			"invalid_json":       "not json\n",
+			"invalid_direction":  `{"dir":"?","msg":"x"}` + "\n",
+			"invalid_type":       `{"dir":">","type":"other","msg":"x"}` + "\n",
+			"text_with_data":     `{"dir":">","msg":"x","data":"AQ=="}` + "\n",
+			"binary_with_text":   `{"dir":">","type":"binary","msg":"x"}` + "\n",
+			"client_close":       `{"dir":">","type":"close","code":1000}` + "\n",
+			"close_without_code": `{"dir":"<","type":"close","reason":"x"}` + "\n",
+			"text_with_code":     `{"dir":"<","msg":"x","code":1000}` + "\n",
+			"line_after_close":   `{"dir":"<","type":"close","code":1008}` + "\n" + `{"dir":"<","msg":"x"}` + "\n",
 		} {
 			t.Run(name, func(t *testing.T) {
 				t.Parallel()
@@ -229,20 +233,57 @@ func TestRecorder(t *testing.T) {
 				_ = c.Close(websocket.StatusInternalError, "Your prepayment credits are depleted")
 			}))
 			t.Cleanup(srv.Close)
-			rec := newRecorder(t, filepath.Join(t.TempDir(), "test"), "ws"+strings.TrimPrefix(srv.URL, "http"))
+			assertClose := func(t *testing.T, url string) {
+				c, _, err := websocket.Dial(t.Context(), url, nil) //nolint:bodyclose // coder/websocket owns the response body.
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = c.CloseNow() })
+				_, _, err = c.Read(t.Context())
+				if ce, ok := errors.AsType[websocket.CloseError](err); !ok || ce.Code != websocket.StatusInternalError || ce.Reason != "Your prepayment credits are depleted" {
+					t.Fatalf("Read() = %v, want the upstream close", err)
+				}
+			}
+			path := filepath.Join(t.TempDir(), "test")
+			rec := newRecorder(t, path, "ws"+strings.TrimPrefix(srv.URL, "http"))
+			assertClose(t, rec.WSURL())
+			if err := rec.Close(); err != nil {
+				t.Fatal(err)
+			}
+			replay := newRecorder(t, path, "")
 			t.Cleanup(func() {
-				if err := rec.Close(); err != nil {
+				if err := replay.Close(); err != nil {
 					t.Error(err)
 				}
 			})
+			if !replay.IsReplay() {
+				t.Fatal("expected replay mode")
+			}
+			assertClose(t, replay.WSURL())
+		})
+		t.Run("client_close", func(t *testing.T) {
+			t.Parallel()
+
+			// The server echoes a client's close; the fixture must not hold it, or a
+			// replay would depend on which side closed first.
+			path := filepath.Join(t.TempDir(), "test")
+			rec := newRecorder(t, path, echoServer(t))
 			c, _, err := websocket.Dial(t.Context(), rec.WSURL(), nil) //nolint:bodyclose // coder/websocket owns the response body.
 			if err != nil {
 				t.Fatal(err)
 			}
-			t.Cleanup(func() { _ = c.CloseNow() })
-			_, _, err = c.Read(t.Context())
-			if ce, ok := errors.AsType[websocket.CloseError](err); !ok || ce.Code != websocket.StatusInternalError || ce.Reason != "Your prepayment credits are depleted" {
-				t.Fatalf("Read() = %v, want the upstream close", err)
+			if err := c.Close(websocket.StatusNormalClosure, "bye"); err != nil {
+				t.Fatal(err)
+			}
+			if err := rec.Close(); err != nil {
+				t.Fatal(err)
+			}
+			data, err := os.ReadFile(path + ".ndjson") //nolint:gosec // Test-owned path.
+			if err != nil {
+				t.Fatal(err)
+			}
+			if lines := strings.Split(strings.TrimSpace(string(data)), "\n"); len(lines) != 1 || !strings.HasPrefix(lines[0], `{"dir":"="`) {
+				t.Fatalf("fixture:\n%s", data)
 			}
 		})
 	})

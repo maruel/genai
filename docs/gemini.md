@@ -4,10 +4,10 @@
 
 | Model                                         | ➛In    | Out➛   | Tool | Cancel | Input transcript | Voices | Hz in/out | Limits | Usage |
 | --------------------------------------------- | ------ | ------ | ---- | ------ | ---------------- | ------ | --------- | ------ | ----- |
-| gemini-3.8-live                               | 🎤💬📸 | 🎤     | ✅⏳ | ❌     | auto             | 30     | 16k/24k   | ❌     | ✅    |
+| gemini-3.8-live                               | 🎤💬📸 | 🎤     | ✅⏳ | ❌     | auto             | 2150   | 16k/24k   | ❌     | ✅    |
 | gemini-3.8-live-extended-thinking🧠            | 🎤💬📸 | 🎤     | ✅   | ❌     | auto             | 30     | 16k/24k   | ❌     | ✅    |
-| gemini-4-live🧠                                | 🎤💬📸 | 🎤     | ✅   | ❌     | auto             | 30     | 16k/24k   | ❌     | ✅    |
-| gemini-4-live                                 | 🎤💬📸 | 🎤     | ✅⏳ | ❌     | auto             | 30     | 16k/24k   | ❌     | ✅    |
+| gemini-4-live🧠                                | 🎤💬📸 | 🎤     | ✅   | ❌     | auto             | 2150   | 16k/24k   | ❌     | ✅    |
+| gemini-4-live                                 | 🎤💬📸 | 🎤     | ✅⏳ | ❌     | auto             | 2150   | 16k/24k   | ❌     | ✅    |
 | gemini-2.5-flash-native-audio-latest          | ?      | ?      | ?    | ?      | ?                | ?      | ?         | ?      | ?     |
 | gemini-2.5-flash-native-audio-preview-09-2025 | ?      | ?      | ?    | ?      | ?                | ?      | ?         | ?      | ?     |
 | gemini-2.5-flash-native-audio-preview-12-2025 | ?      | ?      | ?    | ?      | ?                | ?      | ?         | ?      | ?     |
@@ -31,7 +31,7 @@
 - Cancel: Cancels a running response
 - Input transcript: Sends transcripts of the user's speech
     - auto: without a request
-- Voices: Number of voices the provider advertises
+- Voices: Number of voices the session accepts: the provider's voice-listing catalog when a catalog voice spoke, otherwise the documented voices
 - Hz in/out: Native input and output sample rates; other accepted output rates in parentheses
 - Limits: Returns the rate limits, including the remaining quota
 - Usage: Reports token usage

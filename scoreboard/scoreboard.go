@@ -443,9 +443,14 @@ func (f *EmbeddingFunctionality) Validate() error {
 type RealtimeFunctionality struct {
 	// Cost means that the provider reports monetary cost in session usage.
 	Cost bool `json:"cost,omitzero"`
-	// Voices lists sorted, unique provider-advertised voice IDs.
-	// Empty means the catalog is unknown.
+	// Voices lists sorted, unique voice IDs that the provider documents for
+	// realtime sessions. Empty means they are unknown. It is a short list a user
+	// can pick from.
 	Voices []string `json:"voices,omitzero"`
+	// CatalogVoices reports that a session that named a voice from the
+	// provider's voice-listing catalog, not among Voices, spoke with it; see
+	// [Score.VoiceCatalog] for the catalog's size.
+	CatalogVoices bool `json:"catalogVoices,omitzero"`
 	// InputSampleRate is the native mono PCM16LE input rate in Hz.
 	InputSampleRate int `json:"inputSampleRate,omitzero"`
 	// OutputSampleRate is the native mono PCM16LE output rate in Hz.
@@ -520,7 +525,7 @@ func (f *RealtimeFunctionality) Validate() error {
 
 // empty reports whether f is a qualification marker without measurements.
 func (f *RealtimeFunctionality) empty() bool {
-	return len(f.Voices) == 0 && f.InputSampleRate == 0 && f.OutputSampleRate == 0 && len(f.OutputSampleRates) == 0 &&
+	return len(f.Voices) == 0 && !f.CatalogVoices && f.InputSampleRate == 0 && f.OutputSampleRate == 0 && len(f.OutputSampleRates) == 0 &&
 		!f.Cost && !f.CancelResponse && f.Tools == False && !f.ReportRateLimits && f.ReportTokenUsage == False &&
 		(f.Transcription == nil || *f.Transcription == RealtimeTranscription{}) &&
 		f.InputTranscript == InputTranscriptNone && !f.InputTranscriptUsage && !f.AsyncTools

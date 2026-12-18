@@ -130,7 +130,7 @@ var realtimeLegend = []legendEntry{
 		{key: "on request", text: "on request: only with RealtimeOptionAudio.InputTranscription"},
 		{key: "auto💲", also: []string{"request💲"}, text: "💲: a separate transcription model reports its own usage"},
 	}},
-	{key: "Voices", text: "Voices: Number of voices the provider advertises"},
+	{key: "Voices", text: "Voices: Number of voices the session accepts: the provider's voice-listing catalog when a catalog voice spoke, otherwise the documented voices"},
 	{key: "Hz in/out", text: "Hz in/out: Native input and output sample rates; other accepted output rates in parentheses"},
 	legendLimits,
 	legendUsage,
@@ -814,7 +814,9 @@ func realtimeTableRows(sb *scoreboard.Score) ([]tableRealtimeRow, []tableTranscr
 			if row.InputTranscript != "" && f.InputTranscriptUsage {
 				row.InputTranscript += "💲"
 			}
-			if len(f.Voices) != 0 {
+			if f.CatalogVoices && sb.VoiceCatalog != 0 {
+				row.Voices = strconv.Itoa(sb.VoiceCatalog)
+			} else if len(f.Voices) != 0 {
 				row.Voices = strconv.Itoa(len(f.Voices))
 			}
 			fillEmptyFields(&row, "❌")

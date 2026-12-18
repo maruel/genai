@@ -139,8 +139,11 @@ func (SystemOne) Run(ctx context.Context, rec Recorder, m scoreboard.Model, wire
 
 // Realtime measures a realtime session.
 type Realtime struct {
-	// Voices lists provider-advertised voice IDs to include in the scoreboard.
+	// Voices lists the voice IDs the provider documents for realtime sessions.
 	Voices []string
+	// CatalogVoice names a voice from the provider's voice-listing catalog, not
+	// among Voices, for [RealtimeProbeCatalogVoice]. Empty skips the probe.
+	CatalogVoice string
 }
 
 // Wires implements [Family].
@@ -209,7 +212,7 @@ func (r Realtime) Run(ctx context.Context, rec Recorder, _ scoreboard.Model, wir
 	if want != nil && want.Realtime != nil && want.Realtime.Transcription != nil {
 		return RunTranscriptionScenario(ctx, c)
 	}
-	sc, usage, err := RunRealtimeScenario(ctx, c, reasoning)
+	sc, usage, err := RunRealtimeScenario(ctx, c, reasoning, r.CatalogVoice)
 	if err != nil {
 		return sc, usage, err
 	}

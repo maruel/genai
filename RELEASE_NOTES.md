@@ -34,6 +34,17 @@
   `smoke.RealtimeOutputRates` except the native one; a rate refused before
   connecting opens no session. The scoreboard table shows them in parentheses
   after the native rates, such as `16k/24k (16k, 48k)`.
+- `scoreboard.Score.VoiceCatalog` counts the prebuilt voices that the
+  provider's voice-listing API returns; gemini's `ListVoices` returned 2150 on
+  2026-12-17. `scoreboard.RealtimeFunctionality.CatalogVoices` records per
+  model that a session spoke with a catalog voice outside `Voices`, which keeps
+  the short list of voices the provider documents for realtime sessions. smoke
+  measures it with a `catalog_voice` probe: `RunRealtimeScenario` takes the
+  voice as a new argument, and `smoketest.RunOptions.RealtimeCatalogVoice`
+  supplies it per model. The scoreboard table shows the catalog size in the
+  Voices cell of models whose catalog voice spoke.
+- gemini `ListVoicesRequest.LanguageCode` filters the catalog on the Gemini
+  API endpoint, unlike the Cloud Text-to-Speech list method.
 - websocketrecord records the server's close status and reason as a final
   `{"dir":"<","type":"close",...}` fixture line and replays them, so a
   recorded refusal by close, such as Gemini Live's 1008 for a model without

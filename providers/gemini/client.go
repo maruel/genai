@@ -1093,9 +1093,13 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 // Filters use case-insensitive exact matches, except Search, which matches
 // substrings of display names and descriptions.
 type ListVoicesRequest struct {
-	Accent       []string
-	Context      []string
-	Gender       []VoiceGender
+	Accent  []string
+	Context []string
+	Gender  []VoiceGender
+	// LanguageCode filters on BCP-47 codes such as fr-CA. The Gemini API
+	// endpoint applies it, unlike the Cloud Text-to-Speech list method, which
+	// rejects it: recorded 2026-12-18, type=prebuilt with fr-CA returned the 68
+	// fr-CA voices of the 2150-voice catalog and no other.
 	LanguageCode []string
 	Persona      []string
 	Pitch        []VoicePitch

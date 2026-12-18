@@ -21,7 +21,7 @@
 - Input transcript: Sends transcripts of the user's speech
     - on request: only with RealtimeOptionAudio.InputTranscription
     - 💲: a separate transcription model reports its own usage
-- Voices: Number of voices the provider advertises
+- Voices: Number of voices the session accepts: the provider's voice-listing catalog when a catalog voice spoke, otherwise the documented voices
 - Hz in/out: Native input and output sample rates; other accepted output rates in parentheses
 - Limits: Returns the rate limits, including the remaining quota
 - Usage: Reports token usage

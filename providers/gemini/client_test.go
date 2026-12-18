@@ -2465,6 +2465,26 @@ func TestClient(t *testing.T) {
 					t.Fatalf("pagination did not advance: %+v", voices)
 				}
 			})
+			t.Run("language", func(t *testing.T) {
+				t.Parallel()
+
+				c := internaltest.AssertType[*gemini.Client](t, getClient(t, "gemini-3.8-live"))
+				n, other := 0, 0
+				for v, err := range c.ListVoices(t.Context(), &gemini.ListVoicesRequest{PageSize: 1000, LanguageCode: []string{"fr-CA"}, Type: []gemini.VoiceType{gemini.VoiceTypePrebuilt}}) {
+					if err != nil {
+						t.Fatal(err)
+					}
+					n++
+					if v.LanguageCode != "fr-CA" {
+						other++
+					}
+				}
+				// Recorded 2026-12-18: 68 voices, as many as the unfiltered catalog
+				// holds for fr-CA.
+				if n == 0 || other != 0 {
+					t.Fatalf("voices=%d, of which %d not fr-CA", n, other)
+				}
+			})
 			t.Run("filters", func(t *testing.T) {
 				t.Parallel()
 
@@ -2786,8 +2806,9 @@ func TestClient(t *testing.T) {
 		t.Parallel()
 
 		c := getClient(t, "")
-		// The voice library also contains TTS-only voices. Select the documented
-		// Live voices from the catalog for the realtime scoreboard.
+		// The scoreboard names the documented Live voices, counts every prebuilt
+		// voice in the catalog, and probes the first en-US catalog voice that is not
+		// a Live voice.
 		// https://ai.google.dev/gemini-api/docs/live-api/capabilities#change-voice-and-language
 		// https://ai.google.dev/gemini-api/docs/speech-generation#voices
 		liveVoices := []string{
@@ -2797,18 +2818,23 @@ func TestClient(t *testing.T) {
 			"Rasalgethi", "Sadachbia", "Sadaltager", "Schedar", "Sulafat", "Umbriel",
 			"Vindemiatrix", "Zephyr", "Zubenelgenubi",
 		}
-		var voices []string
+		var voices, catalog []string
+		listed := 0
 		for v, err := range internaltest.AssertType[*gemini.Client](t, c).ListVoices(t.Context(), &gemini.ListVoicesRequest{PageSize: 1000, Type: []gemini.VoiceType{gemini.VoiceTypePrebuilt}}) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			listed++
 			if slices.Contains(liveVoices, v.DisplayName) {
 				voices = append(voices, v.ID)
+			} else if v.LanguageCode == "en-US" {
+				catalog = append(catalog, v.ID)
 			}
 		}
-		if len(voices) != len(liveVoices) {
-			t.Fatalf("catalog has %d of %d documented Live voices", len(voices), len(liveVoices))
+		if len(voices) != len(liveVoices) || len(catalog) == 0 {
+			t.Fatalf("catalog has %d of %d documented Live voices and %d other en-US voices", len(voices), len(liveVoices), len(catalog))
 		}
+		catalogVoice := slices.Min(catalog)
 		mdls, err := c.ListModels(t.Context())
 		if err != nil {
 			t.Fatal(err)
@@ -2905,7 +2931,15 @@ func TestClient(t *testing.T) {
 			}
 			return rec
 		}
-		smoketest.Run(t, smoke.HTTPSession(testRecorder.Records, getClientRT), models, &smoketest.RunOptions{RealtimeVoices: voices, Qualify: []scoreboard.Model{
+		smoketest.Run(t, smoke.HTTPSession(testRecorder.Records, getClientRT), models, &smoketest.RunOptions{RealtimeVoices: voices, VoiceCatalog: listed, RealtimeCatalogVoice: func(m scoreboard.Model) string {
+			// https://aistudio.google.com/docs/live-api/capabilities lists the
+			// extended voice library (over 2,000 preset voices) for gemini-4-live and
+			// gemini-3.8-live, and 30 preset voices for the others.
+			if m.Model == "gemini-4-live" || (m.Model == "gemini-3.8-live" && !m.Reason) {
+				return catalogVoice
+			}
+			return ""
+		}, Qualify: []scoreboard.Model{
 			{Model: "gemini-embedding-2"},
 			// A model that declines a session records why, so the harness does not ask
 			// again on every run.

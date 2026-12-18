@@ -8,6 +8,7 @@
   ],
   "country": "US",
   "dashboardURL": "http://aistudio.google.com",
+  "voiceCatalog": 2150,
   "chat": [
     {
       "models": [
@@ -583,6 +584,7 @@
           "zephyr",
           "zubenelgenubi"
         ],
+        "catalogVoices": true,
         "inputSampleRate": 16000,
         "outputSampleRate": 24000,
         "tools": "true",
@@ -710,6 +712,7 @@
           "zephyr",
           "zubenelgenubi"
         ],
+        "catalogVoices": true,
         "inputSampleRate": 16000,
         "outputSampleRate": 24000,
         "tools": "true",
@@ -772,6 +775,7 @@
           "zephyr",
           "zubenelgenubi"
         ],
+        "catalogVoices": true,
         "inputSampleRate": 16000,
         "outputSampleRate": 24000,
         "tools": "true",

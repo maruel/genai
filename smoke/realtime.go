@@ -55,6 +55,11 @@ const (
 	// audio turn. It runs only when no other session sent an input transcript
 	// unrequested.
 	RealtimeProbeInputTranscript RealtimeProbe = "input_transcript"
+	// RealtimeProbeCatalogVoice names a voice from the provider's voice-listing
+	// catalog that the session does not document and asks for a one-word spoken
+	// reply with an output transcript. It runs last; a factory without such a
+	// voice refuses it with [base.ErrNotSupported].
+	RealtimeProbeCatalogVoice RealtimeProbe = "catalog_voice"
 )
 
 // OutputRate returns the rate a [RealtimeProbeOutputRate] probe requests, or 0
@@ -128,6 +133,9 @@ type RealtimeReport struct {
 	// OutputSampleRates lists the requested output rates other than the native
 	// one at which a session opened and spoke, in ascending order.
 	OutputSampleRates []int
+	// CatalogVoiceSpoke reports that the session of [RealtimeProbeCatalogVoice]
+	// spoke with an output transcript.
+	CatalogVoiceSpoke bool
 	// AsyncToolTurnEnded reports that a tool probe's turn ended after the call of
 	// its [genai.RealtimeTool.Async] tool and before the result, and that the
 	// result then started the answer.
@@ -167,7 +175,9 @@ type RealtimeReplay interface {
 // without failing the run. When the setup session outputs audio, one session
 // per other rate in [RealtimeOutputRates] requests that output rate and asks for
 // a one-word spoken reply; the rates that spoke are reported in
-// OutputSampleRates, and a refused rate costs no session. Audio probes use
+// OutputSampleRates, and a refused rate costs no session. A last session names
+// a catalog voice the factory supplies and requires a spoken reply with an
+// output transcript; a factory without one refuses it. Audio probes use
 // recorded speech and are skipped
 // when the session does not accept audio turns. A provider that rejects tools or omits ToolResults skips both tool
 // probes; a provider that rejects one tool output modality skips only that probe.
@@ -314,7 +324,59 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 		}
 		report.Probes = append(report.Probes, res)
 	}
+	res, err = realtimeCatalogVoice(ctx, f, &report)
+	if err != nil {
+		return report, err
+	}
+	report.Probes = append(report.Probes, res)
 	return report, nil
+}
+
+// realtimeCatalogVoice runs [RealtimeProbeCatalogVoice]. A refusal, before or
+// at connection, skips it; a reply without audio or transcript fails it
+// without failing the run.
+func realtimeCatalogVoice(ctx context.Context, f RealtimeSessionFactory, report *RealtimeReport) (RealtimeProbeResult, error) {
+	probe := RealtimeProbeCatalogVoice
+	res := RealtimeProbeResult{Probe: probe}
+	if report.Info.OutputFormat.SampleRate == 0 {
+		res.Skipped = true
+		res.Reason = "session does not output audio"
+		return res, nil
+	}
+	s, err := f(ctx, probe, nil)
+	if err != nil {
+		_, unsupported := errors.AsType[*base.ErrNotSupported](err)
+		_, closed := errors.AsType[*realtime.CloseError](err)
+		if unsupported || closed {
+			res.Skipped = true
+		} else {
+			res.Failed = true
+		}
+		res.Reason = err.Error()
+		return res, nil
+	}
+	info := s.Info()
+	err = realtimeValidateInfo(&info)
+	var ev *realtimeEvents
+	if err == nil {
+		ev = newRealtimeEvents(ctx, s, report)
+		err = realtimeSpeak(ctx, ev, s, probe)
+		ev.release()
+	}
+	if cerr := s.Close(); cerr != nil {
+		return res, errors.Join(err, cerr)
+	}
+	switch {
+	case err != nil:
+		res.Failed = true
+		res.Reason = err.Error()
+	case !ev.outputTranscript:
+		res.Failed = true
+		res.Reason = "no output transcript arrived"
+	default:
+		report.CatalogVoiceSpoke = true
+	}
+	return res, nil
 }
 
 // realtimeOutputRatePrompt asks for the shortest spoken reply.
@@ -488,10 +550,12 @@ func RealtimeSupported(ctx context.Context, c genai.Provider) (ok bool, reason s
 // are WebSocket conversations, not HTTP requests; provider tests record them
 // separately. Audio turns are paced at playback speed unless the session
 // reports through [RealtimeReplay] that it replays a recording.
+// catalogVoice, when set, names a voice from the provider's voice-listing
+// catalog for [RealtimeProbeCatalogVoice]; empty skips the probe.
 // A previously recorded tool result must keep passing. A model that never
 // recorded one records a failed audio probe instead of failing the run. A Flaky
 // result stays Flaky across later passes and failures.
-func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (scoreboard.Realtime, genai.Usage, error) {
+func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, catalogVoice string) (scoreboard.Realtime, genai.Usage, error) {
 	var usage genai.Usage
 	model := c.ModelID()
 	sc := scoreboard.Realtime{Models: []string{model}, Reason: reason,
@@ -533,6 +597,11 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (sc
 			connOpts = append(connOpts, genai.Modalities{genai.ModalityAudio})
 		case RealtimeProbeInputTranscript:
 			connOpts = append(connOpts, &genai.RealtimeOptionAudio{InputTranscription: true})
+		case RealtimeProbeCatalogVoice:
+			if catalogVoice == "" {
+				return nil, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.Voice"}}
+			}
+			connOpts = append(connOpts, &genai.RealtimeOptionAudio{Voice: catalogVoice, OutputTranscription: true})
 		case RealtimeProbeSetup, RealtimeProbeText, RealtimeProbeReuse, RealtimeProbeCancellation, RealtimeProbeAudio, RealtimeProbeTranscription:
 		}
 		if len(tools) != 0 {
@@ -586,6 +655,7 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (sc
 		InputTranscriptUsage: report.InputTranscriptUsage,
 		AsyncTools:           report.AsyncToolTurnEnded,
 		OutputSampleRates:    report.OutputSampleRates,
+		CatalogVoices:        report.CatalogVoiceSpoke,
 	}
 	switch {
 	case report.InputTranscriptUnrequested:
@@ -1100,6 +1170,8 @@ type realtimeEvents struct {
 	// inputFinal reports that a final input transcript arrived; it carries the
 	// transcription usage, when there is any.
 	inputFinal bool
+	// outputTranscript reports that a nonempty output transcript arrived.
+	outputTranscript bool
 }
 
 // newRealtimeEvents starts consuming the session's events.
@@ -1173,6 +1245,8 @@ func (e *realtimeEvents) awaitUntil(probe RealtimeProbe, timer <-chan time.Time,
 		switch ev.Kind {
 		case genai.RealtimeEventContentAudio:
 			e.report.OutputAudio = e.report.OutputAudio || len(ev.Content.Audio) != 0
+		case genai.RealtimeEventTranscriptOutput:
+			e.outputTranscript = e.outputTranscript || ev.Content.Text != ""
 		case genai.RealtimeEventContentText:
 			e.report.OutputText = e.report.OutputText || ev.Content.Text != ""
 		case genai.RealtimeEventContentReasoning:

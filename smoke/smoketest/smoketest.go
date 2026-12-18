@@ -55,8 +55,17 @@ var updateScoreboard = flag.Bool("update-scoreboard", false, "Update scoreboard.
 
 // RunOptions configures optional behavior of Run.
 type RunOptions struct {
-	// RealtimeVoices supplies provider-advertised voice IDs for the scoreboard.
+	// RealtimeVoices supplies the voice IDs the provider documents for realtime
+	// sessions.
 	RealtimeVoices []string
+	// RealtimeCatalogVoice returns a voice from the provider's voice-listing
+	// catalog, not among RealtimeVoices, for the catalog voice probe of model m,
+	// or "" to skip it.
+	RealtimeCatalogVoice func(m scoreboard.Model) string
+	// VoiceCatalog is the number of prebuilt voices the provider's voice-listing
+	// API returned, or zero without such an API. It sets
+	// [scoreboard.Score.VoiceCatalog].
+	VoiceCatalog int
 	// ScoreboardFile overrides the default scoreboard filename ("scoreboard.json").
 	ScoreboardFile string
 	// Qualify lists untested models that update mode should smoke test. Model output
@@ -133,7 +142,7 @@ func Run(t *testing.T, rf smoke.RecorderFactory, models []scoreboard.Model, opts
 	addKeys(allKeys, sb.Realtime)
 
 	usage := genai.Usage{}
-	measured := collected{}
+	measured := collected{VoiceCatalog: opts.VoiceCatalog}
 	failed := false
 	for _, m := range models {
 		if !t.Run(m.String(), func(t *testing.T) {
@@ -154,7 +163,7 @@ func Run(t *testing.T, rf smoke.RecorderFactory, models []scoreboard.Model, opts
 			view.Chat = append(slices.Clone(sb.Chat), measured.Chat...)
 			measured.Embed = append(measured.Embed, runSection(ctx, t, r, m, smoke.Embed{}, sb.Embed, &view, qualify, queued, false, tolerate, &usage, nil)...)
 			measured.SystemOne = append(measured.SystemOne, runSection(ctx, t, r, m, smoke.SystemOne{}, sb.SystemOne, &view, qualify, queued, false, tolerate, &usage, nil)...)
-			measured.Realtime = append(measured.Realtime, runSection(ctx, t, r, m, smoke.Realtime{Voices: opts.RealtimeVoices}, sb.Realtime, &view, qualify, queued, false, tolerate, &usage, nil)...)
+			measured.Realtime = append(measured.Realtime, runSection(ctx, t, r, m, smoke.Realtime{Voices: opts.RealtimeVoices, CatalogVoice: catalogVoice(opts, m)}, sb.Realtime, &view, qualify, queued, false, tolerate, &usage, nil)...)
 		}) {
 			failed = true
 		}
@@ -224,6 +233,8 @@ type collected struct {
 	Embed     []scoreboard.Embed
 	SystemOne []scoreboard.SystemOne
 	Realtime  []scoreboard.Realtime
+	// VoiceCatalog replaces scoreboard.Score.VoiceCatalog when nonzero.
+	VoiceCatalog int
 }
 
 func (c *collected) total() []int {
@@ -549,7 +560,10 @@ func generateUpdatedScoreboard(t testing.TB, scoreboardPath string, measured *co
 	for _, m := range staleModels {
 		stale[m] = struct{}{}
 	}
-	newScore := scoreboard.Score{Warnings: oldScore.Warnings, Country: oldScore.Country, DashboardURL: oldScore.DashboardURL}
+	newScore := scoreboard.Score{Warnings: oldScore.Warnings, Country: oldScore.Country, DashboardURL: oldScore.DashboardURL, VoiceCatalog: oldScore.VoiceCatalog}
+	if measured.VoiceCatalog != 0 {
+		newScore.VoiceCatalog = measured.VoiceCatalog
+	}
 	newScore.Chat = mergeSection(t, oldScore.Chat, measured.Chat, stale, filtered, served)
 	newScore.Embed = mergeSection(t, oldScore.Embed, measured.Embed, stale, filtered, served)
 	newScore.SystemOne = mergeSection(t, oldScore.SystemOne, measured.SystemOne, stale, filtered, served)
@@ -804,4 +818,12 @@ func unexpectedRecordings(dir string, used map[string]struct{}) ([]string, error
 	})
 	slices.Sort(extra)
 	return extra, err
+}
+
+// catalogVoice returns the catalog voice opts names for m, or "".
+func catalogVoice(opts *RunOptions, m scoreboard.Model) string {
+	if opts.RealtimeCatalogVoice == nil {
+		return ""
+	}
+	return opts.RealtimeCatalogVoice(m)
 }

@@ -373,6 +373,11 @@ type Score struct {
 	Country string `json:"country"`
 	// DashboardURL is the URL to the provider's dashboard, if available.
 	DashboardURL string `json:"dashboardURL"`
+	// VoiceCatalog is the number of prebuilt voices the provider's voice-listing
+	// API returns, across languages and models. Zero means the provider has no
+	// such API. The names are not recorded; query the API for them.
+	// [RealtimeFunctionality.CatalogVoices] reports which models accept them.
+	VoiceCatalog int `json:"voiceCatalog,omitzero"`
 
 	Chat      []Chat      `json:"chat,omitzero,omitempty"`
 	Embed     []Embed     `json:"embed,omitzero,omitempty"`
@@ -485,6 +490,9 @@ func outputs[T any, PT rowPointer[T]](rows []T, model string) []Modality {
 
 // Validate returns an error if the Score is not correctly configured.
 func (s *Score) Validate() error {
+	if s.VoiceCatalog < 0 {
+		return errors.New("voice catalog must not be negative")
+	}
 	if err := validateSection[Chat](s.Chat); err != nil {
 		return fmt.Errorf("chat: %w", err)
 	}

@@ -54,7 +54,8 @@ func TestRealtimeTableRows(t *testing.T) {
 	audio := map[scoreboard.Modality]scoreboard.ModalCapability{scoreboard.ModalityAudio: {Inline: true}}
 	text := map[scoreboard.Modality]scoreboard.ModalCapability{scoreboard.ModalityText: {Inline: true}}
 	sb := scoreboard.Score{
-		Chat: []scoreboard.Chat{{Models: []string{"chat"}, GenSync: &scoreboard.Functionality{}}},
+		VoiceCatalog: 2150,
+		Chat:         []scoreboard.Chat{{Models: []string{"chat"}, GenSync: &scoreboard.Functionality{}}},
 		Realtime: []scoreboard.Realtime{
 			{Models: []string{"live"}, Reason: true, In: audio, Out: audio, Realtime: &scoreboard.RealtimeFunctionality{
 				Tools: scoreboard.True, AsyncTools: true, CancelResponse: true, InputTranscript: scoreboard.InputTranscriptUnrequested,
@@ -62,7 +63,7 @@ func TestRealtimeTableRows(t *testing.T) {
 			}},
 			{Models: []string{"billed"}, In: audio, Out: audio, Realtime: &scoreboard.RealtimeFunctionality{
 				Tools: scoreboard.Flaky, InputTranscript: scoreboard.InputTranscriptRequested, InputTranscriptUsage: true,
-				InputSampleRate: 24000, OutputSampleRate: 22050, ReportRateLimits: true, Cost: true,
+				InputSampleRate: 24000, OutputSampleRate: 22050, ReportRateLimits: true, Cost: true, Voices: []string{"a"}, CatalogVoices: true,
 			}},
 			{Models: []string{"plain"}, In: audio, Out: audio, Realtime: &scoreboard.RealtimeFunctionality{}},
 			{Models: []string{"stt"}, In: audio, Out: text, Realtime: &scoreboard.RealtimeFunctionality{
@@ -78,7 +79,7 @@ func TestRealtimeTableRows(t *testing.T) {
 	}
 	conversations, transcriptions := realtimeTableRows(&sb)
 	wantConversations := []tableRealtimeRow{
-		{Model: "billed", Inputs: "🎤", Outputs: "🎤", Tools: "💨", Cancel: "❌", InputTranscript: "on request💲", Voices: "❌", Rates: "24k/22.05k", RateLimits: "✅", Usage: "💲"},
+		{Model: "billed", Inputs: "🎤", Outputs: "🎤", Tools: "💨", Cancel: "❌", InputTranscript: "on request💲", Voices: "2150", Rates: "24k/22.05k", RateLimits: "✅", Usage: "💲"},
 		{Model: "live🧠", Inputs: "🎤", Outputs: "🎤", Tools: "✅⏳", Cancel: "✅", InputTranscript: "auto", Voices: "2", Rates: "16k/24k (16k, 48k)", RateLimits: "❌", Usage: "✅"},
 		{Model: "plain", Inputs: "🎤", Outputs: "🎤", Tools: "❌", Cancel: "❌", InputTranscript: "❌", Voices: "❌", Rates: "❌", RateLimits: "❌", Usage: "❌"},
 		{Model: "queued", Inputs: "?", Outputs: "?", Tools: "?", Cancel: "?", InputTranscript: "?", Voices: "?", Rates: "?", RateLimits: "?", Usage: "?"},

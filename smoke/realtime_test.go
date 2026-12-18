@@ -44,6 +44,14 @@ var fakeRateProbes = []smoke.RealtimeProbe{
 	smoke.RealtimeProbeOutputRate(44100), smoke.RealtimeProbeOutputRate(48000),
 }
 
+// fakeCatalogTurn is a one-word spoken reply with its transcript.
+var fakeCatalogTurn = []genai.RealtimeEvent{
+	{Kind: genai.RealtimeEventTranscriptOutput, Content: genai.RealtimeContent{Text: "Hello."}},
+	{Kind: genai.RealtimeEventContentAudio, Content: genai.RealtimeContent{Audio: []byte{1, 0}}},
+	{Kind: genai.RealtimeEventGenerationDone},
+	{Kind: genai.RealtimeEventTurnDone},
+}
+
 // fakeImageTurn is the answer to the image prompt.
 var fakeImageTurn = []genai.RealtimeEvent{
 	{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Text: "banana"}},
@@ -167,6 +175,11 @@ type fakeRealtimeFactory struct {
 	rateProbes []int
 	// rateSessions lists the sessions the output rate probes opened, in order.
 	rateSessions []*realtimetest.FakeSession
+	// catalogTurn scripts the catalog voice probe's reply; nil refuses the probe
+	// before connecting.
+	catalogTurn []genai.RealtimeEvent
+	// catalogSession is the session the catalog voice probe opened.
+	catalogSession *realtimetest.FakeSession
 }
 
 func newFakeRealtimeFactory(t *testing.T) *fakeRealtimeFactory {
@@ -189,6 +202,21 @@ func newFakeRealtimeFactory(t *testing.T) *fakeRealtimeFactory {
 func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProbe, tools []genai.RealtimeTool) (genai.RealtimeSession, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	if probe == smoke.RealtimeProbeCatalogVoice {
+		if f.catalogTurn == nil {
+			return nil, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.Voice"}}
+		}
+		s := realtimetest.NewFakeSession(f.info)
+		s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
+			if v, ok := in.(genai.RealtimeInputContent); ok && v.Text == "Say hello. Use only one word." {
+				return f.catalogTurn
+			}
+			f.t.Fatalf("unexpected input %v", in)
+			return nil
+		}
+		f.catalogSession = s
+		return s, nil
 	}
 	if rate := probe.OutputRate(); rate != 0 {
 		f.rateProbes = append(f.rateProbes, rate)
@@ -350,7 +378,7 @@ func TestRunRealtime(t *testing.T) {
 			if !cmp.Equal(report.Info, fakeRealtimeInfo) {
 				t.Fatalf("info=%+v", report.Info)
 			}
-			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript, fakeRateProbes[0], fakeRateProbes[1], fakeRateProbes[2], fakeRateProbes[3], fakeRateProbes[4]}
+			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript, fakeRateProbes[0], fakeRateProbes[1], fakeRateProbes[2], fakeRateProbes[3], fakeRateProbes[4], smoke.RealtimeProbeCatalogVoice}
 			if got := ranProbes(&report); !slices.Equal(got, want) {
 				t.Fatalf("probes=%v, want %v", got, want)
 			}
@@ -446,7 +474,7 @@ func TestRunRealtime(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript, fakeRateProbes[0], fakeRateProbes[1], fakeRateProbes[2], fakeRateProbes[3], fakeRateProbes[4]}
+			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript, fakeRateProbes[0], fakeRateProbes[1], fakeRateProbes[2], fakeRateProbes[3], fakeRateProbes[4], smoke.RealtimeProbeCatalogVoice}
 			if got := ranProbes(&report); !slices.Equal(got, want) {
 				t.Fatalf("probes=%v, want %v", got, want)
 			}
@@ -680,6 +708,47 @@ func TestRunRealtime(t *testing.T) {
 			v, ok := f.rateSessions[0].Sent[0].(genai.RealtimeInputContent)
 			if len(f.rateSessions[0].Sent) != 1 || !ok || !v.Generate || v.Text != "Say hello. Use only one word." {
 				t.Fatalf("sent=%v", f.rateSessions[0].Sent)
+			}
+		})
+		t.Run("catalog voice", func(t *testing.T) {
+			t.Parallel()
+
+			f := newFakeRealtimeFactory(t)
+			f.catalogTurn = fakeCatalogTurn
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r := probeResult(t, &report, smoke.RealtimeProbeCatalogVoice); r.Skipped || r.Failed {
+				t.Fatalf("catalog voice %+v", r)
+			}
+			if !report.CatalogVoiceSpoke || f.catalogSession == nil {
+				t.Fatalf("report %+v", report)
+			}
+		})
+		t.Run("catalog voice without transcript", func(t *testing.T) {
+			t.Parallel()
+
+			f := newFakeRealtimeFactory(t)
+			f.catalogTurn = fakeCatalogTurn[1:]
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r := probeResult(t, &report, smoke.RealtimeProbeCatalogVoice); !r.Failed || report.CatalogVoiceSpoke {
+				t.Fatalf("catalog voice %+v", r)
+			}
+		})
+		t.Run("catalog voice refused", func(t *testing.T) {
+			t.Parallel()
+
+			f := newFakeRealtimeFactory(t)
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r := probeResult(t, &report, smoke.RealtimeProbeCatalogVoice); !r.Skipped || f.catalogSession != nil {
+				t.Fatalf("catalog voice %+v", r)
 			}
 		})
 		t.Run("output rate without audio", func(t *testing.T) {
@@ -1304,9 +1373,12 @@ func (p *realtimeProvider) ConnectRealtime(ctx context.Context, opts ...genai.Re
 			if r := v.OutputFormat.SampleRate; r != 0 {
 				probe = smoke.RealtimeProbeOutputRate(r)
 			}
+			if v.Voice != "" {
+				probe = smoke.RealtimeProbeCatalogVoice
+			}
 		}
 	}
-	if probe.OutputRate() == 0 {
+	if probe.OutputRate() == 0 && probe != smoke.RealtimeProbeCatalogVoice {
 		p.opens = append(p.opens, opts)
 	}
 	return p.f.open(ctx, probe, tools)
@@ -1389,7 +1461,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 			t.Parallel()
 
 			p := &realtimeProvider{f: newFakeRealtimeFactory(t), model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}
-			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false)
+			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1457,7 +1529,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 				{Kind: genai.RealtimeEventTurnDone},
 			}
 			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}
-			sc, usage, err := smoke.RunRealtimeScenario(t.Context(), p, false)
+			sc, usage, err := smoke.RunRealtimeScenario(t.Context(), p, false, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1480,7 +1552,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 			f.info.Capabilities.AudioCommit = true
 			f.audioTool = fakeToolCalls
 			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}
-			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false)
+			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1502,7 +1574,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 			delete(score.Realtime[0].Out, genai.ModalityText)
 			delete(score.Realtime[0].Out, genai.ModalityAudio)
 			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: score}
-			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false)
+			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1518,7 +1590,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 				f := newFakeRealtimeFactory(t)
 				f.toolPrompt = fakeAsyncToolCalls
 				p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}
-				sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false)
+				sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, "")
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1527,13 +1599,45 @@ func TestRunRealtimeScenario(t *testing.T) {
 				}
 			})
 		})
+		t.Run("catalog voice", func(t *testing.T) {
+			t.Parallel()
+
+			for _, tc := range []struct {
+				name  string
+				turn  []genai.RealtimeEvent
+				voice string
+				want  bool
+			}{
+				{"spoke", fakeCatalogTurn, "en-us-voice", true},
+				{"without transcript", fakeCatalogTurn[1:], "en-us-voice", false},
+				{"no voice", fakeCatalogTurn, "", false},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
+					f := newFakeRealtimeFactory(t)
+					f.catalogTurn = tc.turn
+					p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}
+					sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, tc.voice)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if sc.Realtime == nil || sc.Realtime.CatalogVoices != tc.want {
+						t.Fatalf("realtime=%+v", sc.Realtime)
+					}
+					if (f.catalogSession != nil) != (tc.voice != "") {
+						t.Fatalf("catalog session %v", f.catalogSession)
+					}
+				})
+			}
+		})
 		t.Run("output rates", func(t *testing.T) {
 			t.Parallel()
 
 			f := newFakeRealtimeFactory(t)
 			f.outputRates = []int{16000, 48000}
 			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}
-			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false)
+			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1550,7 +1654,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 			score := realtimeScoreboard()
 			score.Realtime[0].Reason = true
 			p := &realtimeProvider{f: newFakeRealtimeFactory(t), model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: score}
-			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, true)
+			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, true, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1576,7 +1680,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 			t.Parallel()
 
 			p := &realtimeProvider{f: newFakeRealtimeFactory(t), model: "model"}
-			if sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false); err == nil || sc.Realtime != nil {
+			if sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, ""); err == nil || sc.Realtime != nil {
 				t.Fatalf("scenario=%+v err=%v", sc, err)
 			}
 		})
@@ -1585,7 +1689,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 			t.Parallel()
 
 			p := &realtimeProvider{f: newFakeRealtimeFactory(t), caps: genai.ProviderCapabilities{Realtime: true}}
-			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false); err == nil {
+			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, ""); err == nil {
 				t.Fatal("missing model accepted")
 			}
 		})
@@ -1610,7 +1714,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 					score := realtimeScoreboard()
 					score.Realtime[0].Realtime.Tools = scoreboard.Flaky
 					p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: score}
-					sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false)
+					sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, "")
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -1629,7 +1733,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 			score := realtimeScoreboard()
 			score.Realtime[0].In[genai.ModalityImage] = scoreboard.ModalCapability{Inline: true}
 			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: score}
-			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false); err == nil || !strings.Contains(err.Error(), "image input regressed") {
+			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, ""); err == nil || !strings.Contains(err.Error(), "image input regressed") {
 				t.Fatalf("err=%v", err)
 			}
 		})
@@ -1646,10 +1750,10 @@ func TestRunRealtimeScenario(t *testing.T) {
 				{Models: []string{"model"}, In: map[scoreboard.Modality]scoreboard.ModalCapability{}, Realtime: &scoreboard.RealtimeFunctionality{}},
 			}}
 			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: score}
-			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false); err != nil {
+			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, ""); err != nil {
 				t.Fatalf("non-thinking mode inherited the thinking result: %v", err)
 			}
-			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, true); err == nil || !strings.Contains(err.Error(), "image input regressed") {
+			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, true, ""); err == nil || !strings.Contains(err.Error(), "image input regressed") {
 				t.Fatalf("thinking mode err=%v", err)
 			}
 		})
@@ -1668,7 +1772,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 					score := realtimeScoreboard()
 					score.Realtime[0].Realtime.AsyncTools = true
 					p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: score}
-					if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false); err == nil || !strings.Contains(err.Error(), "async tools regressed") {
+					if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, ""); err == nil || !strings.Contains(err.Error(), "async tools regressed") {
 						t.Fatalf("err=%v", err)
 					}
 				})
@@ -1682,7 +1786,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 			score := realtimeScoreboard()
 			score.Realtime[0].Realtime.Tools = scoreboard.True
 			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: score}
-			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false); err == nil || !strings.Contains(err.Error(), "regressed") {
+			if _, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, ""); err == nil || !strings.Contains(err.Error(), "regressed") {
 				t.Fatalf("err=%v", err)
 			}
 		})

@@ -445,6 +445,24 @@ interactions:
                   "thinking": true
                 },
                 {
+                  "name": "models/gemini-nano-banana-3",
+                  "version": "3.0",
+                  "displayName": "Nano Banana 3",
+                  "description": "Gemini Nano Banana 3.",
+                  "inputTokenLimit": 131072,
+                  "outputTokenLimit": 65536,
+                  "supportedGenerationMethods": [
+                    "generateContent",
+                    "countTokens",
+                    "batchGenerateContent"
+                  ],
+                  "temperature": 1,
+                  "topP": 0.95,
+                  "topK": 64,
+                  "maxTemperature": 1,
+                  "thinking": true
+                },
+                {
                   "name": "models/gemini-3.5-flash",
                   "version": "3.5-flash-05-2026",
                   "displayName": "Gemini 3.5 Flash",
@@ -503,7 +521,7 @@ interactions:
                   "name": "models/gemini-omni-1.1-flash",
                   "version": "001",
                   "displayName": "Gemini Omni 1.1 Flash",
-                  "description": "Gemini Omni 1.1 Flash ",
+                  "description": "Gemini Omni 1.1 Flash",
                   "inputTokenLimit": 131072,
                   "outputTokenLimit": 65536,
                   "supportedGenerationMethods": [
@@ -727,6 +745,23 @@ interactions:
                   "maxTemperature": 2
                 },
                 {
+                  "name": "models/lyria-4",
+                  "version": "4.0",
+                  "displayName": "Lyria 4",
+                  "description": "Music Generation model",
+                  "inputTokenLimit": 1048576,
+                  "outputTokenLimit": 65536,
+                  "supportedGenerationMethods": [
+                    "generateContent",
+                    "countTokens"
+                  ],
+                  "temperature": 1,
+                  "topP": 0.95,
+                  "topK": 64,
+                  "maxTemperature": 2,
+                  "thinking": true
+                },
+                {
                   "name": "models/gemini-3.1-flash-tts-preview",
                   "version": "3.1-flash-tts-preview",
                   "displayName": "Gemini 3.1 Flash TTS Preview",
@@ -812,6 +847,22 @@ interactions:
                   "topK": 64,
                   "maxTemperature": 2,
                   "thinking": true
+                },
+                {
+                  "name": "models/gemini-transcribe-1",
+                  "version": "gemini-transcribe-1",
+                  "displayName": "Gemini Transcribe 1",
+                  "description": "Gemini Transcribe 1",
+                  "inputTokenLimit": 1048576,
+                  "outputTokenLimit": 262144,
+                  "supportedGenerationMethods": [
+                    "generateContent",
+                    "countTokens"
+                  ],
+                  "temperature": 1,
+                  "topP": 0.95,
+                  "topK": 64,
+                  "maxTemperature": 2
                 },
                 {
                   "name": "models/antigravity-preview-05-2026",
@@ -1068,6 +1119,28 @@ interactions:
                   "thinking": true
                 },
                 {
+                  "name": "models/gemini-live-1",
+                  "version": "gemini-live-1",
+                  "displayName": "Gemini Live 1",
+                  "description": "Gemini Live 1",
+                  "inputTokenLimit": 131072,
+                  "outputTokenLimit": 65536,
+                  "temperature": 1,
+                  "topP": 0.95,
+                  "topK": 64,
+                  "maxTemperature": 2,
+                  "thinking": true
+                },
+                {
+                  "name": "models/gemini-live-duplex-1",
+                  "version": "gemini-live-duplex-1",
+                  "displayName": "Gemini Live Duplex 1",
+                  "description": "Gemini Live Duplex 1",
+                  "inputTokenLimit": 1048576,
+                  "outputTokenLimit": 65536,
+                  "thinking": true
+                },
+                {
                   "name": "models/genie-4",
                   "version": "001",
                   "displayName": "Genie 4",
@@ -1121,21 +1194,36 @@ interactions:
                   "maxTemperature": 2
                 },
                 {
-                  "name": "models/lyria-realtime-exp",
-                  "version": "lyria-realtime-exp",
-                  "displayName": "Lyria Realtime Experimental",
-                  "description": "Lyria Realtime Experimental",
-                  "inputTokenLimit": 1048576,
-                  "outputTokenLimit": 65536,
+                  "name": "models/gemini-transcribe-live-1",
+                  "version": "gemini-transcribe-live-1",
+                  "displayName": "Gemini Transcribe Live 1",
+                  "description": "Gemini Transcribe Live 1",
+                  "inputTokenLimit": 32768,
+                  "outputTokenLimit": 8192,
                   "supportedGenerationMethods": [
-                    "bidiGenerateMusic"
-                  ]
+                    "bidiGenerateContent"
+                  ],
+                  "temperature": 1,
+                  "topP": 0.95,
+                  "topK": 64,
+                  "maxTemperature": 2
                 },
                 {
                   "name": "models/gemini-decision-1",
                   "version": "gemini-decision-1",
                   "displayName": "Gemini Decision 1",
                   "description": "Gemini Decision 1",
+                  "inputTokenLimit": 262144,
+                  "outputTokenLimit": 1,
+                  "supportedGenerationMethods": [
+                    "createDecision"
+                  ]
+                },
+                {
+                  "name": "models/gemini-decision-2",
+                  "version": "gemini-decision-2",
+                  "displayName": "Gemini Decision 2",
+                  "description": "Gemini Decision 2",
                   "inputTokenLimit": 262144,
                   "outputTokenLimit": 1,
                   "supportedGenerationMethods": [
@@ -1152,7 +1240,7 @@ interactions:
             Server:
                 - scaffolding on HTTPServer2
             Server-Timing:
-                - gfet4t7; dur=62
+                - gfet4t7; dur=98
             Vary:
                 - Origin
                 - X-Origin
@@ -1165,4 +1253,4 @@ interactions:
                 - "0"
         status: 200 OK
         code: 200
-        duration: 118ms
+        duration: 145ms

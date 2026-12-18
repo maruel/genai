@@ -368,13 +368,12 @@
         "gemini-3.1-flash-lite",
         "gemini-3.1-flash-lite-image",
         "gemini-3.1-flash-lite-preview",
-        "gemini-3.1-flash-live-preview",
         "gemini-3.1-flash-tts-preview",
         "gemini-3.1-pro-preview",
         "gemini-3.1-pro-preview-customtools",
         "gemini-3.5-flash",
-        "gemini-3.5-live-translate-preview",
         "gemini-3.8-live",
+        "gemini-decision-2",
         "gemini-embedding-exp",
         "gemini-embedding-exp-03-07",
         "gemini-exp-1206",
@@ -391,6 +390,7 @@
         "genie-4",
         "lyria-3-clip-preview",
         "lyria-3.5",
+        "lyria-4",
         "lyria-realtime-exp",
         "text-embedding-004",
         "veo-2.0-generate-001",
@@ -409,13 +409,11 @@
         "gemini-3.1-flash-image-preview",
         "gemini-3.1-flash-lite",
         "gemini-3.1-flash-lite-preview",
-        "gemini-3.1-flash-live-preview",
         "gemini-3.1-flash-tts-preview",
         "gemini-3.1-pro-preview",
         "gemini-3.1-pro-preview-customtools",
         "gemini-3.5-flash",
         "gemini-3.5-flash-lite",
-        "gemini-3.5-live-translate-preview",
         "gemini-3.5-transcribe",
         "gemini-3.5-transcribe-live",
         "gemini-3.6-flash",
@@ -425,15 +423,17 @@
         "gemini-3.8-flash-tts",
         "gemini-3.8-live-extended-thinking",
         "gemini-4-argon",
-        "gemini-4-live-translate",
         "gemini-flash-latest",
+        "gemini-live-1",
+        "gemini-live-duplex-1",
         "gemini-nano-banana-2.1",
+        "gemini-nano-banana-3",
         "gemini-omni-1.1-flash",
         "gemini-omni-1.2-flash",
         "gemini-omni-flash-preview",
         "gemini-pro-latest",
         "gemini-robotics-er-2-preview",
-        "gemini-robotics-er-2-streaming-preview"
+        "gemini-transcribe-1"
       ],
       "wire": "http",
       "reason": true
@@ -781,6 +781,60 @@
       "refused": "realtime WebSocket closed (status 1008): \"models/gemini-flash-lite-latest is not found for API version v1beta, or is not supported for bidiGenerateContent. Call Mode\"",
       "wire": "session",
       "reason": true
+    },
+    {
+      "comments": "Transcription session: recognizes speech without a response.",
+      "models": [
+        "gemini-transcribe-live-1"
+      ],
+      "in": {
+        "audio": {
+          "inline": true
+        }
+      },
+      "wire": "session",
+      "out": {
+        "text": {
+          "inline": true
+        }
+      },
+      "Realtime": {
+        "inputSampleRate": 16000,
+        "transcription": {
+          "drafts": true,
+          "inputLanguage": true
+        }
+      }
+    },
+    {
+      "comments": "Queued: the first recording lost the connection after a thought part, before audio.",
+      "models": [
+        "gemini-2.5-flash-native-audio-latest"
+      ],
+      "wire": "session"
+    },
+    {
+      "comments": "Dated snapshots: gemini-2.5-flash-native-audio-latest is the scored alias of this family.",
+      "models": [
+        "gemini-2.5-flash-native-audio-preview-09-2025",
+        "gemini-2.5-flash-native-audio-preview-12-2025"
+      ],
+      "wire": "session"
+    },
+    {
+      "comments": "Translation models take audio only and need generationConfig.translationConfig, which the conversation probes do not send: https://aistudio.google.com/docs/live-api/live-translate#configuration",
+      "models": [
+        "gemini-3.5-live-translate-preview",
+        "gemini-4-live-translate"
+      ],
+      "wire": "session"
+    },
+    {
+      "comments": "Outputs text only, and Gemini Live sessions request audio: https://aistudio.google.com/docs/models/gemini-robotics-er-2-streaming-preview",
+      "models": [
+        "gemini-robotics-er-2-streaming-preview"
+      ],
+      "wire": "session"
     }
   ]
 }

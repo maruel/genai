@@ -2809,20 +2809,25 @@ func TestClient(t *testing.T) {
 		var models []scoreboard.Model
 		for _, m := range mdls {
 			id := m.GetID()
-			if strings.HasPrefix(id, "gemini-2") {
-				// The scoreboard covers Gemini 3 and later.
+			if id == "gemini-3.1-flash-live-preview" {
+				// Legacy Live model; gemini-3.8-live and later replace it.
 				continue
 			}
 			// Realtime sessions have no reasoning mode; the scoreboard owns their
-			// Reason value so qualification selects each realtime scenario.
+			// Reason value so qualification selects each realtime scenario. A queued
+			// row names a Live model too; a refusal does not.
 			live := false
 			for i := range sb.Realtime {
-				if sb.Realtime[i].Realtime != nil && slices.Contains(sb.Realtime[i].Models, id) {
-					models = append(models, scoreboard.Model{Model: id, Reason: sb.Realtime[i].Reason})
+				if r := &sb.Realtime[i]; (r.Realtime != nil || r.Untested()) && slices.Contains(r.Models, id) {
+					models = append(models, scoreboard.Model{Model: id, Reason: r.Reason})
 					live = true
 				}
 			}
 			if live {
+				continue
+			}
+			if strings.HasPrefix(id, "gemini-2") {
+				// The scoreboard covers Gemini 3 and later, and the Live models above.
 				continue
 			}
 			if strings.HasPrefix(id, "gemini-decision-") {

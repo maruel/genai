@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"reflect"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/maruel/genai"
@@ -31,6 +32,7 @@ type RealtimeOption struct {
 	// Endpoint replaces the WebSocket URL with a trusted proxy. The client's
 	// authentication transport is used for this endpoint too. No query is allowed;
 	// [ConnectRealtimeSession] adds the client's explicit model.
+	// [ConnectLiveSession] uses it verbatim and sends the model in session.start.
 	Endpoint string
 	// InputTranscriptionModel is required when InputTranscription is requested.
 	// It is explicit because transcription model availability changes separately
@@ -211,6 +213,57 @@ func (o *RealtimeOption) Validate() error {
 	return nil
 }
 
+// liveUnsupported names the fields Live cannot honor.
+func (o *RealtimeOption) liveUnsupported() []string {
+	var out []string
+	if o.InputTranscriptionModel != "" {
+		out = append(out, "RealtimeOption.InputTranscriptionModel")
+	}
+	if o.InputTranscriptionPrompt != "" {
+		out = append(out, "RealtimeOption.InputTranscriptionPrompt")
+	}
+	if len(o.InputTranscriptionLanguages) != 0 {
+		out = append(out, "RealtimeOption.InputTranscriptionLanguages")
+	}
+	if len(o.InputTranscriptionKeywords) != 0 {
+		out = append(out, "RealtimeOption.InputTranscriptionKeywords")
+	}
+	if o.InputTranscriptionDelay != "" {
+		out = append(out, "RealtimeOption.InputTranscriptionDelay")
+	}
+	if o.IncludeLogprobs {
+		out = append(out, "RealtimeOption.IncludeLogprobs")
+	}
+	if o.NoiseReduction != nil {
+		out = append(out, "RealtimeOption.NoiseReduction")
+	}
+	if o.TurnDetection != nil {
+		out = append(out, "RealtimeOption.TurnDetection")
+	}
+	if o.AudioOutputSpeed != 0 {
+		out = append(out, "RealtimeOption.AudioOutputSpeed")
+	}
+	if o.MaxOutputTokens != 0 {
+		out = append(out, "RealtimeOption.MaxOutputTokens")
+	}
+	if o.Truncation != nil {
+		out = append(out, "RealtimeOption.Truncation")
+	}
+	if o.Tracing != nil {
+		out = append(out, "RealtimeOption.Tracing")
+	}
+	if o.ParallelToolCalls != nil {
+		out = append(out, "RealtimeOption.ParallelToolCalls")
+	}
+	if o.ImageDetail != "" {
+		out = append(out, "RealtimeOption.ImageDetail")
+	}
+	if len(o.MCPTools) != 0 {
+		out = append(out, "RealtimeOption.MCPTools")
+	}
+	return out
+}
+
 var _ genai.RealtimeOption = (*RealtimeOption)(nil)
 
 // ConnectRealtimeSession opens an OpenAI GA realtime conversation with an
@@ -229,11 +282,18 @@ var _ genai.RealtimeOption = (*RealtimeOption)(nil)
 // the session transcribes one utterance instead; see
 // connectTranscriptionSession for its options.
 //
-// A conversation session is a [*Session]. Type assert the interface result to
-// call [Session.SendRaw].
+// A GPT-Live conversation model (gpt-live-*, except transcription models such
+// as gpt-live-transcribe) rejects /v1/realtime, so it opens through
+// [ConnectLiveSession] instead, with that function's options and limits.
+//
+// A conversation session is a [*Session], or a [*LiveSession] for GPT-Live.
+// Type assert the interface result to call SendRaw.
 //
 // Protocol: GA /v1/realtime.
 func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
+	if strings.HasPrefix(model, "gpt-live-") && !strings.Contains(model, "transcribe") {
+		return ConnectLiveSession(ctx, hc, model, opts...)
+	}
 	if slices.ContainsFunc(opts, func(o genai.RealtimeOption) bool { _, ok := o.(genai.RealtimeOptionTranscription); return ok }) {
 		return connectTranscriptionSession(ctx, hc, model, opts...)
 	}

@@ -88,20 +88,51 @@ func (f *AudioFormat) Validate() error {
 }
 
 // RealtimeTurnDetection selects who decides that microphone input is complete.
+//
+// As an option it requests [RealtimeTurnManual] or [RealtimeTurnServer].
+// [RealtimeSessionInfo.TurnDetection] reports the accepted mode, which may also
+// be [RealtimeTurnDuplex].
 type RealtimeTurnDetection string
 
-// Validate implements [RealtimeOption].
+// Validate implements [RealtimeOption]. It rejects [RealtimeTurnDuplex], which
+// a session reports but a caller cannot request.
 func (o RealtimeTurnDetection) Validate() error {
-	if o != "" && o != RealtimeTurnManual && o != RealtimeTurnServer {
+	switch o {
+	case "", RealtimeTurnManual, RealtimeTurnServer:
+		return nil
+	case RealtimeTurnDuplex:
+		return errors.New("duplex turn detection is reported by a full-duplex model, not requested")
+	default:
 		return fmt.Errorf("unknown turn detection %q", o)
 	}
-	return nil
 }
 
 // [RealtimeTurnDetection] values. Empty selects the provider's documented default.
 const (
+	// RealtimeTurnManual turns end when the caller commits audio or requests a
+	// response.
 	RealtimeTurnManual RealtimeTurnDetection = "manual"
+	// RealtimeTurnServer turns end when provider voice activity detection
+	// detects the end of user speech.
 	RealtimeTurnServer RealtimeTurnDetection = "server"
+	// RealtimeTurnDuplex sessions have no turns: the model listens and speaks
+	// at the same time and decides on its own when to speak. Only
+	// [RealtimeSessionInfo.TurnDetection] reports it: a session of a
+	// full-duplex model reports it when the caller requests the default turn
+	// mode, and its provider rejects a requested [RealtimeTurnManual] or
+	// [RealtimeTurnServer].
+	//
+	// The caller streams [RealtimeInputContent.Audio] at playback speed without
+	// Commit, silence included between utterances: a model may advance only as
+	// input audio arrives, so a prompt sent while no audio streams can stay
+	// unanswered. Capabilities.AudioCommit is false. Text with Generate prompts
+	// the model to speak. The session emits no [RealtimeEventGenerationDone],
+	// [RealtimeEventTurnDone], [RealtimeEventInputSpeechStart] or
+	// [RealtimeEventInputSpeechEnd]; output may arrive at any time, and output
+	// audio may stream silence while the model does not speak, so a caller that
+	// needs a turn boundary infers it, for example from a period without text or
+	// output transcript.
+	RealtimeTurnDuplex RealtimeTurnDetection = "duplex"
 )
 
 // RealtimeOptionInstructions supplies session instructions.
@@ -296,7 +327,9 @@ type RealtimeSessionInfo struct {
 	// InputModalities lists the payload kinds the session encodes: [ModalityAudio],
 	// [ModalityImage], and [ModalityText]. It states what the transport accepts.
 	InputModalities []Modality
-	// TurnDetection is the accepted server or manual turn mode.
+	// TurnDetection is the accepted turn mode: manual, server, or
+	// [RealtimeTurnDuplex] for a full-duplex model, whose session has no turn
+	// boundaries.
 	TurnDetection RealtimeTurnDetection
 	Capabilities  RealtimeCapabilities
 }
@@ -332,7 +365,9 @@ func (e *RealtimeToolCallCancelledError) Error() string {
 // commits audio sent earlier. Generate requests a reply and commits nonempty
 // audio first when needed. Commit and Generate may be combined: Commit
 // finalizes buffered audio, then Generate requests the response. With server
-// turn detection, the provider may ignore Generate and reply on its own.
+// turn detection, the provider may ignore Generate and reply on its own. A
+// [RealtimeTurnDuplex] session takes audio at playback speed without Commit or
+// Generate, and the model replies when it decides to.
 //
 // Doc adds a user turn carrying the document. Text, when set, follows it in the
 // same turn and Generate requests the response. Each provider bounds the document
@@ -447,10 +482,11 @@ func (i RealtimeTruncate) Validate() error {
 func (RealtimeTruncate) realtimeInput() {}
 
 // RealtimeUpdate changes live session settings. A nil field is unchanged.
-// Tools replaces every declaration and may be an empty list to clear them. Instructions may be empty
-// to clear them. MaxOutputTokens must be positive. TurnDetection selects manual
-// or server turns. Voice changes only before output audio on providers that
-// report VoiceBeforeOutput.
+// Tools replaces every declaration and may be an empty list to clear them.
+// Instructions may be empty to clear them. MaxOutputTokens must be positive.
+// TurnDetection selects manual or server turns; no session switches to or from
+// [RealtimeTurnDuplex]. Voice changes only before output audio on providers
+// that report VoiceBeforeOutput.
 type RealtimeUpdate struct {
 	Instructions     *string
 	Tools            *[]RealtimeTool
@@ -481,8 +517,13 @@ func (u RealtimeUpdate) Validate() error {
 	if u.MaxOutputTokens != nil && *u.MaxOutputTokens <= 0 {
 		return errors.New("max output tokens must be positive")
 	}
-	if u.TurnDetection != nil && *u.TurnDetection != RealtimeTurnManual && *u.TurnDetection != RealtimeTurnServer {
-		return fmt.Errorf("unknown turn detection %q", *u.TurnDetection)
+	if u.TurnDetection != nil {
+		if *u.TurnDetection == "" {
+			return errors.New("turn detection must not be empty")
+		}
+		if err := u.TurnDetection.Validate(); err != nil {
+			return err
+		}
 	}
 	if u.OutputModalities != nil {
 		if len(*u.OutputModalities) == 0 {
@@ -539,7 +580,7 @@ const (
 	// RealtimeEventGenerationDone reports that the provider ended generation for
 	// one response. Playback may continue, and a response that only calls tools
 	// also emits it. It does not end the turn. An interrupted response also emits
-	// it before TurnDone.
+	// it before TurnDone. A [RealtimeTurnDuplex] session never emits it.
 	RealtimeEventGenerationDone RealtimeEventKind = "generation_done"
 	// RealtimeEventInputSpeechEnd reports that provider voice activity detection
 	// stopped detecting user speech. It occurs only with server turn detection;
@@ -579,7 +620,7 @@ const (
 	// RealtimeEventTurnDone reports that the provider completed the current turn.
 	// No more output follows for the current input unless the caller submits tool
 	// results. It also follows an interrupted, cancelled, or failed response. The
-	// session remains open.
+	// session remains open. A [RealtimeTurnDuplex] session never emits it.
 	RealtimeEventTurnDone RealtimeEventKind = "turn_done"
 	// RealtimeEventUsage reports token usage for one response and may include a
 	// rate-limit snapshot. It is not cumulative; sum the token fields across

@@ -55,6 +55,10 @@ var updateScoreboard = flag.Bool("update-scoreboard", false, "Update scoreboard.
 
 // RunOptions configures optional behavior of Run.
 type RunOptions struct {
+	// TODO: Make RealtimeVoices per model: OpenAI Live accepts more built-in
+	// voices (openai-go v4.14.0 live.BuiltInVoice) than
+	// openaibase.RealtimeVoices, which the gpt-live-1.2 rows list today.
+
 	// RealtimeVoices supplies the voice IDs the provider documents for realtime
 	// sessions.
 	RealtimeVoices []string

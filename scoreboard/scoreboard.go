@@ -434,6 +434,11 @@ func (f *EmbeddingFunctionality) Validate() error {
 	return f.ReportTokenUsage.Validate()
 }
 
+// TODO: Add the measured turn mode to RealtimeFunctionality, so the realtime
+// table in cmd/scoreboard/table.go can show a full-duplex model such as
+// gpt-live-1.2 and that it needs continuous input audio. Needs a column and
+// legend entry there, then go generate ./... to refresh docs.
+
 // RealtimeFunctionality records realtime voice catalogs and measured session behavior.
 //
 // The sample rates are measured from the qualified session. Boolean fields

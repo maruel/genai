@@ -6,3 +6,5 @@
 - **Free Reasoning Summaries**: https://openai.com/index/new-tools-and-features-in-the-responses-api/
 - **WebSocket Mode**: https://developers.openai.com/api/docs/guides/websocket-mode
 - **Realtime**: shared OpenAI GA `/v1/realtime`; see [openaibase](../openaibase/realtime_session.go).
+- **Live**: GPT-Live `/v1/live/sessions` (https://developers.openai.com/api/docs/guides/live); see
+  [openaibase](../openaibase/live.go).

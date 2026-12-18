@@ -601,7 +601,6 @@
       "comments": "Most of these models are not accessible by this API",
       "models": [
         "gpt-live-1.1",
-        "gpt-live-1.2",
         "gpt-realtime-2.1",
         "gpt-realtime-2.1-mini",
         "o1",
@@ -680,6 +679,45 @@
       ],
       "refused": "realtime provider rejected setup",
       "wire": "session"
+    },
+    {
+      "models": [
+        "gpt-live-1.2"
+      ],
+      "in": {
+        "audio": {
+          "inline": true
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "session",
+      "out": {
+        "audio": {
+          "inline": true
+        }
+      },
+      "Realtime": {
+        "voices": [
+          "alloy",
+          "ash",
+          "ballad",
+          "cedar",
+          "coral",
+          "echo",
+          "marin",
+          "sage",
+          "shimmer",
+          "verse"
+        ],
+        "inputSampleRate": 24000,
+        "outputSampleRate": 24000,
+        "outputSampleRates": [
+          16000
+        ],
+        "inputTranscript": "unrequested"
+      }
     },
     {
       "comments": "Realtime thinking mode: ReasoningEffortHigh.",

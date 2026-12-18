@@ -31,8 +31,10 @@ func TestRealtimeTurnDetection(t *testing.T) {
 		t.Run("error", func(t *testing.T) {
 			t.Parallel()
 
-			if err := genai.RealtimeTurnDetection("unknown").Validate(); err == nil {
-				t.Fatal("unknown turn detection accepted")
+			for _, v := range []genai.RealtimeTurnDetection{"unknown", genai.RealtimeTurnDuplex} {
+				if err := v.Validate(); err == nil {
+					t.Fatalf("turn detection %q accepted", v)
+				}
 			}
 		})
 	})
@@ -278,6 +280,7 @@ func TestRealtimeUpdate(t *testing.T) {
 				"duplicate modality": {OutputModalities: mods(genai.ModalityText, genai.ModalityText)},
 				"image modality":     {OutputModalities: mods(genai.ModalityImage)},
 				"empty turn":         {TurnDetection: turn("")},
+				"duplex turn":        {TurnDetection: turn(genai.RealtimeTurnDuplex)},
 			} {
 				t.Run(name, func(t *testing.T) {
 					t.Parallel()

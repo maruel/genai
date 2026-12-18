@@ -2,23 +2,27 @@
 
 ## Realtime
 
-| Model                 | ➛In    | Out➛   | Tool | Cancel | Input transcript | Voices | Hz in/out | Limits | Usage |
-| --------------------- | ------ | ------ | ---- | ------ | ---------------- | ------ | --------- | ------ | ----- |
-| gpt-realtime-2.1🧠     | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k   | ✅     | ✅    |
-| gpt-realtime-2.1      | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k   | ✅     | ✅    |
-| gpt-realtime-2.1-mini | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k   | ✅     | ✅    |
+| Model                 | ➛In    | Out➛   | Tool | Cancel | Input transcript | Voices | Hz in/out     | Limits | Usage |
+| --------------------- | ------ | ------ | ---- | ------ | ---------------- | ------ | ------------- | ------ | ----- |
+| gpt-live-1.2          | 🎤💬   | 🎤     | ❌   | ❌     | auto             | 10     | 24k/24k (16k) | ❌     | ❌    |
+| gpt-realtime-2.1🧠     | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
+| gpt-realtime-2.1      | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
+| gpt-realtime-2.1-mini | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
 
 <details>
 <summary>‼️ Click here for the legend of columns and symbols</summary>
 
 - 🧠 after the model: the thinking-mode row
 - ✅: Implemented and works great
+- ❌: Not supported by genai. The provider may support it, but genai does not (yet). Please send a PR to add
+  it!
 - 💬: Text
 - 📸: Image: process an image as input; most providers support PNG, JPG, WEBP and non-animated GIF, or generate images
 - 🎤: Audio: process an audio file (e.g. MP3, WAV, Flac, Opus) as input, or generate audio
 - Tool: A tool call and its result round trip
 - Cancel: Cancels a running response
 - Input transcript: Sends transcripts of the user's speech
+    - auto: without a request
     - on request: only with RealtimeOptionAudio.InputTranscription
     - 💲: a separate transcription model reports its own usage
 - Voices: Number of voices the session accepts: the provider's voice-listing catalog when a catalog voice spoke, otherwise the documented voices
@@ -168,7 +172,6 @@
 | gpt-image-2.5-sunburst-2026-09-08       | ?       | ?      | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gpt-live-1                              | ?       | ?      | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gpt-live-1.1                            | ?       | ?      | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
-| gpt-live-1.2                            | ?       | ?      | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gpt-live-transcribe                     | ?       | ?      | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gpt-realtime                            | ?       | ?      | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gpt-realtime-1.5                        | ?       | ?      | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |

@@ -16,7 +16,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/coder/websocket"
 )
@@ -85,57 +84,6 @@ func TestNew(t *testing.T) {
 		if len(got) != 1 || got[0] != "/v1/responses" {
 			t.Fatalf("upstream paths: %q", got)
 		}
-	})
-	t.Run("handshake headers are replayed", func(t *testing.T) {
-		t.Parallel()
-
-		path := filepath.Join(t.TempDir(), "test")
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("X-Ratelimit-Remaining", "7")
-			c, err := websocket.Accept(w, r, nil)
-			if err != nil {
-				return
-			}
-			defer func() { _ = c.CloseNow() }()
-		}))
-		t.Cleanup(srv.Close)
-		rec, err := New(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		upstream := "ws" + strings.TrimPrefix(srv.URL, "http")
-		if err := rec.Start(upstream); err != nil {
-			t.Fatal(err)
-		}
-		assertHeader := func(t *testing.T, url string, want string) {
-			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-			defer cancel()
-			c, resp, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(url, "http"), nil) //nolint:bodyclose // coder/websocket owns the response body.
-			if err != nil {
-				t.Fatal(err)
-			}
-			_ = c.CloseNow()
-			if got := resp.Header.Get("X-Ratelimit-Remaining"); got != want {
-				t.Fatalf("header %q, want %q", got, want)
-			}
-		}
-		assertHeader(t, rec.URL(), "7")
-		if err := rec.Close(); err != nil {
-			t.Fatal(err)
-		}
-		replay, err := New(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := replay.Start(upstream); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() {
-			if err := replay.Close(); err != nil {
-				t.Error(err)
-			}
-		})
-		assertHeader(t, replay.URL(), "7")
 	})
 	t.Run("empty fixture is kept", func(t *testing.T) {
 		t.Parallel()
@@ -282,7 +230,7 @@ func TestRecorder(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if lines := strings.Split(strings.TrimSpace(string(data)), "\n"); len(lines) != 1 || !strings.HasPrefix(lines[0], `{"dir":"="`) {
+			if len(data) != 0 {
 				t.Fatalf("fixture:\n%s", data)
 			}
 		})

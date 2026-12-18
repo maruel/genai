@@ -1,5 +1,29 @@
 # Pending genai release notes
 
+- openairesponses and openaichat `ConnectRealtime` open `gpt-live-*`
+  conversation models, such as `gpt-live-1.2`, over OpenAI's full-duplex
+  `/v1/live/sessions` WebSocket instead of `/v1/realtime`, which rejects them;
+  `gpt-live-transcribe` keeps its `/v1/realtime` transcription path. The
+  engine is `openaibase.ConnectLiveSession`, and the session is an
+  `*openaibase.LiveSession` reporting `genai.RealtimeTurnDuplex`. Text with
+  Generate prompts the model through `session.instructions.append`; text
+  without Generate adds silent context through `session.thinking.append`.
+  Tools, effort levels, commits, documents, cancellation, truncation and
+  session updates return `base.ErrNotSupported`. Stream input audio
+  continuously, silence included: the model's timeline advances only as input
+  audio arrives, so a prompt sent while no audio streams stays unanswered.
+  Output audio also streams continuously, silence included.
+- `genai.RealtimeTurnDuplex` is a new `RealtimeSessionInfo.TurnDetection`
+  value for full-duplex models: the model listens and speaks at the same time
+  and decides when to speak. Such a session takes audio at playback speed,
+  silence included, without Commit and never emits
+  `RealtimeEventGenerationDone` or `RealtimeEventTurnDone`; callers infer turn
+  boundaries themselves. Sessions report the mode but callers cannot request
+  it: `RealtimeTurnDetection` and `RealtimeUpdate` validation reject it. Code
+  that switches on `TurnDetection` should handle the new value. smoke
+  qualifies duplex sessions by streaming 5 seconds of silence after each
+  prompt, ending each turn 3 seconds after its last text or output transcript,
+  and skipping their tool probes.
 - The provider scoreboard summary displays Text and Tool symbols in legend
   order regardless of model result order. It also combines JSON capabilities
   across models and displays the array marker once.
@@ -253,3 +277,6 @@
   `LastResponseHeaders`. openairesponses WebSocket errors carry the headers that the error frame reports.
 - openairesponses with Codex authentication: `HTTPClient().CloseIdleConnections()` closes the idle connections; it
   did nothing. `roundtrippers.Unwrap` now reaches the transport below the authentication.
+- `websocketrecord` no longer records or replays the handshake response headers, so fixtures
+  stop leaking cookies such as Cloudflare's `__cf_bm`. Upgrade: a fixture whose first line has
+  `"dir":"="` now fails to load; delete that line.

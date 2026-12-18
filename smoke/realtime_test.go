@@ -111,6 +111,35 @@ func fakeAsyncToolCalls(tool string) []genai.RealtimeEvent {
 	return append(fakeToolCalls(tool), genai.RealtimeEvent{Kind: genai.RealtimeEventTurnDone, ResponseID: "call_response"})
 }
 
+// fakeDuplexTurn is a duplex reply: output with no GenerationDone or TurnDone.
+var fakeDuplexTurn = []genai.RealtimeEvent{
+	{Kind: genai.RealtimeEventContentAudio, Content: genai.RealtimeContent{Audio: []byte{1, 0}}},
+	{Kind: genai.RealtimeEventTranscriptOutput, Content: genai.RealtimeContent{Text: "Hello."}},
+	{Kind: genai.RealtimeEventUsage, Usage: &genai.Usage{InputTokens: 3, OutputTokens: 2, TotalTokens: 5}},
+}
+
+// newFakeDuplexFactory scripts full-duplex sessions, which report every
+// command capability but AudioCommit and never end a turn.
+func newFakeDuplexFactory(t *testing.T) *fakeRealtimeFactory {
+	f := newFakeRealtimeFactory(t)
+	f.info.TurnDetection = genai.RealtimeTurnDuplex
+	f.text = fakeDuplexTurn
+	f.reuse = fakeDuplexTurn
+	f.audio = fakeDuplexTurn
+	f.cancelPrompt = fakeDuplexTurn
+	f.cancel = []genai.RealtimeEvent{{Kind: genai.RealtimeEventInterrupted}}
+	// The answer is split, so only a turn that drains past its first output
+	// reads it whole.
+	f.image = []genai.RealtimeEvent{
+		{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Text: "ban"}},
+		{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Text: "ana"}},
+	}
+	// A duplex transcript streams deltas and never sends a final one.
+	f.inputTranscript = []genai.RealtimeEvent{{Kind: genai.RealtimeEventTranscriptInput, Content: genai.RealtimeContent{Text: "Please say the word orange."}}}
+	f.catalogTurn = fakeDuplexTurn
+	return f
+}
+
 // fakeProviderEvent is a provider-specific event the runner must ignore.
 type fakeProviderEvent struct{}
 
@@ -153,7 +182,7 @@ type fakeRealtimeFactory struct {
 	// session's info when set.
 	info       genai.RealtimeSessionInfo
 	secondInfo *genai.RealtimeSessionInfo
-	// replay makes the sessions report that they replay a recording.
+	// replay makes every session report that it replays a recording.
 	replay bool
 	// closeErr fails Close.
 	closeErr error
@@ -208,9 +237,12 @@ func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProb
 			return nil, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.Voice"}}
 		}
 		s := realtimetest.NewFakeSession(f.info)
+		s.Replay = f.replay
 		s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
 			if v, ok := in.(genai.RealtimeInputContent); ok && v.Text == "Say hello. Use only one word." {
 				return f.catalogTurn
+			} else if ok && fakeSilence(&v) {
+				return nil
 			}
 			f.t.Fatalf("unexpected input %v", in)
 			return nil
@@ -226,9 +258,12 @@ func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProb
 		info := f.info
 		info.OutputFormat.SampleRate = rate
 		s := realtimetest.NewFakeSession(info)
+		s.Replay = f.replay
 		s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
 			if v, ok := in.(genai.RealtimeInputContent); ok && strings.Contains(v.Text, "Say hello") {
 				return f.text
+			} else if ok && fakeSilence(&v) {
+				return nil
 			}
 			f.t.Fatalf("unexpected input %v", in)
 			return nil
@@ -266,6 +301,8 @@ func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProb
 					return f.audioToolResults
 				}
 				return f.toolResults
+			case fakeSilence(&v):
+				return nil
 			case v.Audio != nil || v.Commit:
 				if audioReplied {
 					return nil
@@ -301,6 +338,12 @@ func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProb
 	}
 	f.sessions = append(f.sessions, s)
 	return s, nil
+}
+
+// fakeSilence reports silent audio, such as the tail after a duplex prompt,
+// which asks for nothing.
+func fakeSilence(in *genai.RealtimeInputContent) bool {
+	return in.Audio != nil && !in.Commit && !slices.ContainsFunc(in.Audio, func(b byte) bool { return b != 0 })
 }
 
 // audioChunks returns every audio input in sent.
@@ -1051,6 +1094,75 @@ func TestRunRealtime(t *testing.T) {
 				t.Fatalf("sent=%v", sent)
 			}
 		})
+
+		t.Run("duplex", func(t *testing.T) {
+			t.Parallel()
+
+			// A live and a replayed run measure the same; only the live one paces
+			// its audio. The duplex windows are not shortened: synctest runs them in
+			// virtual time.
+			run := func(replay bool) (smoke.RealtimeReport, *fakeRealtimeFactory, time.Duration) {
+				var report smoke.RealtimeReport
+				var f *fakeRealtimeFactory
+				var d time.Duration
+				synctest.Test(t, func(t *testing.T) {
+					f = newFakeDuplexFactory(t)
+					f.replay = replay
+					start := time.Now()
+					var err error
+					if report, err = smoke.RunRealtime(t.Context(), f.open); err != nil {
+						t.Fatal(err)
+					}
+					d = time.Since(start)
+				})
+				return report, f, d
+			}
+			live, f, liveElapsed := run(false)
+			replay, _, replayElapsed := run(true)
+			if !cmp.Equal(live, replay) {
+				t.Fatalf("live and replayed reports differ: %s", cmp.Diff(live, replay))
+			}
+			for _, p := range live.Probes {
+				// The factory refuses every other output rate.
+				wantSkip := p.Probe == smoke.RealtimeProbeTools || p.Probe == smoke.RealtimeProbeAudioTool || p.Probe.OutputRate() != 0
+				if p.Failed || p.Skipped != wantSkip {
+					t.Fatalf("probe %+v", p)
+				}
+			}
+			if !live.InputTranscriptRequested || !live.CatalogVoiceSpoke || live.Usage.TotalTokens == 0 {
+				t.Fatalf("report %+v", live)
+			}
+			sent := f.sessions[0].Sent
+			chunks := audioChunks(sent)
+			for _, in := range sent {
+				if v, ok := in.(genai.RealtimeInputContent); ok && v.Audio != nil && (v.Commit || v.Generate) {
+					t.Fatalf("duplex audio committed: %+v", v)
+				}
+			}
+			if last := chunks[len(chunks)-1]; slices.ContainsFunc(last, func(b byte) bool { return b != 0 }) {
+				t.Fatal("audio does not end with silence")
+			}
+			// Audio is paced in 100 ms chunks, with no wait after the last chunk of
+			// each send: the core and input transcript sessions' audio turns, and the
+			// silence after each prompt.
+			sends := 2
+			n := 0
+			for _, s := range append(slices.Clone(f.sessions), f.catalogSession) {
+				for _, in := range s.Sent {
+					if v, ok := in.(genai.RealtimeInputContent); ok && v.Audio != nil {
+						n++
+					} else if ok && v.Generate {
+						sends++
+					}
+				}
+			}
+			paced := time.Duration(n-sends) * 100 * time.Millisecond
+			// Both runs wait out one quiet window per turn: 200 ms in replay, 3 s live.
+			turns := int64(replayElapsed / (200 * time.Millisecond))
+			if turns == 0 || replayElapsed%(200*time.Millisecond) != 0 || liveElapsed != paced+time.Duration(3*turns)*time.Second {
+				t.Fatalf("live %v, replay %v, paced audio %v", liveElapsed, replayElapsed, paced)
+			}
+		})
 	})
 
 	t.Run("error", func(t *testing.T) {
@@ -1114,6 +1226,16 @@ func TestRunRealtime(t *testing.T) {
 			}
 		})
 
+		t.Run("duplex audio commit", func(t *testing.T) {
+			t.Parallel()
+
+			f := newFakeDuplexFactory(t)
+			f.info.Capabilities.AudioCommit = true
+			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "AudioCommit") {
+				t.Fatalf("err=%v", err)
+			}
+		})
+
 		t.Run("timeout", func(t *testing.T) {
 			t.Parallel()
 
@@ -1132,6 +1254,26 @@ func TestRunRealtime(t *testing.T) {
 				// The factory rejects the expired context as a real one would.
 				if _, err := f.open(ctx, smoke.RealtimeProbeSetup, nil); !errors.Is(err, context.DeadlineExceeded) {
 					t.Fatalf("factory err=%v", err)
+				}
+			})
+		})
+
+		t.Run("duplex trailing output", func(t *testing.T) {
+			t.Parallel()
+
+			// Output that trails the text turn belongs to it; the reuse turn,
+			// which produces none, must not take it as its answer.
+			synctest.Test(t, func(t *testing.T) {
+				f := newFakeDuplexFactory(t)
+				f.reuse = nil
+				ctx, cancel := context.WithTimeout(t.Context(), time.Hour)
+				t.Cleanup(cancel)
+				report, err := smoke.RunRealtime(ctx, f.open)
+				if !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), "probe reuse") {
+					t.Fatalf("err=%v", err)
+				}
+				if got := ranProbes(&report); !slices.Equal(got, []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText}) {
+					t.Fatalf("probes=%v", got)
 				}
 			})
 		})

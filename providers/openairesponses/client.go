@@ -7,8 +7,9 @@
 // It is described at https://platform.openai.com/docs/api-reference/responses/create
 //
 // Embedding requests use [Client.Embed] or [Client.EmbedRaw]. Realtime sessions
-// use the shared OpenAI GA /v1/realtime implementation. Shared native types and
-// embedding controls are documented in [openaibase].
+// use the shared OpenAI GA /v1/realtime implementation, or /v1/live/sessions
+// for GPT-Live models. Shared native types and embedding controls are
+// documented in [openaibase].
 package openairesponses
 
 // See official client at http://pkg.go.dev/github.com/openai/openai-go/responses
@@ -99,7 +100,8 @@ func (o *GenOptionText) Validate() error {
 }
 
 // RealtimeSession is the concrete OpenAI realtime session returned by
-// ConnectRealtime.
+// ConnectRealtime, except for GPT-Live models, which return
+// [*openaibase.LiveSession].
 type RealtimeSession = openaibase.Session
 
 // RealtimeOption configures OpenAI Realtime beyond the portable session contract.
@@ -1068,6 +1070,9 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 // ConnectRealtime opens an OpenAI GA realtime conversation with this client's
 // explicit model and HTTP authentication transport. It uses the shared OpenAI
 // realtime implementation; see [openaibase.ConnectRealtimeSession].
+//
+// A gpt-live-* conversation model opens over /v1/live/sessions instead; see
+// [openaibase.ConnectLiveSession].
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	if c.auth == AuthCodex {
 		return nil, &base.ErrNotSupported{}

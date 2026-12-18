@@ -14,6 +14,7 @@ import (
 	"iter"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -26,8 +27,18 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
+// accountPattern matches the signed-in account object of the CLI's initialize
+// response.
+var accountPattern = regexp.MustCompile(`"account":\{[^{}]*\}`)
+
+// sanitizeAccount empties the account object, which holds the user's email,
+// organization and subscription type.
+func sanitizeAccount(line []byte) ([]byte, error) {
+	return accountPattern.ReplaceAll(line, []byte(`"account":{}`)), nil
+}
+
 func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
-	rec := internaltest.NewSubprocessRecorder(t, name, "claude", nil)
+	rec := internaltest.NewSubprocessRecorder(t, name, "claude", sanitizeAccount)
 	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
 	c, err := New(t.Context(), opts...)
 	if c != nil {
@@ -123,7 +134,7 @@ func TestClient(t *testing.T) {
 				opts = append(opts, genai.ProviderOptionModel(model.Model))
 			}
 			if name != "" {
-				r := internaltest.NewSubprocessRecorder(t, name, "claude", nil)
+				r := internaltest.NewSubprocessRecorder(t, name, "claude", sanitizeAccount)
 				opts = append(opts, genai.ProviderOptionStarterWrapper(r.Wrap))
 			}
 			c, err := New(t.Context(), opts...)

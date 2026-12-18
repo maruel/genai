@@ -60,17 +60,11 @@ import (
 type NormalizeFunc func(typ websocket.MessageType, data []byte) []byte
 
 // message is a single recorded WebSocket message.
-//
-// A line with direction "=" records the handshake response headers, so a replay
-// carries what the server said before the first frame: rate limits, request IDs
-// and the like.
 type message struct {
-	Dir     string      `json:"dir"`
-	Type    string      `json:"type,omitempty"`
-	Msg     string      `json:"msg,omitempty"`
-	Data    []byte      `json:"data,omitempty"`
-	Status  int         `json:"status,omitzero"`
-	Headers http.Header `json:"headers,omitempty"`
+	Dir  string `json:"dir"`
+	Type string `json:"type,omitempty"`
+	Msg  string `json:"msg,omitempty"`
+	Data []byte `json:"data,omitempty"`
 	// Code and Reason are the server's close status and reason.
 	Code   websocket.StatusCode `json:"code,omitzero"`
 	Reason string               `json:"reason,omitzero"`
@@ -91,12 +85,6 @@ func (m *message) messageType() websocket.MessageType {
 }
 
 func (m *message) validate() error {
-	if m.Dir == "=" {
-		if m.Type != "" || m.Msg != "" || m.Data != nil {
-			return errors.New("websocketrecord: handshake line carries a message")
-		}
-		return nil
-	}
 	if m.Dir != ">" && m.Dir != "<" {
 		return fmt.Errorf("websocketrecord: invalid fixture direction %q", m.Dir)
 	}
@@ -138,13 +126,12 @@ type Recorder struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 
-	mu        sync.Mutex
-	handshake http.Header
-	target    string
-	srv       *httptest.Server
-	lines     []message
-	f         io.WriteCloser
-	enc       *jsontext.Encoder
+	mu     sync.Mutex
+	target string
+	srv    *httptest.Server
+	lines  []message
+	f      io.WriteCloser
+	enc    *jsontext.Encoder
 }
 
 // New creates a Recorder for the given path.
@@ -293,10 +280,6 @@ func (r *Recorder) load() error {
 		if err := m.validate(); err != nil {
 			return err
 		}
-		if m.Dir == "=" {
-			r.handshake = m.Headers
-			continue
-		}
 		if len(r.lines) != 0 && r.lines[len(r.lines)-1].Type == "close" {
 			return errors.New("websocketrecord: fixture line after the close")
 		}
@@ -310,13 +293,7 @@ func (r *Recorder) load() error {
 
 func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 	subprotocols := parseSubprotocols(req.Header)
-	accept := func(header http.Header) *websocket.Conn {
-		for k, v := range header {
-			if handshakeHeader(k) {
-				continue
-			}
-			w.Header()[k] = v
-		}
+	accept := func() *websocket.Conn {
 		c, err := websocket.Accept(w, req, &websocket.AcceptOptions{InsecureSkipVerify: true, Subprotocols: subprotocols})
 		if err != nil {
 			return nil
@@ -328,10 +305,7 @@ func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 	stop := context.AfterFunc(r.ctx, cancel) //nolint:contextcheck // recorder Close must cancel active handlers.
 	defer stop()
 	if r.replay {
-		r.mu.Lock()
-		handshake := r.handshake
-		r.mu.Unlock()
-		c := accept(handshake)
+		c := accept()
 		if c == nil {
 			return
 		}
@@ -339,14 +313,14 @@ func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 		r.replayConn(ctx, c)
 		return
 	}
-	// Dial first: the client's handshake then carries what the server said, the
-	// same way a replay does.
+	// Dial first, so a failed upstream dial answers the client with an HTTP
+	// error instead of an accepted socket.
 	target, err := r.upstreamURL(req)
 	if err != nil {
 		http.Error(w, "invalid target", http.StatusBadGateway)
 		return
 	}
-	u, resp, err := websocket.Dial(ctx, target, &websocket.DialOptions{ //nolint:bodyclose // coder/websocket owns the response body.
+	u, _, err := websocket.Dial(ctx, target, &websocket.DialOptions{ //nolint:bodyclose // coder/websocket owns the response body.
 		HTTPHeader:   forwardHeader(req.Header),
 		Subprotocols: subprotocols,
 	})
@@ -355,39 +329,12 @@ func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	defer func() { _ = u.CloseNow() }()
-	if err := r.recordHandshake(resp); err != nil {
-		http.Error(w, "record handshake failed", http.StatusInternalServerError)
-		return
-	}
-	c := accept(resp.Header)
+	c := accept()
 	if c == nil {
 		return
 	}
 	defer func() { _ = c.CloseNow() }()
 	r.relayBoth(ctx, c, u)
-}
-
-// recordHandshake stores the upstream response headers as the first fixture line.
-func (r *Recorder) recordHandshake(resp *http.Response) error {
-	h := http.Header{}
-	for k, v := range resp.Header {
-		if handshakeHeader(k) {
-			continue
-		}
-		h[k] = v
-	}
-	return r.write(&message{Dir: "=", Status: resp.StatusCode, Headers: h})
-}
-
-// handshakeHeader reports whether a header belongs to the WebSocket handshake and
-// must not be copied: the proxy and the client negotiate those themselves.
-func handshakeHeader(k string) bool {
-	switch http.CanonicalHeaderKey(k) {
-	case "Connection", "Upgrade", "Sec-Websocket-Accept", "Sec-Websocket-Extensions",
-		"Sec-Websocket-Key", "Sec-Websocket-Protocol", "Sec-Websocket-Version", "Content-Length":
-		return true
-	}
-	return false
 }
 
 func (r *Recorder) relayBoth(ctx context.Context, c, u *websocket.Conn) {

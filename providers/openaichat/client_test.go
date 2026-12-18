@@ -1469,10 +1469,15 @@ func TestClient(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			live := strings.HasPrefix(model.Model, "gpt-live-") && !strings.Contains(model.Model, "transcribe")
+			target := "wss://api.openai.com/v1/realtime"
+			if live {
+				target = "wss://api.openai.com/v1/live/sessions"
+			}
 			rec := &internaltest.RealtimeRecorder{
 				Provider: c,
 				T:        t,
-				Target:   "wss://api.openai.com/v1/realtime",
+				Target:   target,
 				Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
 				Updating: internaltest.UpdatingRecordings(),
 				Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
@@ -1487,6 +1492,11 @@ func TestClient(t *testing.T) {
 					}
 					return append(out, &openaichat.RealtimeOption{Endpoint: endpoint})
 				},
+			}
+			if live {
+				// GPT-Live has no reasoning control and always transcribes input with
+				// its own model.
+				return rec
 			}
 			var p genai.Provider = rec
 			if strings.Contains(model.Model, "realtime") {

@@ -41,9 +41,6 @@ interactions:
                 - strict-origin-when-cross-origin
             Server-Timing:
                 - mongo1-1;dur=1.2035969998687506, mongo1-0;dur=35.64784500002861
-            Set-Cookie:
-                - token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=None
-                - token=; Domain=huggingface.co; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=Lax
             Vary:
                 - Origin
             Via:
@@ -99,9 +96,6 @@ interactions:
                 - strict-origin-when-cross-origin
             Server-Timing:
                 - mongo1-1;dur=1.3518889993429184, mongo1-0;dur=33.077906999737024
-            Set-Cookie:
-                - token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=None
-                - token=; Domain=huggingface.co; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=Lax
             Vary:
                 - Origin
             Via:

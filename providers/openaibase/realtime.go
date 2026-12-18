@@ -179,6 +179,9 @@ func ConnectRealtime(ctx context.Context, hc *http.Client, endpoint string, ping
 			}
 			return newSession(ws, &info, setup.Tools.Names()), nil
 		case EventError:
+			// TODO: Decode the error event and return its code and message, as
+			// LiveSession.setup does, instead of this fixed text. Check with the
+			// recorded refusals: scoreboard "refused" reasons change with it.
 			return nil, errors.Join(errors.New("realtime provider rejected setup"), ws.Close())
 		default:
 		}

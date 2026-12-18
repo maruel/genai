@@ -1199,6 +1199,14 @@ type TranscriptionUsage struct {
 	Seconds      float64                    `json:"seconds,omitzero"`
 }
 
+// To converts the transcription billing of one item.
+func (u *TranscriptionUsage) To(out *genai.Usage) {
+	out.InputTokens = u.InputTokens
+	out.OutputTokens = u.OutputTokens
+	out.TotalTokens = u.TotalTokens
+	out.InputAudioSeconds = u.Seconds
+}
+
 // TranscriptionInputDetails splits the tokens billed for input transcription.
 type TranscriptionInputDetails struct {
 	AudioTokens int64 `json:"audio_tokens,omitzero"`

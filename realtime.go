@@ -658,7 +658,10 @@ type RealtimeEvent struct {
 	// Usage is a non-cumulative snapshot for one response. Each Usage event
 	// describes its own response; sum them to compute session usage. ResponseID
 	// identifies the response when its ownership is known. Limits, when present,
-	// replaces the previous rate-limit snapshot.
+	// replaces the previous rate-limit snapshot. A final
+	// [RealtimeEventTranscriptInput] carries the usage of a separately billed
+	// transcription model instead, when the provider reports it; add it to the
+	// session usage too.
 	Usage *Usage
 	// Error carries a recoverable provider error for Error events. The session
 	// remains usable. Terminal failures are returned by Receive instead.

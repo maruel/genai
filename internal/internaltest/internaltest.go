@@ -325,6 +325,30 @@ func (i *InjectRealtimeOptions) Unwrap() genai.Provider {
 	return i.Provider
 }
 
+// InjectInputTranscriptionOptions appends Opts to a ConnectRealtime call that
+// requests [genai.RealtimeOptionAudio.InputTranscription], for a provider that
+// needs a provider option with it, such as OpenAI's transcription model.
+type InjectInputTranscriptionOptions struct {
+	genai.Provider
+
+	Opts []genai.RealtimeOption
+}
+
+// ConnectRealtime implements [genai.Provider].
+func (i *InjectInputTranscriptionOptions) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
+	for _, opt := range opts {
+		if a, ok := opt.(*genai.RealtimeOptionAudio); ok && a.InputTranscription {
+			return i.Provider.ConnectRealtime(ctx, slices.Concat(opts, i.Opts)...)
+		}
+	}
+	return i.Provider.ConnectRealtime(ctx, opts...)
+}
+
+// Unwrap returns the wrapped provider.
+func (i *InjectInputTranscriptionOptions) Unwrap() genai.Provider {
+	return i.Provider
+}
+
 // mergeGenOptions returns base with injected merged in.
 //
 // Injected options of a type absent from base are appended. For a type already in base, injected fills only

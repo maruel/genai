@@ -186,6 +186,9 @@ func TestConnectRealtimeSession(t *testing.T) {
 		if c, ok := ev.ProviderEvent.(*InputTranscriptCompleted); !ok || c.Usage == nil || c.Usage.TotalTokens != 3 || !reflect.DeepEqual(c.Languages, []TranscriptionLanguage{{Code: "en"}}) {
 			t.Fatalf("completed meta = %#v", ev.ProviderEvent)
 		}
+		if ev.Usage == nil || ev.Usage.TotalTokens != 3 {
+			t.Fatalf("completed usage = %+v", ev.Usage)
+		}
 		ev = realtimetest.Receive(t, s, genai.RealtimeEventProvider)
 		if seg, ok := ev.ProviderEvent.(*InputTranscriptSegment); !ok || seg.Speaker != "B" || seg.ID != "seg_1" {
 			t.Fatalf("segment = %#v", ev.ProviderEvent)

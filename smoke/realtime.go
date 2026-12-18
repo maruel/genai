@@ -49,6 +49,10 @@ const (
 	RealtimeProbeImage        RealtimeProbe = "image"
 	RealtimeProbeAudioTool    RealtimeProbe = "audio_tool"
 	RealtimeProbeTools        RealtimeProbe = "tools"
+	// RealtimeProbeInputTranscript requests input transcription and speaks one
+	// audio turn. It runs only when no other session sent an input transcript
+	// unrequested.
+	RealtimeProbeInputTranscript RealtimeProbe = "input_transcript"
 )
 
 // RealtimeProbeResult is the capability-gated outcome of one core probe.
@@ -80,6 +84,16 @@ type RealtimeReport struct {
 	// Reasoning reports that a probe observed reasoning content or reasoning
 	// tokens. The reasoning mode is a session setting; this is its measured effect.
 	Reasoning bool
+	// InputTranscriptUnrequested reports that a session that did not request
+	// input transcription sent a transcript of the user's speech.
+	InputTranscriptUnrequested bool
+	// InputTranscriptRequested reports that the session of
+	// [RealtimeProbeInputTranscript], which requested input transcription, sent
+	// a transcript of the user's speech.
+	InputTranscriptRequested bool
+	// InputTranscriptUsage reports that an input transcript carried usage of its
+	// own, apart from the responses'.
+	InputTranscriptUsage bool
 	// Usage accumulates non-cumulative usage snapshots and keeps the latest rate
 	// limits. It is partial when the run fails. Duplicate response IDs are counted
 	// once.
@@ -102,7 +116,10 @@ type RealtimeReplay interface {
 // by asking about a recorded image and requiring its answer, as text or as an
 // output transcript. Separate sessions with tools qualify a text tool call and an
 // audio tool call, including the model's answer after the tool results. The text
-// probe requires a text answer; the audio probe requires a spoken answer. Audio
+// probe requires a text answer; the audio probe requires a spoken answer. When no
+// session sent an input transcript unrequested, a last session requests input
+// transcription for one audio turn; a provider that rejects the request skips it,
+// and a session that sends no transcript fails it without failing the run. Audio
 // probes use recorded speech and are skipped when the session does not accept
 // audio turns. A provider that rejects tools or omits ToolResults skips both tool
 // probes; a provider that rejects one tool output modality skips only that probe.
@@ -234,7 +251,72 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 			}
 		}
 	}
+	res, err := realtimeInputTranscript(ctx, f, &report)
+	if err != nil {
+		return report, err
+	}
+	report.Probes = append(report.Probes, res)
 	return report, nil
+}
+
+// realtimeInputTranscriptWait bounds the wait for a requested transcript, which
+// some providers send after the turn ends.
+const realtimeInputTranscriptWait = 30 * time.Second
+
+// realtimeInputTranscript runs [RealtimeProbeInputTranscript] unless an earlier
+// session already sent an input transcript unrequested.
+func realtimeInputTranscript(ctx context.Context, f RealtimeSessionFactory, report *RealtimeReport) (RealtimeProbeResult, error) {
+	res := RealtimeProbeResult{Probe: RealtimeProbeInputTranscript}
+	if report.InputTranscriptUnrequested {
+		res.Skipped = true
+		res.Reason = "input transcripts arrive unrequested"
+		return res, nil
+	}
+	if !realtimeAudioSupported(&report.Info) {
+		res.Skipped = true
+		res.Reason = "session does not accept audio turns"
+		return res, nil
+	}
+	s, err := f(ctx, RealtimeProbeInputTranscript, nil)
+	if err != nil {
+		if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
+			res.Skipped = true
+			res.Reason = err.Error()
+			return res, nil
+		}
+		return res, fmt.Errorf("probe %s: %w", RealtimeProbeInputTranscript, err)
+	}
+	info := s.Info()
+	if err := realtimeValidateInfo(&info); err != nil {
+		return res, errors.Join(fmt.Errorf("probe %s: %w", RealtimeProbeInputTranscript, err), s.Close())
+	}
+	tctx, cancel := context.WithTimeout(ctx, realtimeInputTranscriptWait)
+	defer cancel()
+	ev := newRealtimeEvents(tctx, s, report)
+	ev.requested = true
+	err = realtimeAudioTurn(tctx, ev, s, &info, speechFixtureOrange, RealtimeProbeInputTranscript, false)
+	if err == nil && !ev.inputFinal {
+		_, err = ev.await(RealtimeProbeInputTranscript, func(e *genai.RealtimeEvent) bool {
+			return e.Kind == genai.RealtimeEventTranscriptInput && e.Content.Final
+		}, nil)
+	}
+	ev.release()
+	if cerr := s.Close(); cerr != nil {
+		return res, errors.Join(err, cerr)
+	}
+	// A transcript is the measurement even when the turn around it failed.
+	switch {
+	case !report.InputTranscriptRequested:
+		res.Failed = true
+		res.Reason = "no input transcript arrived"
+		if err != nil {
+			res.Reason += ": " + err.Error()
+		}
+	case err != nil:
+		res.Failed = true
+		res.Reason = err.Error()
+	}
+	return res, nil
 }
 
 // RealtimeSupported reports whether the model accepts a realtime session.
@@ -323,6 +405,8 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (sc
 			connOpts = append(connOpts, genai.Modalities{genai.ModalityText})
 		case RealtimeProbeAudioTool:
 			connOpts = append(connOpts, genai.Modalities{genai.ModalityAudio})
+		case RealtimeProbeInputTranscript:
+			connOpts = append(connOpts, &genai.RealtimeOptionAudio{InputTranscription: true})
 		case RealtimeProbeSetup, RealtimeProbeText, RealtimeProbeReuse, RealtimeProbeCancellation, RealtimeProbeAudio, RealtimeProbeTranscription:
 		}
 		if len(tools) != 0 {
@@ -354,13 +438,20 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool) (sc
 		return sc, usage, errors.New("tool result regressed")
 	}
 	sc.Realtime = &scoreboard.RealtimeFunctionality{
-		Cost:             !report.Usage.Cost.IsZero(),
-		InputSampleRate:  report.Info.InputFormat.SampleRate,
-		OutputSampleRate: report.Info.OutputFormat.SampleRate,
-		CancelResponse:   realtimeProbePassed(&report, RealtimeProbeCancellation),
-		Tools:            tools,
-		ReportRateLimits: len(report.Usage.Limits) != 0,
-		ReportTokenUsage: scoreboard.False,
+		Cost:                 !report.Usage.Cost.IsZero(),
+		InputSampleRate:      report.Info.InputFormat.SampleRate,
+		OutputSampleRate:     report.Info.OutputFormat.SampleRate,
+		CancelResponse:       realtimeProbePassed(&report, RealtimeProbeCancellation),
+		Tools:                tools,
+		ReportRateLimits:     len(report.Usage.Limits) != 0,
+		ReportTokenUsage:     scoreboard.False,
+		InputTranscriptUsage: report.InputTranscriptUsage,
+	}
+	switch {
+	case report.InputTranscriptUnrequested:
+		sc.Realtime.InputTranscript = scoreboard.InputTranscriptUnrequested
+	case report.InputTranscriptRequested:
+		sc.Realtime.InputTranscript = scoreboard.InputTranscriptRequested
 	}
 	if !isZeroUsage(&report.Usage) {
 		sc.Realtime.ReportTokenUsage = scoreboard.True
@@ -820,6 +911,11 @@ type realtimeEvents struct {
 	release  func()
 	report   *RealtimeReport
 	usageIDs map[string]struct{}
+	// requested reports that the session requested input transcription.
+	requested bool
+	// inputFinal reports that a final input transcript arrived; it carries the
+	// transcription usage, when there is any.
+	inputFinal bool
 }
 
 // newRealtimeEvents starts consuming the session's events.
@@ -852,6 +948,19 @@ func (e *realtimeEvents) await(probe RealtimeProbe, match func(*genai.RealtimeEv
 			e.report.Reasoning = e.report.Reasoning || ev.Content.Reasoning != ""
 		case genai.RealtimeEventUsage:
 			e.addUsage(&ev)
+		case genai.RealtimeEventTranscriptInput:
+			e.inputFinal = e.inputFinal || ev.Content.Final
+			if ev.Content.Text != "" {
+				if e.requested {
+					e.report.InputTranscriptRequested = true
+				} else {
+					e.report.InputTranscriptUnrequested = true
+				}
+			}
+			if ev.Usage != nil {
+				e.report.InputTranscriptUsage = true
+				e.addUsage(&ev)
+			}
 		default:
 		}
 		if ev.Kind == genai.RealtimeEventError {

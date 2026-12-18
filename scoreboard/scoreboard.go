@@ -463,6 +463,12 @@ type RealtimeFunctionality struct {
 	// genai.RealtimeOptionTranscription, instead of a conversation. A non-nil
 	// empty value requests its qualification.
 	Transcription *RealtimeTranscription `json:"transcription,omitzero"`
+	// InputTranscript reports when a conversation sent transcripts of the
+	// user's speech.
+	InputTranscript InputTranscript `json:"inputTranscript,omitzero"`
+	// InputTranscriptUsage reports that input transcripts carried usage of their
+	// own, apart from the responses': a separately billed transcription.
+	InputTranscriptUsage bool `json:"inputTranscriptUsage,omitzero"`
 }
 
 // Validate returns an error if the sample rates are negative.
@@ -487,6 +493,12 @@ func (f *RealtimeFunctionality) Validate() error {
 	if t := f.Transcription; t != nil && t.ForcesLanguage && !t.InputLanguage {
 		return errors.New("transcription cannot force a language it does not accept")
 	}
+	if err := f.InputTranscript.Validate(); err != nil {
+		return err
+	}
+	if f.InputTranscriptUsage && f.InputTranscript == InputTranscriptNone {
+		return errors.New("input transcript usage requires input transcripts")
+	}
 	return nil
 }
 
@@ -494,7 +506,35 @@ func (f *RealtimeFunctionality) Validate() error {
 func (f *RealtimeFunctionality) empty() bool {
 	return len(f.Voices) == 0 && f.InputSampleRate == 0 && f.OutputSampleRate == 0 &&
 		!f.Cost && !f.CancelResponse && f.Tools == False && !f.ReportRateLimits && f.ReportTokenUsage == False &&
-		(f.Transcription == nil || *f.Transcription == RealtimeTranscription{})
+		(f.Transcription == nil || *f.Transcription == RealtimeTranscription{}) &&
+		f.InputTranscript == InputTranscriptNone && !f.InputTranscriptUsage
+}
+
+// InputTranscript is when a realtime conversation was measured to send
+// transcripts of the user's speech.
+type InputTranscript string
+
+// Measured input transcript arrival.
+const (
+	// InputTranscriptNone means no transcript arrived, requested or not, or
+	// the session refused the request.
+	InputTranscriptNone InputTranscript = ""
+	// InputTranscriptUnrequested means transcripts arrived without
+	// genai.RealtimeOptionAudio.InputTranscription.
+	InputTranscriptUnrequested InputTranscript = "unrequested"
+	// InputTranscriptRequested means transcripts arrived only with
+	// genai.RealtimeOptionAudio.InputTranscription.
+	InputTranscriptRequested InputTranscript = "requested"
+)
+
+// Validate returns an error if t is not a known value.
+func (t InputTranscript) Validate() error {
+	switch t {
+	case InputTranscriptNone, InputTranscriptUnrequested, InputTranscriptRequested:
+		return nil
+	default:
+		return fmt.Errorf("invalid input transcript %q", string(t))
+	}
 }
 
 // RealtimeTranscription records a qualified transcription session. English

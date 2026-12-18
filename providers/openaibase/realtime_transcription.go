@@ -281,6 +281,14 @@ func (s *transcriptionSession) Receive(ctx context.Context) iter.Seq2[genai.Real
 					if meta != nil {
 						ev.ProviderEvent = meta
 					}
+					if m.Usage != nil {
+						ev.Usage = &genai.Usage{}
+						m.Usage.To(ev.Usage)
+						if err := base.ValidateUsage(ev.Usage); err != nil {
+							yield(genai.RealtimeEvent{}, err)
+							return
+						}
+					}
 					s.pending = append(s.pending, ev)
 				} else if meta != nil {
 					s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ItemID: m.ItemID, ContentIndex: m.ContentIndex, ProviderEvent: meta})

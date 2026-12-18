@@ -1,5 +1,18 @@
 # Pending genai release notes
 
+- `scoreboard.RealtimeFunctionality.InputTranscript` records whether a
+  realtime conversation sent transcripts of the user's speech: `unrequested`
+  when they arrived without `RealtimeOptionAudio.InputTranscription`,
+  `requested` when they arrived only with it, and empty when they never did.
+  `InputTranscriptUsage` records that the transcripts carried usage of their
+  own, as a separately billed transcription model reports. smoke measures both
+  with a new `input_transcript` probe that requests transcription only when
+  the earlier sessions showed none.
+- A final `RealtimeEventTranscriptInput` carries the transcription model's
+  usage in `RealtimeEvent.Usage` when the provider reports it: openaichat,
+  openairesponses and their transcription sessions map OpenAI's
+  `TranscriptionUsage` there. `genai.Usage.InputAudioSeconds` holds the audio
+  duration that a duration-billed transcription model reports.
 - websocketrecord records the server's close status and reason as a final
   `{"dir":"<","type":"close",...}` fixture line and replays them, so a
   recorded refusal by close, such as Gemini Live's 1008 for a model without

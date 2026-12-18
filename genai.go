@@ -297,6 +297,9 @@ type Usage struct {
 	ReasoningTokens       int64
 	OutputTokens          int64
 	TotalTokens           int64
+	// InputAudioSeconds is the duration of input audio billed by time instead of
+	// tokens, as a duration-billed transcription model reports.
+	InputAudioSeconds float64
 	// Cost is what the provider charged for the request. It is the zero value
 	// when the provider does not report a cost.
 	Cost Cost
@@ -374,6 +377,7 @@ func (u *Usage) Add(r *Usage) {
 	u.ReasoningTokens += r.ReasoningTokens
 	u.OutputTokens += r.OutputTokens
 	u.TotalTokens += r.TotalTokens
+	u.InputAudioSeconds += r.InputAudioSeconds
 	u.Cost = u.Cost.Add(r.Cost)
 }
 

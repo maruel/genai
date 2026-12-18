@@ -560,6 +560,13 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 			e.Kind = genai.RealtimeEventTranscriptInput
 			e.Content.Text = m.Transcript
 			e.Content.Final = true
+			if m.Usage != nil {
+				e.Usage = &genai.Usage{}
+				m.Usage.To(e.Usage)
+				if err := base.ValidateUsage(e.Usage); err != nil {
+					return err
+				}
+			}
 			if m.Usage != nil || len(m.Languages) != 0 || len(m.Logprobs) != 0 {
 				e.ProviderEvent = &InputTranscriptCompleted{Usage: m.Usage, Languages: m.Languages, Logprobs: m.Logprobs}
 			}

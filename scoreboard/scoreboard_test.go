@@ -61,6 +61,11 @@ func TestRealtimeFunctionality(t *testing.T) {
 					t.Errorf("invalid voices accepted: %v", voices)
 				}
 			}
+			for _, f := range []RealtimeFunctionality{{InputTranscript: "free"}, {InputTranscriptUsage: true}} {
+				if err := f.Validate(); err == nil {
+					t.Errorf("invalid input transcript accepted: %+v", f)
+				}
+			}
 		})
 	})
 }

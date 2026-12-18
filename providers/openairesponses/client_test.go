@@ -295,7 +295,8 @@ func TestClient(t *testing.T) {
 					effort = genai.EffortHigh
 				}
 				return &internaltest.InjectRealtimeOptions{
-					Provider: rec,
+					// The input transcript probe needs a transcription model.
+					Provider: &internaltest.InjectInputTranscriptionOptions{Provider: rec, Opts: []genai.RealtimeOption{&openairesponses.RealtimeOption{InputTranscriptionModel: "gpt-4o-mini-transcribe"}}},
 					Opts:     []genai.RealtimeOption{effort},
 				}
 			}

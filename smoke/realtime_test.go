@@ -54,6 +54,12 @@ var fakeOutputTurn = []genai.RealtimeEvent{
 	{Kind: genai.RealtimeEventTurnDone},
 }
 
+// fakeInputTranscript is a transcript of the user's speech with usage of its
+// own, as a separately billed transcription model reports.
+var fakeInputTranscript = []genai.RealtimeEvent{
+	{Kind: genai.RealtimeEventTranscriptInput, Content: genai.RealtimeContent{Text: "Please say the word orange.", Final: true}, Usage: &genai.Usage{InputTokens: 3, OutputTokens: 2, TotalTokens: 5}},
+}
+
 // fakeAudioTurn is a turn that produced audio only.
 var fakeAudioTurn = []genai.RealtimeEvent{
 	{Kind: genai.RealtimeEventContentAudio, Content: genai.RealtimeContent{Audio: []byte{1, 0}}},
@@ -117,6 +123,11 @@ type fakeRealtimeFactory struct {
 	audioTool func(tool string) []genai.RealtimeEvent
 	// image scripts the reply to the image turn.
 	image []genai.RealtimeEvent
+	// inputTranscript precedes the audio reply in the session that requests
+	// input transcription.
+	inputTranscript []genai.RealtimeEvent
+	// lateInputTranscript follows the audio reply in that session.
+	lateInputTranscript []genai.RealtimeEvent
 	// info is the info of the session. secondInfo overrides the audio-tool
 	// session's info when set.
 	info       genai.RealtimeSessionInfo
@@ -149,6 +160,7 @@ func newFakeRealtimeFactory(t *testing.T) *fakeRealtimeFactory {
 		cancel:           fakeInterruption,
 		audio:            fakeOutputTurn,
 		image:            fakeImageTurn,
+		inputTranscript:  fakeInputTranscript,
 		info:             fakeRealtimeInfo,
 	}
 }
@@ -194,6 +206,9 @@ func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProb
 				audioReplied = true
 				if audioToolSession && f.audioTool != nil {
 					return f.audioTool(tool)
+				}
+				if probe == smoke.RealtimeProbeInputTranscript {
+					return slices.Concat(f.inputTranscript, f.audio, f.lateInputTranscript)
 				}
 				return f.audio
 			case !v.Doc.IsZero():
@@ -293,7 +308,7 @@ func TestRunRealtime(t *testing.T) {
 			if !cmp.Equal(report.Info, fakeRealtimeInfo) {
 				t.Fatalf("info=%+v", report.Info)
 			}
-			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool}
+			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript}
 			if got := ranProbes(&report); !slices.Equal(got, want) {
 				t.Fatalf("probes=%v, want %v", got, want)
 			}
@@ -302,7 +317,7 @@ func TestRunRealtime(t *testing.T) {
 					t.Fatalf("probe %s skipped: %s", p.Probe, p.Reason)
 				}
 			}
-			for _, p := range []smoke.RealtimeProbeResult{report.Probes[4], report.Probes[7]} {
+			for _, p := range []smoke.RealtimeProbeResult{report.Probes[4], report.Probes[7], report.Probes[8]} {
 				if !p.Skipped {
 					t.Fatalf("probe %s did not skip", p.Probe)
 				}
@@ -389,12 +404,16 @@ func TestRunRealtime(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool}
+			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeReuse, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript}
 			if got := ranProbes(&report); !slices.Equal(got, want) {
 				t.Fatalf("probes=%v, want %v", got, want)
 			}
-			if len(f.sessions) != 4 {
+			// The last session requests input transcription and measures it.
+			if len(f.sessions) != 5 {
 				t.Fatalf("sessions=%d", len(f.sessions))
+			}
+			if r := probeResult(t, &report, smoke.RealtimeProbeInputTranscript); r.Skipped || r.Failed || report.InputTranscriptUnrequested || !report.InputTranscriptRequested || !report.InputTranscriptUsage {
+				t.Fatalf("input transcript %+v, report %+v", r, report)
 			}
 			sent := f.sessions[0].Sent
 			lastAudio, ok := sent[len(sent)-1].(genai.RealtimeInputContent)
@@ -550,6 +569,67 @@ func TestRunRealtime(t *testing.T) {
 			}
 		})
 
+		t.Run("input transcript unrequested", func(t *testing.T) {
+			t.Parallel()
+
+			// A transcript in a session that did not ask for one settles the fact; no
+			// session requests it.
+			f := newFakeRealtimeFactory(t)
+			f.info.Capabilities.AudioCommit = true
+			f.audioTool = fakeToolCalls
+			f.audio = slices.Concat(fakeInputTranscript[:1:1], fakeOutputTurn)
+			f.audio[0].Usage = nil
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r := probeResult(t, &report, smoke.RealtimeProbeInputTranscript); !r.Skipped || len(f.sessions) != 4 {
+				t.Fatalf("input transcript %+v, sessions=%d", r, len(f.sessions))
+			}
+			if !report.InputTranscriptUnrequested || report.InputTranscriptRequested || report.InputTranscriptUsage {
+				t.Fatalf("report %+v", report)
+			}
+		})
+		t.Run("input transcript final after the turn", func(t *testing.T) {
+			t.Parallel()
+
+			// OpenAI can finish the response before the transcription model; the
+			// probe waits for the final transcript that carries the usage.
+			f := newFakeRealtimeFactory(t)
+			f.info.Capabilities.AudioCommit = true
+			f.audioTool = fakeToolCalls
+			f.inputTranscript = []genai.RealtimeEvent{{Kind: genai.RealtimeEventTranscriptInput, Content: genai.RealtimeContent{Text: "Please"}}}
+			f.lateInputTranscript = fakeInputTranscript
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r := probeResult(t, &report, smoke.RealtimeProbeInputTranscript); r.Failed || r.Skipped {
+				t.Fatalf("input transcript %+v", r)
+			}
+			if !report.InputTranscriptRequested || !report.InputTranscriptUsage {
+				t.Fatalf("report %+v", report)
+			}
+		})
+		t.Run("input transcript missing", func(t *testing.T) {
+			t.Parallel()
+
+			// A session that accepts the request but sends no transcript fails the
+			// probe after the wait, not the run.
+			synctest.Test(t, func(t *testing.T) {
+				f := newFakeRealtimeFactory(t)
+				f.info.Capabilities.AudioCommit = true
+				f.audioTool = fakeToolCalls
+				f.inputTranscript = nil
+				report, err := smoke.RunRealtime(t.Context(), f.open)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if r := probeResult(t, &report, smoke.RealtimeProbeInputTranscript); !r.Failed || report.InputTranscriptRequested {
+					t.Fatalf("input transcript %+v", r)
+				}
+			})
+		})
 		t.Run("audio tool queued completion", func(t *testing.T) {
 			t.Parallel()
 
@@ -562,7 +642,7 @@ func TestRunRealtime(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(f.sessions) != 4 {
+			if len(f.sessions) != 5 {
 				t.Fatalf("sessions=%d", len(f.sessions))
 			}
 			if got := ranProbes(&report); !slices.Contains(got, smoke.RealtimeProbeTools) || !slices.Contains(got, smoke.RealtimeProbeAudioTool) {
@@ -1068,6 +1148,10 @@ func (p *realtimeProvider) ConnectRealtime(ctx context.Context, opts ...genai.Re
 			} else if slices.Contains(v, genai.ModalityAudio) {
 				probe = smoke.RealtimeProbeAudioTool
 			}
+		case *genai.RealtimeOptionAudio:
+			if v.InputTranscription {
+				probe = smoke.RealtimeProbeInputTranscript
+			}
 		}
 	}
 	return p.f.open(ctx, probe, tools)
@@ -1247,6 +1331,9 @@ func TestRunRealtimeScenario(t *testing.T) {
 			}
 			if sc.Realtime == nil || !sc.In[genai.ModalityAudio].Inline || sc.Realtime.Tools != scoreboard.True {
 				t.Fatalf("scenario=%+v", sc)
+			}
+			if sc.Realtime.InputTranscript != scoreboard.InputTranscriptRequested || !sc.Realtime.InputTranscriptUsage {
+				t.Fatalf("input transcript %q, usage %t", sc.Realtime.InputTranscript, sc.Realtime.InputTranscriptUsage)
 			}
 		})
 

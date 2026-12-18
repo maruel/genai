@@ -183,6 +183,9 @@ func TestConnectTranscriptionSession(t *testing.T) {
 		if meta, ok := done.ProviderEvent.(*InputTranscriptCompleted); !ok || meta.RealtimeEventName() != string(EventInputTranscriptDone) || meta.Usage == nil || meta.Usage.Seconds != 0.5 || len(meta.Languages) != 1 || len(meta.Logprobs) != 1 {
 			t.Fatalf("completed metadata = %#v", done.ProviderEvent)
 		}
+		if done.Usage == nil || done.Usage.InputAudioSeconds != 0.5 {
+			t.Fatalf("completed usage = %+v", done.Usage)
+		}
 		realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 		// Utterance 2.
 		realtimetest.Receive(t, s, genai.RealtimeEventInputSpeechStart)

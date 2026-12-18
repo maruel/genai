@@ -162,7 +162,9 @@ type RealtimeReplay interface {
 // The runner opens one session without tools and qualifies it: setup validates
 // Info, text and reuse qualify two complete turns that produce output,
 // cancellation qualifies that a running response is interrupted, and audio
-// qualifies synthesized speech input. A separate session qualifies image input
+// qualifies synthesized speech input. A session without text input skips the
+// text probe and runs reuse as a second audio turn after the audio probe; the
+// output rate and catalog voice probes then speak their one-word request. A separate session qualifies image input
 // by asking about a recorded image and requiring its answer, as text or as an
 // output transcript. Separate sessions with tools qualify a text tool call and an
 // audio tool call, including the model's answer after the tool results. The text
@@ -225,14 +227,19 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 	ev := newRealtimeEvents(ctx, s, &report)
 	defer ev.release()
 
-	if err := realtimeTurn(ctx, ev, s, RealtimeProbeText, realtimeTextPrompt); err != nil {
-		return report, err
+	textInput := slices.Contains(info.InputModalities, genai.ModalityText)
+	if !textInput {
+		report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeText, Skipped: true, Reason: "session does not accept text input"})
+	} else {
+		if err := realtimeTurn(ctx, ev, s, RealtimeProbeText, realtimeTextPrompt); err != nil {
+			return report, err
+		}
+		report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeText})
+		if err := realtimeTurn(ctx, ev, s, RealtimeProbeReuse, realtimeReusePrompt); err != nil {
+			return report, err
+		}
+		report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeReuse})
 	}
-	report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeText})
-	if err := realtimeTurn(ctx, ev, s, RealtimeProbeReuse, realtimeReusePrompt); err != nil {
-		return report, err
-	}
-	report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeReuse})
 
 	if !info.Capabilities.CancelResponse {
 		report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeCancellation, Skipped: true, Reason: "session does not report CancelResponse"})
@@ -245,11 +252,21 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 
 	if !realtimeAudioSupported(&info) {
 		report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeAudio, Skipped: true, Reason: "session does not accept audio turns"})
+		if !textInput {
+			report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeReuse, Skipped: true, Reason: "session accepts neither text input nor audio turns"})
+		}
 	} else {
 		if err := realtimeAudioTurn(ctx, ev, s, &info, speechFixtureOrange, RealtimeProbeAudio, false); err != nil {
 			return report, err
 		}
 		report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeAudio})
+		if !textInput {
+			// Without text turns, a second audio turn qualifies session reuse.
+			if err := realtimeAudioTurn(ctx, ev, s, &info, speechFixtureOrange, RealtimeProbeReuse, false); err != nil {
+				return report, err
+			}
+			report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeReuse})
+		}
 	}
 
 	if !slices.Contains(info.InputModalities, genai.ModalityImage) {
@@ -262,7 +279,7 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 			return report, errors.Join(fmt.Errorf("probe %s: %w", RealtimeProbeImage, ierr), is.Close())
 		}
 		iev := newRealtimeEvents(ctx, is, &report)
-		res, ierr := realtimeImage(ctx, iev, is)
+		res, ierr := realtimeImage(ctx, iev, is, &iinfo)
 		iev.release()
 		ierr = errors.Join(ierr, is.Close())
 		if ierr != nil {
@@ -367,7 +384,7 @@ func realtimeCatalogVoice(ctx context.Context, f RealtimeSessionFactory, report 
 	var ev *realtimeEvents
 	if err == nil {
 		ev = newRealtimeEvents(ctx, s, report)
-		err = realtimeSpeak(ctx, ev, s, probe)
+		err = realtimeSpeak(ctx, ev, s, &info, probe)
 		ev.release()
 	}
 	if cerr := s.Close(); cerr != nil {
@@ -419,7 +436,7 @@ func realtimeOutputRate(ctx context.Context, f RealtimeSessionFactory, report *R
 	}
 	if err == nil {
 		ev := newRealtimeEvents(ctx, s, report)
-		err = realtimeSpeak(ctx, ev, s, probe)
+		err = realtimeSpeak(ctx, ev, s, &info, probe)
 		ev.release()
 	}
 	if cerr := s.Close(); cerr != nil {
@@ -436,11 +453,16 @@ func realtimeOutputRate(ctx context.Context, f RealtimeSessionFactory, report *R
 	return res, nil
 }
 
-// realtimeSpeak sends [realtimeOutputRatePrompt] and requires audio before the
-// turn completes.
-func realtimeSpeak(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession, probe RealtimeProbe) error {
-	if err := realtimePrompt(ctx, s, &genai.RealtimeInputContent{Text: realtimeOutputRatePrompt, Generate: true}); err != nil {
-		return fmt.Errorf("probe %s: %w", probe, err)
+// realtimeSpeak sends [realtimeOutputRatePrompt], or speaks a one-word request
+// to a session that does not accept text, and requires audio before the turn
+// completes.
+func realtimeSpeak(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession, info *genai.RealtimeSessionInfo, probe RealtimeProbe) error {
+	if slices.Contains(info.InputModalities, genai.ModalityText) {
+		if err := realtimePrompt(ctx, s, &genai.RealtimeInputContent{Text: realtimeOutputRatePrompt, Generate: true}); err != nil {
+			return fmt.Errorf("probe %s: %w", probe, err)
+		}
+	} else if err := realtimeSendSpeech(ctx, s, info, speechFixtureOrange, probe); err != nil {
+		return err
 	}
 	if _, err := ev.await(probe, ev.outputAudio, realtimeAbort("turn completed without audio", genai.RealtimeEventGenerationDone, genai.RealtimeEventTurnDone)); err != nil {
 		return err
@@ -550,7 +572,7 @@ func RealtimeSupported(ctx context.Context, c genai.Provider) (ok bool, reason s
 // so the probes verify its effect through Usage.ReasoningTokens and reasoning
 // events instead of inferring it. The text tool probe requests
 // text output; the audio tool probe requests audio output. The returned scenario
-// declares text input and audio or text output and records the measured formats
+// declares the input kinds whose probes passed and audio or text output, and records the measured formats
 // and capabilities the probes exercised. It returns the accumulated
 // non-cumulative usage; usage is partial when the run fails. Realtime sessions
 // are WebSocket conversations, not HTTP requests; provider tests record them
@@ -564,10 +586,7 @@ func RealtimeSupported(ctx context.Context, c genai.Provider) (ok bool, reason s
 func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, catalogVoice string) (scoreboard.Realtime, genai.Usage, error) {
 	var usage genai.Usage
 	model := c.ModelID()
-	sc := scoreboard.Realtime{Models: []string{model}, Reason: reason,
-		In: map[genai.Modality]scoreboard.ModalCapability{
-			genai.ModalityText: {Inline: true},
-		}}
+	sc := scoreboard.Realtime{Models: []string{model}, Reason: reason, In: map[genai.Modality]scoreboard.ModalCapability{}}
 	if model == "" {
 		return sc, usage, errors.New("provider must have a model")
 	}
@@ -671,6 +690,9 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, cat
 	}
 	if !isZeroUsage(&report.Usage) {
 		sc.Realtime.ReportTokenUsage = scoreboard.True
+	}
+	if realtimeProbePassed(&report, RealtimeProbeText) {
+		sc.In[genai.ModalityText] = scoreboard.ModalCapability{Inline: true}
 	}
 	if realtimeProbePassed(&report, RealtimeProbeAudio) {
 		sc.In[genai.ModalityAudio] = scoreboard.ModalCapability{Inline: true}
@@ -899,8 +921,8 @@ func sendRealtimeAudio(ctx context.Context, s genai.RealtimeSession, audio []byt
 	return nil
 }
 
-// realtimeAudioTurn sends one synthesized audio turn.
-func realtimeAudioTurn(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession, info *genai.RealtimeSessionInfo, fixture speechFixture, probe RealtimeProbe, expectTool bool) error {
+// realtimeSendSpeech sends one synthesized utterance and ends the turn.
+func realtimeSendSpeech(ctx context.Context, s genai.RealtimeSession, info *genai.RealtimeSessionInfo, fixture speechFixture, probe RealtimeProbe) error {
 	rate := info.InputFormat.SampleRate
 	audio, err := speech(ctx, fixture, rate)
 	if err != nil {
@@ -925,6 +947,14 @@ func realtimeAudioTurn(ctx context.Context, ev *realtimeEvents, s genai.Realtime
 	if err := sendRealtimeAudio(ctx, s, audio, rate, pacedAudio(s, info), info.Capabilities.AudioCommit, manual); err != nil {
 		return fmt.Errorf("probe %s: %w", probe, err)
 	}
+	return nil
+}
+
+// realtimeAudioTurn sends one synthesized audio turn.
+func realtimeAudioTurn(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession, info *genai.RealtimeSessionInfo, fixture speechFixture, probe RealtimeProbe, expectTool bool) error {
+	if err := realtimeSendSpeech(ctx, s, info, fixture, probe); err != nil {
+		return err
+	}
 	if expectTool {
 		// A non-blocking provider may finish filler utterances before the tool call.
 		calls, err := ev.await(probe, realtimeToolCalls, realtimeAbort("turn completed without a tool call", genai.RealtimeEventTurnDone))
@@ -940,20 +970,26 @@ func realtimeAudioTurn(ctx context.Context, ev *realtimeEvents, s genai.Realtime
 }
 
 // realtimeImage qualifies that the session accepts an inline image and answers a
-// question about it, using text output or an output transcript. A provider error
-// during the turn records a failed probe and leaves the run going.
-func realtimeImage(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession) (RealtimeProbeResult, error) {
+// question about it, using text output or an output transcript. A session
+// without text input gets the image alone, then the question spoken. A provider
+// error during the turn records a failed probe and leaves the run going.
+func realtimeImage(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession, info *genai.RealtimeSessionInfo) (RealtimeProbeResult, error) {
 	res := RealtimeProbeResult{Probe: RealtimeProbeImage}
 	data, err := scoreboard.TestdataFiles.ReadFile("testdata/image.jpg")
 	if err != nil {
 		return res, fmt.Errorf("probe %s: read image: %w", RealtimeProbeImage, err)
 	}
-	in := genai.RealtimeInputContent{
-		Doc:      genai.Doc{Src: bytes.NewReader(data), Filename: "image.jpg"},
-		Text:     realtimeImagePrompt,
-		Generate: true,
+	in := genai.RealtimeInputContent{Doc: genai.Doc{Src: bytes.NewReader(data), Filename: "image.jpg"}}
+	spoken := !slices.Contains(info.InputModalities, genai.ModalityText)
+	if !spoken {
+		in.Text = realtimeImagePrompt
+		in.Generate = true
 	}
-	if err := realtimePrompt(ctx, s, &in); err != nil {
+	err = realtimePrompt(ctx, s, &in)
+	if err == nil && spoken {
+		err = realtimeSendSpeech(ctx, s, info, speechFixtureFruit, RealtimeProbeImage)
+	}
+	if err != nil {
 		if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
 			res.Skipped = true
 			res.Reason = err.Error()

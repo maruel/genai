@@ -1,0 +1,86 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 380
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Name two fruits with their color. Do not include an explanation. Reply ONLY as JSON."}]}],"generationConfig":{"responseMimeType":"application/json","responseSchema":{"items":{"properties":{"color":{"type":"STRING"},"name":{"type":"STRING"}},"required":["name","color"],"type":"OBJECT"},"type":"ARRAY"},"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "[{\"name\": \"Apple\", \"color\": \"red\"}, {\"name\": \"Banana\", \"color\": \"yellow\"}]",
+                        "thoughtSignature": "EqsLCqgLAVjVB3tWSV4BUbCQrk5R3pMIUW52LtOWrfR+Ysi+rRKuR/7lnboGSoUtDaHr3EQan/EnL7OWz+ObjweEr5ppnDlzIsfqpXVbjl/V672Eb1R7Hx0S7yBN5ZEZ3c20oj1ncAiGq6oqC4AmlRL+sTPrBBMq4saAnLjkUi2igfOuCIaUfco5Aeo+uF8KNUK+CG9Ad2TRZuGTuEHgd1E5yqRZB57G1/fOwyAqL3LsuYSzl+DVCsL09sSYmAYnva+ySG+Ro7di5ow2Dca8/OCHLSfuTH/hiHkKxb5/AHu6bbou0HZMc7+cK2C0BQReCZKomWl3DmKtRCgfN1ELM9mKN8hd0hpvDb7636Te6VY8jN2cw+UceXJ5kIb5+S4gKO+3+Ax91EhATqQxHLy2POCf9uDmHMxbvKUCrxIu0UOxjiIfukmqi6I5hIE7jzy1nYIT7/Nqyt/NhY7QtihNL0f0KDqEVbM+FfFPD3kcpYDGatXGT2cjp/YRQ2PQnsTsO/pERb6qfZJwcVCdkIQ8BB7Jf2+6wOBO55w3TaB0vcALGkyiGlEXe4jQVgRflaihA4BPbFhsjEYYMVToIjYPXfq57rJMLvFx9AIbITlz4zd5gTpIm86YVH2as7E+a+BZUVIKVL0CTjaFo9mfpOcR2pmonr1BXnXOcB1QvuhqnCCpWc/V+mZZdbHHtmRntrycC6yCqFdvhA4cUv6iIfWx/aP+vdYFcQe0wEp5iOmp8jQwul05z1RcMoDQFcm9ZTUxEOmGlWu8VSGhzkp6T+1l8NJRNhftOyPFYNvIwc9u/qso9zUhWphQAQr/TsCoaIOH55ibFCN9RcVMyNvkm8eIjZrZdslyBKcHYwexpD1rxHYoK3REwpZCmkMD2cQMLjF/JsMX1DzEkHDMZ+Ls/lsvlhxTb2f3oxjLPy+NTHWTnQO3HLquDS9tyRIrvU+Qj5rv25Jny5qcWQDC3nfHnpSGNCh2D+EDru4hNWBKaKTMZRtIVhqdfg2e2h69GQBhUMkneVOw8CpYaxdxRMPobYVelL88xlkxaXvGEpSHA/Wy+6QdWtf43cMNACOAmP/+jYwOriBE1Wnvq/j+L+OFvYBhaoHaNKjPNR1ecvK6g6CBroyoqGZNu3+xppSopExzXQ9Yj5SdBWbvj9bDOd7uwDjB2RrqLCtHvte/gCcXUKbdUxJqkJ5cGApsqVLQibzPbbkAM8G8wsgAdNhzf7DMhWmEF9nk1cG8TpKUCLkH2FLpmvyhnLGKf2vlRaR7N+hL1LWtApVnu4O/wk29Z35rO3zvRAgVPWtTiNIzftniiSfVS5zEgfvn3FoTZhIopZaGR2Aw+2jvXUT8Kv/YRi3D8Cd/f62Q+DApyYwmif5WFDCN+wGt/j1rBJEvHL0UjsmJKjb7ey0dBtBxW8aID60Yvs035yQB2BfnQOqCdZExQqccAqVi8vFagroObO9306Jd2H/0hS8cN6glmFvb+w6pKHICO4xA5aohrD3kF3lkLEtZAUP2iPwW4bKkUwfpPlj52vfuph+Yl837HnazPbuA4ciE7NndRT7b5o62KRIEZ9W3iXJmMOFA3XqDwzf4IyCnNSm5tOAspHGk92Cnb0/b32AX2BHwDylg8CkNUW84CWuuxEBIRvEXqNT2G2TSNj0NODKW07pt0XpzIM4pq0G6FflDoBZt1buxuhHeApGBI2BOiOyorBj+rVTYnjILQ8wFS1xjDeUOuckvenShROFoP154ZpyZO8nFh88BXR/tqBBIewD7Yjjul6bADPhnm00e2vGOVesjFcB8z0oV2fwvIaSWw+RKO4yMIt9vKDDBjxjTl5I0IGAeuaZvC6OhUzZvZ1ZhirpsIlb26mEmW+82169ysFMwktg3AcHxLbEgyAewqldzHV+wLwfFBJ9Cvoo04NNNIxgXk1Vbl4z8LUe491w="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 239,
+                "candidatesTokenCount": 38,
+                "totalTokenCount": 623,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 239
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 38
+                  }
+                ],
+                "thoughtsTokenCount": 346,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-helium",
+              "responseId": "Hpwla_G5Hd7jytMPwpDZ6QI"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1494
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.499s

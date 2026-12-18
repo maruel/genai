@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 297
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What is the word said? Reply with only the word."},{"fileData":{"mimeType":"audio/flac","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/audio.flac"}}]}],"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"orange\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 73,\"candidatesTokenCount\": 2,\"totalTokenCount\": 112,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 48},{\"modality\": \"AUDIO\",\"tokenCount\": 25}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2}],\"thoughtsTokenCount\": 37,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"S5wla5viEdGG1sgPh__O8AU\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EuECCt4CAVjVB3s+cvoyQGKi7V2TEQclVbSNejwborjgKxSlui0MCNbpBynsiQKe5P6Zqt/Tn/gxHpWOycR/A6DopIVhwJLtwIuKpqdHtEhglDEMWPasnEkobR6F/G0kBdtb3TZSi9DDvRkzDgeii53cymT4Ca1fAbBRoUhkdeskgpaTSFuCQV7+24YKzKrmr53Um5uzW/Ns9Fuyvh6r+k/NwsVDrsxQm16bIUh5eJCmfhWd3GtUUjISWRJM97/ZEZtBBnoFU/55Ten+dhZ2ySSZGsh2NWkNvkuiy9Jif8cOljprnyJHiIneUqMMM0+B436/PiRR6vd8Uz/R0mX3+xsPUAl3kwHJZYBPRTp3vKtt3dAvaBQjrSe1iAvELjBvAsZ6aMP2K/LY1iZs38TDBz6nYbbWPST9zA2n/OjoJHMTCzR1gR9OUQi8BCxeKgZfw2RsqOHKO5Ukvg/gQ2ejWD8dNcE=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 73,\"candidatesTokenCount\": 2,\"totalTokenCount\": 112,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 48},{\"modality\": \"AUDIO\",\"tokenCount\": 25}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2}],\"thoughtsTokenCount\": 37,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"S5wla5viEdGG1sgPh__O8AU\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1419
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.424s

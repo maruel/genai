@@ -1,0 +1,93 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 599
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]}],"tools":[{"functionDeclarations":[{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"properties":{"number":{"type":"NUMBER"}},"required":["number"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"ANY"}},"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "functionCall": {
+                          "name": "square_root",
+                          "args": {
+                            "number": 132413
+                          },
+                          "id": "call_776989063809091570"
+                        },
+                        "thoughtSignature": "EuwCCukCAVjVB3v9XsD7fYeJZAgr7ey8/hs7yqHuY1MM+dbZU+WaKFRLuCF5F0ucvBju1nPhLLgDaumDozVkQ1X9cmG9ftJmCbBWf+d+qyASwZgM+Y/asvOJ6SApOdRysXeCER2yT7pjnrDZFTZzLTjGll/kw8rITdgiUdrBKp0i2+H9azAOPGbe6Hgn8X5XFNdE9TiWvO/7PP1fUlqfhJWvaP2t8ePBevDgKA5TQrkcbfJXcj7otJlO55bGAPNoGthOaCoHdQoO1TUadp3rlYrQ8XO4gOUUvb3c034i95FZITvnW9jVFcDq9M/9+c1wrqNTOj2cl3zTcT5K9/UjbeJeeO6uylwuojcI6JkiCxQlUBwH8FQR7wxvaGZtafbChwzDdrc3olC9If/1lkmDh4RdlRGkPrboAeQUhVQGwzaSH2MnSWtv5++GO0wE7g8CAkXed4tu+jECiq2CfeiFlXub/vOQe7+olIMvZDwa/Q=="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0,
+                  "finishMessage": "Model generated function call(s)."
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 145,
+                "candidatesTokenCount": 22,
+                "totalTokenCount": 227,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 145
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 22
+                  }
+                ],
+                "thoughtsTokenCount": 60,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-helium",
+              "responseId": "H5wla9yzPNO_uMYPr73REQ"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1124
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.13s

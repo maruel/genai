@@ -64,6 +64,42 @@ func TestConn(t *testing.T) {
 			t.Fatalf("cleanup error was dropped or exposed: %v", err)
 		}
 	})
+	t.Run("Shutdown", func(t *testing.T) {
+		t.Parallel()
+
+		// The peer reads the last message, then a normal close frame. Close sends
+		// no close frame.
+		got := make(chan string, 1)
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ws, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			defer func() { _ = ws.CloseNow() }()
+			_, data, err := ws.Read(r.Context())
+			if err != nil {
+				got <- err.Error()
+				return
+			}
+			_, _, err = ws.Read(r.Context())
+			got <- string(data) + " " + websocket.CloseStatus(err).String()
+		}))
+		t.Cleanup(srv.Close)
+		c, err := realtime.Dial(t.Context(), "ws"+strings.TrimPrefix(srv.URL, "http"), http.DefaultClient, 16<<20, 0, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Write(t.Context(), []byte("last")); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Shutdown(); err != nil {
+			t.Fatal(err)
+		}
+		if s := <-got; s != "last StatusNormalClosure" {
+			t.Fatalf("peer read %q", s)
+		}
+	})
 	t.Run("Read", func(t *testing.T) {
 		t.Parallel()
 

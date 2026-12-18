@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 268
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Is a banana a fruit? Do not include an explanation. Reply ONLY as JSON according to the provided schema: {\"is_fruit\": bool}."}]}],"generationConfig":{"responseMimeType":"application/json","responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"{\\\"is_\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 130,\"candidatesTokenCount\": 4,\"totalTokenCount\": 282,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 130}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 4}],\"thoughtsTokenCount\": 148,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"E5wla_nIPOHgytMPnaPSiQ0\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"fruit\\\": true}\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 130,\"candidatesTokenCount\": 8,\"totalTokenCount\": 286,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 130}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8}],\"thoughtsTokenCount\": 148,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"E5wla_nIPOHgytMPnaPSiQ0\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"Er4GCrsGAVjVB3uGrH7wOAKBTKKxcIb4Abxt8+5LRKXFq69gm8Fs/qyDSdSk97TpHNqUQF81AiWaB7nWUSptp5PA2H4nWxkuIP4XyaXEtgfm3rraE4wXiUEd2MvpRGahmTl3DcClrn6F7ia5rAD6+HBqAjuhTUfATFcmbVmtgtiWTSmIe0KWg5qryPyRv/Ca5sQDZh4oD8Bf/JXOCkEfIUQjRARR+BD/TrgaVe38dawI3zKb3iGuAJ0KZZvVizkoCz0krwLQVRNAVEfcNVC36Pkab7EIcyX38HIALBcNN4jSCzuNwdnFCbifXydZzgF6AnjJqIiJl4j9rsi1MLf0h8cVGz3RYlnN/4nxY2LbnKOGf6iIN9SlJP+XfFzHgaj3HhMNHJo0T8ACBLs5Vko/v0z4pAWSyzRdbrUxx6Kbbo7RsRnylAZYztGmjyCvxe8DN8xAG4L6ldQ3JNEMP+zyGVRA8OEPqjGyESxZXLmw39LUZqJFh2tvNyK50cuwAm4o0v52jlXwEq7Q2364kZssWtT4sToHE2X3HOC6eg0SM9DRklgOm6BOlarsxmsr+zVw0jlGQuCV6LoVZfkpQGLFri/wdBp2sHT46UekalhqwU4Uj5lFLdiPLAP84i6p7zIGxi+I1qB36qgGO4p8Su1dUKWlazXWbAs6Syhfe6MpMsPQSJfwgx4sV2p6WG1+OLOsbdxj6VeBU0ur/l87rpdtGSgPdRHQtHVc6D2ZfvbHqi8LgktUD9X+OeXo4daChu6y4gGCOVVPe0aQ3VXbTzV+p3QGawNiSsJByIThawbueVeTESTugxOZl8+bNGEks1FScb/lIsLLDP9dbCdnK7JH2ivm9y+5Sf+N95WaHdWwB5l1xtV0RcTRov1Vdh6nHC3KXIvmA2oLs9HsdxoONgMyeoNOJ/II/V3mBxwpISqR/Gk2ncRhjGerHaJqWcrv7X545bylq3tiDNn3tv1C2WzVZPPF6AN+gBvkL/7Lgx0p4ZrMiZ7jah3mDJV4XenEJ8DCosIS5AynavJceojzv7RhooERk3CfyO+aRe15lNiulqiOTmaj0kBD2aVyjaLqqO/ExvKhoDFoiY8ijKU/Vt+30wA=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 130,\"candidatesTokenCount\": 8,\"totalTokenCount\": 286,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 130}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 8}],\"thoughtsTokenCount\": 148,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"E5wla_nIPOHgytMPnaPSiQ0\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1240
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.246s

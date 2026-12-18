@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"io"
 	"slices"
+
+	"github.com/maruel/genai"
 )
 
 // InteractionRequest creates a model interaction with text/audio content blocks.
@@ -236,6 +238,7 @@ const (
 	InteractionCancelled            InteractionState = "cancelled"
 	InteractionCompleted            InteractionState = "completed"
 	InteractionFailed               InteractionState = "failed"
+	InteractionIdle                 InteractionState = "idle"
 	InteractionInProgress           InteractionState = "in_progress"
 	InteractionIncomplete           InteractionState = "incomplete"
 	InteractionQueued               InteractionState = "queued"
@@ -340,6 +343,23 @@ type InteractionUsage struct {
 	OutputTokensByModality  []InteractionModalityTokens `json:"output_tokens_by_modality,omitzero"`
 	CachedTokensByModality  []InteractionModalityTokens `json:"cached_tokens_by_modality,omitzero"`
 	ToolUseTokensByModality []InteractionModalityTokens `json:"tool_use_tokens_by_modality,omitzero"`
+	// TotalAudioSeconds, TotalAudioVideoSeconds and TotalStandbySeconds are the
+	// billed durations of a live interaction.
+	TotalAudioSeconds      float64 `json:"total_audio_seconds,omitzero"`
+	TotalAudioVideoSeconds float64 `json:"total_audio_video_seconds,omitzero"`
+	TotalStandbySeconds    float64 `json:"total_standby_seconds,omitzero"`
+}
+
+// To copies the token counts into out, leaving the other fields intact.
+// Thought tokens are counted in OutputTokens and reported as ReasoningTokens.
+// The billed audio-only duration becomes InputAudioSeconds.
+func (u *InteractionUsage) To(out *genai.Usage) {
+	out.InputTokens = int64(u.TotalInputTokens)
+	out.InputCachedTokens = int64(u.TotalCachedTokens)
+	out.ReasoningTokens = int64(u.TotalThoughtTokens)
+	out.OutputTokens = int64(u.TotalOutputTokens + u.TotalToolUseTokens + u.TotalThoughtTokens)
+	out.TotalTokens = int64(u.TotalTokens)
+	out.InputAudioSeconds = u.TotalAudioSeconds
 }
 
 // add sums every count of o into u except
@@ -352,6 +372,9 @@ func (u *InteractionUsage) add(o *InteractionUsage) {
 	u.TotalCachedTokens += o.TotalCachedTokens
 	u.TotalThoughtTokens += o.TotalThoughtTokens
 	u.TotalToolUseTokens += o.TotalToolUseTokens
+	u.TotalAudioSeconds += o.TotalAudioSeconds
+	u.TotalAudioVideoSeconds += o.TotalAudioVideoSeconds
+	u.TotalStandbySeconds += o.TotalStandbySeconds
 	u.InputTokensByModality = addModalityTokens(u.InputTokensByModality, o.InputTokensByModality)
 	u.OutputTokensByModality = addModalityTokens(u.OutputTokensByModality, o.OutputTokensByModality)
 	u.CachedTokensByModality = addModalityTokens(u.CachedTokensByModality, o.CachedTokensByModality)

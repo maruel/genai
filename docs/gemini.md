@@ -8,6 +8,8 @@
 | gemini-3.8-live-extended-thinking🧠            | 🎤💬📸 | 🎤     | ✅   | ❌     | auto             | 30     | 16k/24k   | ❌     | ✅    |
 | gemini-4-live🧠                                | 🎤💬📸 | 🎤     | ✅   | ❌     | auto             | 2150   | 16k/24k   | ❌     | ✅    |
 | gemini-4-live                                 | 🎤💬📸 | 🎤     | ✅⏳ | ❌     | auto             | 2150   | 16k/24k   | ❌     | ✅    |
+| gemini-live-1                                 | 🎤💬📸 | 🎤     | ✅⏳ | ❌     | auto             | 2150   | 16k/24k   | ❌     | ✅    |
+| gemini-live-duplex-1                          | 🎤📸   | 🎤     | ✅⏳ | ❌     | auto             | 30     | 16k/24k   | ❌     | ✅    |
 | gemini-2.5-flash-native-audio-latest          | ?      | ?      | ?    | ?      | ?                | ?      | ?         | ?      | ?     |
 | gemini-2.5-flash-native-audio-preview-09-2025 | ?      | ?      | ?    | ?      | ?                | ?      | ?         | ?      | ?     |
 | gemini-2.5-flash-native-audio-preview-12-2025 | ?      | ?      | ?    | ?      | ?                | ?      | ?         | ?      | ?     |
@@ -64,12 +66,14 @@
 
 | Model                              | Mode      | ➛In        | Out➛   | Tool     | JSON | Batch | File | Cite | Text | Probs | Limits | Usage | Finish |
 | ---------------------------------- | --------- | ---------- | ------ | -------- | ---- | ----- | ---- | ---- | ---- | ----- | ------ | ----- | ------ |
-| gemini-4-neon🥇                     | Sync🧠     | 🎤💬📄📸   | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
-| gemini-4-neon🥇                     | Stream🧠   | 🎤💬📄📸   | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
-| gemini-4-carbon🥈                   | Sync🧠     | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
-| gemini-4-carbon🥈                   | Stream🧠   | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
-| gemini-4-hydrogen🥉                 | Sync🧠     | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
-| gemini-4-hydrogen🥉                 | Stream🧠   | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
+| gemini-4-carbon🥇                   | Sync🧠     | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
+| gemini-4-carbon🥇                   | Stream🧠   | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
+| gemini-4-neon🥈                     | Sync🧠     | 🎤💬📄📸   | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
+| gemini-4-neon🥈                     | Stream🧠   | 🎤💬📄📸   | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
+| gemini-4-helium🥉                   | Sync🧠     | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
+| gemini-4-helium🥉                   | Stream🧠   | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
+| gemini-4-hydrogen                  | Sync🧠     | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
+| gemini-4-hydrogen                  | Stream🧠   | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
 | gemini-decision-1                  | SystemOne | 💬📸       | 🎯      | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | gemini-embedding-2                 | Embed     | 🎤💬📸     | 🧬      | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | gemini-flash-lite-latest           | Sync🧠     | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
@@ -103,15 +107,12 @@
 | gemini-3.8-flash-lite-tts          | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-3.8-flash-tts               | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-4-argon                     | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
-| gemini-4-helium                    | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-decision-2                  | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-embedding-exp               | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-embedding-exp-03-07         | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-exp-1206                    | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-flash-latest                | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-helium                      | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
-| gemini-live-1                      | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
-| gemini-live-duplex-1               | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-nano-banana-2.1             | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-nano-banana-3               | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | gemini-omni-1.1-flash              | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |

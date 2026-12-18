@@ -404,6 +404,15 @@ func (c *Client) HTTPClient() *http.Client {
 // The session is a [*RealtimeSession]. Type assert the interface result to call
 // [RealtimeSession.SendRaw].
 //
+// A full-duplex model, such as gemini-live-duplex-1, is served only by Live
+// Interactions, so the session is a [*LiveInteractionSession] instead. It
+// accepts speech and image frames, instructions, tools, EffortLevel low, medium
+// or high, and RealtimeOptionAudio Voice and OutputLanguage. Send rejects text.
+// Connecting rejects other input or output formats, an input language, text
+// output, manual turns, ReasoningOutput, transcription sessions and
+// compression. Resumption reattaches to the interaction; see
+// [LiveInteractionSession].
+//
 // Protocol source:
 // https://github.com/googleapis/go-genai/blob/27375d075c00f610108cf372a47ad59d26f155c5/live.go
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
@@ -428,6 +437,16 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			return nil, fmt.Errorf("duplicate realtime option type %s", t)
 		}
 		seen[t] = struct{}{}
+	}
+	for _, opt := range opts {
+		if err := opt.Validate(); err != nil {
+			return nil, fmt.Errorf("realtime option %T: %w", opt, err)
+		}
+	}
+	if isLiveInteractionModel(c.impl.Model) {
+		return c.connectLiveInteraction(ctx, opts)
+	}
+	for _, opt := range opts {
 		switch o := opt.(type) {
 		case genai.RealtimeOptionTranscription:
 			transcription = true
@@ -500,11 +519,6 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			}
 		default:
 			providerOpts = append(providerOpts, opt)
-		}
-	}
-	for _, opt := range opts {
-		if err := opt.Validate(); err != nil {
-			return nil, fmt.Errorf("realtime option %T: %w", opt, err)
 		}
 	}
 	opts = providerOpts
@@ -2149,12 +2163,12 @@ func (c *Client) selectBestTextModel(ctx context.Context, preference string) (st
 	}
 	cheap := preference == string(genai.ModelCheap)
 	good := preference == string(genai.ModelGood) || preference == ""
-	preferred := "gemini-4-neon"
+	preferred := "gemini-4-carbon"
 	switch {
 	case cheap:
-		preferred = "gemini-4-hydrogen"
+		preferred = "gemini-4-helium"
 	case good:
-		preferred = "gemini-4-carbon"
+		preferred = "gemini-4-neon"
 	}
 	if _, ok := availableModels[preferred]; ok {
 		return preferred, nil
@@ -2471,6 +2485,158 @@ func (c *Client) openInteractionStream(ctx context.Context, in *InteractionReque
 	scan := bufio.NewScanner(resp.Body)
 	scan.Buffer(make([]byte, 4096), 1024*1024)
 	return &interactionStream{body: resp.Body, scan: scan}, true, nil
+}
+
+// connectLiveInteraction creates a live interaction over its WebSocket and
+// returns its session. opts are already validated.
+func (c *Client) connectLiveInteraction(ctx context.Context, opts []genai.RealtimeOption) (genai.RealtimeSession, error) {
+	store := false
+	create := LiveInteractionClientEvent{EventType: LiveInteractionCreate, Model: strings.TrimPrefix(c.impl.Model, "models/"), Store: &store}
+	var cfg LiveInteractionGenerationConfig
+	var speaker InteractionSpeechConfig
+	var unsupported []string
+	var tools []genai.RealtimeTool
+	o := RealtimeOption{}
+	for _, opt := range opts {
+		switch v := opt.(type) {
+		case genai.RealtimeOptionInstructions:
+			create.SystemInstruction = string(v)
+		case *genai.RealtimeOptionTools:
+			tools = v.Tools
+		case genai.EffortLevel:
+			// gemini-live-duplex-1 rejects minimal and defaults to medium.
+			switch v {
+			case "":
+			case genai.EffortLow:
+				cfg.ThinkingLevel = ThinkingLevelLow
+			case genai.EffortMedium:
+				cfg.ThinkingLevel = ThinkingLevelMedium
+			case genai.EffortHigh:
+				cfg.ThinkingLevel = ThinkingLevelHigh
+			default:
+				unsupported = append(unsupported, "EffortLevel")
+			}
+		case *genai.RealtimeOptionAudio:
+			if r := v.InputFormat.SampleRate; r != 0 && r != liveInteractionInputRate {
+				unsupported = append(unsupported, "RealtimeOptionAudio.InputFormat")
+			}
+			if r := v.OutputFormat.SampleRate; r != 0 && r != liveOutputRate {
+				unsupported = append(unsupported, "RealtimeOptionAudio.OutputFormat")
+			}
+			if v.InputLanguage != "" {
+				unsupported = append(unsupported, "RealtimeOptionAudio.InputLanguage")
+			}
+			speaker = InteractionSpeechConfig{Voice: v.Voice, Language: v.OutputLanguage}
+		case genai.Modalities:
+			if len(v) > 1 || (len(v) == 1 && v[0] != genai.ModalityAudio) {
+				unsupported = append(unsupported, "Modalities")
+			}
+		case genai.RealtimeTurnDetection:
+			if v == genai.RealtimeTurnManual {
+				unsupported = append(unsupported, "RealtimeTurnDetection")
+			}
+		case *RealtimeOption:
+			o = *v
+			if o.Compression != (RealtimeCompression{}) {
+				unsupported = append(unsupported, "RealtimeOption.Compression")
+			}
+		default:
+			unsupported = append(unsupported, internal.TypeName(opt))
+		}
+	}
+	if len(unsupported) != 0 {
+		return nil, fmt.Errorf("gemini live interactions: %w", &base.ErrNotSupported{Options: unsupported})
+	}
+	if speaker != (InteractionSpeechConfig{}) {
+		cfg.SpeechConfig = &LiveInteractionSpeechConfig{Speakers: []InteractionSpeechConfig{speaker}}
+	}
+	if cfg != (LiveInteractionGenerationConfig{}) {
+		create.GenerationConfig = &cfg
+	}
+	for i := range tools {
+		t := &tools[i]
+		schema, err := t.GetInputSchema()
+		if err != nil {
+			return nil, err
+		}
+		create.Tools = append(create.Tools, LiveInteractionTool{Type: "function", Name: t.Name, Description: t.Description, Parameters: schema})
+	}
+	open := &create
+	if o.ResumeHandle != "" {
+		open = &LiveInteractionClientEvent{EventType: LiveInteractionConnect, ID: o.ResumeHandle}
+	}
+	data, err := json.Marshal(open, internal.JSONMarshalOptions)
+	if err != nil {
+		return nil, fmt.Errorf("encode Gemini Live interaction: %w", err)
+	}
+	keepalive, err := json.Marshal(&LiveInteractionClientEvent{EventType: LiveInteractionAudioAppend, Data: make([]byte, liveInteractionInputRate*2*int(keepaliveTick)/int(time.Second))}, internal.JSONMarshalOptions)
+	if err != nil {
+		return nil, fmt.Errorf("encode Gemini Live keepalive: %w", err)
+	}
+	if o.Endpoint == "" {
+		o.Endpoint = liveInteractionsEndpoint
+	}
+	if o.PingInterval == 0 {
+		o.PingInterval = 30 * time.Second
+	}
+	if o.PingTimeout == 0 {
+		o.PingTimeout = 10 * time.Second
+	}
+	ws, err := realtime.Dial(ctx, o.Endpoint, &c.impl.Client, maxMessageBytes, o.PingInterval, o.PingTimeout)
+	if err != nil {
+		return nil, err
+	}
+	if err := ws.Write(ctx, data); err != nil {
+		return nil, errors.Join(err, ws.Close())
+	}
+	data, err = ws.Read(ctx)
+	if err != nil {
+		return nil, errors.Join(err, ws.Close())
+	}
+	var e LiveInteractionEvent
+	if err := internal.UnmarshalJSON(data, &e); err != nil {
+		return nil, errors.Join(fmt.Errorf("decode Gemini Live interaction setup response: %w", err), ws.Close())
+	}
+	id := e.InteractionID
+	switch {
+	case e.EventType == LiveInteractionErrorEvent && e.Error != nil:
+		return nil, errors.Join(&genai.RealtimeError{Code: e.Error.Code, Message: "gemini live interaction setup rejected"}, ws.Close())
+	case o.ResumeHandle != "":
+		if e.EventType != LiveInteractionConnected {
+			return nil, errors.Join(errors.New("gemini live interaction expected interaction.connected"), ws.Close())
+		}
+		id = o.ResumeHandle
+	case e.EventType != LiveInteractionCreated || id == "":
+		return nil, errors.Join(errors.New("gemini live interaction expected interaction.created"), ws.Close())
+	}
+	s := &LiveInteractionSession{
+		ws: ws,
+		info: genai.RealtimeSessionInfo{
+			ID:              id,
+			InputFormat:     genai.AudioFormat{SampleRate: liveInteractionInputRate},
+			OutputFormat:    genai.AudioFormat{SampleRate: liveOutputRate},
+			InputModalities: []genai.Modality{genai.ModalityAudio, genai.ModalityImage},
+			TurnDetection:   genai.RealtimeTurnServer,
+			Capabilities:    genai.RealtimeCapabilities{ToolResults: len(tools) != 0 || len(o.ResumeToolCalls) != 0},
+		},
+		pingTimeout: o.PingTimeout,
+		transcripts: map[string]*liveTranscript{},
+		sendMu:      make(chan struct{}, 1),
+		lastAudio:   time.Now(),
+		tools:       make(map[string]string, len(o.ResumeToolCalls)),
+		resumable:   o.SessionResumption || o.ResumeHandle != "",
+		resumed:     o.ResumeHandle != "",
+	}
+	for i := range o.ResumeToolCalls {
+		s.tools[o.ResumeToolCalls[i].ID] = o.ResumeToolCalls[i].Name
+	}
+	if s.resumable {
+		s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ProviderEvent: &Resumption{Handle: id}})
+	}
+	// The keepalive lives as long as the connection, past the setup context.
+	life := context.WithoutCancel(ctx)
+	s.wg.Go(func() { s.keepalive(life, keepalive) })
+	return s, nil
 }
 
 // ContinuationInterruptedError reports a [Client.GenSync] continuation request

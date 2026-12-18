@@ -1,0 +1,132 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 176
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Tell me what is written on https://perdu.com"}]}],"tools":[{"urlContext":{}}],"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "The following text is written on **perdu.com**:\n\n\u003e **Vous Etes Perdu ?**\n\u003e\n\u003e **Perdu sur l'Internet ?**\n\u003e\n\u003e **Pas de panique, on va vous aider**\n\u003e\n\u003e `* \u003c----- vous êtes ici`\n\n*(The page title is also \"Vous Etes Perdu ?\")*\n\n**English translation:**\n\u003e Are You Lost?  \n\u003e Lost on the Internet?  \n\u003e Don't panic, we'll help you  \n\u003e `* \u003c----- you are here`",
+                        "thoughtSignature": "EscECsQEAVjVB3sGZuVdkGzNF9uLkyqMkf+65ftq/5adMB4h2TObfCsGmEyVZ4wkmfnucUlv3Y6CAmj4AVxS09pBUbDamU2BA8a5KUTzaFDMQudmKcbDPFWdyAGfZ4Pj/yKNWIZkA755w6axOORmAXo7Kuv7HpIfyfp0DMFGCY1SI3Rv7fqIPlqbU/3T7Y8fW+/eWMZKKxyd2mAJ5mjLwQSuK+Cv8qMHXL96c3h2zO03Y94xXXBC9I42TOo03ujh5ZtLMkQP1/Jee4H55BYt6jhUIvcTDRheS5/uwObyyTjju+JosB1kW+tEarssoEaa4na5mTre78jADrzhxhJk3fTtsYgy9wpT4dsDihx9UsY8myVYwurRODfc2oJW15RkYo0m716LGXq1bX657w7Da6bPu8gcEqGRddZirlYpLrVOUiU6yMkzRn3IKlN4xPDyq0PE3XptQ6z7UzkNNFoUKJ1DODtuY2nVTIrDK2/EDiYEAvkYEas9K8FPM0PAveD4SzSdjWizIvrn0VBZUWSaRF5Kx7D4LR554BMaInxVwsm7AkSJ80I6hAgBGDkyXGbVGscPJzCdhdc14NruSFKoipXPXVSnpykFjAAF9x0eRMLvFKjSSXrtMsLeMHXDo3TmLFbHutNh/KLyMOao/BFjWyEwDW4+spGrCrVcLzsA5G5pg7TcA+4iaWyl0Xf2PahoKq4bw+qzsJFegAyLDlaZAohtBqf5qYBFSbgzb4FQYhG8gn4iE9CeViiVQ83y1e9MbVqs0d3VUBhe2w=="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0,
+                  "groundingMetadata": {
+                    "groundingChunks": [
+                      {
+                        "web": {
+                          "uri": "http://www.perdu.com/",
+                          "title": "Vous Etes Perdu ?"
+                        }
+                      }
+                    ],
+                    "groundingSupports": [
+                      {
+                        "segment": {
+                          "endIndex": 46,
+                          "text": "The following text is written on **perdu.com**"
+                        },
+                        "groundingChunkIndices": [
+                          0
+                        ]
+                      },
+                      {
+                        "segment": {
+                          "startIndex": 176,
+                          "endIndex": 222,
+                          "text": "*(The page title is also \"Vous Etes Perdu ?\")*"
+                        },
+                        "groundingChunkIndices": [
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  "urlContextMetadata": {
+                    "urlMetadata": [
+                      {
+                        "retrievedUrl": "http://www.perdu.com/",
+                        "urlRetrievalStatus": "URL_RETRIEVAL_STATUS_SUCCESS"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 214,
+                "candidatesTokenCount": 150,
+                "totalTokenCount": 888,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 214
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 150
+                  }
+                ],
+                "toolUsePromptTokenCount": 375,
+                "toolUsePromptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 375
+                  }
+                ],
+                "thoughtsTokenCount": 149,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-helium",
+              "responseId": "Npwla7X9LZHhytMP0q7F8AY"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2005
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.01s

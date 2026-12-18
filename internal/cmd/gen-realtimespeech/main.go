@@ -5,8 +5,10 @@
 // Command gen-realtimespeech regenerates the realtime speech FLAC fixtures with
 // llama-tts.
 //
-// It downloads llama-tts and the TTS model on first use. Regeneration changes
-// the client audio bytes, so re-record realtime smoke fixtures with
+// It downloads llama-tts and the TTS model on first use. Arguments name the
+// phrases to write; without arguments it writes all of them. Output is not
+// byte-reproducible across runs, so regenerating a phrase changes the client
+// audio bytes: re-record the realtime smoke fixtures that speak it with
 // -update-scoreboard afterwards.
 package main
 
@@ -18,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 
 	"github.com/maruel/genai/providers/llamacpp/llamacppsrv"
 	"github.com/maruel/genai/smoke"
@@ -36,12 +39,18 @@ type phrase struct {
 var phrases = []phrase{
 	{name: "orange", text: "Please say the word orange."},
 	{name: "code", text: "What is the access code? Call the lookup code tool, then reply with only the code."},
+	{name: "fruit", text: "What fruit is it? Reply with only one word."},
 }
 
 func mainImpl() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
+	for _, name := range os.Args[1:] {
+		if !slices.ContainsFunc(phrases, func(p phrase) bool { return p.name == name }) {
+			return fmt.Errorf("unknown phrase %q", name)
+		}
+	}
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return err
@@ -58,6 +67,9 @@ func mainImpl() error {
 		return err
 	}
 	for _, p := range phrases {
+		if len(os.Args) > 1 && !slices.Contains(os.Args[1:], p.name) {
+			continue
+		}
 		if err := generate(ctx, llamaTTS, p); err != nil {
 			return fmt.Errorf("%s: %w", p.name, err)
 		}

@@ -32,6 +32,33 @@
   an application depends on a specific model.
 - Cerebras now selects `inkling-2-small` for both `genai.ModelGood` and
   `genai.ModelCheap`.
+- Gemini text model selection now prefers `gemini-4-carbon` for
+  `genai.ModelSOTA`, `gemini-4-neon` for `genai.ModelGood`, and
+  `gemini-4-helium` for `genai.ModelCheap`. Use an explicit model ID
+  to keep the previous selection.
+- The Gemini scoreboard now covers `gemini-live-1` through
+  `ConnectRealtime`.
+- Gemini `ConnectRealtime` supports the full-duplex `gemini-live-duplex-1`
+  through Google's Live Interactions WebSocket API and returns a
+  `*gemini.LiveInteractionSession`. It accepts 16 kHz speech and images; send
+  an image `Doc` alone, as one video frame, and stream video as successive
+  frames. Text and non-image documents are rejected. It reports
+  `genai.RealtimeTurnServer`, not `RealtimeTurnDuplex`: the interaction status
+  marks turn ends, so it emits `RealtimeEventTurnDone`. It streams silence while
+  the caller sends no audio, because the model paces its output on continuous
+  input. Tool calls are non-blocking, and `Close` ends the interaction.
+  With `gemini.RealtimeOption.SessionResumption`, the session emits a
+  `*gemini.Resumption` whose handle is the interaction ID and `Close` only
+  detaches; reconnect with `ResumeHandle` and `ResumeToolCalls`, as with
+  BidiGenerateContent, and call `LiveInteractionSession.Complete` to end the
+  interaction.
+- smoke qualifies realtime sessions that accept no text input with audio
+  turns, and asks the image question aloud after sending the image alone. A
+  realtime scenario now declares text input only when the text probe passed.
+- `internal/cmd/gen-realtimespeech` takes the phrase names to write. Its
+  output is not byte-reproducible, so name only the phrases to change.
+- `websocketrecord.Recorder.Skip` leaves timing-driven client keepalives out of
+  a fixture and ignores them during replay.
 - Cloudflare excludes models outside its text generation task when selecting
   a text model. OpenAI can select a Flare image model for `genai.ModelCheap`
   when its catalog no longer lists a Mini image model.

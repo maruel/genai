@@ -53,6 +53,9 @@ type RealtimeRecorder struct {
 	Dir      string
 	Updating bool
 	Mutation func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption
+	// Skip identifies the client keepalives the provider's sessions send on
+	// their own, which fixtures leave out. Nil records every client message.
+	Skip websocketrecord.SkipFunc
 
 	mu    sync.Mutex
 	calls int
@@ -95,6 +98,7 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 		return nil, err
 	}
 	rec.Normalize = MaskRealtimeAudio
+	rec.Skip = r.Skip
 	r.T.Cleanup(func() {
 		err := rec.Close()
 		if r.T.Failed() && !rec.IsReplay() {
@@ -215,15 +219,20 @@ type replaySession struct {
 // IsReplay reports that the session replays a recording.
 func (r *replaySession) IsReplay() bool { return true }
 
+// Unwrap returns the provider session, for its provider-specific methods.
+func (r *replaySession) Unwrap() genai.RealtimeSession { return r.RealtimeSession }
+
 // realtimeAudioMarker is base64 for two zero PCM16 bytes.
 const realtimeAudioMarker = "AAA="
 
 // MaskRealtimeAudio replaces realtime PCM payloads with a two-byte marker.
 //
-// It preserves event types and ordering while removing the large base64 audio
-// blobs from recordings. A binary message that is not JSON is raw PCM, as
-// MOSS-Live sends, and becomes two zero bytes. Text, transcripts, tool calls and
-// metadata are unchanged. Unrecognized text payloads are returned unchanged.
+// It recognizes PCM by its field name, its audio MIME type, or an event type
+// ending in "audio.delta" or "audio.append". It preserves event types and
+// ordering while removing the large base64 audio blobs from recordings. A
+// binary message that is not JSON is raw PCM, as MOSS-Live sends, and becomes
+// two zero bytes. Text, transcripts, tool calls and metadata are unchanged.
+// Unrecognized text payloads are returned unchanged.
 func MaskRealtimeAudio(typ websocket.MessageType, data []byte) []byte {
 	v, err := decodeJSONObject(data)
 	if err != nil {
@@ -257,6 +266,8 @@ func maskRealtimeAudio(v any) bool {
 		event := ""
 		if s, ok := x["type"].(string); ok {
 			event = s
+		} else if s, ok := x["event_type"].(string); ok {
+			event = s
 		}
 		mimeType, _ := x["mimeType"].(string)
 		for k, value := range x {
@@ -269,7 +280,7 @@ func maskRealtimeAudio(v any) bool {
 				case k == "delta" && strings.HasSuffix(event, "audio.delta"):
 					x[k] = realtimeAudioMarker
 					changed = true
-				case k == "data" && strings.HasPrefix(mimeType, "audio/"):
+				case k == "data" && (strings.HasPrefix(mimeType, "audio/") || strings.HasSuffix(event, "audio.append")):
 					x[k] = realtimeAudioMarker
 					changed = true
 				default:

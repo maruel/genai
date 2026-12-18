@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 295
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What is the word said? Reply with only the word."},{"fileData":{"mimeType":"video/mp4","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/video.mp4"}}]}],"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"I can't hear the audio for this video, so I can't determine what word is said.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 338,\"candidatesTokenCount\": 23,\"totalTokenCount\": 1197,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 54},{\"modality\": \"VIDEO\",\"tokenCount\": 284}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 23}],\"thoughtsTokenCount\": 836,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"VZwla7LDBe3ExdIPwqvQ8QI\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" The word displayed on screen is BANANA.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 338,\"candidatesTokenCount\": 32,\"totalTokenCount\": 1206,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 54},{\"modality\": \"VIDEO\",\"tokenCount\": 284}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 32}],\"thoughtsTokenCount\": 836,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"VZwla7LDBe3ExdIPwqvQ8QI\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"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\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 338,\"candidatesTokenCount\": 32,\"totalTokenCount\": 1206,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 54},{\"modality\": \"VIDEO\",\"tokenCount\": 284}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 32}],\"thoughtsTokenCount\": 836,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"VZwla7LDBe3ExdIPwqvQ8QI\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=3897
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 3.902s

@@ -45,10 +45,13 @@ const maxPendingTools = 1024
 const localToolIDPrefix = "genai-gemini-"
 
 // RealtimeOption configures Gemini Live features beyond the portable contract.
-// Affective dialogue and proactivity fields are deliberately omitted.
+// Affective dialogue and proactivity fields are deliberately omitted. A
+// [LiveInteractionSession] rejects Compression; its resumption handle is the
+// interaction ID.
 type RealtimeOption struct {
-	// Endpoint replaces the Live WebSocket URL, for a trusted provider proxy.
-	// The client's HTTP authentication transport is used for this endpoint too.
+	// Endpoint replaces the Live or Live Interactions WebSocket URL, for a
+	// trusted provider proxy. The client's HTTP authentication transport is used
+	// for this endpoint too.
 	Endpoint string
 	// SessionResumption requests resumable-state events. ResumeHandle restores a
 	// previous session and implies SessionResumption. Pass the latest nonempty
@@ -71,6 +74,7 @@ type RealtimeOption struct {
 	Compression RealtimeCompression
 	// PingInterval and PingTimeout control idle transport health. Zero selects
 	// 30 seconds and 10 seconds respectively; values must not be negative.
+	// PingTimeout also bounds a [LiveInteractionSession] keepalive write.
 	PingInterval time.Duration
 	PingTimeout  time.Duration
 }

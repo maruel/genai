@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 297
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What is the word said? Reply with only the word."},{"fileData":{"mimeType":"video/webm","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/video.webm"}}]}],"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"BANANA\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 338,\"candidatesTokenCount\": 3,\"totalTokenCount\": 634,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 54},{\"modality\": \"VIDEO\",\"tokenCount\": 284}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3}],\"thoughtsTokenCount\": 293,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"W5wla4aAAeHFxdIPyfeG0Q8\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"ErwLCrkLAVjVB3v606jSipIRcU1gE8LszEXQvy8U/UdZHxY3q+aNWBUn8XzBVF/8NI/X2lkB/kXek1lms+67yfD32CxBIhSnJJ3RIX4DoIYhh6/xSdZkO6z73jq+s14yLC+2naDk48cIU5HwkVzAKIxUUfzq8X8fKbIUUNJ2ZeyjhYy5QkB5rkk31NDiSt0iknmrYPwziZVcKvxdX98uXGjoO9HyQ/SwqflN915yCDLJK/U5Yy/s0+i1w5cetJRoIEax/yhZqHGb7Fp1o61s0Mg/vB22+AgGfnPf3gyXmDOA8hc/I8g+FJWIGw9kIJ71s0JYqNRZ0SilbnwQOQTTKgw5Q3jwSPDyuhc6OkUHXCbYOvyuEtNP9/kx+fWw1GMT2tZU7SHiRzDFuuvSA86TUGyZNYO/1G1lTtgWU6DfvYQU7bBrWZbwYgKSQylam8fxFOEcHgSCOZI3qZ/UuKmuy+jZ2O/W9r+ntInoz1k38dGboUpX2b7+5GTAMffJYgMj0wNjOiSnZqwWEd9A49Opz7GZGFA1OyQJm8T22H1W2Pi2eiffDcQsdVMO9IhjRglmahnLtTMZr/q8IaQxrT0ViHthX5k0n7EF+CcQXNh12Ixe8MalHS2KFN8Mt49O3Uw5ss571w0A136Y1YaEzd/iUALVI+bcxEp/A1iYu3yjVytNvhxLrSo8WK60l9qqTj84uBlWB16Pl8p2xxCfE0WfA1zJa+8nBE3H8ADZsIZwYTBI4iVH9yDhaM9e9pfXt9uD2WL2zdKph3qbkFlGGESeJgSDIBtVGmunfK3M5lhyOGbBv/Rnxy7lZeQc1UbUO3/TvpLrAkwSyLW+qS/rugy0lWv6SOWz4Pijd+Q7HTD4OfygGxTihN2LP/zq13wZhT2PiabLnCJ09PiNXT9h1fKd7sMqLFoZCxEyZQ5mZaqd7w0yVeT/NFXEbOzxejEW3ua7jmPIsBma7UITMTb4AEaEEv7FjWPaYOsJ8h7g2nOSqt7KStFydiQ9vsL7/JKJdxpkhr/jwXtleMm9wr3OwiJsn0ie4dzDTgjd6uR94G7wDBPsCM+huBE1jYq7yNJzcrmxHb5sUr4110vo8jixcAYa6EggR1/2nLhswU+sFoE1SquPepunnxsx5Se19qfi1Ko+JpH4McgMx1XuViZSMR2HYMjHuGr3vJ4v0muICssCjPfJKFSejwgY62xDC0R9aQNIQw8GI1UBtQaebxbPw1WjF34KEb3ptVkRFKdDmSVWwOXSkcubd7NQy45iDQXEGlCamlcDVgHz9BI6XoEw1zltUKvpNaojN77Rw9IzaBFaPogpoTrBC8JAXSJEr6XfOZyQ1KD9/Qkdl+qQw/bku/739g//vrivFpI4fd3f9c4btQO/HPHQpf1oXkZ2IRBscmpLXKk3oTLLTvtsD5yJAV0/Gmm8cK3aWAD/0L3Quao+lHoN2BF5m/qrI6888Lxjd4T1TNR3mns+mBH/fiVIQgcrpy7UO7T8tAiGm6xTbvYj5Od+yosgYhaL3As8id5n/3E4Ma5YtMTkL+KHTRHN+Jji24DkHH0xv9KRADn6gy4DybF7T2WJX+iuB+eaco1MU5rWqXisaUJVjLKsi3VrEcF1z4RqEJQx+toi+dC6evb2CUURRpmwYQZu5KQaWaEJCoPO+XPFTGNDITQvNqNIRaZLxUTjWF3zxUvlZxGaNlRicin8qg1qKLsyVwu8cOt6eqDf6U6kNdAwNvk2xozjhByG9UK3VmKjMPue4dggoky3Ji4+FV/mvC02taDWAMzPXesFazvvch5Lw//NTYZfGs9RnpmmycDfw40HXd0Gm3FHm2uVt95TuVMVrBESt8p6BA365X52QJkwFKMuZRHBNe3/G704HRQ7RkgRYjpTtPjyi3tTRl11RIyIn5l9FvO8XgNmAhn9C1Jx5F3sD7wSbRBG1MircOZKcF+oz8qt6XS8Kw==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 338,\"candidatesTokenCount\": 3,\"totalTokenCount\": 634,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 54},{\"modality\": \"VIDEO\",\"tokenCount\": 284}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3}],\"thoughtsTokenCount\": 293,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"W5wla4aAAeHFxdIPyfeG0Q8\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1871
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.877s

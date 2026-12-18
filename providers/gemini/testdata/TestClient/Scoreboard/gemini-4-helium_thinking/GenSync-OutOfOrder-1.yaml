@@ -1,0 +1,111 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 818
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","parts":[{"text":"Start the checks together if possible."}]}],"tools":[{"functionDeclarations":[{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"properties":{"task_id":{"type":"INTEGER"}},"required":["task_id"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"systemInstruction":{"parts":[{"text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "functionCall": {
+                          "name": "task_status",
+                          "args": {
+                            "task_id": 3
+                          },
+                          "id": "call_12231666932047380442"
+                        },
+                        "thoughtSignature": "ErIDCq8DAVjVB3sqEAlp2PEOPEzw//TH6+aCWoKnN2raW4Bpv2KU+HOAhdiZRBZV5E69H7Ep987nSXQWk4wxKkwOw6vHV1XuSbGo7jmj/AOiUh/lBKskeVwveceUbA6xHBRZ8IJSkYuXs15FlCWlIKy/QowGBQ74RWE9nZWDw0T+gt+W4m/xjfHXFiZmc8Rf/fkOAnJqTxbrA+GaLu7wpV8oiAX8d5pVihpBJf3+e6+whzOWy876p3bdbbGljSdrkHYiMk+ipRTMxe5pxOSnqe3vBHFJ0yPHGS6+hnZY/hSSVYgTHL21lng69CpI8kptNhHK2Yhhzd0ovApR3SXN/1C2IhsJbMtCecIMTX4EphmVp58gFLI1UtZ2s7rp2N9OoyTF4pV+2JyYVvplsIj9efWEh+2e+Alp4gxj+uBOBbOv6dcXCDkz0Xkmo/gjmt9h0HQ6BDEGOaxT2aaF+1tRTAjz39c+SYXzuVju7Y+WSenWfll4CZTT1X7IlkgUfgzJIt0X2kfL0LD0i5AyIuARv+rSp1FUssQEQZKXltTJRh5EsBBFhMFDr1ME0oP/tBaWI0Fu4P0="
+                      },
+                      {
+                        "functionCall": {
+                          "name": "task_status",
+                          "args": {
+                            "task_id": 7
+                          },
+                          "id": "call_12231666932047378585"
+                        }
+                      },
+                      {
+                        "functionCall": {
+                          "name": "task_status",
+                          "args": {
+                            "task_id": 11
+                          },
+                          "id": "call_12231666932047376728"
+                        }
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0,
+                  "finishMessage": "Model generated function call(s)."
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 176,
+                "candidatesTokenCount": 56,
+                "totalTokenCount": 313,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 176
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 56
+                  }
+                ],
+                "thoughtsTokenCount": 81,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-helium",
+              "responseId": "MJwla8CKCf6eo_UP0cW5kA0"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=822
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 827ms

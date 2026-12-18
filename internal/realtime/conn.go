@@ -168,6 +168,20 @@ func (c *Conn) Abort(err error) {
 	c.cancel(err)
 }
 
+// Shutdown performs the WebSocket close handshake, then cleans up like Close.
+// The peer reads the close frame after every message written before it, and
+// the handshake drains inbound messages until the peer closes, up to 5
+// seconds. Close drops the socket without a close frame, so a peer may stop
+// reading before it handles the last messages: websocketrecord's relay lost a
+// final message that way.
+func (c *Conn) Shutdown() error {
+	if c.Err() == nil {
+		// Best effort: a peer that is gone or does not answer ends the session anyway.
+		_ = c.ws.Close(websocket.StatusNormalClosure, "")
+	}
+	return c.Close()
+}
+
 // Close stops I/O and waits for socket and worker cleanup.
 func (c *Conn) Close() error {
 	c.cancel(io.EOF)

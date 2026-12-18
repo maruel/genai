@@ -68,6 +68,7 @@ type speechFixture string
 
 const (
 	speechFixtureCode   speechFixture = "code"
+	speechFixtureFruit  speechFixture = "fruit"
 	speechFixtureOrange speechFixture = "orange"
 )
 
@@ -82,7 +83,7 @@ func speech(ctx context.Context, fixture speechFixture, rate int) ([]byte, error
 		return nil, errors.New("speech rate must be positive")
 	}
 	switch fixture {
-	case speechFixtureCode, speechFixtureOrange:
+	case speechFixtureCode, speechFixtureFruit, speechFixtureOrange:
 	default:
 		return nil, fmt.Errorf("unknown speech fixture %q", fixture)
 	}

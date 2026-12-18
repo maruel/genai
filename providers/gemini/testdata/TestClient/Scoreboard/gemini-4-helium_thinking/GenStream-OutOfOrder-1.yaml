@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 818
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","parts":[{"text":"Start the checks together if possible."}]}],"tools":[{"functionDeclarations":[{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"properties":{"task_id":{"type":"INTEGER"}},"required":["task_id"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"systemInstruction":{"parts":[{"text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"task_status\",\"args\": {\"task_id\": 3},\"id\": \"call_385449963654952476\"},\"thoughtSignature\": \"Eo4DCosDAVjVB3sqZkqhbROIjPcH7FZgCrhqeSYAkCOcIRnoPwgKn0I5Y3PBQhqaO16EZrFXuIdZhAnxhZmRRCkRZMNzWKh5joCE7GoMwDL0ckSaytvOFhGWPtJMiGCBybxlcNftFD7HMcry33/cStYvxrVu2ZFc7Co8fwReXrSTzMkCjG0jDHltrSvEH3uP11TygOw8gtZyVLbpEs7cpLljsuGrz5mPclaQW66UVB77QjVdT/KgKeMJpFPlru8erPLGAa6c8vfxSinTde390qFY51RxxnTvCqQh///AigBjLLiLAqXhZuxfppv82Qbf+7kIBE1zfGF9rOqLTKP07VkakhoFgR2WCgzcw7GNbyA+5nDHnxwNrsOgm9kP4zwzrs6IkWXSLII5CmNa6og1GSMFHJmZAvyjMexd9Tq9uAKCRB3Qf9TMw+8gNPGWZH5sLJ3Mi1q4uWDGshFbHm/ldS/my8PG+fh9+/9UfvB81sz1UTJNMf5Z6/cAS4cRrQVsbFNndv8LLFFFsRMuh39TJ4g=\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 176,\"candidatesTokenCount\": 34,\"totalTokenCount\": 265,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 176}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 34}],\"thoughtsTokenCount\": 55,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"K5wla_PRCprmytMPk9jsyAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"task_status\",\"args\": {\"task_id\": 7},\"id\": \"call_385449963654951279\"}}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 176,\"candidatesTokenCount\": 56,\"totalTokenCount\": 287,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 176}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 56}],\"thoughtsTokenCount\": 55,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"K5wla_PRCprmytMPk9jsyAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"task_status\",\"args\": {\"task_id\": 11},\"id\": \"call_385449963654952678\"}}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 176,\"candidatesTokenCount\": 56,\"totalTokenCount\": 287,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 176}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 56}],\"thoughtsTokenCount\": 55,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"K5wla_PRCprmytMPk9jsyAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 176,\"candidatesTokenCount\": 56,\"totalTokenCount\": 287,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 176}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 56}],\"thoughtsTokenCount\": 55,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"K5wla_PRCprmytMPk9jsyAI\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1091
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.096s

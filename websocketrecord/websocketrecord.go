@@ -59,6 +59,14 @@ import (
 // the normalized form.
 type NormalizeFunc func(typ websocket.MessageType, data []byte) []byte
 
+// SkipFunc reports whether a client message is a timing-driven keepalive that
+// the fixture must not contain.
+//
+// The recorder still forwards a skipped message while recording. Replay
+// discards it wherever it arrives, so the number of keepalives a client sends
+// between two recorded messages does not have to match.
+type SkipFunc func(typ websocket.MessageType, data []byte) bool
+
 // message is a single recorded WebSocket message.
 type message struct {
 	Dir  string `json:"dir"`
@@ -122,6 +130,8 @@ type Recorder struct {
 
 	// Normalize rewrites payloads before recording and replay comparison.
 	Normalize NormalizeFunc
+	// Skip leaves client keepalives out of recording and replay comparison.
+	Skip SkipFunc
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -369,8 +379,10 @@ func (r *Recorder) relay(ctx context.Context, src, dst *websocket.Conn, dir stri
 			}
 			return err
 		}
-		if err := r.record(dir, typ, data); err != nil {
-			return err
+		if dir == "<" || r.Skip == nil || !r.Skip(typ, data) {
+			if err := r.record(dir, typ, data); err != nil {
+				return err
+			}
 		}
 		if err := dst.Write(ctx, typ, data); err != nil {
 			return err
@@ -387,6 +399,9 @@ func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn) {
 		switch m.Dir {
 		case ">":
 			typ, data, err := c.Read(ctx)
+			for err == nil && r.Skip != nil && r.Skip(typ, data) {
+				typ, data, err = c.Read(ctx)
+			}
 			if err != nil {
 				return
 			}

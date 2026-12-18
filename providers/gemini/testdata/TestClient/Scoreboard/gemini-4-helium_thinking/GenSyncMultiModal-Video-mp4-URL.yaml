@@ -1,0 +1,90 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 295
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What is the word said? Reply with only the word."},{"fileData":{"mimeType":"video/mp4","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/video.mp4"}}]}],"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "BANANA",
+                        "thoughtSignature": "EvQJCvEJAVjVB3tF4Sm3SqD7RaMYLPQAjPidBsSU8IkOx1RCDQC05GntMUQWlWHu9oS9TklaQi2xnJrsbSFiZ0q13jA5xmnYS0AtOq/btM3btSxv1v9Ihjw+iTghCy8xcva+UtSQGh+f4d/SIOAwtSZRtj+z/fTAvm16+QLKTHdlTcEk6iaBf50HzNKRc/drw6wqrRqmxROnFsAravgW4OlKELzmVHzT4XBkCoKIh5UW+mwmv9NZY9tHj8mSUwmN9xC1Sn2r8T0/fqY36L8Elf2W93Qfcq3XXyqFZWiYZ7pM0V/CDHAxI5UwoSZKbZg0+ZF6b1NDDI83n8NBaCncN8W/V2VqUKAT//9gI3zgAxSup98bkYkVU5/PivS6bsPGide9vTVyh9j4LnRW+C/KO8tArwneKGY2N8D/jE+FQA+DuFBRxAymlwYeS4xmBPX7I38O7o897WW0/5HuGxRYK4YPDCDPKVdGyiSYreLD9tjtyl2Fe+LOauy9wE40C+caKLxNC50NzrygiIW8tacGBd0DDzit3+HRYRP8VQtzNbinHwVWLkjze6dp78ACIrmVnWgue62iUJxUo4yx/TSpLWh6lWDCMaqWN//Ri4Rl+E2m6F6h2y91tVulE/Fj+d/VhAg8XQt4go6QDIF2Z7VOtYJ3FU9TFNmSi0fMGj8QsZaMQqi1Wpw1QMJIMkB2AYQ5BfPanEqyDEAGxtJAhwlcToHDWqdnqA/qHGz13bjp1VygxynzCKyqG6kHlvsjmrzfMmst+3zLr9N4W4zk0i4rBqGWqGxH7AXkR6tYbr3HIxFX4XpXWnmAtZ23zypW+CRcvoYEtbITooaSrw/VqBjlMsqs//+aQkhydzK4gXuuT5Pgc71EV3L7O6Lo6bSfasgTd/1P6ierDub0o0JRZUsqNCMOipF9/cME++m40oBqThywDUUNnPTjRAMPZzvzCKqoy7mOuZieIx/PiR07W6GEoUb6DDGCnF2jZF7G8ST4ZECqDFlMaIcWk6zyr9ALeVgeVOT2VPpJPvy5wpG40MNa6fcbl4DHllxr8LuXWP3GdBJaDKv8Gd3wv0RcKSmVMwOIbKCirm/Z4OviPV7ENJYFF1dBTqE8HLNHR9NezbzJgHYDIsWzNcAut8W5WO1PCwK7qINaNil96E1LzjRtxqdgwgo/qdJ0CLxuh4ztltVhWaZJtvd0oho5wdWZz6pd2uw6ViKoVsAFMpIidJLVtnro5cGY8FLGczBNrE1RxrjeHr/A13N/rDkbGq1zwAqTBIzfMSmgCdC9ArEizBKU/s/whL0kN8TOv+lm0bc/GdREcsJgHOboqli2+OTV1Td58TlyDHpY56mCmYM2zBVjuemv22jU+NgIKyXfAkbGqQjE6aG9fDZ64vmpDJxAyUr8P5ds+wsWYfeLYaV6gtCzLlsOh5NDvTnd4XQGWMufQC9WHCWkvS9SJKzpfYRO9YC3t5h3EKRH2Du456bVhA5pyoS9pFPQJCMhpLfjFiUcpm9RudxZNozwDG569+NBaPv7n5UH12ibMUvrzrxk/6I5sDMgVadfdpCq6yf04bFYR0I2p6oK51O3ID2N4geFES5pQqta6l4MblPpYayIh6hnwgY+565Y8DRsY57VvIc8VW1zhqeQvOpWbBN86YSSdxMDtbbTQQHHWXi+C+c2REr7SNEl6riZYOIxaBo="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 338,
+                "candidatesTokenCount": 3,
+                "totalTokenCount": 628,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 54
+                  },
+                  {
+                    "modality": "VIDEO",
+                    "tokenCount": 284
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 3
+                  }
+                ],
+                "thoughtsTokenCount": 287,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-helium",
+              "responseId": "V5wla5PzKvC3xdIPyse10QQ"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1489
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.496s

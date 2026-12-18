@@ -209,6 +209,84 @@ func TestRecorder(t *testing.T) {
 			}
 			assertClose(t, replay.WSURL())
 		})
+		t.Run("skip", func(t *testing.T) {
+			t.Parallel()
+
+			// A keepalive the server never answers stays out of the fixture, and
+			// replay accepts any number of them.
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				c, err := websocket.Accept(w, r, nil)
+				if err != nil {
+					return
+				}
+				defer func() { _ = c.CloseNow() }()
+				for {
+					typ, data, err := c.Read(r.Context())
+					if err != nil {
+						return
+					}
+					if string(data) != "ping" {
+						if err := c.Write(r.Context(), typ, data); err != nil {
+							return
+						}
+					}
+				}
+			}))
+			t.Cleanup(srv.Close)
+			skip := func(_ websocket.MessageType, data []byte) bool { return string(data) == "ping" }
+			exchange := func(t *testing.T, url string, pings int) {
+				c, _, err := websocket.Dial(t.Context(), url, nil) //nolint:bodyclose // coder/websocket owns the response body.
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = c.CloseNow() })
+				for range pings {
+					if err := c.Write(t.Context(), websocket.MessageText, []byte("ping")); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if err := c.Write(t.Context(), websocket.MessageText, []byte("hello")); err != nil {
+					t.Fatal(err)
+				}
+				if _, data, err := c.Read(t.Context()); err != nil || string(data) != "hello" {
+					t.Fatalf("Read() = %q, %v", data, err)
+				}
+			}
+			path := filepath.Join(t.TempDir(), "test")
+			rec, err := New(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rec.Skip = skip
+			if err := rec.Start("ws" + strings.TrimPrefix(srv.URL, "http")); err != nil {
+				t.Fatal(err)
+			}
+			exchange(t, rec.WSURL(), 1)
+			if err := rec.Close(); err != nil {
+				t.Fatal(err)
+			}
+			data, err := os.ReadFile(path + ".ndjson") //nolint:gosec // Test-owned path.
+			if err != nil {
+				t.Fatal(err)
+			}
+			if lines := strings.Split(strings.TrimSpace(string(data)), "\n"); len(lines) != 2 || lines[0] != `{"dir":">","msg":"hello"}` || lines[1] != `{"dir":"<","msg":"hello"}` {
+				t.Fatalf("fixture:\n%s", data)
+			}
+			replay, err := New(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			replay.Skip = skip
+			t.Cleanup(func() {
+				if err := replay.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			if err := replay.Start(""); err != nil {
+				t.Fatal(err)
+			}
+			exchange(t, replay.WSURL(), 3)
+		})
 		t.Run("client_close", func(t *testing.T) {
 			t.Parallel()
 

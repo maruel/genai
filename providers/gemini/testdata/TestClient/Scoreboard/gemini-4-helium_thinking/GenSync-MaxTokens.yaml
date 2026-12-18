@@ -1,0 +1,79 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 175
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Explain the theory of relativity in great details."}]}],"generationConfig":{"responseModalities":["TEXT"],"maxOutputTokens":16}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": ""
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "MAX_TOKENS",
+                  "index": 0,
+                  "continuationToken": "AVjVB3tIJCv3GkoGw6F0QAo31zx2FDSTYO1Tw3xrR5g0hY1foo21XYwrrlqXzy8lAbFGyEiz+KMccyMJt/2kpmWFSvdIhKmq4pb0u2l8XTiwmRSdgaeFqEE3QZaoVV7OyaltMd1pyGhItOoYBQv7GmxFcOA/qCvhlNxnU/UmLW4N9rtfviCJrPPpCXtl7R4J5PtUw1jNazokAkSmDT3fCF0ht2hkv7ToUDVAb3utTY4o79tJK48ekSevVAiedJM4eq51SNxp/fDrXokCRcJECxK3GkRHWVZmDgZ4Vi5hKuSgh/u3C/1giP/yK5SGnVug/jZ83LE0FFw9erCU8TRfvpILRJz48QhCxfYQsTndaYFGIi9KQ4hSk6hHLQNtcdrp25V/uQ=="
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 43,
+                "totalTokenCount": 59,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 43
+                  }
+                ],
+                "thoughtsTokenCount": 16,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-helium",
+              "responseId": "D5wla5eKMbHviLMPp9-EuQI"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=793
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 799ms

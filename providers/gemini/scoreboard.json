@@ -12,89 +12,9 @@
   "chat": [
     {
       "models": [
-        "gemini-4-neon"
-      ],
-      "sota": true,
-      "in": {
-        "audio": {
-          "inline": true,
-          "url": true,
-          "supportedFormats": [
-            "audio/aac",
-            "audio/flac",
-            "audio/mp3",
-            "audio/ogg",
-            "audio/wav"
-          ]
-        },
-        "document": {
-          "inline": true,
-          "url": true,
-          "supportedFormats": [
-            "application/pdf"
-          ]
-        },
-        "image": {
-          "inline": true,
-          "url": true,
-          "supportedFormats": [
-            "image/gif",
-            "image/jpeg",
-            "image/png",
-            "image/webp"
-          ]
-        },
-        "text": {
-          "inline": true
-        }
-      },
-      "wire": "http",
-      "reason": true,
-      "out": {
-        "text": {
-          "inline": true
-        }
-      },
-      "GenSync": {
-        "reportTokenUsage": "true",
-        "reportFinishReason": "true",
-        "seed": true,
-        "outOfOrder": "true",
-        "tools": "true",
-        "toolsBiased": "true",
-        "toolCallRequired": true,
-        "webSearch": true,
-        "webFetch": true,
-        "json": true,
-        "jsonSchema": {
-          "object": "true",
-          "array": "true"
-        },
-        "stopSequence": true
-      },
-      "GenStream": {
-        "reportTokenUsage": "true",
-        "reportFinishReason": "true",
-        "seed": true,
-        "outOfOrder": "true",
-        "tools": "true",
-        "toolsBiased": "true",
-        "toolCallRequired": true,
-        "webSearch": true,
-        "webFetch": true,
-        "json": true,
-        "jsonSchema": {
-          "object": "true",
-          "array": "true"
-        },
-        "stopSequence": true
-      }
-    },
-    {
-      "models": [
         "gemini-4-carbon"
       ],
-      "good": true,
+      "sota": true,
       "in": {
         "audio": {
           "inline": true,
@@ -180,9 +100,176 @@
     },
     {
       "models": [
-        "gemini-4-hydrogen"
+        "gemini-4-neon"
+      ],
+      "good": true,
+      "in": {
+        "audio": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "audio/aac",
+            "audio/flac",
+            "audio/mp3",
+            "audio/ogg",
+            "audio/wav"
+          ]
+        },
+        "document": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "application/pdf"
+          ]
+        },
+        "image": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "image/gif",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "http",
+      "reason": true,
+      "out": {
+        "text": {
+          "inline": true
+        }
+      },
+      "GenSync": {
+        "reportTokenUsage": "true",
+        "reportFinishReason": "true",
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "true",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "webFetch": true,
+        "json": true,
+        "jsonSchema": {
+          "object": "true",
+          "array": "true"
+        },
+        "stopSequence": true
+      },
+      "GenStream": {
+        "reportTokenUsage": "true",
+        "reportFinishReason": "true",
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "true",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "webFetch": true,
+        "json": true,
+        "jsonSchema": {
+          "object": "true",
+          "array": "true"
+        },
+        "stopSequence": true
+      }
+    },
+    {
+      "models": [
+        "gemini-4-helium"
       ],
       "cheap": true,
+      "in": {
+        "audio": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "audio/aac",
+            "audio/flac",
+            "audio/mp3",
+            "audio/ogg",
+            "audio/wav"
+          ]
+        },
+        "document": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "application/pdf"
+          ]
+        },
+        "image": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "image/gif",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "text": {
+          "inline": true
+        },
+        "video": {
+          "inline": true,
+          "url": true,
+          "supportedFormats": [
+            "video/mp4",
+            "video/webm"
+          ]
+        }
+      },
+      "wire": "http",
+      "reason": true,
+      "out": {
+        "text": {
+          "inline": true
+        }
+      },
+      "GenSync": {
+        "reportTokenUsage": "true",
+        "reportFinishReason": "true",
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "true",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "webFetch": true,
+        "json": true,
+        "jsonSchema": {
+          "object": "true",
+          "array": "true"
+        },
+        "stopSequence": true
+      },
+      "GenStream": {
+        "reportTokenUsage": "true",
+        "reportFinishReason": "true",
+        "seed": true,
+        "outOfOrder": "true",
+        "tools": "true",
+        "toolsBiased": "true",
+        "toolCallRequired": true,
+        "webSearch": true,
+        "webFetch": true,
+        "json": true,
+        "jsonSchema": {
+          "object": "true",
+          "array": "true"
+        },
+        "stopSequence": true
+      }
+    },
+    {
+      "models": [
+        "gemini-4-hydrogen"
+      ],
       "in": {
         "audio": {
           "inline": true,
@@ -424,11 +511,8 @@
         "gemini-3.8-flash-tts",
         "gemini-3.8-live-extended-thinking",
         "gemini-4-argon",
-        "gemini-4-helium",
         "gemini-flash-latest",
         "gemini-helium",
-        "gemini-live-1",
-        "gemini-live-duplex-1",
         "gemini-nano-banana-2.1",
         "gemini-nano-banana-3",
         "gemini-omni-1.1-flash",
@@ -793,6 +877,129 @@
       "refused": "realtime WebSocket closed (status 1008): \"models/gemini-flash-lite-latest is not found for API version v1beta, or is not supported for bidiGenerateContent. Call Mode\"",
       "wire": "session",
       "reason": true
+    },
+    {
+      "models": [
+        "gemini-live-1"
+      ],
+      "in": {
+        "audio": {
+          "inline": true
+        },
+        "image": {
+          "inline": true
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "session",
+      "out": {
+        "audio": {
+          "inline": true
+        }
+      },
+      "Realtime": {
+        "voices": [
+          "achernar",
+          "achird",
+          "algenib",
+          "algieba",
+          "alnilam",
+          "aoede",
+          "autonoe",
+          "callirrhoe",
+          "charon",
+          "despina",
+          "enceladus",
+          "erinome",
+          "fenrir",
+          "gacrux",
+          "iapetus",
+          "kore",
+          "laomedeia",
+          "leda",
+          "orus",
+          "puck",
+          "pulcherrima",
+          "rasalgethi",
+          "sadachbia",
+          "sadaltager",
+          "schedar",
+          "sulafat",
+          "umbriel",
+          "vindemiatrix",
+          "zephyr",
+          "zubenelgenubi"
+        ],
+        "catalogVoices": true,
+        "inputSampleRate": 16000,
+        "outputSampleRate": 24000,
+        "tools": "true",
+        "reportTokenUsage": "true",
+        "inputTranscript": "unrequested",
+        "asyncTools": true
+      }
+    },
+    {
+      "comments": "Full duplex over Live Interactions: speech and image-frame input, no text input, continuous audio output. BidiGenerateContent rejects it.",
+      "models": [
+        "gemini-live-duplex-1"
+      ],
+      "in": {
+        "audio": {
+          "inline": true
+        },
+        "image": {
+          "inline": true
+        }
+      },
+      "wire": "session",
+      "out": {
+        "audio": {
+          "inline": true
+        }
+      },
+      "Realtime": {
+        "voices": [
+          "achernar",
+          "achird",
+          "algenib",
+          "algieba",
+          "alnilam",
+          "aoede",
+          "autonoe",
+          "callirrhoe",
+          "charon",
+          "despina",
+          "enceladus",
+          "erinome",
+          "fenrir",
+          "gacrux",
+          "iapetus",
+          "kore",
+          "laomedeia",
+          "leda",
+          "orus",
+          "puck",
+          "pulcherrima",
+          "rasalgethi",
+          "sadachbia",
+          "sadaltager",
+          "schedar",
+          "sulafat",
+          "umbriel",
+          "vindemiatrix",
+          "zephyr",
+          "zubenelgenubi"
+        ],
+        "inputSampleRate": 16000,
+        "outputSampleRate": 24000,
+        "tools": "true",
+        "reportTokenUsage": "true",
+        "inputTranscript": "unrequested",
+        "asyncTools": true
+      }
     },
     {
       "comments": "Transcription session: recognizes speech without a response.",

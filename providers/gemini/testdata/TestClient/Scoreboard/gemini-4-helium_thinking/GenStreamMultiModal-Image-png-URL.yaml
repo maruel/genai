@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 290
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What fruit is it? Reply with only one word."},{"fileData":{"mimeType":"image/png","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.png"}}]}],"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Banana\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 1132,\"candidatesTokenCount\": 2,\"totalTokenCount\": 1212,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 47},{\"modality\": \"IMAGE\",\"tokenCount\": 1085}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2}],\"thoughtsTokenCount\": 78,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"QZwla8TUIaSLytMP-NfA8Qw\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"Ev0DCvoDAVjVB3twDEFcu0yjwyjcGHploMmskTjIrI60gyaE64wN7VFBYuqRzBEArNU1LummhNPL+pRl51T5XPcdPuwZ7NOvIos8jKH1dO9S2PS1Kb+nKBYXg45fz2TpgPMPRq7OJO1Fhlt/5TO12yomWRK6tLFAxW+beG0TZI8TE8eMCg0MoI6MmHlNTsKVjAykC5V7BafoQz0rATUNaFr3jmqvVh+IutoQokoxmZVY+OJRr1F9qfeElWJBr+/C6y84r9ehamnty3fI1Pf5YgpmPazhF3AEX+AUS49Als2F0aKomG8Dvw7MdM8r1NkyyNW+ZW72Fhs7Y/VSAYGcZcjncFPnk4+szO8s9JdSLE19YXb6SZ0BBd1wZpIs3Rp5V9kdqn51zWFMHpmoUmNCS6Ma/Ok7e1lZOM/aufX9N05jRVb8bMuxQ/MGjCgx77ObdNCJxxz357c3J4JBo24VgrVmlUGRWWHshUsDJA/Y9MsOVC46/Tqlg2dqLc3PfIG9leOdDgiAlqMyAgbfRwfN/58mLZWKxPPRXQaP68PP9MFGwp2CmvXyUjtkT5g0X/gys4l/KEikP6gGlSGlSqG6QGdA/n6xUKAchi1V23ArL5wwBQc8NNGnYZdW3eYvmmoquSv2ZMD/nin+WoAP0RoOUFGmBzKClZTp4UxCa6AcYok=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 1132,\"candidatesTokenCount\": 2,\"totalTokenCount\": 1212,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 47},{\"modality\": \"IMAGE\",\"tokenCount\": 1085}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 2}],\"thoughtsTokenCount\": 78,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"QZwla8TUIaSLytMP-NfA8Qw\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=1981
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 1.987s

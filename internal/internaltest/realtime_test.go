@@ -55,6 +55,12 @@ func TestMaskRealtimeAudio(t *testing.T) {
 			want: `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"AAA=","mimeType":"audio/pcm;rate=24000"}}]}}}`,
 		},
 		{
+			name: "interactions audio append",
+			typ:  websocket.MessageText,
+			in:   `{"event_type":"output.audio.append","data":"AQIDBA==","stream_id":"out_0"}`,
+			want: `{"data":"AAA=","event_type":"output.audio.append","stream_id":"out_0"}`,
+		},
+		{
 			name: "raw binary pcm",
 			typ:  websocket.MessageBinary,
 			in:   "\x01\x02\x03\x04",

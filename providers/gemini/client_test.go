@@ -47,6 +47,7 @@ import (
 	"github.com/maruel/genai/scoreboard"
 	"github.com/maruel/genai/smoke"
 	"github.com/maruel/genai/smoke/smoketest"
+	"github.com/maruel/genai/websocketrecord"
 )
 
 type speechTransport func(*http.Request) (*http.Response, error)
@@ -109,13 +110,23 @@ func (s *speechSeekOnce) Seek(offset int64, whence int) (int64, error) {
 
 const liveEndpoint = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
 
+// liveInteractionsEndpoint serves the full-duplex models.
+const liveInteractionsEndpoint = "wss://generativelanguage.googleapis.com/v1beta/interactions/live"
+
 // liveRecorder records or replays the Live sessions of c under
 // testdata/<test name>.
 func liveRecorder(t testing.TB, c *gemini.Client) *internaltest.RealtimeRecorder {
+	target := liveEndpoint
+	var skip websocketrecord.SkipFunc
+	if strings.HasPrefix(c.ModelID(), "gemini-live-duplex") {
+		target = liveInteractionsEndpoint
+		skip = isLiveInteractionKeepalive
+	}
 	return &internaltest.RealtimeRecorder{
+		Skip:     skip,
 		Provider: c,
 		T:        t,
-		Target:   liveEndpoint,
+		Target:   target,
 		Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
 		Updating: internaltest.UpdatingRecordings(),
 		Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
@@ -131,6 +142,18 @@ func liveRecorder(t testing.TB, c *gemini.Client) *internaltest.RealtimeRecorder
 			return append(out, &gemini.RealtimeOption{Endpoint: endpoint})
 		},
 	}
+}
+
+// isLiveInteractionKeepalive reports whether a client message is silent input
+// audio. A LiveInteractionSession sends it at wall-clock pace while the caller
+// is idle, so the count between two recorded messages varies. Silence the
+// caller sends looks the same and is left out too.
+func isLiveInteractionKeepalive(_ websocket.MessageType, data []byte) bool {
+	var e gemini.LiveInteractionClientEvent
+	if json.Unmarshal(data, &e) != nil || e.EventType != gemini.LiveInteractionAudioAppend || len(e.Data) == 0 {
+		return false
+	}
+	return !slices.ContainsFunc(e.Data, func(b byte) bool { return b != 0 })
 }
 
 var thinkingModels = []string{
@@ -288,6 +311,119 @@ func TestClient(t *testing.T) {
 		}
 		if !strings.Contains(strings.ToLower(got.String()), "violet") {
 			t.Fatalf("reply %q does not contain the result", got.String())
+		}
+	})
+	t.Run("ResumeDuplexTool", func(t *testing.T) {
+		t.Parallel()
+		key := internaltest.GetEnv("GEMINI_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey(key), genai.ProviderOptionModel("gemini-live-duplex-1"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := liveRecorder(t, c)
+		opts := []genai.RealtimeOption{
+			genai.RealtimeOptionInstructions("List of tools:"),
+			&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
+				{Name: "lookup_code", Description: "Look up the current access code", InputSchemaOverride: genai.JSONSchema(`{"type":"object","properties":{}}`), ReadOnly: true, Async: true},
+			}},
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+		t.Cleanup(cancel)
+		// The first connection hears the request, issues the call and detaches.
+		s1, err := r.ConnectRealtime(ctx, append(opts, &gemini.RealtimeOption{SessionResumption: true})...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, replay := s1.(interface{ IsReplay() bool })
+		raw, err := scoreboard.TestdataFiles.ReadFile("testdata/speech/code-24000.flac")
+		if err != nil {
+			t.Fatal(err)
+		}
+		pcm, rate, err := smoke.DecodePCM16FLAC(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pcm, err = smoke.ResamplePCM16(pcm, rate, s1.Info().InputFormat.SampleRate); err != nil {
+			t.Fatal(err)
+		}
+		var sender sync.WaitGroup
+		sender.Go(func() {
+			// The model listens in real time, 100 ms per chunk; replay needs no pacing.
+			var pace <-chan time.Time
+			if !replay {
+				tk := time.NewTicker(100 * time.Millisecond)
+				defer tk.Stop()
+				pace = tk.C
+			}
+			for chunk := range slices.Chunk(pcm, 3200) {
+				if s1.Send(ctx, genai.RealtimeInputContent{Audio: chunk}) != nil {
+					return
+				}
+				if pace != nil {
+					<-pace
+				}
+			}
+		})
+		var call genai.ToolCall
+		handle := ""
+		for e, err := range s1.Receive(ctx) {
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p, ok := e.ProviderEvent.(*gemini.Resumption); ok {
+				handle = p.Handle
+			}
+			if e.Kind == genai.RealtimeEventContentToolCalls {
+				call = e.Content.ToolCalls[0]
+				break
+			}
+		}
+		if err := s1.Close(); err != nil {
+			t.Fatal(err)
+		}
+		sender.Wait()
+		if handle != s1.Info().ID || call.Name != "lookup_code" {
+			t.Fatalf("handle %q, call %+v", handle, call)
+		}
+		// The resumed connection answers the previous connection's call.
+		s2, err := r.ConnectRealtime(ctx, slices.Concat(opts, []genai.RealtimeOption{&gemini.RealtimeOption{ResumeHandle: handle, ResumeToolCalls: []genai.ToolCall{call}}})...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s2.Send(ctx, genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: call.ID, Name: call.Name, Result: `{"code":"violet seven"}`}}}); err != nil {
+			t.Fatal(err)
+		}
+		var got strings.Builder
+		for e, err := range s2.Receive(ctx) {
+			if err != nil {
+				t.Fatal(err)
+			}
+			if e.Kind == genai.RealtimeEventTranscriptOutput && !e.Content.Final {
+				got.WriteString(e.Content.Text)
+			}
+			if e.Kind == genai.RealtimeEventTurnDone && got.Len() != 0 {
+				break
+			}
+		}
+		if !strings.Contains(strings.ToLower(got.String()), "violet") {
+			t.Fatalf("reply %q does not contain the result", got.String())
+		}
+		li := s2
+		if u, ok := s2.(interface{ Unwrap() genai.RealtimeSession }); ok {
+			li = u.Unwrap()
+		}
+		lis, ok := li.(*gemini.LiveInteractionSession)
+		if !ok {
+			t.Fatalf("session %T", li)
+		}
+		if err := lis.Complete(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := s2.Close(); err != nil {
+			t.Fatal(err)
 		}
 	})
 	t.Run("ConnectRealtime", func(t *testing.T) {
@@ -2933,9 +3069,9 @@ func TestClient(t *testing.T) {
 		}
 		smoketest.Run(t, smoke.HTTPSession(testRecorder.Records, getClientRT), models, &smoketest.RunOptions{RealtimeVoices: voices, VoiceCatalog: listed, RealtimeCatalogVoice: func(m scoreboard.Model) string {
 			// https://aistudio.google.com/docs/live-api/capabilities lists the
-			// extended voice library (over 2,000 preset voices) for gemini-4-live and
-			// gemini-3.8-live, and 30 preset voices for the others.
-			if m.Model == "gemini-4-live" || (m.Model == "gemini-3.8-live" && !m.Reason) {
+			// extended voice library (over 2,000 preset voices) for gemini-live-1,
+			// gemini-4-live and gemini-3.8-live.
+			if m.Model == "gemini-live-1" || m.Model == "gemini-4-live" || (m.Model == "gemini-3.8-live" && !m.Reason) {
 				return catalogVoice
 			}
 			return ""
@@ -2961,7 +3097,7 @@ func TestClient(t *testing.T) {
 		t.Parallel()
 
 		internaltest.TestTextOutputDocInput(t, func(t *testing.T) genai.Provider {
-			return getClient(t, string(genai.ModelCheap))
+			return getClient(t, "gemini-4-hydrogen")
 		})
 	})
 

@@ -1,0 +1,86 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 133
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Say hello. Use only one word."}]}],"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "Hello",
+                        "thoughtSignature": "EuIDCt8DAVjVB3v/ZMfUOAUj3lYbSGMcbcAkIkfsvMUT8BerJTnwIZG7VQQHoYffR+pY2BHdY61DA7V/AosaOz/cV22Y6gS0BWB3AwPVQzptuMJTyo1vWGEirkgSPL5fX+IcRkP7ytAhi8fHakcX3rYZncXHT7oXIjCy0RVCJtqlh6E98+iQ3JthokRv4P8avXfCUGqv5tcHzKDALCwqZxe8yEf1TLXqClEW2QUKk8IoJwKTiho/+fyPIHIH6h5pkc+/YBWI9RNtq1thkWVkRmoJgNVk6K8hofvf/aoMBxz+yR8PwEqY6uVmG0qtR+c4r87RM/rBL+iDza8nCOaKyTGmwp5OUjYG/3bRbjUBCO7LzHLKLSh0AbCY3dhJdfAnUkLpvJ70fn8bAvBfJdZGFGh0zVA69LRImBcCWxbgg75m+Twr2E7jrn/C42ZJLIensW6d919cNJH4Fn/S2vOJGQJIW39bgB8CnTxrwKY9uvquYfG5tVG7sPQHuxaY/B4s+CzQzBhe6PEst1OWTMH5ZcfBU2Ufu+L0AoSbH4RmnSix3H9VmktFz11LZHBr6M1c+vK+B/uXl0F7+CJalQ9fnQX2QBAxMILLRaIquBtu8m/b2ru69nUVQh28B1y8+bys1LDjH5g="
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 42,
+                "candidatesTokenCount": 1,
+                "totalTokenCount": 140,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 42
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 1
+                  }
+                ],
+                "thoughtsTokenCount": 97,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-helium",
+              "responseId": "Dpwla5jvCoeCuMYP4o-j2QI"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=975
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 981ms

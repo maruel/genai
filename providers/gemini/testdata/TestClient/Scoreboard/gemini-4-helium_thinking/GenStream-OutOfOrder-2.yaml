@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 1969
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","parts":[{"text":"Start the checks together if possible."}]},{"role":"model","parts":[{"thoughtSignature":"Eo4DCosDAVjVB3sqZkqhbROIjPcH7FZgCrhqeSYAkCOcIRnoPwgKn0I5Y3PBQhqaO16EZrFXuIdZhAnxhZmRRCkRZMNzWKh5joCE7GoMwDL0ckSaytvOFhGWPtJMiGCBybxlcNftFD7HMcry33/cStYvxrVu2ZFc7Co8fwReXrSTzMkCjG0jDHltrSvEH3uP11TygOw8gtZyVLbpEs7cpLljsuGrz5mPclaQW66UVB77QjVdT/KgKeMJpFPlru8erPLGAa6c8vfxSinTde390qFY51RxxnTvCqQh///AigBjLLiLAqXhZuxfppv82Qbf+7kIBE1zfGF9rOqLTKP07VkakhoFgR2WCgzcw7GNbyA+5nDHnxwNrsOgm9kP4zwzrs6IkWXSLII5CmNa6og1GSMFHJmZAvyjMexd9Tq9uAKCRB3Qf9TMw+8gNPGWZH5sLJ3Mi1q4uWDGshFbHm/ldS/my8PG+fh9+/9UfvB81sz1UTJNMf5Z6/cAS4cRrQVsbFNndv8LLFFFsRMuh39TJ4g=","functionCall":{"id":"call_385449963654952476","name":"task_status","args":{"task_id":3}}},{"functionCall":{"id":"call_385449963654951279","name":"task_status","args":{"task_id":7}}},{"functionCall":{"id":"call_385449963654952678","name":"task_status","args":{"task_id":11}}}]},{"role":"user","parts":[{"text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","parts":[{"text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"functionDeclarations":[{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"properties":{"task_id":{"type":"INTEGER"}},"required":["task_id"],"type":"OBJECT"},"response":{"properties":{"response":{"type":"STRING"}},"required":["response"],"type":"OBJECT"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"VALIDATED"}},"systemInstruction":{"parts":[{"text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"I'm still waiting on task \"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 356,\"candidatesTokenCount\": 9,\"totalTokenCount\": 524,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 356}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 9}],\"thoughtsTokenCount\": 159,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"LJwla-uCEfu6xdIP3uPF-Ak\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"7's reference.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 356,\"candidatesTokenCount\": 14,\"totalTokenCount\": 529,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 356}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14}],\"thoughtsTokenCount\": 159,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"LJwla-uCEfu6xdIP3uPF-Ak\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQHCqEHAVjVB3tQH8JJWp7GwA+NGGDgAAh/r+Fh7YEqr/TUoAy36ZAQINmneti2m4ptxP346WyURChb1jZk/X40dfhRngz6ieF9S0+bltjxcYEHMRN8D8JotknjtYh55Keb8T6lhPEJ78e2GWPJJG/Ex1Taawd1HFTEk+6+4SxFKwgvCc52VVqS/7zVwMJ1C2+eZ9aDNWwO17l9Je2wmfvRT2yMu5uy5XKYnI4HiaYj3vAnudiA7UZwOMYuxmomYyR8la1Cn+8gHi96D8ZPf0r9MjJmg1kna0hwVBwHO2xX3NqIg3qU41YbY92IbTSMq34l8B6YGvLE5CjTdvR+NvoC5cJuCFm3tr9q41ug6+g1kqRYOqIC1+c4u/5giVt6o2pWhqwF9pB26y2rSB0b3L/1pwSmN2UHavzu7ZgF15Y35z9dd4LRh8Skas6jsllQ23BtWLFV9tdYMk5r/hD8J21cBYiHuenSt/w/VX0Us3NHfNSWzKBIs7RUgEAJwfNqla3ub6pbWkqAnOslWwTWTNWHAe13qRMU/CKrdK6Qqymk6mYMgHQHoQqRwQOGKLlHvTQI4Qf7Puc5OODOtdD+UrraAQRySnqkoKk4dl9T24pZnEZ+jyAWuqAzb29TSJ/iH5ruGBjErbnm1SNyYD26ROfJ0AUqvCwe8qoo8wedEFOGl2tbaxzrkfA7OtiVtqANKfnmlbLZf4zk3QOmig6E56BpBLepdCp6B5oKLrC3e8Rsrn/uZMyKSoV+x97hx4mECjv5ixcEqhhDf243XYBoEFPbuSbuBQjB6vm6Tka83Vq+TojEIkEfet7UU6+mNrNHO4vkeBUIP6NUDnHVjHxQNcHSoIZIbU4Cm02P/I7YafRnaJEQK5yL9krOAXCEfSJx/bwADIBcLMN+Heuf/4Aef8uQ+bB+/lAkdbhRFuRb2NBfm8TylK3opRKICHqIvWTS3+sdwIMwaWlAiGMDNqeD01V7HuM5KMgNT3KwvMc0lmcTDptZLueE8dcJwz/kJ6JMUMYH7aQQdj9se10QAdXoxhFs9/DhLfUAXWyzNSkxYcHF8vSbmWKWH71+QS2fs5Co77n3ZZf2TOKeo913DjBt0qIjEPIq+PypYbM74sGaE1FT2RBsMsCw+XBrTW0pyz8VpDiWLUsZaMjXl0DUu2qLQ5npiR7wbYkR4dM7Us86aAmzsUN+2SC6Xf4d1WBvKeUKvNoAOC9r9W0Rl5QVT3Ub/Fh/BbXIxhk=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 356,\"candidatesTokenCount\": 14,\"totalTokenCount\": 529,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 356}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 14}],\"thoughtsTokenCount\": 159,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"LJwla-uCEfu6xdIP3uPF-Ak\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=950
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 955ms

@@ -238,11 +238,21 @@ func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProb
 		}
 		s := realtimetest.NewFakeSession(f.info)
 		s.Replay = f.replay
+		spoke := false
 		s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
-			if v, ok := in.(genai.RealtimeInputContent); ok && v.Text == "Say hello. Use only one word." {
+			v, ok := in.(genai.RealtimeInputContent)
+			switch {
+			case ok && v.Text == "Say hello. Use only one word.":
 				return f.catalogTurn
-			} else if ok && fakeSilence(&v) {
+			case ok && fakeSilence(&v):
 				return nil
+			case ok && v.Audio != nil:
+				// A session without text input hears the request.
+				if spoke {
+					return nil
+				}
+				spoke = true
+				return f.catalogTurn
 			}
 			f.t.Fatalf("unexpected input %v", in)
 			return nil
@@ -284,7 +294,7 @@ func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProb
 		tool = tools[0].Name
 	}
 	audioToolSession := probe == smoke.RealtimeProbeAudioTool
-	audioReplied := false
+	audioReplied, imageSpoken := false, false
 	info := f.info
 	if audioToolSession && f.secondInfo != nil {
 		info = *f.secondInfo
@@ -302,12 +312,20 @@ func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProb
 				}
 				return f.toolResults
 			case fakeSilence(&v):
+				// Trailing silence ends a server-VAD utterance; the next one gets its
+				// own reply.
+				audioReplied = false
 				return nil
 			case v.Audio != nil || v.Commit:
 				if audioReplied {
 					return nil
 				}
 				audioReplied = true
+				if imageSpoken {
+					// A spoken question follows an image sent alone.
+					imageSpoken = false
+					return f.image
+				}
 				if audioToolSession && f.audioTool != nil {
 					return f.audioTool(tool)
 				}
@@ -316,6 +334,10 @@ func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProb
 				}
 				return f.audio
 			case !v.Doc.IsZero():
+				if v.Text == "" {
+					imageSpoken = true
+					return nil
+				}
 				return f.image
 			}
 			switch {
@@ -1047,7 +1069,7 @@ func TestRunRealtime(t *testing.T) {
 
 			f := newFakeRealtimeFactory(t)
 			f.info.Capabilities = genai.RealtimeCapabilities{}
-			f.info.InputModalities = []genai.Modality{genai.ModalityAudio}
+			f.info.InputModalities = []genai.Modality{genai.ModalityAudio, genai.ModalityText}
 			report, err := smoke.RunRealtime(t.Context(), f.open)
 			if err != nil {
 				t.Fatal(err)
@@ -1062,6 +1084,47 @@ func TestRunRealtime(t *testing.T) {
 			}
 			if sent := f.sessions[0].Sent; len(sent) != 2 {
 				t.Fatalf("sent=%v", sent)
+			}
+		})
+
+		t.Run("audio only", func(t *testing.T) {
+			t.Parallel()
+
+			// A full-duplex session: speech in, speech out, server turns, async
+			// tools, no cancellation.
+			f := newFakeRealtimeFactory(t)
+			f.info.InputModalities = []genai.Modality{genai.ModalityAudio, genai.ModalityImage}
+			f.info.TurnDetection = genai.RealtimeTurnServer
+			f.info.Capabilities = genai.RealtimeCapabilities{ToolResults: true}
+			f.audioTool = fakeAsyncToolCalls
+			f.catalogTurn = fakeCatalogTurn
+			// Replay skips the playback-speed pacing of server-VAD audio.
+			f.replay = true
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := []smoke.RealtimeProbe{smoke.RealtimeProbeSetup, smoke.RealtimeProbeText, smoke.RealtimeProbeCancellation, smoke.RealtimeProbeAudio, smoke.RealtimeProbeReuse, smoke.RealtimeProbeImage, smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeInputTranscript, fakeRateProbes[0], fakeRateProbes[1], fakeRateProbes[2], fakeRateProbes[3], fakeRateProbes[4], smoke.RealtimeProbeCatalogVoice}
+			if got := ranProbes(&report); !slices.Equal(got, want) {
+				t.Fatalf("probes=%v, want %v", got, want)
+			}
+			for _, p := range []smoke.RealtimeProbe{smoke.RealtimeProbeText, smoke.RealtimeProbeCancellation} {
+				if r := probeResult(t, &report, p); !r.Skipped {
+					t.Fatalf("probe %s=%+v", p, r)
+				}
+			}
+			for _, p := range []smoke.RealtimeProbe{smoke.RealtimeProbeAudio, smoke.RealtimeProbeReuse, smoke.RealtimeProbeImage, smoke.RealtimeProbeAudioTool, smoke.RealtimeProbeCatalogVoice} {
+				if r := probeResult(t, &report, p); r.Skipped || r.Failed {
+					t.Fatalf("probe %s=%+v", p, r)
+				}
+			}
+			for i, in := range f.sessions[0].Sent {
+				if v, ok := in.(genai.RealtimeInputContent); !ok || v.Audio == nil {
+					t.Fatalf("setup input %d=%v, want audio only", i, in)
+				}
+			}
+			if !report.CatalogVoiceSpoke || !report.AsyncToolTurnEnded {
+				t.Fatalf("report=%+v", report)
 			}
 		})
 
@@ -1703,6 +1766,26 @@ func TestRunRealtimeScenario(t *testing.T) {
 			}
 			if sc.Realtime.InputTranscript != scoreboard.InputTranscriptRequested || !sc.Realtime.InputTranscriptUsage {
 				t.Fatalf("input transcript %q, usage %t", sc.Realtime.InputTranscript, sc.Realtime.InputTranscriptUsage)
+			}
+		})
+
+		t.Run("audio only", func(t *testing.T) {
+			t.Parallel()
+
+			f := newFakeRealtimeFactory(t)
+			f.info.InputModalities = []genai.Modality{genai.ModalityAudio, genai.ModalityImage}
+			f.info.TurnDetection = genai.RealtimeTurnServer
+			f.info.Capabilities = genai.RealtimeCapabilities{ToolResults: true}
+			f.audioTool = fakeAsyncToolCalls
+			f.replay = true
+			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}
+			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := map[genai.Modality]scoreboard.ModalCapability{genai.ModalityAudio: {Inline: true}, genai.ModalityImage: {Inline: true}}
+			if diff := cmp.Diff(want, sc.In); diff != "" {
+				t.Fatalf("in (-want +got):\n%s", diff)
 			}
 		})
 

@@ -1,0 +1,90 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 297
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"What is the word said? Reply with only the word."},{"fileData":{"mimeType":"video/webm","fileUri":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/video.webm"}}]}],"generationConfig":{"responseModalities":["TEXT"]}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:generateContent
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      {
+                        "text": "I cannot hear any audio in the video, so I cannot tell what word is said. The word displayed on screen is BANANA.",
+                        "thoughtSignature": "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"
+                      }
+                    ],
+                    "role": "model"
+                  },
+                  "finishReason": "STOP",
+                  "index": 0
+                }
+              ],
+              "usageMetadata": {
+                "promptTokenCount": 338,
+                "candidatesTokenCount": 28,
+                "totalTokenCount": 868,
+                "promptTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 54
+                  },
+                  {
+                    "modality": "VIDEO",
+                    "tokenCount": 284
+                  }
+                ],
+                "candidatesTokensDetails": [
+                  {
+                    "modality": "TEXT",
+                    "tokenCount": 28
+                  }
+                ],
+                "thoughtsTokenCount": 502,
+                "serviceTier": "standard"
+              },
+              "modelVersion": "gemini-helium",
+              "responseId": "Wpwla8i4NPrbytMP9JHWsAo"
+            }
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Type:
+                - application/json; charset=UTF-8
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2385
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Gemini-Service-Tier:
+                - standard
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.39s

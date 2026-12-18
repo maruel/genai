@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 176
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Tell me what is written on https://perdu.com"}]}],"tools":[{"urlContext":{}}],"generationConfig":{"responseModalities":["TEXT"]}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"The page title and text on `https://perdu.com` are:\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 214,\"candidatesTokenCount\": 41,\"totalTokenCount\": 921,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 214}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 41}],\"toolUsePromptTokenCount\": 375,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 375}],\"thoughtsTokenCount\": 291,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"MZwla7SgI9GEytMP5uKzkQo\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\\n\\n\\u003e **Vous Etes Perdu ?**\\n\\u003e\\n\\u003e Perdu sur l'Internet ?\\n\\u003e\\n\\u003e Pas de panique\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 214,\"candidatesTokenCount\": 70,\"totalTokenCount\": 950,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 214}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 70}],\"toolUsePromptTokenCount\": 375,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 375}],\"thoughtsTokenCount\": 291,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"MZwla7SgI9GEytMP5uKzkQo\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", on va vous aider\\n\\u003e\\n\\u003e * \\u003c----- vous êtes ici\\n\\n*(In English: \\\"Are You Lost? Lost\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 214,\"candidatesTokenCount\": 96,\"totalTokenCount\": 976,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 214}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 96}],\"toolUsePromptTokenCount\": 375,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 375}],\"thoughtsTokenCount\": 291,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"MZwla7SgI9GEytMP5uKzkQo\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" on the Internet? Don't panic, we'll help you. * \\u003c----- you are here\\\")*\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 214,\"candidatesTokenCount\": 119,\"totalTokenCount\": 999,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 214}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 119}],\"toolUsePromptTokenCount\": 375,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 375}],\"thoughtsTokenCount\": 291,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"MZwla7SgI9GEytMP5uKzkQo\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EucJCuQJAVjVB3t8bmRftRMIIisHy+yjZk8N0TLlME2pkli8ZwogdlqsCZCD7Fwi1oz1tmsqNf/l2ZS7fMHRJQPYcxPFjdV+XKxD/1Dlqte9Mttt0+7+ZrGbN+P+9cfCggIJ3ogeaZg4tC0oMPmmdGinIc+wpAcysFvLkLNgALRI2CzhaObLDj0+D0l2rStlp2JcJHZTD//9082fABD5xoEGCDI1gR/6WXdzkF6xiNV1d2zaFYxTLtOe2AjRFRjFelKmpcFBuSPPwIU1s5x9g6XZGl51zF4rA3xZjGUgqFLKyZT0+x97P4sr70vaBlefsjLwe/QS15fVWBNhtjGoII+Xojjiie6l/3AQMr70FeFY3/D7L7sABG1Q4ld6Bo/vb5kaZQOUjD86IUUFRoIKyHihyVLlSOzn/vaUhxmhM+SE+J9ydbIKBS3gR/8yN6TPfslfHXVEFIEgU7V+Ys2QqGWZnVg65np+nRZrEhZKvkNIaxvLHnUdeAkvXsJvzJkQZMlNZaw2xsSnrAN0TrnYvzuoZrP8A5MkNIyjSpv2TFE+/XxmmmawJX9/ien+VbAzNkz6LOJAK2pOl5NPg30c6c6MpGBa9qUW2OL77jPSGoGgEx0YAvrNZr87iEcKyMoL+uMiqRsnhb1vwlRjpQJ3rgFNl23ChsnpQRx4K+3Fkj5xfzqmbla5CZpyVHk/DewiLlug0wJ4fntSC0PoqFMPZfQ3lO0FXACqFirklCiXkPVQONaqQOY3CVVCe49fLmla6+rzKxb80r9xGxhKK8A6zxJuAn9++qsrc1JGY8k7cospOHZZ5d8gpYoSKsMO6LPo2cXtIuC29ZC3od2SR5uY46nKdQYEykpDjXHZFp5qoABzWX9isRCA6CKWXqEP84fU+HK+iH1rKDa/wfywdP+h9uB6FLZ4j5nuNzpkWdLPxC5xGMSDs3VOia+M8FriVHHw3DLhVneAblgWiAU89C7519IJkWJ3hKfVNFSUboP4y8QGISMq9enNI8+OaYomYFBLl+jETiYAXVC88C0Ycx6eKyzOr2MOThYEgQ81eE9yB1QsZZ7oPnzxZDyy0tlWak0WSSGSZ5daAbl3fv9rhTfO8itJ6q1TDR8NBa2MQcHW9UJ4vJMbUXG8vZ+tJhU4EH2yJICMkuVwdgU6JQonlXtdepDnWuP/p/WZJPbxDIElpmMneZ70XrJJqIQrBr94rLX8dZsx/pZeCxWvYIut2eG9wHX4bm0dXyI0IWOR7iQ0noRq6b81dKb1VpSDTkkw6EybME1XwK7BkOOCFXj6MkUSyK/gXX9Jnhezo6qfwOxFaH0wJfMWGrhWNk+s0qRzTaVlOf1j8S23yIxLXgyLe6wjFA911QdG2kbNc11PuAuTTfR9bfCgu7jUuQXHkCLIO3M+lTHqV1FmYxz+t6RwzrAc2yZT55+h2rotcaNxumG+gsx3doIXMTC2HwE8a17EQDA8BbYR+UO6h8iBhXSIipQHn2MWY4Pu4WtvCh/rij/CoGtIjvU36JvKx39gCI/LqVL3TOt+jy82AtDyavinX67MzA+DnfQoi/idXvo7YHt1EEach6kEJDZ1FVOHgNDB46yYaiXKDxR4RhX4HU4xpdQWkSjlXtNYav3ITk2kP0tiXe1ZTwHE6ZSEPTUM5xK9UgervDJtLk7+8wqcJg==\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0,\"groundingMetadata\": {\"groundingChunks\": [{\"web\": {\"uri\": \"http://www.perdu.com/\",\"title\": \"Vous Etes Perdu ?\"}}],\"groundingSupports\": [{\"segment\": {\"endIndex\": 50,\"text\": \"The page title and text on `https://perdu.com` are\"},\"groundingChunkIndices\": [0]}]},\"urlContextMetadata\": {\"urlMetadata\": [{\"retrievedUrl\": \"http://www.perdu.com/\",\"urlRetrievalStatus\": \"URL_RETRIEVAL_STATUS_SUCCESS\"}]}}],\"usageMetadata\": {\"promptTokenCount\": 214,\"candidatesTokenCount\": 119,\"totalTokenCount\": 999,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 214}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 119}],\"toolUsePromptTokenCount\": 375,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 375}],\"thoughtsTokenCount\": 291,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"MZwla7SgI9GEytMP5uKzkQo\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=2298
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 2.303s

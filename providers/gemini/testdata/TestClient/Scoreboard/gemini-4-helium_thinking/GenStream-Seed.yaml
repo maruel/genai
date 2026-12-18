@@ -1,0 +1,50 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 143
+        host: generativelanguage.googleapis.com
+        body: |
+            {"contents":[{"role":"user","parts":[{"text":"Say hello. Use only one word."}]}],"generationConfig":{"responseModalities":["TEXT"],"seed":42}}
+        form:
+            alt:
+                - sse
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:streamGenerateContent?alt=sse
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        body: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Hello.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 42,\"candidatesTokenCount\": 3,\"totalTokenCount\": 129,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 42}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3}],\"thoughtsTokenCount\": 84,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"D5wla5YyuITK0w-cqPqwAw\"}\r\n\r\ndata: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"Eu4DCusDAVjVB3v+TlNKWAEuu3EGbtTv3T0hQtRfXg0TcZGwcopyXV1eyOenqL1NKBtvWm4nfbv6TmjELVFr+zutTyuh9Bh0SvUxymcxst1FLzcl36jsQdZZSWIYOI6qqU83XHMkYgpDoRViMIeg4oN41yf08OcoZgrabDL8+bllTq9a4qOot39rAaxmdsnLbsWDkdYkGBOA3857x3BDq9rpgHcbmwbxJqMl955yjjMZeRbSUGnLiv2b9CEAfZihwqu4v4lGXJEPDUGl5KkYy3JLMMkpK+mpZ6YXDOhqA/diFySld16Vbmv89qYurSjibOofqi9nj2DnZvjISY5yU2aQxXnrfzokn0qXxjbzCwOrUUWmTcHkDhBz14jt6lGFh73wJNyqIR46TopCu77JSt0b5AVhA5MtCeHXmbkI5opmfJ4qb8/EphumEDy/25RX18S07Qp3WQE0RgTclcF6psaimQ/0rKCxtPjW4IQAZ7fE8sLtu1ZjVmp4Sog1PICU9ERUHm/BDMSOzcZ8RidzgqfLdliKk09wl+FQVK2F0VWAu0/aRVjujHIBzKDCUjlIf/HvETwq5GTdfmd7x5i9ZutJWBnE4ySA7l6jkoq4nzLeB2kbkSkzss6pghE7qPWNgmyFr/tu1ObnmiHKDAZ5SjA=\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 42,\"candidatesTokenCount\": 3,\"totalTokenCount\": 129,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 42}],\"candidatesTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 3}],\"thoughtsTokenCount\": 84,\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-helium\",\"responseId\": \"D5wla5YyuITK0w-cqPqwAw\"}\r\n\r\n"
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+            Content-Disposition:
+                - attachment
+            Content-Type:
+                - text/event-stream
+            Server:
+                - scaffolding on HTTPServer2
+            Server-Timing:
+                - gfet4t7; dur=742
+            Vary:
+                - Origin
+                - X-Origin
+                - Referer
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - SAMEORIGIN
+            X-Xss-Protection:
+                - "0"
+        status: 200 OK
+        code: 200
+        duration: 748ms

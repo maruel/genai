@@ -57,11 +57,28 @@ const (
 //     session.commentary.append content: 500 tokens each.
 //
 // Splitting text across appends is this package's choice.
+//
+// TODO: Raise the bound toward 500 tokens with an estimate that cannot exceed
+// the limit, such as an o200k_base token count. Measured on gpt-live-1.2 with
+// 13 KB of English task context, 3.6 bytes per token: 1,700-byte appends
+// (about 478 tokens) were accepted and acknowledged by 16.6 s, against 22.3 s
+// for 500-byte appends. A byte-ratio estimate is unsafe: 1,700 bytes of CJK
+// text is about 566 tokens. Done when appends of dense and sparse text both
+// stay accepted and 13 KB of English context is acknowledged sooner.
 const liveTextAppendBytes = 500
 
-// liveDelegationModel is the default Responses backend that runs tools, as
-// recommended by https://developers.openai.com/api/docs/guides/live-delegation
-const liveDelegationModel = "gpt-6-luna"
+// liveKeepaliveTick paces the silence a [LiveSession] streams while the caller
+// sends no audio.
+const liveKeepaliveTick = 100 * time.Millisecond
+
+// maxLiveKeepaliveTicks bounds the silence one keepalive catches up after a
+// stall.
+const maxLiveKeepaliveTicks = 5
+
+// LiveKeepaliveEventID is the event_id of the silent
+// session.input_audio.append commands a [LiveSession] sends while the caller
+// sends no audio, so recorders can tell them from caller audio.
+const LiveKeepaliveEventID = "keepalive"
 
 // isLiveModel reports whether model is a GPT-Live conversation model, which
 // /v1/realtime rejects. Transcription models such as gpt-live-transcribe stay
@@ -76,13 +93,15 @@ func isLiveModel(model string) bool {
 // session.start and waits for session.started. No model-list request occurs.
 //
 // The session reports [genai.RealtimeTurnDuplex]: stream audio at playback
-// speed without Commit, silence included, and the model decides when to speak.
+// speed without Commit, and the model decides when to speak.
 // It does not report [genai.RealtimeCapabilities.TurnEvents]: it emits no
 // GenerationDone or TurnDone, so the caller infers turn ends.
 // The session timeline advances only as input audio arrives: text sent while
 // no audio streams stays pending and can fail with a
-// context_injection_incomplete error event. Output audio streams continuously,
-// silence included. Input and output share
+// context_injection_incomplete error event. The session therefore streams
+// 100 ms of silence each 100 ms while the caller sends no audio for longer
+// than 150 ms, so a caller may send speech only. Output audio streams
+// continuously, silence included. Input and output share
 // one mono PCM16 rate: 24 kHz by default, or 16 kHz when
 // [genai.RealtimeOptionAudio] requests it for InputFormat, OutputFormat or both.
 // The model always streams input and output transcript deltas, so the
@@ -191,7 +210,9 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 	}
 	var names []string
 	if len(tools) != 0 {
-		r := &LiveResponsesDelegation{Model: cmp.Or(o.LiveDelegationModel, liveDelegationModel), ParallelToolCalls: o.ParallelToolCalls}
+		// gpt-6-luna is the default backend recommended by
+		// https://developers.openai.com/api/docs/guides/live-delegation
+		r := &LiveResponsesDelegation{Model: cmp.Or(o.LiveDelegationModel, "gpt-6-luna"), ParallelToolCalls: o.ParallelToolCalls}
 		if err := r.Tools.Init(tools); err != nil {
 			return nil, err
 		}
@@ -222,11 +243,19 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 	if err != nil {
 		return nil, err
 	}
-	s := &LiveSession{ws: ws, sendMu: make(chan struct{}, 1), batches: map[string][]genai.ToolCall{}, calls: realtime.NewToolCalls(names, maxTools, maxToolHistory)}
+	s := &LiveSession{ws: ws, pingTimeout: o.PingTimeout, sendMu: make(chan struct{}, 1), ended: make(chan struct{}), batches: map[string][]genai.ToolCall{}, calls: realtime.NewToolCalls(names, maxTools, maxToolHistory)}
 	if err := s.setup(ctx, data, &start.Session); err != nil {
 		return nil, errors.Join(err, ws.Close())
 	}
 	s.info.Capabilities.ToolResults = len(tools) != 0
+	keepalive, err := json.Marshal(&LiveAudioAppendMessage{Type: LiveEventInputAudioAppend, Audio: make([]byte, s.info.InputFormat.SampleRate*2*int(liveKeepaliveTick)/int(time.Second)), EventID: LiveKeepaliveEventID}, internal.JSONMarshalOptions)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("encode OpenAI Live keepalive: %w", err), ws.Close())
+	}
+	s.lastAudio = time.Now()
+	// The keepalive lives as long as the connection, past the setup context.
+	life := context.WithoutCancel(ctx)
+	s.wg.Go(func() { s.keepalive(life, keepalive) })
 	return s, nil
 }
 
@@ -349,16 +378,27 @@ func liveToolInstructions(instructions string, tools []genai.RealtimeTool) strin
 //     skipped.
 //   - After session.closed, Receive ends with [io.EOF] and Send fails with
 //     [io.EOF].
-//   - Close closes the socket without sending session.close, so trailing output
-//     and the final usage are lost. To finish gracefully, send
-//     {"type":"session.close"} with [LiveSession.SendRaw] and receive until
-//     [io.EOF] before calling Close.
+//   - Close sends session.close, which ends the session and its billing. While
+//     a Receive is running, Close waits up to the ping timeout for it to read
+//     the session.closed that answers; Receive then yields the usage billed
+//     since the last update and session.closed. Close then
+//     performs the WebSocket close handshake, which discards later messages.
+//     Cancelling the Receive context closes the connection first, so Close
+//     then sends nothing: call Close before cancelling it.
 type LiveSession struct {
-	ws     *realtime.Conn
-	info   genai.RealtimeSessionInfo // Immutable after setup.
-	sendMu chan struct{}
-	// closed is set by Receive once session.closed arrives.
+	ws          *realtime.Conn
+	info        genai.RealtimeSessionInfo // Immutable after setup.
+	pingTimeout time.Duration
+	wg          sync.WaitGroup
+	sendMu      chan struct{}
+	// lastAudio is the last input audio write, owned under sendMu.
+	lastAudio time.Time
+	// closed is set by Receive once session.closed arrives; ended is closed
+	// then.
 	closed atomic.Bool
+	ended  chan struct{}
+	// receiving counts the running Receive iterations.
+	receiving atomic.Int32
 
 	mu sync.Mutex
 	// batches holds the open batch of each delegation until its backend
@@ -373,7 +413,24 @@ type LiveSession struct {
 func (s *LiveSession) Info() genai.RealtimeSessionInfo { return s.info }
 
 // Close implements [io.Closer].
-func (s *LiveSession) Close() error { return s.ws.Close() }
+func (s *LiveSession) Close() error {
+	if s.ws.Err() == nil && !s.closed.Load() {
+		ctx, cancel := context.WithTimeout(context.Background(), s.pingTimeout)
+		// Best effort: the server may already be gone, and the session ends anyway.
+		if s.ws.Write(ctx, []byte(`{"type":"`+string(LiveEventSessionClose)+`"}`)) == nil && s.receiving.Load() != 0 {
+			select {
+			case <-s.ended:
+			case <-s.ws.Done():
+			case <-ctx.Done():
+			}
+		}
+		cancel()
+	}
+	// The handshake makes the server read session.close before the close.
+	err := s.ws.Shutdown()
+	s.wg.Wait()
+	return err
+}
 
 // SendRaw writes one complete client message verbatim. It bypasses portable
 // validation. Use [LiveSession.Send] for portable commands.
@@ -436,9 +493,6 @@ func (s *LiveSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 		}
 		frames[i] = b
 	}
-	if len(frames) == 1 {
-		return realtime.WriteRaw(ctx, s.ws, s.sendMu, frames[0])
-	}
 	// Split text goes out uninterrupted. A partial write failure is terminal.
 	select {
 	case s.sendMu <- struct{}{}:
@@ -452,6 +506,9 @@ func (s *LiveSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 		if err := s.ws.Write(ctx, b); err != nil {
 			return err
 		}
+	}
+	if v, ok := in.(genai.RealtimeInputContent); ok && v.Audio != nil {
+		s.lastAudio = time.Now()
 	}
 	return nil
 }
@@ -476,6 +533,8 @@ func liveTextCut(text string) int {
 // Receive implements [genai.RealtimeSession].
 func (s *LiveSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
+		s.receiving.Add(1)
+		defer s.receiving.Add(-1)
 		for {
 			if s.closed.Load() {
 				yield(genai.RealtimeEvent{}, io.EOF)
@@ -517,6 +576,46 @@ func (s *LiveSession) billed(total float64) float64 {
 	d := max(total-s.seconds, 0)
 	s.seconds = max(s.seconds, total)
 	return d
+}
+
+// keepalive streams silence while the caller sends no audio, until the
+// connection ends or the server closes the session. A keepalive write failure
+// terminates the connection.
+func (s *LiveSession) keepalive(ctx context.Context, frame []byte) {
+	t := time.NewTicker(liveKeepaliveTick)
+	defer t.Stop()
+	for {
+		select {
+		case <-s.ws.Done():
+			return
+		case <-t.C:
+		}
+		if s.closed.Load() {
+			return
+		}
+		select {
+		case s.sendMu <- struct{}{}:
+		default:
+			// The caller is sending.
+			continue
+		}
+		gap := time.Since(s.lastAudio)
+		var err error
+		if gap >= liveKeepaliveTick*3/2 {
+			wctx, cancel := context.WithTimeout(ctx, s.pingTimeout)
+			for range min(int(gap/liveKeepaliveTick), maxLiveKeepaliveTicks) {
+				if err = s.ws.Write(wctx, frame); err != nil {
+					break
+				}
+			}
+			cancel()
+			s.lastAudio = time.Now()
+		}
+		<-s.sendMu
+		if err != nil {
+			return
+		}
+	}
 }
 
 // sendToolResults answers one complete batch, then resumes the backend.
@@ -616,7 +715,9 @@ func (s *LiveSession) translate(b []byte) (genai.RealtimeEvent, bool, error) {
 		if err := internal.UnmarshalJSON(b, m); err != nil {
 			return e, false, fmt.Errorf("invalid OpenAI Live session closure: %w", err)
 		}
-		s.closed.Store(true)
+		if s.closed.CompareAndSwap(false, true) {
+			close(s.ended)
+		}
 		e.Kind = genai.RealtimeEventProvider
 		e.ProviderEvent = m
 	case LiveEventInfo:

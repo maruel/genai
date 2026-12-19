@@ -27,14 +27,23 @@ import (
 // LiveEventType identifies an OpenAI Live wire event.
 type LiveEventType string
 
-// Live client event types.
+// Live client event types, from live.ClientEventUnionParam.
 const (
-	LiveEventInputAudioAppend   LiveEventType = "session.input_audio.append"
-	LiveEventInstructionsAppend LiveEventType = "session.instructions.append"
-	LiveEventResponseCreate     LiveEventType = "response.create"
-	LiveEventResponseItemCreate LiveEventType = "response.item.create"
-	LiveEventSessionStart       LiveEventType = "session.start"
-	LiveEventThinkingAppend     LiveEventType = "session.thinking.append"
+	LiveEventCommentaryAppend       LiveEventType = "session.commentary.append"
+	LiveEventDecisionCreate         LiveEventType = "decision.create"
+	LiveEventDecisionItemCreate     LiveEventType = "decision.item.create"
+	LiveEventDecisionItemDelete     LiveEventType = "decision.item.delete"
+	LiveEventInputAudioAppend       LiveEventType = "session.input_audio.append"
+	LiveEventInputAudioMute         LiveEventType = "session.input_audio.mute"
+	LiveEventInputAudioUnmute       LiveEventType = "session.input_audio.unmute"
+	LiveEventInstructionsAppend     LiveEventType = "session.instructions.append"
+	LiveEventOutputAudioFixturePlay LiveEventType = "session.output_audio.fixture.play"
+	LiveEventResponseCreate         LiveEventType = "response.create"
+	LiveEventResponseItemCreate     LiveEventType = "response.item.create"
+	LiveEventSessionClose           LiveEventType = "session.close"
+	LiveEventSessionStart           LiveEventType = "session.start"
+	LiveEventSessionUpdate          LiveEventType = "session.update"
+	LiveEventThinkingAppend         LiveEventType = "session.thinking.append"
 )
 
 // Live server event types, from live.ServerEventUnion. A sideband connection
@@ -67,6 +76,13 @@ const (
 	LiveEventTransportDTMFSent         LiveEventType = "transport.dtmf.sent"
 	LiveEventTransportFailed           LiveEventType = "transport.failed"
 	LiveEventTransportRinging          LiveEventType = "transport.ringing"
+)
+
+// Live server event types only a sideband connection sends, from
+// live.ConnectServerEventUnion. [LiveSession] uses the primary connection.
+const (
+	LiveEventSessionPaused  LiveEventType = "session.paused"
+	LiveEventSessionResumed LiveEventType = "session.resumed"
 )
 
 // LiveSessionStatus is the status of a Live session snapshot.
@@ -164,6 +180,8 @@ type LiveAudioOutput struct {
 type LiveAudioAppendMessage struct {
 	Type  LiveEventType `json:"type"`
 	Audio []byte        `json:"audio"`
+	// EventID optionally correlates the command with a server error.
+	EventID string `json:"event_id,omitzero"`
 }
 
 // LiveTextAppendMessage is the session.instructions.append or

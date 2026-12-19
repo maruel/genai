@@ -8,6 +8,8 @@ package openairesponses
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -187,7 +189,7 @@ func TestConnectLiveSession(t *testing.T) {
 				`{"type":"session.thinking.append","delegation_id":null,"content":"` + runes[:499] + `"}`,
 				`{"type":"session.thinking.append","delegation_id":null,"content":"` + runes[499:] + `"}`,
 			} {
-				_, b, err := ws.Read(ctx)
+				b, err := readLiveCommand(ctx, ws)
 				if err != nil {
 					t.Error(err)
 					return
@@ -304,6 +306,64 @@ func TestConnectLiveSession(t *testing.T) {
 			t.Errorf("send after close: %v", err)
 		}
 	})
+	t.Run("keepalive and close", func(t *testing.T) {
+		t.Parallel()
+		// An idle caller still streams silence, since the model's timeline
+		// advances only with input audio. Close asks the server to end the
+		// session, and a running Receive gets its final usage.
+		endpoint := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
+			realtimetest.Read(t, ctx, ws)
+			realtimetest.Write(t, ctx, ws, `{"type":"session.started","event_id":"e0","session":`+liveSessionJSON+`}`)
+			m := realtimetest.Read(t, ctx, ws)
+			b64, _ := m["audio"].(string)
+			pcm, _ := base64.StdEncoding.DecodeString(b64)
+			if m["type"] != "session.input_audio.append" || m["event_id"] != LiveKeepaliveEventID || len(pcm) != 3200 || strings.Trim(string(pcm), "\x00") != "" {
+				t.Errorf("keepalive = %v", m)
+			}
+			// The info event tells the test that its Receive runs.
+			realtimetest.Write(t, ctx, ws, `{"type":"info","event_id":"e1","code":"c","message":"m"}`)
+			b, err := readLiveCommand(ctx, ws)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			if string(b) != `{"type":"session.close"}` {
+				t.Errorf("close sent %s", b)
+			}
+			realtimetest.Write(t, ctx, ws, `{"type":"session.closed","event_id":"e9","reason":"close_requested","session":`+liveSessionJSON+`,"usage":{"seconds":3}}`)
+			if err := ws.Close(websocket.StatusNormalClosure, ""); err != nil {
+				t.Error(err)
+			}
+		})
+		s, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 16000}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		receiving := make(chan struct{})
+		closed := make(chan *LiveSessionClosedMessage, 1)
+		go func() {
+			defer close(closed)
+			for e, err := range s.Receive(t.Context()) {
+				if err != nil {
+					return
+				}
+				switch m := e.ProviderEvent.(type) {
+				case *LiveInfoMessage:
+					close(receiving)
+				case *LiveSessionClosedMessage:
+					closed <- m
+				}
+			}
+		}()
+		// The peer sends info only after a keepalive, without caller audio.
+		<-receiving
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if m := <-closed; m == nil || m.Usage.Seconds != 3 {
+			t.Fatalf("session.closed = %+v", m)
+		}
+	})
 	t.Run("unknown nested field", func(t *testing.T) {
 		t.Parallel()
 		endpoint := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
@@ -341,7 +401,7 @@ func TestConnectLiveSession(t *testing.T) {
 				`{"type":"response.item.create","item":{"type":"function_call_output","call_id":"c2","output":"2"}}`,
 				`{"type":"response.create"}`,
 			} {
-				_, b, err := ws.Read(ctx)
+				b, err := readLiveCommand(ctx, ws)
 				if err != nil {
 					t.Error(err)
 					return
@@ -462,4 +522,20 @@ func TestConnectLiveSession(t *testing.T) {
 			t.Fatalf("accepted %d calls before the limit, want %d", n, maxTools)
 		}
 	})
+}
+
+// readLiveCommand returns the next client message that is not a keepalive,
+// which a session sends whenever the caller is idle for a tick.
+func readLiveCommand(ctx context.Context, ws *websocket.Conn) ([]byte, error) {
+	for {
+		_, b, err := ws.Read(ctx)
+		if err != nil {
+			return nil, err
+		}
+		var m LiveAudioAppendMessage
+		keepalive := json.Unmarshal(b, &m) == nil && m.EventID == LiveKeepaliveEventID
+		if !keepalive {
+			return b, nil
+		}
+	}
 }

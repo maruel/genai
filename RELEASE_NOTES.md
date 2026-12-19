@@ -96,10 +96,15 @@
   arrive as one `RealtimeEventContentToolCalls` batch per backend response and
   are never cancelled. Effort levels, commits, documents, cancellation,
   truncation, session updates and `RealtimeOption.MCPTools` return
-  `base.ErrNotSupported`. Stream input audio
-  continuously, silence included: the model's timeline advances only as input
-  audio arrives, so a prompt sent while no audio streams stays unanswered.
-  Output audio also streams continuously, silence included.
+  `base.ErrNotSupported`. The model's timeline advances only as input audio
+  arrives, so the session streams 100 ms of silence, tagged
+  `event_id: "keepalive"` (`openairesponses.LiveKeepaliveEventID`), whenever
+  the caller sends no audio for 150 ms; a caller may send speech only. Output
+  audio streams continuously, silence included. `Close` sends `session.close`,
+  which ends the session and its billing, and while a `Receive` runs waits up
+  to the ping timeout for it to read `session.closed`, so the final usage
+  reaches the caller. Call `Close` before cancelling the `Receive` context: cancelling it
+  closes the connection, and `Close` then sends nothing.
 - `genai.RealtimeTurnDuplex` is a new `RealtimeSessionInfo.TurnDetection`
   value for full-duplex models: the model listens and speaks at the same time
   and decides when to speak. Such a session takes audio at playback speed,

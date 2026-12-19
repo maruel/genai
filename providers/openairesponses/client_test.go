@@ -7,6 +7,7 @@
 package openairesponses_test
 
 import (
+	"encoding/json/v2"
 	"errors"
 	"net/http"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/coder/websocket"
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal/internaltest"
@@ -22,6 +24,7 @@ import (
 	"github.com/maruel/genai/scoreboard"
 	"github.com/maruel/genai/smoke"
 	"github.com/maruel/genai/smoke/smoketest"
+	"github.com/maruel/genai/websocketrecord"
 )
 
 func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
@@ -270,10 +273,13 @@ func TestClient(t *testing.T) {
 			live := strings.HasPrefix(model.Model, "gpt-live-") && !transcribe
 			if transcribe || live || strings.Contains(model.Model, "realtime") {
 				target := "wss://api.openai.com/v1/realtime"
+				var skip websocketrecord.SkipFunc
 				if live {
 					target = "wss://api.openai.com/v1/live/sessions"
+					skip = isLiveKeepalive
 				}
 				rec := &internaltest.RealtimeRecorder{
+					Skip:      skip,
 					Provider:  c,
 					T:         t,
 					Target:    target,
@@ -620,4 +626,12 @@ func assertCitationSources(t *testing.T, got, want []genai.CitationSource) {
 			t.Errorf("source %d = %#v, want %#v", i, got[i], want[i])
 		}
 	}
+}
+
+// isLiveKeepalive reports whether a client message is the silence a
+// LiveSession sends at wall-clock pace while the caller is idle, so the count
+// between two recorded messages varies.
+func isLiveKeepalive(_ websocket.MessageType, data []byte) bool {
+	var m openairesponses.LiveAudioAppendMessage
+	return json.Unmarshal(data, &m) == nil && m.Type == openairesponses.LiveEventInputAudioAppend && m.EventID == openairesponses.LiveKeepaliveEventID
 }

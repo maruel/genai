@@ -407,12 +407,11 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	if err := s.setup(ctx, &cfg); err != nil {
 		return nil, errors.Join(err, ws.Close())
 	}
-	if len(cfg.Tools) != 0 {
-		s.toolNames = make(map[string]struct{}, len(cfg.Tools))
-		for i := range cfg.Tools {
-			s.toolNames[cfg.Tools[i].Function.Name] = struct{}{}
-		}
+	names := make([]string, len(cfg.Tools))
+	for i := range cfg.Tools {
+		names[i] = cfg.Tools[i].Function.Name
 	}
+	s.calls = realtime.NewToolCalls(names, maxRealtimeTools, maxRealtimeToolHistory)
 	return s, nil
 }
 

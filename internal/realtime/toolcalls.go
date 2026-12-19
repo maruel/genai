@@ -129,3 +129,13 @@ type pendingTool struct {
 func (c *ToolCalls) Pending() int {
 	return len(c.pending)
 }
+
+// Declared reports whether any tool name is declared.
+func (c *ToolCalls) Declared() bool {
+	return len(c.names) != 0
+}
+
+// Called reports whether a call was ever committed.
+func (c *ToolCalls) Called() bool {
+	return len(c.history) != 0
+}

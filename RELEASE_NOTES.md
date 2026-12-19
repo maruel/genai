@@ -1,5 +1,8 @@
 # Pending genai release notes
 
+- alibaba realtime sessions reject a function call whose ID an earlier call
+  in the session used, and remember at most 4096 call IDs per session, like
+  the OpenAI and llama.cpp sessions whose call tracking they now share.
 - `genai.Usage.SessionSeconds` is the duration of a realtime session billed by
   time instead of tokens; `Usage.Add` sums it. An openairesponses GPT-Live
   session reports `session.usage.updated` as `genai.RealtimeEventUsage` with

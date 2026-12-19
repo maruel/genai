@@ -9,7 +9,6 @@ package alibaba
 import (
 	"context"
 	"encoding/base64"
-	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -32,6 +31,9 @@ const (
 	realtimeInputRate    = 16000
 	realtimeOutputRate   = 24000
 	maxRealtimeTools     = 128
+	// maxRealtimeToolHistory bounds the call IDs a session remembers so a
+	// replayed call cannot run twice.
+	maxRealtimeToolHistory = 4096
 )
 
 // RealtimeOption configures an Alibaba realtime session.
@@ -65,16 +67,15 @@ func (o *RealtimeOption) Validate() error {
 //
 // See [Client.ConnectRealtime] for setup options and the protocol source.
 type RealtimeSession struct {
-	ws        *realtime.Conn
-	info      genai.RealtimeSessionInfo // Immutable after setup.
-	toolNames map[string]struct{}       // Immutable after setup.
-	sendMu    chan struct{}
+	ws     *realtime.Conn
+	info   genai.RealtimeSessionInfo // Immutable after setup.
+	sendMu chan struct{}
 
 	// Receive owns the unconsumed translations of a single server message.
 	events []genai.RealtimeEvent
 
 	mu    sync.Mutex
-	calls map[string][]genai.ToolCall // Each pending call indexes its complete batch.
+	calls realtime.ToolCalls
 }
 
 // Info implements [genai.RealtimeSession].
@@ -243,17 +244,13 @@ func (s *RealtimeSession) sendToolResults(ctx context.Context, results []genai.T
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	batch := s.calls[results[0].ID]
-	if len(batch) != len(results) {
-		return errors.New("alibaba realtime tool results must complete a pending call batch")
+	order, err := s.calls.Match(results)
+	if err != nil {
+		return err
 	}
-	ordered := make([]*genai.ToolCallResult, len(batch))
-	for i := range batch {
-		j := slices.IndexFunc(results, func(r genai.ToolCallResult) bool { return r.ID == batch[i].ID && r.Name == batch[i].Name })
-		if j < 0 {
-			return errors.New("alibaba realtime tool result does not match a pending call")
-		}
-		ordered[i] = &results[j]
+	ordered := make([]*genai.ToolCallResult, len(results))
+	for i := range results {
+		ordered[order[i]] = &results[i]
 	}
 	for _, r := range ordered {
 		item := RealtimeItem{Type: RealtimeItemFunctionCallOutput, CallID: r.ID, Output: r.Result}
@@ -264,9 +261,7 @@ func (s *RealtimeSession) sendToolResults(ctx context.Context, results []genai.T
 	if err := s.write(ctx, &RealtimeClientMessage{Type: RealtimeClientResponseCreate}); err != nil {
 		return err
 	}
-	for i := range batch {
-		delete(s.calls, batch[i].ID)
-	}
+	s.calls.Consume(results)
 	return nil
 }
 
@@ -349,7 +344,7 @@ func (s *RealtimeSession) finishResponse(r *RealtimeResponse) error {
 			return errors.New("alibaba realtime completed response omitted output")
 		}
 		var err error
-		if calls, err = s.registerCalls(r.Output); err != nil {
+		if calls, err = s.registerCalls(r.ID, r.Output); err != nil {
 			return err
 		}
 	case RealtimeStatusCancelled:
@@ -384,35 +379,27 @@ func (s *RealtimeSession) finishResponse(r *RealtimeResponse) error {
 	return nil
 }
 
-func (s *RealtimeSession) registerCalls(items []RealtimeItem) ([]genai.ToolCall, error) {
+// registerCalls records the function calls of the completed response
+// responseID as one pending batch.
+func (s *RealtimeSession) registerCalls(responseID string, items []RealtimeItem) ([]genai.ToolCall, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	var calls []genai.ToolCall
 	for i := range items {
 		item := &items[i]
 		if item.Type != RealtimeItemFunctionCall {
 			continue
 		}
-		if _, ok := s.toolNames[item.Name]; !ok || item.CallID == "" || !jsontext.Value(item.Arguments).IsValid() {
-			return nil, errors.New("invalid alibaba realtime function call")
+		c, err := s.calls.Admit(calls, item.CallID, item.Name, item.Arguments)
+		if err != nil {
+			return nil, err
 		}
-		calls = append(calls, genai.ToolCall{ID: item.CallID, Name: item.Name, Arguments: item.Arguments})
+		calls = append(calls, c)
 	}
 	if len(calls) == 0 {
 		return nil, nil
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if len(s.calls)+len(calls) > maxRealtimeTools {
-		return nil, errors.New("alibaba realtime pending tool call limit exceeded")
-	}
-	if s.calls == nil {
-		s.calls = make(map[string][]genai.ToolCall)
-	}
-	for i := range calls {
-		if _, ok := s.calls[calls[i].ID]; ok {
-			return nil, errors.New("duplicate alibaba realtime tool call ID")
-		}
-		s.calls[calls[i].ID] = calls
-	}
+	s.calls.Commit(calls, responseID)
 	return slices.Clone(calls), nil
 }
 

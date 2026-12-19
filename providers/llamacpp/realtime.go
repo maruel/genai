@@ -10,7 +10,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/base64"
-	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -120,12 +119,6 @@ const maxRealtimeToolHistory = 4096
 // does not document a WebSocket message limit.
 const maxMessageBytes = 16 << 20
 
-type realtimePendingTool struct {
-	index      int
-	name       string
-	responseID string
-}
-
 // RealtimeSession owns a llama.cpp conversation. It duplicates the OpenAI-wire
 // session because llama.cpp rejects commands with stricter ownership rules and
 // different error paths.
@@ -179,14 +172,10 @@ type RealtimeSession struct {
 	ws      *realtime.Conn
 	info    genai.RealtimeSessionInfo
 	pending []genai.RealtimeEvent
-	names   map[string]struct{}
 	sendMu  chan struct{}
 
-	mu    sync.Mutex
-	tools map[string]realtimePendingTool
-	// History prevents replayed tool IDs from executing twice. Sessions are bounded
-	// to maxRealtimeToolHistory calls; reconnecting is caller policy.
-	history       map[string]struct{}
+	mu            sync.Mutex
+	calls         realtime.ToolCalls
 	current       string
 	suppressed    map[string]struct{}
 	cancelNext    bool
@@ -203,11 +192,7 @@ type RealtimeSession struct {
 }
 
 func newRealtimeSession(ws *realtime.Conn, info *genai.RealtimeSessionInfo, names []string) *RealtimeSession {
-	set := make(map[string]struct{}, len(names))
-	for _, n := range names {
-		set[n] = struct{}{}
-	}
-	return &RealtimeSession{ws: ws, info: *info, names: set, sendMu: make(chan struct{}, 1), tools: map[string]realtimePendingTool{}, history: map[string]struct{}{}, suppressed: map[string]struct{}{}}
+	return &RealtimeSession{ws: ws, info: *info, sendMu: make(chan struct{}, 1), calls: realtime.NewToolCalls(names, maxRealtimeTools, maxRealtimeToolHistory), suppressed: map[string]struct{}{}}
 }
 
 // Info implements [genai.RealtimeSession].
@@ -265,12 +250,8 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 			return err
 		}
 		if names != nil {
-			set := make(map[string]struct{}, len(names))
-			for _, n := range names {
-				set[n] = struct{}{}
-			}
-			s.names = set
-			s.info.Capabilities.ToolResults = len(names) != 0 || len(s.tools) != 0
+			s.calls.SetNames(names)
+			s.info.Capabilities.ToolResults = len(names) != 0 || s.calls.Pending() != 0
 		}
 		if u.ToolChoice != nil {
 			s.requireToolCall = false
@@ -294,33 +275,16 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 			if len(v.ToolResults) > maxRealtimeTools {
 				return errors.New("realtime tool batch exceeds limit")
 			}
-			var batch string
-			for i := range v.ToolResults {
-				r := &v.ToolResults[i]
-				p, ok := s.tools[r.ID]
-				if !ok || p.name != r.Name {
-					return errors.New("realtime tool result does not match a pending call")
-				}
-				if batch != "" && batch != p.responseID {
-					return errors.New("realtime tool results must complete one response batch")
-				}
-				batch = p.responseID
-			}
-			n := 0
-			for _, p := range s.tools {
-				if p.responseID == batch {
-					n++
-				}
-			}
-			if n != len(v.ToolResults) {
-				return errors.New("realtime tool results must complete one response batch")
+			order, err := s.calls.Match(v.ToolResults)
+			if err != nil {
+				return err
 			}
 			msgs = make([]ClientMessage, len(v.ToolResults), len(v.ToolResults)+1)
 			for i := range v.ToolResults {
 				r := &v.ToolResults[i]
 				// The runtime appends results in arrival order. Render a complete batch
 				// in call order so the model sees its original argument order.
-				msgs[s.tools[r.ID].index] = ClientMessage{Type: EventItemCreate, Item: &Item{Type: ItemFunctionOutput, CallID: r.ID, Output: r.Result}}
+				msgs[order[i]] = ClientMessage{Type: EventItemCreate, Item: &Item{Type: ItemFunctionOutput, CallID: r.ID, Output: r.Result}}
 			}
 			results = v.ToolResults
 		default:
@@ -363,9 +327,7 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 		}
 	}
 	s.sentLocked(in)
-	for i := range results {
-		delete(s.tools, results[i].ID)
-	}
+	s.calls.Consume(results)
 	if _, ok := in.(genai.RealtimeCancel); ok {
 		if s.current != "" {
 			s.suppressed[s.current] = struct{}{}
@@ -454,7 +416,7 @@ func (s *RealtimeSession) validateLocked(in genai.RealtimeInput) error {
 			if (s.generationPending && !s.cancelNext) || (s.current != "" && !cancelled) {
 				return errors.New("llama.cpp must cancel its active response before new user input")
 			}
-			if len(s.tools) != 0 {
+			if s.calls.Pending() != 0 {
 				return errors.New("llama.cpp pending tool calls require results before another user turn")
 			}
 		case v.ToolResults != nil:
@@ -476,7 +438,7 @@ func (s *RealtimeSession) validateLocked(in genai.RealtimeInput) error {
 			if (s.generationPending && !s.cancelNext) || (s.current != "" && !cancelled) {
 				return errors.New("llama.cpp must cancel its active response before new user input")
 			}
-			if len(s.tools) != 0 {
+			if s.calls.Pending() != 0 {
 				return errors.New("llama.cpp pending tool calls require results before another user turn")
 			}
 		}
@@ -729,31 +691,14 @@ func (s *RealtimeSession) toolsLocked(r *Response) error {
 		if v.Type != ItemFunctionCall {
 			continue
 		}
-		if len(calls) >= maxRealtimeTools || len(s.tools)+len(calls) >= maxRealtimeTools || len(s.history)+len(calls) >= maxRealtimeToolHistory {
-			return errors.New("realtime tool correlation limit reached")
+		c, err := s.calls.Admit(calls, v.CallID, v.Name, v.Arguments)
+		if err != nil {
+			return err
 		}
-		if (v.CallID == "" || len(v.CallID) > 256) || v.Name == "" || !jsontext.Value(v.Arguments).IsValid() {
-			return errors.New("invalid realtime function call")
-		}
-		if _, ok := s.names[v.Name]; !ok {
-			return errors.New("realtime function call names an undeclared tool")
-		}
-		if _, ok := s.history[v.CallID]; ok {
-			return errors.New("realtime function call repeats an ID")
-		}
-		for j := range calls {
-			if calls[j].ID == v.CallID {
-				return errors.New("realtime function call repeats an ID")
-			}
-		}
-		calls = append(calls, genai.ToolCall{ID: v.CallID, Name: v.Name, Arguments: v.Arguments})
+		calls = append(calls, c)
 	}
 	if len(calls) != 0 {
-		for i := range calls {
-			v := &calls[i]
-			s.tools[v.ID] = realtimePendingTool{index: i, name: v.Name, responseID: r.ID}
-			s.history[v.ID] = struct{}{}
-		}
+		s.calls.Commit(calls, r.ID)
 		s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventContentToolCalls, ResponseID: r.ID, Content: genai.RealtimeContent{ToolCalls: calls}})
 	}
 	return nil
@@ -839,7 +784,7 @@ func (s *RealtimeSession) updateLocked(u *genai.RealtimeUpdate) (*SessionUpdateM
 // call when the session declares tools.
 func (s *RealtimeSession) createMessageLocked() ClientMessage {
 	msg := ClientMessage{Type: EventCreate}
-	if s.requireToolCall && len(s.names) != 0 && len(s.history) == 0 {
+	if s.requireToolCall && s.calls.Declared() && !s.calls.Called() {
 		msg.Response = &ResponseConfig{ToolChoice: ToolChoiceRequired}
 	}
 	return msg

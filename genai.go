@@ -300,6 +300,9 @@ type Usage struct {
 	// InputAudioSeconds is the duration of input audio billed by time instead of
 	// tokens, as a duration-billed transcription model reports.
 	InputAudioSeconds float64
+	// SessionSeconds is the duration of a realtime session billed by time
+	// instead of tokens, as a GPT-Live session reports.
+	SessionSeconds float64
 	// Cost is what the provider charged for the request. It is the zero value
 	// when the provider does not report a cost.
 	Cost Cost
@@ -356,6 +359,9 @@ func (u *Usage) String() string {
 		fmt.Fprintf(&s, ", written %d", u.InputCacheWriteTokens)
 	}
 	fmt.Fprintf(&s, "), reasoning: %d, out: %d, total: %d", u.ReasoningTokens, u.OutputTokens, u.TotalTokens)
+	if u.SessionSeconds != 0 {
+		fmt.Fprintf(&s, ", session: %gs", u.SessionSeconds)
+	}
 	if u.ContextTokens != 0 || u.ContextWindow != 0 {
 		fmt.Fprintf(&s, ", context: %d/%d", u.ContextTokens, u.ContextWindow)
 	}
@@ -378,6 +384,7 @@ func (u *Usage) Add(r *Usage) {
 	u.OutputTokens += r.OutputTokens
 	u.TotalTokens += r.TotalTokens
 	u.InputAudioSeconds += r.InputAudioSeconds
+	u.SessionSeconds += r.SessionSeconds
 	u.Cost = u.Cost.Add(r.Cost)
 }
 

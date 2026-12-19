@@ -749,7 +749,7 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, cat
 	case report.InputTranscriptRequested:
 		sc.Realtime.InputTranscript = scoreboard.InputTranscriptRequested
 	}
-	if !isZeroUsage(&report.Usage) {
+	if !isZeroUsage(&report.Usage) || report.Usage.SessionSeconds != 0 {
 		sc.Realtime.ReportTokenUsage = scoreboard.True
 	}
 	if realtimeProbePassed(&report, RealtimeProbeText) {

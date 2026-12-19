@@ -339,9 +339,13 @@ func liveToolInstructions(instructions string, tools []genai.RealtimeTool) strin
 //   - Transcripts are deltas only; Live sends no completed transcript.
 //   - error events are recoverable [genai.RealtimeEventError] events carrying
 //     the server's code and message.
-//   - session.usage.updated, session.closed and info are provider events with
-//     their wire payloads; other recognized events, such as append
-//     acknowledgments, are [LiveEvent]. Unknown events are skipped.
+//   - session.usage.updated is a [genai.RealtimeEventUsage] whose
+//     SessionSeconds is the billed duration since the previous one; Live
+//     reports no tokens.
+//   - session.closed and info are provider events with their wire payloads;
+//     the session.closed Usage is the session total. Other recognized events,
+//     such as append acknowledgments, are [LiveEvent]. Unknown events are
+//     skipped.
 //   - After session.closed, Receive ends with [io.EOF] and Send fails with
 //     [io.EOF].
 //   - Close closes the socket without sending session.close, so trailing output
@@ -360,6 +364,8 @@ type LiveSession struct {
 	// response ends. calls bounds them together.
 	batches map[string][]genai.ToolCall
 	calls   realtime.ToolCalls
+	// seconds is the cumulative billed duration last reported.
+	seconds float64
 }
 
 // Info implements [genai.RealtimeSession].
@@ -583,16 +589,16 @@ func (s *LiveSession) translate(b []byte) (genai.RealtimeEvent, bool, error) {
 		e.Kind = genai.RealtimeEventError
 		e.Error = m.Error.realtime(m.ClientEventID)
 	case LiveEventSessionUsageUpdated:
-		// TODO: Report usage as [genai.RealtimeEventUsage] once genai.Usage can
-		// carry billed session duration: Live reports only cumulative seconds,
-		// so the scoreboard shows neither usage nor limits for gpt-live models.
-		// Re-record gpt-live-1.2 to confirm the Usage column.
 		m := &LiveUsageUpdatedMessage{}
 		if err := internal.UnmarshalJSON(b, m); err != nil {
 			return e, false, fmt.Errorf("invalid OpenAI Live usage: %w", err)
 		}
-		e.Kind = genai.RealtimeEventProvider
-		e.ProviderEvent = m
+		s.mu.Lock()
+		d := max(m.Usage.Seconds-s.seconds, 0)
+		s.seconds = max(s.seconds, m.Usage.Seconds)
+		s.mu.Unlock()
+		e.Kind = genai.RealtimeEventUsage
+		e.Usage = &genai.Usage{SessionSeconds: d}
 	case LiveEventSessionClosed:
 		m := &LiveSessionClosedMessage{}
 		if err := internal.UnmarshalJSON(b, m); err != nil {

@@ -42,5 +42,5 @@
 - Cite: Citation generation from a provided document, specially useful for RAG
 - Probs: Return logprobs to analyse each token probabilities
 - Limits: Returns the rate limits, including the remaining quota
-- Usage: Reports token usage
+- Usage: Reports token usage, or billed duration for a realtime session
 </details>

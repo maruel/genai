@@ -1,5 +1,11 @@
 # Pending genai release notes
 
+- `genai.Usage.SessionSeconds` is the duration of a realtime session billed by
+  time instead of tokens; `Usage.Add` sums it. An openairesponses GPT-Live
+  session reports `session.usage.updated` as `genai.RealtimeEventUsage` with
+  the seconds billed since the previous update, instead of a provider event.
+  The scoreboard Usage column counts billed duration, so `gpt-live-1.2` now
+  shows usage.
 - Realtime errors carry the provider's error text. `genai.RealtimeError.Message`
   is the server's message when it reports one, and a fixed summary otherwise,
   in alibaba, gemini, llamacpp, moss, openaibase and the OpenAI providers. An

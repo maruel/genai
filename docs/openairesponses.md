@@ -4,7 +4,7 @@
 
 | Model                 | ➛In    | Out➛   | Tool | Cancel | Input transcript | Voices | Hz in/out     | Limits | Usage |
 | --------------------- | ------ | ------ | ---- | ------ | ---------------- | ------ | ------------- | ------ | ----- |
-| gpt-live-1.2          | 🎤💬   | 🎤     | ✅   | ❌     | auto             | 10     | 24k/24k (16k) | ❌     | ❌    |
+| gpt-live-1.2          | 🎤💬   | 🎤     | ✅   | ❌     | auto             | 10     | 24k/24k (16k) | ❌     | ✅    |
 | gpt-realtime-2.1🧠     | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
 | gpt-realtime-2.1      | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
 | gpt-realtime-2.1-mini | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
@@ -28,7 +28,7 @@
 - Voices: Number of voices the session accepts: the provider's voice-listing catalog when a catalog voice spoke, otherwise the documented voices
 - Hz in/out: Native input and output sample rates; other accepted output rates in parentheses
 - Limits: Returns the rate limits, including the remaining quota
-- Usage: Reports token usage
+- Usage: Reports token usage, or billed duration for a realtime session
     - 💲: Also reports monetary cost
 </details>
 
@@ -51,7 +51,7 @@
     - hint: the language guides recognition
 - Hz in: Native input sample rate
 - Limits: Returns the rate limits, including the remaining quota
-- Usage: Reports token usage
+- Usage: Reports token usage, or billed duration for a realtime session
 </details>
 
 ## Chat, embedding and decision
@@ -257,7 +257,7 @@
 - Cite: Citation generation from a provided document, specially useful for RAG
 - Probs: Return logprobs to analyse each token probabilities
 - Limits: Returns the rate limits, including the remaining quota
-- Usage: Reports token usage
+- Usage: Reports token usage, or billed duration for a realtime session
 </details>
 
 ## Warnings

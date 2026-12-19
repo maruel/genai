@@ -210,6 +210,8 @@ func TestConnectLiveSession(t *testing.T) {
 				`{"type":"session.instructions.appended","event_id":"e6","client_event_id":"c2","start_ms":1,"end_ms":1}`,
 				`{"type":"info","event_id":"e7","code":"data_channel_permissions","message":"m"}`,
 				`{"type":"session.usage.updated","event_id":"e8","usage":{"seconds":2,"active_seconds":2,"paused_seconds":0},"context_window":{"usage_ratio":0.1}}`,
+				// Usage is cumulative; the event reports the increase.
+				`{"type":"session.usage.updated","event_id":"e8b","usage":{"seconds":5}}`,
 				`{"type":"session.closed","event_id":"e9","reason":"close_requested","session":` + liveSessionJSON + `,"usage":{"seconds":3}}`,
 			} {
 				realtimetest.Write(t, ctx, ws, m)
@@ -283,7 +285,8 @@ func TestConnectLiveSession(t *testing.T) {
 			{Kind: genai.RealtimeEventError, Error: &genai.RealtimeError{Code: "token_limit", Message: "Too long", EventID: "c1"}},
 			{Kind: genai.RealtimeEventProvider, ProviderEvent: &LiveEvent{Type: LiveEventInstructionsAppended, ClientEventID: "c2"}},
 			{Kind: genai.RealtimeEventProvider, ProviderEvent: &LiveInfoMessage{Type: LiveEventInfo, EventID: "e7", Code: "data_channel_permissions", Message: "m"}},
-			{Kind: genai.RealtimeEventProvider, ProviderEvent: &LiveUsageUpdatedMessage{Type: LiveEventSessionUsageUpdated, EventID: "e8", Usage: LiveUsage{Seconds: 2, ActiveSeconds: 2}, ContextWindow: &LiveContextWindow{UsageRatio: 0.1}}},
+			{Kind: genai.RealtimeEventUsage, Usage: &genai.Usage{SessionSeconds: 2}},
+			{Kind: genai.RealtimeEventUsage, Usage: &genai.Usage{SessionSeconds: 3}},
 		}
 		if len(got) != len(wantEvents)+1 {
 			t.Fatalf("got %d events: %+v", len(got), got)

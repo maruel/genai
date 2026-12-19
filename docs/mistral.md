@@ -19,7 +19,7 @@
     - hint: the language guides recognition
 - Hz in: Native input sample rate
 - Limits: Returns the rate limits, including the remaining quota
-- Usage: Reports token usage
+- Usage: Reports token usage, or billed duration for a realtime session
 </details>
 
 ## Chat, embedding and decision
@@ -180,7 +180,7 @@
 - Cite: Citation generation from a provided document, specially useful for RAG
 - Probs: Return logprobs to analyse each token probabilities
 - Limits: Returns the rate limits, including the remaining quota
-- Usage: Reports token usage
+- Usage: Reports token usage, or billed duration for a realtime session
 </details>
 
 ## Warnings

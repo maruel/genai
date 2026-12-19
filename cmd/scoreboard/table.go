@@ -56,7 +56,7 @@ var (
 	legendAudio  = legendEntry{key: "🎤", text: "🎤: Audio: process an audio file (e.g. MP3, WAV, Flac, Opus) as input, or generate audio"}
 	legendVideo  = legendEntry{key: "🎥", text: "🎥: Video: process a video (e.g. MP4) as input, or generate a video (e.g. Veo 3)"}
 	legendLimits = legendEntry{key: "Limits", text: "Limits: Returns the rate limits, including the remaining quota"}
-	legendUsage  = legendEntry{key: "Usage", text: "Usage: Reports token usage", sub: []legendEntry{
+	legendUsage  = legendEntry{key: "Usage", text: "Usage: Reports token usage, or billed duration for a realtime session", sub: []legendEntry{
 		{key: "💲", text: "💲: Also reports monetary cost"},
 	}}
 	legendSession = legendEntry{key: "🧠", text: "🧠 after the model: the thinking-mode row"}

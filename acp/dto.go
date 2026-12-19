@@ -868,10 +868,12 @@ type AgentCapabilities struct {
 	PromptCapabilities  PromptCapabilities  `json:"promptCapabilities,omitzero"`
 	Providers           base.Unknown        `json:"providers,omitzero"`
 	SessionCapabilities SessionCapabilities `json:"sessionCapabilities,omitzero"`
-	// LoadSessionSnake and SessionCapabilitiesSnake repeat LoadSession and
-	// [SessionCapabilities]; agy 1.5.9 sends both spellings.
+	// LoadSessionSnake, SessionCapabilitiesSnake and MCPCapabilitiesSnake
+	// repeat LoadSession, [SessionCapabilities] and [MCPCapabilities]; agy
+	// sends both spellings.
 	LoadSessionSnake         bool                `json:"load_session,omitzero"`
 	SessionCapabilitiesSnake SessionCapabilities `json:"session_capabilities,omitzero"`
+	MCPCapabilitiesSnake     MCPCapabilities     `json:"mcp_capabilities,omitzero"`
 	Meta                     jsontext.Value      `json:"_meta,omitzero"`
 }
 

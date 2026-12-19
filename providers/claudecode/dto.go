@@ -2837,6 +2837,9 @@ type OutputAssistantMsg struct {
 // APIErrorParams contains structured details for a synthetic API error message.
 type APIErrorParams struct {
 	RateLimitInfo RateLimitInfo `json:"rate_limit_info,omitzero"`
+	// LoginExpired reports that the OAuth login expired. Runtime CLI field not
+	// declared by SDK 0.3.346.
+	LoginExpired bool `json:"login_expired,omitzero"`
 }
 
 // UsageReport reports session usage and the server's current plan meters.

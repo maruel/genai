@@ -437,8 +437,51 @@ type RunCommandInput struct {
 	// IsDaemon marks a command that is not expected to end.
 	IsDaemon bool `json:"IsDaemon,omitzero"`
 	// BypassSandbox is advertised only when sandboxing is enabled.
-	BypassSandbox bool   `json:"BypassSandbox,omitzero"`
-	ToolSummary   string `json:"toolSummary,omitzero"`
+	BypassSandbox bool `json:"BypassSandbox,omitzero"`
+	// NotificationTimeout bounds the wait for a background command's end
+	// notice. agy sets it; the model does not.
+	NotificationTimeout base.DurationS `json:"NotificationTimeoutSeconds,omitzero"`
+	ToolSummary         string         `json:"toolSummary,omitzero"`
+}
+
+// ReadFileInput is the read_file input.
+type ReadFileInput struct {
+	// Path is absolute.
+	Path string `json:"Path"`
+	// StartLine and EndLine are 1-based and inclusive.
+	StartLine *int64 `json:"StartLine,omitzero"`
+	EndLine   *int64 `json:"EndLine,omitzero"`
+	// ByteOffset continues a read that the per-read limit truncated.
+	ByteOffset  *int64 `json:"ByteOffset,omitzero"`
+	ToolSummary string `json:"toolSummary,omitzero"`
+}
+
+// WriteFileInput is the write_file input. Overwrite and Append are exclusive.
+type WriteFileInput struct {
+	Path             string            `json:"Path"`
+	Content          string            `json:"Content"`
+	Overwrite        bool              `json:"Overwrite,omitzero"`
+	Append           bool              `json:"Append,omitzero"`
+	ArtifactMetadata *ArtifactMetadata `json:"ArtifactMetadata,omitzero"`
+	ToolSummary      string            `json:"toolSummary,omitzero"`
+}
+
+// ArtifactMetadata describes a file in agy's artifact directory, such as a
+// plan.
+type ArtifactMetadata struct {
+	Summary    string `json:"Summary"`
+	UserFacing bool   `json:"UserFacing"`
+	// RequestFeedback offers the user a Proceed button for an executable
+	// artifact.
+	RequestFeedback bool `json:"RequestFeedback"`
+}
+
+// SendMessageInput is the send_message input.
+type SendMessageInput struct {
+	// Recipient is a conversation ID, or @children in multi-agent mode.
+	Recipient   string `json:"Recipient"`
+	Message     string `json:"Message"`
+	ToolSummary string `json:"toolSummary,omitzero"`
 }
 
 // InvokeSubagentInput is the invoke_subagent input. The call completes once
@@ -449,7 +492,9 @@ type InvokeSubagentInput struct {
 	Role   string `json:"Role"`
 	Prompt string `json:"Prompt"`
 	// Workspace is inherit (default), branch or share.
-	Workspace   string `json:"Workspace,omitzero"`
+	Workspace string `json:"Workspace,omitzero"`
+	// Model is hidden from the tool schema; agy sends "inherit".
+	Model       string `json:"Model,omitzero"`
 	ToolSummary string `json:"toolSummary,omitzero"`
 }
 
@@ -461,7 +506,9 @@ type EditFileInput struct {
 	Replacement   *string    `json:"Replacement,omitzero"`
 	AllowMultiple bool       `json:"AllowMultiple,omitzero"`
 	Edits         []FileEdit `json:"Edits,omitzero"`
-	ToolSummary   string     `json:"toolSummary,omitzero"`
+	// ArtifactMetadata is set when the edit changes an artifact file.
+	ArtifactMetadata *ArtifactMetadata `json:"ArtifactMetadata,omitzero"`
+	ToolSummary      string            `json:"toolSummary,omitzero"`
 }
 
 // FileEdit is one replacement in [EditFileInput.Edits]. agy applies the edits in

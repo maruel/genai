@@ -1,5 +1,12 @@
 # Pending genai release notes
 
+- antigravity types the read_file, write_file and send_message inputs
+  (`ReadFileInput`, `WriteFileInput`, `SendMessageInput`), edit and write
+  `ArtifactMetadata`, and `RunCommandInput.NotificationTimeout`. dsh types the
+  read and bash inputs (`ReadToolInput`, `BashToolInput`).
+- antigravity `InvokeSubagentInput.Model`, acp
+  `AgentCapabilities.MCPCapabilitiesSnake` and claudecode
+  `APIErrorParams.LoginExpired` decode fields agy and Claude Code send.
 - `smoke.RunRealtimeScenario` hands its probe outcomes to the provider, or a
   provider it wraps through `genai.ProviderUnwrap`, that implements the new
   `smoke.RealtimeProbeChecker`. `smoke.RealtimeProbeResult` gains JSON tags

@@ -220,13 +220,40 @@ type ToolWebConfig struct {
 // valid JSON, rawInput is the raw argument string instead of an object.
 //
 // Source: https://github.com/deepseek-ai/deepseek-harness dsh-v0.2.2-rc.5
-// (9c2670d3bce5275e0d1610272958121af87787bb): packages/subagent/.
+// (9c2670d3bce5275e0d1610272958121af87787bb): packages/subagent/,
+// packages/fs/tool-fs/src/read.ts and packages/shell/tool-bash/src/index.ts.
 
 // dsh tool names, as in [acp.ToolCallUpdate.Title].
 const (
+	ToolBash      = "bash"
+	ToolRead      = "read"
 	ToolSubagent  = "subagent"
 	ToolWaitAgent = "wait_agent"
 )
+
+// ReadToolInput is the read tool input.
+type ReadToolInput struct {
+	FilePath string `json:"file_path"`
+	// Offset is the 1-based first line.
+	Offset int64 `json:"offset,omitzero"`
+	Limit  int64 `json:"limit,omitzero"`
+}
+
+// BashToolInput is the bash tool input.
+type BashToolInput struct {
+	// Description is a 5-10 word label shown in the UI.
+	Description string          `json:"description"`
+	Command     string          `json:"command"`
+	Timeout     base.DurationMS `json:"timeoutMs,omitzero"`
+	// Workdir defaults to the session workspace; a relative path resolves
+	// against it.
+	Workdir string `json:"workdir,omitzero"`
+	// RunInBackground is advertised only when background jobs are enabled.
+	RunInBackground bool `json:"run_in_background,omitzero"`
+	// SandboxPermissions and Justification are advertised only in a sandbox.
+	SandboxPermissions SandboxMode `json:"sandbox_permissions,omitzero"`
+	Justification      string      `json:"justification,omitzero"`
+}
 
 // SubagentToolInput is the subagent tool input. The call starts the child and
 // returns its name as "started subagent <name>".

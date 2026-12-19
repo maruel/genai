@@ -1,5 +1,8 @@
 # Pending genai release notes
 
+- dsh types the edit, write, read_image, glob, grep, skill, web_fetch,
+  web_search, job_output, job_list and job_kill inputs. antigravity types the
+  search_web and call_mcp_tool inputs (`SearchWebInput`, `CallMCPToolInput`).
 - antigravity types the read_file, write_file and send_message inputs
   (`ReadFileInput`, `WriteFileInput`, `SendMessageInput`), edit and write
   `ArtifactMetadata`, and `RunCommandInput.NotificationTimeout`. dsh types the

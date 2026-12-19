@@ -411,12 +411,16 @@ const (
 //
 // Argument names mirror the agy 1.5.30 tool argument structs in package tools,
 // recovered with internal/extracttypes. Most fields have no JSON tag and keep
-// their PascalCase Go name. agy adds ToolSummary to every call. Which struct
+// their PascalCase Go name. agy adds ToolSummary to the calls of its own
+// tools; recorded search_web and call_mcp_tool calls carry none. Which struct
 // serves which tool is inferred from names and fields; recorded calls from agy
-// 1.5.9 and 1.5.14 confirm the keys.
+// 1.5.9 and 1.5.14 confirm the keys. The search_web and call_mcp_tool structs
+// are anonymous; their definitions appear in the binary's generic
+// instantiation names (utils.ToJsonSchemaString[go.shape.struct {...}]).
 
 // agy tool names, as in [acp.ToolCallUpdateUpdate.Name].
 const (
+	ToolCallMCPTool     = "call_mcp_tool"
 	ToolEditFile        = "edit_file"
 	ToolInvokeSubagent  = "invoke_subagent"
 	ToolListResources   = "list_resources"
@@ -424,6 +428,7 @@ const (
 	ToolManageTask      = "manage_task"
 	ToolReadFile        = "read_file"
 	ToolRunCommand      = "run_command"
+	ToolSearchWeb       = "search_web"
 	ToolSendMessage     = "send_message"
 	ToolUpdateSteps     = "update_steps"
 	ToolWriteFile       = "write_file"
@@ -442,6 +447,21 @@ type RunCommandInput struct {
 	// notice. agy sets it; the model does not.
 	NotificationTimeout base.DurationS `json:"NotificationTimeoutSeconds,omitzero"`
 	ToolSummary         string         `json:"toolSummary,omitzero"`
+}
+
+// CallMCPToolInput is the call_mcp_tool input.
+type CallMCPToolInput struct {
+	ServerName string `json:"ServerName"`
+	ToolName   string `json:"ToolName"`
+	// Arguments is the MCP tool's own input.
+	Arguments jsontext.Value `json:"Arguments"`
+}
+
+// SearchWebInput is the search_web input.
+type SearchWebInput struct {
+	Query string `json:"query"`
+	// Domain is a domain the search should prioritize.
+	Domain string `json:"domain,omitzero"`
 }
 
 // ReadFileInput is the read_file input.

@@ -221,14 +221,27 @@ type ToolWebConfig struct {
 //
 // Source: https://github.com/deepseek-ai/deepseek-harness dsh-v0.2.2-rc.5
 // (9c2670d3bce5275e0d1610272958121af87787bb): packages/subagent/,
-// packages/fs/tool-fs/src/read.ts and packages/shell/tool-bash/src/index.ts.
+// packages/fs/, packages/shell/tool-bash/, packages/skill/tool-skill/,
+// packages/web/tool-web/ and packages/jobs/tool-jobs/. MCP tools pass their
+// server's own arguments.
 
 // dsh tool names, as in [acp.ToolCallUpdate.Title].
 const (
 	ToolBash      = "bash"
+	ToolEdit      = "edit"
+	ToolGlob      = "glob"
+	ToolGrep      = "grep"
+	ToolJobKill   = "job_kill"
+	ToolJobList   = "job_list"
+	ToolJobOutput = "job_output"
 	ToolRead      = "read"
+	ToolReadImage = "read_image"
+	ToolSkill     = "skill"
 	ToolSubagent  = "subagent"
 	ToolWaitAgent = "wait_agent"
+	ToolWebFetch  = "web_fetch"
+	ToolWebSearch = "web_search"
+	ToolWrite     = "write"
 )
 
 // ReadToolInput is the read tool input.
@@ -253,6 +266,83 @@ type BashToolInput struct {
 	// SandboxPermissions and Justification are advertised only in a sandbox.
 	SandboxPermissions SandboxMode `json:"sandbox_permissions,omitzero"`
 	Justification      string      `json:"justification,omitzero"`
+}
+
+// EditToolInput is the edit tool input. Without ReplaceAll, OldString must
+// match exactly once.
+type EditToolInput struct {
+	FilePath   string `json:"file_path"`
+	OldString  string `json:"old_string"`
+	NewString  string `json:"new_string"`
+	ReplaceAll bool   `json:"replace_all,omitzero"`
+	// SandboxPermissions and Justification are advertised only in a sandbox.
+	SandboxPermissions SandboxMode `json:"sandbox_permissions,omitzero"`
+	Justification      string      `json:"justification,omitzero"`
+}
+
+// WriteToolInput is the write tool input. It creates or fully replaces a file.
+type WriteToolInput struct {
+	FilePath string `json:"file_path"`
+	Content  string `json:"content"`
+	// SandboxPermissions and Justification are advertised only in a sandbox.
+	SandboxPermissions SandboxMode `json:"sandbox_permissions,omitzero"`
+	Justification      string      `json:"justification,omitzero"`
+}
+
+// ReadImageToolInput is the read_image tool input.
+type ReadImageToolInput struct {
+	FilePath string `json:"file_path"`
+}
+
+// GlobToolInput is the glob tool input.
+type GlobToolInput struct {
+	Pattern string `json:"pattern"`
+	// Path defaults to the session workspace; a relative path resolves
+	// against it.
+	Path string `json:"path,omitzero"`
+}
+
+// GrepToolInput is the grep tool input. Pattern uses ripgrep syntax.
+type GrepToolInput struct {
+	Pattern string `json:"pattern"`
+	// Path defaults to the session workspace; a relative path resolves
+	// against it.
+	Path string `json:"path,omitzero"`
+	// Include is one file glob, such as "*.ts".
+	Include string `json:"include,omitzero"`
+}
+
+// SkillToolInput is the skill tool input. It loads a skill's instructions.
+type SkillToolInput struct {
+	Name string `json:"name"`
+}
+
+// WebFetchToolInput is the web_fetch tool input.
+type WebFetchToolInput struct {
+	URL string `json:"url"`
+}
+
+// WebSearchToolInput is the web_search tool input. The results of all queries
+// are merged.
+type WebSearchToolInput struct {
+	Queries []string `json:"queries"`
+}
+
+// JobOutputToolInput is the job_output tool input.
+type JobOutputToolInput struct {
+	JobID string `json:"job_id"`
+	// Wait blocks until the job ends or Timeout expires.
+	Wait    bool            `json:"wait,omitzero"`
+	Timeout base.DurationMS `json:"timeout_ms,omitzero"`
+}
+
+// JobListToolInput is the job_list tool input. It has no members.
+type JobListToolInput struct{}
+
+// JobKillToolInput is the job_kill tool input.
+type JobKillToolInput struct {
+	JobID  string `json:"job_id"`
+	Reason string `json:"reason,omitzero"`
 }
 
 // SubagentToolInput is the subagent tool input. The call starts the child and

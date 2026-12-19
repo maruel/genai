@@ -8,6 +8,9 @@
 //
 //	go run ./providers/antigravity/internal/extracttypes ~/.local/bin/agy
 //
+// With -check, it compares agy's tool argument structs with the ACP rawInput
+// types returned by [antigravity.NewToolInput], and prints each difference.
+//
 // GoReSym v3.4.1 cannot read agy: agy is an externally linked PIE whose
 // moduledata pointers exist only as R_X86_64_RELATIVE relocations, and it is
 // built with Go 1.27+, which replaced moduledata.typelinks with a contiguous
@@ -25,17 +28,32 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/maruel/genai/internal/wirecheck"
 )
 
 func main() {
 	filter := flag.String("re", `^(printmode|steps)\.|^entrypoints\.modelJSON$`, "regexp matched against struct type names")
+	doCheck := flag.Bool("check", false, "compare the tool argument structs with antigravity.NewToolInput and exit 1 on a difference")
 	flag.Parse()
 	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: extracttypes [-re regexp] <binary>")
+		fmt.Fprintln(os.Stderr, "usage: extracttypes [-re regexp | -check] <binary>")
 		os.Exit(2)
+	}
+	if *doCheck {
+		n, err := check(flag.Arg(0), os.Stdout)
+		if err == nil && n != 0 {
+			err = fmt.Errorf("%d differences", n)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "extracttypes:", err)
+			os.Exit(1)
+		}
+		return
 	}
 	re, err := regexp.Compile(*filter)
 	if err == nil {
@@ -337,4 +355,56 @@ func (m *image) print(t rtype) {
 		fmt.Println(line)
 	}
 	fmt.Println("}")
+}
+
+// object returns the JSON members of struct t, inlining embedded structs
+// without a JSON name and skipping unexported fields.
+func (m *image) object(t rtype, depth int) wirecheck.Object {
+	out := wirecheck.Object{}
+	if depth > 8 {
+		return out
+	}
+	fields := m.u64(t.va + sizeType + 8)
+	for i := range m.u64(t.va + sizeType + 16) {
+		fv := fields + i*sizeField
+		name, tag, embedded := m.name(m.u64(fv))
+		ft := m.typeAt(m.u64(fv + 8))
+		jsonName, _, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
+		switch {
+		case jsonName == "-":
+			continue
+		case embedded && jsonName == "":
+			if e, ok := m.structElem(ft); ok {
+				out.Merge(m.object(e, depth+1))
+			}
+			continue
+		case name == "" || name[0] < 'A' || name[0] > 'Z':
+			continue
+		case jsonName == "":
+			jsonName = name
+		}
+		var nested wirecheck.Object
+		if e, ok := m.structElem(ft); ok {
+			nested = m.object(e, depth+1)
+		}
+		out[jsonName] = nested
+	}
+	return out
+}
+
+// structElem returns the struct a field decodes into, through pointers,
+// slices, arrays and map values.
+func (m *image) structElem(t rtype) (rtype, bool) {
+	for {
+		switch t.kind {
+		case kindPointer, kindSlice, kindArray:
+			t = m.typeAt(m.u64(t.va + sizeType))
+		case kindMap:
+			t = m.typeAt(m.u64(t.va + sizeType + 8))
+		case kindStruct:
+			return t, true
+		default:
+			return rtype{}, false
+		}
+	}
 }

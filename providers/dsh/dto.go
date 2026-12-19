@@ -244,6 +244,45 @@ const (
 	ToolWrite     = "write"
 )
 
+// NewToolInput returns a pointer to the zero input of the named tool, or nil
+// when genai does not type it, such as an MCP server's tool.
+func NewToolInput(name string) any {
+	switch name {
+	case ToolBash:
+		return &BashToolInput{}
+	case ToolEdit:
+		return &EditToolInput{}
+	case ToolGlob:
+		return &GlobToolInput{}
+	case ToolGrep:
+		return &GrepToolInput{}
+	case ToolJobKill:
+		return &JobKillToolInput{}
+	case ToolJobList:
+		return &JobListToolInput{}
+	case ToolJobOutput:
+		return &JobOutputToolInput{}
+	case ToolRead:
+		return &ReadToolInput{}
+	case ToolReadImage:
+		return &ReadImageToolInput{}
+	case ToolSkill:
+		return &SkillToolInput{}
+	case ToolSubagent:
+		return &SubagentToolInput{}
+	case ToolWaitAgent:
+		return &WaitAgentToolInput{}
+	case ToolWebFetch:
+		return &WebFetchToolInput{}
+	case ToolWebSearch:
+		return &WebSearchToolInput{}
+	case ToolWrite:
+		return &WriteToolInput{}
+	default:
+		return nil
+	}
+}
+
 // ReadToolInput is the read tool input.
 type ReadToolInput struct {
 	FilePath string `json:"file_path"`

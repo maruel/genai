@@ -31,6 +31,9 @@ background.
    `go run ./providers/antigravity/internal/extracttypes ~/.local/bin/agy`. Stdout events live in package
    `steps`, stdin messages in `printmode`. The tool supports Go 1.27 layouts only; update its size constants
    when agy moves to a toolchain that changes `internal/abi`.
+   `go run ./providers/antigravity/internal/extracttypes -check ~/.local/bin/agy` compares the tool argument
+   structs in package `tools` with `NewToolInput` and exits 1 on a difference. When it reports a missing
+   struct, find the renamed one with `-re '^tools\.'` and update `toolArgs`.
 3. Diff `localharness.proto` in the SDK against the pinned commit.
 4. Record fresh fixtures with `RECORD=failure_only go test ./providers/antigravity/`. `TestStreamEvent`
    decodes every fixture line with unknown fields disallowed.

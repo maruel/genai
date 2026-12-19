@@ -1,5 +1,17 @@
 # Pending genai release notes
 
+- antigravity, dsh and opencode export `NewToolInput(name)`, which returns the
+  typed ACP rawInput of a tool or nil. opencode types the apply_patch, edit,
+  execute, glob, grep, invalid, lsp, plan_exit, question, skill, todowrite,
+  webfetch, websearch and write inputs. antigravity's `ReadFileInput` gains the
+  multimodal read options and `InvokeSubagentInput` gains `Fork`, `Count` and
+  `WorkspaceURI`.
+- codex `NewServerRequestParams(method)` returns the typed params of a
+  server-to-client request: the command, file change and permissions approval
+  requests, `item/tool/requestUserInput`, `mcpServer/elicitation/request`,
+  `item/tool/call`, `account/chatgptAuthTokens/refresh`,
+  `attestation/generate`, `currentTime/read` and the v1 `applyPatchApproval`
+  and `execCommandApproval`.
 - alibaba realtime sessions reject a function call whose ID an earlier call
   in the session used, and remember at most 4096 call IDs per session, like
   the OpenAI and llama.cpp sessions whose call tracking they now share.

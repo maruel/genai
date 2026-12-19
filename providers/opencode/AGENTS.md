@@ -35,7 +35,9 @@ When updating the shared DTO:
    `tool.ts` against [`acp/dto.go`](../../acp/dto.go) and [`acp/acp.go`](../../acp/acp.go).
 3. Compare the exact ACP SDK version in `packages/opencode/package.json`. Do not update from ACP
    specification HEAD alone; it can be ahead of the SDK shipped by OpenCode.
-4. Record fresh fixtures and update the pin in the `acp/dto.go` header.
+4. Diff each `Parameters` schema in `packages/opencode/src/tool/*.ts` against the tool inputs in
+   [`dto.go`](dto.go), and update the pin in their header.
+5. Record fresh fixtures and update the pin in the `acp/dto.go` header.
 
 ## References
 

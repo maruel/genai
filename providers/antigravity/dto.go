@@ -434,6 +434,39 @@ const (
 	ToolWriteFile       = "write_file"
 )
 
+// NewToolInput returns a pointer to the zero input of the named tool, or nil
+// when genai does not type it, such as an MCP server's tool.
+func NewToolInput(name string) any {
+	switch name {
+	case ToolCallMCPTool:
+		return &CallMCPToolInput{}
+	case ToolEditFile:
+		return &EditFileInput{}
+	case ToolInvokeSubagent:
+		return &InvokeSubagentInput{}
+	case ToolListResources:
+		return &ListResourcesInput{}
+	case ToolManageSubagents:
+		return &ManageSubagentsInput{}
+	case ToolManageTask:
+		return &ManageTaskInput{}
+	case ToolReadFile:
+		return &ReadFileInput{}
+	case ToolRunCommand:
+		return &RunCommandInput{}
+	case ToolSearchWeb:
+		return &SearchWebInput{}
+	case ToolSendMessage:
+		return &SendMessageInput{}
+	case ToolUpdateSteps:
+		return &UpdateStepsInput{}
+	case ToolWriteFile:
+		return &WriteFileInput{}
+	default:
+		return nil
+	}
+}
+
 // RunCommandInput is the run_command input. A command still running after
 // WaitMsBeforeAsync continues in the background.
 type RunCommandInput struct {
@@ -472,8 +505,57 @@ type ReadFileInput struct {
 	StartLine *int64 `json:"StartLine,omitzero"`
 	EndLine   *int64 `json:"EndLine,omitzero"`
 	// ByteOffset continues a read that the per-read limit truncated.
-	ByteOffset  *int64 `json:"ByteOffset,omitzero"`
-	ToolSummary string `json:"toolSummary,omitzero"`
+	ByteOffset *int64 `json:"ByteOffset,omitzero"`
+	// The options apply to the matching media file when agy reads multimodal
+	// files.
+	DocumentOptions    *DocumentOptions    `json:"DocumentOptions,omitzero"`
+	SpreadsheetOptions *SpreadsheetOptions `json:"SpreadsheetOptions,omitzero"`
+	VideoOptions       *VideoOptions       `json:"VideoOptions,omitzero"`
+	AudioOptions       *AudioOptions       `json:"AudioOptions,omitzero"`
+	ImageOptions       *ImageOptions       `json:"ImageOptions,omitzero"`
+	ToolSummary        string              `json:"toolSummary,omitzero"`
+}
+
+// DocumentOptions selects the pages of a page-based document read. Pages are
+// 1-based and inclusive.
+type DocumentOptions struct {
+	StartPage       *int32 `json:"StartPage,omitzero"`
+	EndPage         *int32 `json:"EndPage,omitzero"`
+	MediaResolution string `json:"MediaResolution,omitzero"`
+	// ContentLayers defaults to page_image.
+	ContentLayers []string `json:"ContentLayers,omitzero"`
+}
+
+// SpreadsheetOptions selects the cells of a spreadsheet read.
+type SpreadsheetOptions struct {
+	// SheetIndex is 1-based in workbook order.
+	SheetIndex *int32 `json:"SheetIndex,omitzero"`
+	// VisibleCells is an A1 range, such as "A1:D10".
+	VisibleCells    string `json:"VisibleCells,omitzero"`
+	MediaResolution string `json:"MediaResolution,omitzero"`
+	// ContentLayers defaults to data.
+	ContentLayers []string `json:"ContentLayers,omitzero"`
+}
+
+// VideoOptions selects the span of a video read.
+type VideoOptions struct {
+	StartTime       *base.DurationMS `json:"StartTime,omitzero"`
+	EndTime         *base.DurationMS `json:"EndTime,omitzero"`
+	FPS             *float64         `json:"FPS,omitzero"`
+	MediaResolution string           `json:"MediaResolution,omitzero"`
+	// ContentLayers defaults to frames and audio.
+	ContentLayers []string `json:"ContentLayers,omitzero"`
+}
+
+// AudioOptions selects the span of an audio read.
+type AudioOptions struct {
+	StartTime *base.DurationMS `json:"StartTime,omitzero"`
+	EndTime   *base.DurationMS `json:"EndTime,omitzero"`
+}
+
+// ImageOptions sets the resolution of an image read.
+type ImageOptions struct {
+	MediaResolution string `json:"MediaResolution,omitzero"`
 }
 
 // WriteFileInput is the write_file input. Overwrite and Append are exclusive.
@@ -513,9 +595,13 @@ type InvokeSubagentInput struct {
 	Prompt string `json:"Prompt"`
 	// Workspace is inherit (default), branch or share.
 	Workspace string `json:"Workspace,omitzero"`
-	// Model is hidden from the tool schema; agy sends "inherit".
-	Model       string `json:"Model,omitzero"`
-	ToolSummary string `json:"toolSummary,omitzero"`
+	// Model, Fork, Count and WorkspaceURI are hidden from the tool schema; agy
+	// sets them. agy sends Model "inherit".
+	Model        string `json:"Model,omitzero"`
+	Fork         bool   `json:"Fork,omitzero"`
+	Count        int64  `json:"Count,omitzero"`
+	WorkspaceURI string `json:"WorkspaceUri,omitzero"`
+	ToolSummary  string `json:"toolSummary,omitzero"`
 }
 
 // EditFileInput is the edit_file input. It sets either Target and

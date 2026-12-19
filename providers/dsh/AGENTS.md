@@ -41,7 +41,10 @@ new release:
    `packages/acp/acp/src/updates.ts` (session updates), and
    `packages/acp/acp/src/codec.ts` (stop reasons).
 3. Diff the ACP SDK schema at the pinned SDK commit.
-4. Record fresh fixtures and update the pin in the `acp/dto.go` header.
+4. Compare the tool parameters with the tool inputs in [`dto.go`](dto.go):
+   `go run ./providers/dsh/internal/checktools <checkout>`. It exits 1 on a difference and lists the tools
+   `NewToolInput` does not type. Update the pin in the tool input header of `dto.go`.
+5. Record fresh fixtures and update the pin in the `acp/dto.go` header.
 
 ## References
 

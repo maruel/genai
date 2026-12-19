@@ -50,10 +50,68 @@ type Mode string
 
 // OpenCode tool names, as in [acp.ToolCallUpdate.Title] for an in-progress call.
 const (
-	ToolBash = "bash"
-	ToolRead = "read"
-	ToolTask = "task"
+	ToolApplyPatch = "apply_patch"
+	ToolBash       = "bash"
+	ToolEdit       = "edit"
+	// ToolExecute runs code mode's script.
+	ToolExecute   = "execute"
+	ToolGlob      = "glob"
+	ToolGrep      = "grep"
+	ToolInvalid   = "invalid"
+	ToolLSP       = "lsp"
+	ToolPlanExit  = "plan_exit"
+	ToolQuestion  = "question"
+	ToolRead      = "read"
+	ToolSkill     = "skill"
+	ToolTask      = "task"
+	ToolTodoWrite = "todowrite"
+	ToolWebFetch  = "webfetch"
+	ToolWebSearch = "websearch"
+	ToolWrite     = "write"
 )
+
+// NewToolInput returns a pointer to the zero input of the named tool, or nil
+// when genai does not type it, such as an MCP server's tool.
+func NewToolInput(name string) any {
+	switch name {
+	case ToolApplyPatch:
+		return &ApplyPatchToolInput{}
+	case ToolBash:
+		return &BashToolInput{}
+	case ToolEdit:
+		return &EditToolInput{}
+	case ToolExecute:
+		return &ExecuteToolInput{}
+	case ToolGlob:
+		return &GlobToolInput{}
+	case ToolGrep:
+		return &GrepToolInput{}
+	case ToolInvalid:
+		return &InvalidToolInput{}
+	case ToolLSP:
+		return &LSPToolInput{}
+	case ToolPlanExit:
+		return &PlanExitToolInput{}
+	case ToolQuestion:
+		return &QuestionToolInput{}
+	case ToolRead:
+		return &ReadToolInput{}
+	case ToolSkill:
+		return &SkillToolInput{}
+	case ToolTask:
+		return &TaskToolInput{}
+	case ToolTodoWrite:
+		return &TodoWriteToolInput{}
+	case ToolWebFetch:
+		return &WebFetchToolInput{}
+	case ToolWebSearch:
+		return &WebSearchToolInput{}
+	case ToolWrite:
+		return &WriteToolInput{}
+	default:
+		return nil
+	}
+}
 
 // ReadToolInput is the read tool input.
 type ReadToolInput struct {
@@ -88,6 +146,141 @@ type TaskToolInput struct {
 	// Background is advertised only when
 	// OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS is set.
 	Background bool `json:"background,omitzero"`
+}
+
+// ApplyPatchToolInput is the apply_patch tool input.
+type ApplyPatchToolInput struct {
+	PatchText string `json:"patchText"`
+}
+
+// EditToolInput is the edit tool input. Without ReplaceAll, OldString must
+// match exactly once.
+type EditToolInput struct {
+	FilePath   string `json:"filePath"`
+	OldString  string `json:"oldString"`
+	NewString  string `json:"newString"`
+	ReplaceAll bool   `json:"replaceAll,omitzero"`
+}
+
+// WriteToolInput is the write tool input.
+type WriteToolInput struct {
+	Content  string `json:"content"`
+	FilePath string `json:"filePath"`
+}
+
+// GlobToolInput is the glob tool input.
+type GlobToolInput struct {
+	Pattern string `json:"pattern"`
+	// Path defaults to the session directory.
+	Path string `json:"path,omitzero"`
+}
+
+// GrepToolInput is the grep tool input. Pattern is a regular expression.
+type GrepToolInput struct {
+	Pattern string `json:"pattern"`
+	// Path defaults to the session directory.
+	Path string `json:"path,omitzero"`
+	// Include is a file glob, such as "*.js".
+	Include string `json:"include,omitzero"`
+}
+
+// LSPOperation is an lsp tool operation.
+type LSPOperation string
+
+// LSP operations.
+const (
+	LSPGoToDefinition       LSPOperation = "goToDefinition"
+	LSPFindReferences       LSPOperation = "findReferences"
+	LSPHover                LSPOperation = "hover"
+	LSPDocumentSymbol       LSPOperation = "documentSymbol"
+	LSPWorkspaceSymbol      LSPOperation = "workspaceSymbol"
+	LSPGoToImplementation   LSPOperation = "goToImplementation"
+	LSPPrepareCallHierarchy LSPOperation = "prepareCallHierarchy"
+	LSPIncomingCalls        LSPOperation = "incomingCalls"
+	LSPOutgoingCalls        LSPOperation = "outgoingCalls"
+)
+
+// LSPToolInput is the lsp tool input. Line and Character are 1-based.
+type LSPToolInput struct {
+	Operation LSPOperation `json:"operation"`
+	FilePath  string       `json:"filePath"`
+	Line      int64        `json:"line"`
+	Character int64        `json:"character"`
+	// Query is the workspaceSymbol search.
+	Query string `json:"query,omitzero"`
+}
+
+// PlanExitToolInput is the plan_exit tool input. It has no members.
+type PlanExitToolInput struct{}
+
+// QuestionToolInput is the question tool input.
+type QuestionToolInput struct {
+	Questions []QuestionPrompt `json:"questions"`
+}
+
+// QuestionPrompt is one question of a [QuestionToolInput].
+type QuestionPrompt struct {
+	Question string `json:"question"`
+	// Header is a label of at most 30 characters.
+	Header   string           `json:"header"`
+	Options  []QuestionOption `json:"options"`
+	Multiple bool             `json:"multiple,omitzero"`
+}
+
+// QuestionOption is a choice of a [QuestionPrompt].
+type QuestionOption struct {
+	Label       string `json:"label"`
+	Description string `json:"description"`
+}
+
+// SkillToolInput is the skill tool input. It loads a skill's instructions.
+type SkillToolInput struct {
+	Name string `json:"name"`
+}
+
+// TodoWriteToolInput is the todowrite tool input. It replaces the todo list.
+type TodoWriteToolInput struct {
+	Todos []Todo `json:"todos"`
+}
+
+// Todo is a [TodoWriteToolInput] item.
+type Todo struct {
+	Content string `json:"content"`
+	// Status is pending, in_progress, completed or cancelled.
+	Status string `json:"status"`
+	// Priority is high, medium or low.
+	Priority string `json:"priority"`
+}
+
+// WebFetchToolInput is the webfetch tool input.
+type WebFetchToolInput struct {
+	URL string `json:"url"`
+	// Format is text, markdown (default) or html.
+	Format  string         `json:"format,omitzero"`
+	Timeout base.DurationS `json:"timeout,omitzero"`
+}
+
+// WebSearchToolInput is the websearch tool input.
+type WebSearchToolInput struct {
+	Query      string `json:"query"`
+	NumResults int64  `json:"numResults,omitzero"`
+	// Livecrawl is fallback (default) or preferred.
+	Livecrawl string `json:"livecrawl,omitzero"`
+	// Type is auto, fast or deep.
+	Type                 string `json:"type,omitzero"`
+	ContextMaxCharacters int64  `json:"contextMaxCharacters,omitzero"`
+}
+
+// ExecuteToolInput is the execute tool input of code mode.
+type ExecuteToolInput struct {
+	Code string `json:"code"`
+}
+
+// InvalidToolInput is the input of the invalid tool, which OpenCode
+// substitutes for a call it cannot dispatch.
+type InvalidToolInput struct {
+	Tool  string `json:"tool"`
+	Error string `json:"error"`
 }
 
 // ToolRawOutput is [acp.ToolCallUpdateUpdate.RawOutput] for a completed or

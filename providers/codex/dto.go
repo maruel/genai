@@ -26,6 +26,8 @@
 //	rust-v0.178.0, commit 1009efd55b938f3e7c7e04d2ca19e4e54b2d389d:
 //	  config/read, account/rateLimits/read params, and nullable usage and
 //	  spend-control availability.
+//	rust-v0.169.0 (commit above): the server request params of
+//	  NewServerRequestParams.
 
 package codex
 
@@ -390,6 +392,449 @@ func NewNotificationParams(m Method) any {
 	default:
 		return nil
 	}
+}
+
+// NewServerRequestParams returns a pointer to a new zero params DTO for the
+// server request m, or nil when this package does not type m.
+func NewServerRequestParams(m Method) any {
+	switch m {
+	case MethodCommandRequestApproval:
+		return &CommandExecutionRequestApprovalParams{}
+	case MethodFileChangeRequestApproval:
+		return &FileChangeRequestApprovalParams{}
+	case MethodToolRequestUserInput:
+		return &ToolRequestUserInputParams{}
+	case MethodMcpElicitationRequest:
+		return &McpServerElicitationRequestParams{}
+	case MethodPermissionsRequestApproval:
+		return &PermissionsRequestApprovalParams{}
+	case MethodDynamicToolCallRequest:
+		return &DynamicToolCallParams{}
+	case MethodChatgptAuthTokensRefresh:
+		return &ChatgptAuthTokensRefreshParams{}
+	case MethodAttestationGenerate:
+		return &AttestationGenerateParams{}
+	case MethodCurrentTimeRead:
+		return &CurrentTimeReadParams{}
+	case MethodApplyPatchApproval:
+		return &ApplyPatchApprovalParams{}
+	case MethodExecCommandApproval:
+		return &ExecCommandApprovalParams{}
+	default:
+		return nil
+	}
+}
+
+// ============================================================
+// Server requests: params of the server-to-client JSON-RPC requests.
+// ============================================================
+//
+// Source: codex-rs/app-server-protocol/src/protocol/common.rs
+// server_request_definitions!, v2/*.rs and v1.rs at rust-v0.169.0. A null
+// optional member decodes as its zero value.
+
+// CommandExecutionApprovalKind identifies what a command approval covers.
+type CommandExecutionApprovalKind string
+
+// Command execution approval kinds.
+const (
+	CommandExecutionApprovalKindCommand      CommandExecutionApprovalKind = "command"
+	CommandExecutionApprovalKindHumanCommand CommandExecutionApprovalKind = "humanCommand"
+	CommandExecutionApprovalKindWriteStdin   CommandExecutionApprovalKind = "writeStdin"
+)
+
+// CommandExecutionRequestApprovalParams holds params for
+// item/commandExecution/requestApproval.
+type CommandExecutionRequestApprovalParams struct {
+	// Kind defaults to command.
+	Kind          CommandExecutionApprovalKind `json:"kind,omitzero"`
+	ThreadID      string                       `json:"threadId"`
+	TurnID        string                       `json:"turnId"`
+	ItemID        string                       `json:"itemId"`
+	StartedAt     base.TimeMS                  `json:"startedAtMs"`
+	ApprovalID    string                       `json:"approvalId,omitzero"`
+	EnvironmentID string                       `json:"environmentId,omitzero"`
+	Reason        string                       `json:"reason,omitzero"`
+	// NetworkApprovalContext is set for a network access approval.
+	NetworkApprovalContext *NetworkApprovalContext `json:"networkApprovalContext,omitzero"`
+	Command                string                  `json:"command,omitzero"`
+	Cwd                    string                  `json:"cwd,omitzero"`
+	CommandActions         []CommandAction         `json:"commandActions,omitzero"`
+	AdditionalPermissions  *PermissionProfile      `json:"additionalPermissions,omitzero"`
+	// ProposedExecpolicyAmendment is the command prefix an approval would
+	// allow from then on.
+	ProposedExecpolicyAmendment     []string                           `json:"proposedExecpolicyAmendment,omitzero"`
+	ProposedNetworkPolicyAmendments []NetworkPolicyAmendment           `json:"proposedNetworkPolicyAmendments,omitzero"`
+	AvailableDecisions              []CommandExecutionApprovalDecision `json:"availableDecisions,omitzero"`
+}
+
+// NetworkApprovalContext names the destination of a network access approval.
+type NetworkApprovalContext struct {
+	Host     string                  `json:"host"`
+	Protocol NetworkApprovalProtocol `json:"protocol"`
+}
+
+// NetworkPolicyRuleAction is the action of a network policy rule.
+type NetworkPolicyRuleAction string
+
+// Network policy rule actions.
+const (
+	NetworkPolicyRuleActionAllow NetworkPolicyRuleAction = "allow"
+	NetworkPolicyRuleActionDeny  NetworkPolicyRuleAction = "deny"
+)
+
+// NetworkPolicyAmendment is a network policy rule an approval would add.
+type NetworkPolicyAmendment struct {
+	Host   string                  `json:"host"`
+	Action NetworkPolicyRuleAction `json:"action"`
+}
+
+// CommandExecutionApprovalDecisionKind identifies a
+// [CommandExecutionApprovalDecision].
+type CommandExecutionApprovalDecisionKind string
+
+// Command execution approval decision kinds.
+const (
+	ApprovalDecisionAccept                        CommandExecutionApprovalDecisionKind = "accept"
+	ApprovalDecisionAcceptForSession              CommandExecutionApprovalDecisionKind = "acceptForSession"
+	ApprovalDecisionAcceptWithExecpolicyAmendment CommandExecutionApprovalDecisionKind = "acceptWithExecpolicyAmendment"
+	ApprovalDecisionApplyNetworkPolicyAmendment   CommandExecutionApprovalDecisionKind = "applyNetworkPolicyAmendment"
+	ApprovalDecisionDecline                       CommandExecutionApprovalDecisionKind = "decline"
+	ApprovalDecisionCancel                        CommandExecutionApprovalDecisionKind = "cancel"
+)
+
+// CommandExecutionApprovalDecision is a decision on a command approval. On
+// the wire, a decision without data is its kind as a string; the amendment
+// decisions are an object whose only member is the kind.
+type CommandExecutionApprovalDecision struct {
+	Kind CommandExecutionApprovalDecisionKind
+	// ExecpolicyAmendment is the command prefix of
+	// acceptWithExecpolicyAmendment.
+	ExecpolicyAmendment []string
+	// NetworkPolicyAmendment is the rule of applyNetworkPolicyAmendment.
+	NetworkPolicyAmendment *NetworkPolicyAmendment
+}
+
+// MarshalJSONTo implements [json.MarshalerTo].
+func (d *CommandExecutionApprovalDecision) MarshalJSONTo(enc *jsontext.Encoder) error {
+	var o commandExecutionApprovalDecisionObject
+	switch d.Kind {
+	case ApprovalDecisionAcceptWithExecpolicyAmendment:
+		o.AcceptWithExecpolicyAmendment = &struct {
+			ExecpolicyAmendment []string `json:"execpolicy_amendment"`
+		}{d.ExecpolicyAmendment}
+	case ApprovalDecisionApplyNetworkPolicyAmendment:
+		if d.NetworkPolicyAmendment == nil {
+			return fmt.Errorf("codex: %s decision without NetworkPolicyAmendment", d.Kind)
+		}
+		o.ApplyNetworkPolicyAmendment = &struct {
+			NetworkPolicyAmendment NetworkPolicyAmendment `json:"network_policy_amendment"`
+		}{*d.NetworkPolicyAmendment}
+	default:
+		return json.MarshalEncode(enc, d.Kind)
+	}
+	return json.MarshalEncode(enc, &o)
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (d *CommandExecutionApprovalDecision) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	b, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	*d = CommandExecutionApprovalDecision{}
+	if b.Kind() == '"' {
+		return json.Unmarshal(b, &d.Kind, dec.Options())
+	}
+	var o commandExecutionApprovalDecisionObject
+	if err := json.Unmarshal(b, &o, dec.Options()); err != nil {
+		return err
+	}
+	switch {
+	case o.AcceptWithExecpolicyAmendment != nil && o.ApplyNetworkPolicyAmendment == nil:
+		d.Kind = ApprovalDecisionAcceptWithExecpolicyAmendment
+		d.ExecpolicyAmendment = o.AcceptWithExecpolicyAmendment.ExecpolicyAmendment
+	case o.ApplyNetworkPolicyAmendment != nil && o.AcceptWithExecpolicyAmendment == nil:
+		d.Kind = ApprovalDecisionApplyNetworkPolicyAmendment
+		d.NetworkPolicyAmendment = &o.ApplyNetworkPolicyAmendment.NetworkPolicyAmendment
+	default:
+		return fmt.Errorf("codex: approval decision object needs exactly one member: %s", b)
+	}
+	return nil
+}
+
+type commandExecutionApprovalDecisionObject struct {
+	AcceptWithExecpolicyAmendment *struct {
+		ExecpolicyAmendment []string `json:"execpolicy_amendment"`
+	} `json:"acceptWithExecpolicyAmendment,omitzero"`
+	ApplyNetworkPolicyAmendment *struct {
+		NetworkPolicyAmendment NetworkPolicyAmendment `json:"network_policy_amendment"`
+	} `json:"applyNetworkPolicyAmendment,omitzero"`
+}
+
+// PermissionProfile lists additional network and file system permissions.
+type PermissionProfile struct {
+	Network    *NetworkPermissions    `json:"network,omitzero"`
+	FileSystem *FileSystemPermissions `json:"fileSystem,omitzero"`
+}
+
+// NetworkPermissions is the network part of a [PermissionProfile].
+type NetworkPermissions struct {
+	Enabled *bool `json:"enabled,omitzero"`
+}
+
+// FileSystemPermissions is the file system part of a [PermissionProfile].
+type FileSystemPermissions struct {
+	Read             []string                 `json:"read,omitzero"`
+	Write            []string                 `json:"write,omitzero"`
+	GlobScanMaxDepth int64                    `json:"globScanMaxDepth,omitzero"`
+	Entries          []FileSystemSandboxEntry `json:"entries,omitzero"`
+}
+
+// FileSystemAccessMode is the access a [FileSystemSandboxEntry] grants.
+type FileSystemAccessMode string
+
+// File system access modes.
+const (
+	FileSystemAccessRead  FileSystemAccessMode = "read"
+	FileSystemAccessWrite FileSystemAccessMode = "write"
+	FileSystemAccessDeny  FileSystemAccessMode = "deny"
+)
+
+// FileSystemSandboxEntry grants access to a path.
+type FileSystemSandboxEntry struct {
+	Path   FileSystemPath       `json:"path"`
+	Access FileSystemAccessMode `json:"access"`
+}
+
+// FileSystemPathType identifies a [FileSystemPath] variant.
+type FileSystemPathType string
+
+// File system path types.
+const (
+	FileSystemPathPath        FileSystemPathType = "path"
+	FileSystemPathGlobPattern FileSystemPathType = "glob_pattern"
+	FileSystemPathSpecial     FileSystemPathType = "special"
+)
+
+// FileSystemPath is a flattened tagged union: Path for path, Pattern for
+// glob_pattern and Value for special.
+type FileSystemPath struct {
+	Type    FileSystemPathType     `json:"type"`
+	Path    string                 `json:"path,omitzero"`
+	Pattern string                 `json:"pattern,omitzero"`
+	Value   *FileSystemSpecialPath `json:"value,omitzero"`
+}
+
+// FileSystemSpecialPathKind identifies a [FileSystemSpecialPath] variant.
+type FileSystemSpecialPathKind string
+
+// File system special path kinds.
+const (
+	FileSystemSpecialPathRoot         FileSystemSpecialPathKind = "root"
+	FileSystemSpecialPathMinimal      FileSystemSpecialPathKind = "minimal"
+	FileSystemSpecialPathProjectRoots FileSystemSpecialPathKind = "project_roots"
+	// FileSystemSpecialPathCurrentWorkingDirectory is an older name of
+	// project_roots that codex still accepts.
+	FileSystemSpecialPathCurrentWorkingDirectory FileSystemSpecialPathKind = "current_working_directory"
+	FileSystemSpecialPathTmpdir                  FileSystemSpecialPathKind = "tmpdir"
+	FileSystemSpecialPathSlashTmp                FileSystemSpecialPathKind = "slash_tmp"
+	FileSystemSpecialPathUnknown                 FileSystemSpecialPathKind = "unknown"
+)
+
+// FileSystemSpecialPath is a flattened tagged union of the special paths.
+// Subpath applies to project_roots and unknown; Path to unknown.
+type FileSystemSpecialPath struct {
+	Kind    FileSystemSpecialPathKind `json:"kind"`
+	Subpath string                    `json:"subpath,omitzero"`
+	Path    string                    `json:"path,omitzero"`
+}
+
+// FileChangeRequestApprovalParams holds params for
+// item/fileChange/requestApproval.
+type FileChangeRequestApprovalParams struct {
+	ThreadID  string      `json:"threadId"`
+	TurnID    string      `json:"turnId"`
+	ItemID    string      `json:"itemId"`
+	StartedAt base.TimeMS `json:"startedAtMs"`
+	Reason    string      `json:"reason,omitzero"`
+	// GrantRoot is a directory the model asks to write to for the rest of
+	// the session.
+	GrantRoot string `json:"grantRoot,omitzero"`
+}
+
+// ToolRequestUserInputParams holds params for item/tool/requestUserInput.
+type ToolRequestUserInputParams struct {
+	ThreadID   string                         `json:"threadId"`
+	TurnID     string                         `json:"turnId"`
+	ItemID     string                         `json:"itemId"`
+	Questions  []ToolRequestUserInputQuestion `json:"questions"`
+	IsBlocking bool                           `json:"isBlocking"`
+	// AutoResolution is how long codex waits before resolving the request
+	// itself.
+	AutoResolution base.DurationMS `json:"autoResolutionMs,omitzero"`
+}
+
+// ToolRequestUserInputQuestion is a question of [ToolRequestUserInputParams].
+type ToolRequestUserInputQuestion struct {
+	ID       string `json:"id"`
+	Header   string `json:"header"`
+	Question string `json:"question"`
+	// IsOther allows a free-form answer.
+	IsOther  bool                         `json:"isOther,omitzero"`
+	IsSecret bool                         `json:"isSecret,omitzero"`
+	Options  []ToolRequestUserInputOption `json:"options,omitzero"`
+}
+
+// ToolRequestUserInputOption is a choice of a [ToolRequestUserInputQuestion].
+type ToolRequestUserInputOption struct {
+	Label       string `json:"label"`
+	Description string `json:"description"`
+}
+
+// McpElicitationMode identifies the variant of
+// [McpServerElicitationRequestParams].
+type McpElicitationMode string
+
+// MCP elicitation modes.
+const (
+	McpElicitationModeUserVerification McpElicitationMode = "openai/userVerification"
+	McpElicitationModeForm             McpElicitationMode = "form"
+	// McpElicitationModeOpenAIForm is deprecated in favor of
+	// [McpElicitationModeOpenAIElicitationForm].
+	McpElicitationModeOpenAIForm            McpElicitationMode = "openai/form"
+	McpElicitationModeOpenAIElicitationForm McpElicitationMode = "openaiForm"
+	McpElicitationModeURL                   McpElicitationMode = "url"
+)
+
+// McpServerElicitationRequestParams holds params for
+// mcpServer/elicitation/request. It flattens the mode-tagged request into the
+// params: Title, Description and Challenge apply to openai/userVerification;
+// Message to the other modes; RequestedSchema to the form modes; URL and
+// ElicitationID to url.
+type McpServerElicitationRequestParams struct {
+	ThreadID   string             `json:"threadId"`
+	TurnID     string             `json:"turnId,omitzero"`
+	ServerName string             `json:"serverName"`
+	Mode       McpElicitationMode `json:"mode"`
+	Meta       jsontext.Value     `json:"_meta,omitzero"`
+	// RequestedSchema is the JSON schema of the requested form.
+	RequestedSchema jsontext.Value `json:"requestedSchema,omitzero"`
+	Message         string         `json:"message,omitzero"`
+	Title           string         `json:"title,omitzero"`
+	Description     string         `json:"description,omitzero"`
+	Challenge       string         `json:"challenge,omitzero"`
+	URL             string         `json:"url,omitzero"`
+	ElicitationID   string         `json:"elicitationId,omitzero"`
+}
+
+// PermissionsRequestApprovalParams holds params for
+// item/permissions/requestApproval.
+type PermissionsRequestApprovalParams struct {
+	ThreadID      string            `json:"threadId"`
+	TurnID        string            `json:"turnId"`
+	ItemID        string            `json:"itemId"`
+	EnvironmentID string            `json:"environmentId,omitzero"`
+	StartedAt     base.TimeMS       `json:"startedAtMs"`
+	Cwd           string            `json:"cwd"`
+	Reason        string            `json:"reason,omitzero"`
+	Permissions   PermissionProfile `json:"permissions"`
+}
+
+// DynamicToolCallParams holds params for item/tool/call, the call of a
+// client-side dynamic tool.
+type DynamicToolCallParams struct {
+	ThreadID  string `json:"threadId"`
+	TurnID    string `json:"turnId"`
+	CallID    string `json:"callId"`
+	Namespace string `json:"namespace,omitzero"`
+	Tool      string `json:"tool"`
+	// Arguments follows the tool's own input schema.
+	Arguments jsontext.Value `json:"arguments"`
+}
+
+// ChatgptAuthTokensRefreshReason is why codex asks for fresh tokens.
+type ChatgptAuthTokensRefreshReason string
+
+// ChatGPT auth token refresh reasons.
+const (
+	ChatgptAuthTokensRefreshUnauthorized ChatgptAuthTokensRefreshReason = "unauthorized"
+)
+
+// ChatgptAuthTokensRefreshParams holds params for
+// account/chatgptAuthTokens/refresh.
+type ChatgptAuthTokensRefreshParams struct {
+	Reason            ChatgptAuthTokensRefreshReason `json:"reason"`
+	PreviousAccountID string                         `json:"previousAccountId,omitzero"`
+}
+
+// AttestationGenerateParams holds params for attestation/generate. It has no
+// members.
+type AttestationGenerateParams struct{}
+
+// CurrentTimeReadParams holds params for currentTime/read.
+type CurrentTimeReadParams struct {
+	ThreadID string `json:"threadId"`
+}
+
+// ApplyPatchApprovalParams holds params for the v1 applyPatchApproval.
+type ApplyPatchApprovalParams struct {
+	ConversationID string `json:"conversationId"`
+	CallID         string `json:"callId"`
+	// FileChanges maps each path to its change.
+	FileChanges map[string]V1FileChange `json:"fileChanges"`
+	Reason      string                  `json:"reason,omitzero"`
+	GrantRoot   string                  `json:"grantRoot,omitzero"`
+}
+
+// V1FileChangeType identifies a [V1FileChange] variant.
+type V1FileChangeType string
+
+// V1 file change types.
+const (
+	V1FileChangeAdd    V1FileChangeType = "add"
+	V1FileChangeDelete V1FileChangeType = "delete"
+	V1FileChangeUpdate V1FileChangeType = "update"
+)
+
+// V1FileChange is a flattened tagged union: Content for add and delete,
+// UnifiedDiff and MovePath for update.
+type V1FileChange struct {
+	Type        V1FileChangeType `json:"type"`
+	Content     string           `json:"content,omitzero"`
+	UnifiedDiff string           `json:"unified_diff,omitzero"`
+	MovePath    string           `json:"move_path,omitzero"`
+}
+
+// ExecCommandApprovalParams holds params for the v1 execCommandApproval.
+type ExecCommandApprovalParams struct {
+	ConversationID string            `json:"conversationId"`
+	CallID         string            `json:"callId"`
+	ApprovalID     string            `json:"approvalId,omitzero"`
+	Command        []string          `json:"command"`
+	Cwd            string            `json:"cwd"`
+	Reason         string            `json:"reason,omitzero"`
+	ParsedCmd      []V1ParsedCommand `json:"parsedCmd"`
+}
+
+// V1ParsedCommandType identifies a [V1ParsedCommand] variant.
+type V1ParsedCommandType string
+
+// V1 parsed command types.
+const (
+	V1ParsedCommandRead      V1ParsedCommandType = "read"
+	V1ParsedCommandListFiles V1ParsedCommandType = "list_files"
+	V1ParsedCommandSearch    V1ParsedCommandType = "search"
+	V1ParsedCommandUnknown   V1ParsedCommandType = "unknown"
+)
+
+// V1ParsedCommand is a flattened tagged union of a best-effort parsed command.
+type V1ParsedCommand struct {
+	Type  V1ParsedCommandType `json:"type"`
+	Cmd   string              `json:"cmd"`
+	Name  string              `json:"name,omitzero"`
+	Path  string              `json:"path,omitzero"`
+	Query string              `json:"query,omitzero"`
 }
 
 // ItemType is the item type discriminator for codex app-server items (camelCase).

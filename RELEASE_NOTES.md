@@ -7,6 +7,8 @@
   time instead of tokens; `Usage.Add` sums it. An openairesponses GPT-Live
   session reports `session.usage.updated` as `genai.RealtimeEventUsage` with
   the seconds billed since the previous update, instead of a provider event.
+  A usage event for the seconds billed after the last update precedes
+  `session.closed`, so the usage events add up to the session total.
   The scoreboard Usage column counts billed duration, so `gpt-live-1.2` now
   shows usage.
 - Realtime errors carry the provider's error text. `genai.RealtimeError.Message`

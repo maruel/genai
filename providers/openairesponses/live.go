@@ -341,7 +341,8 @@ func liveToolInstructions(instructions string, tools []genai.RealtimeTool) strin
 //     the server's code and message.
 //   - session.usage.updated is a [genai.RealtimeEventUsage] whose
 //     SessionSeconds is the billed duration since the previous one; Live
-//     reports no tokens.
+//     reports no tokens. session.closed is preceded by a usage event for the
+//     seconds billed after the last update, when there are any.
 //   - session.closed and info are provider events with their wire payloads;
 //     the session.closed Usage is the session total. Other recognized events,
 //     such as append acknowledgments, are [LiveEvent]. Unknown events are
@@ -496,11 +497,26 @@ func (s *LiveSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent
 				yield(genai.RealtimeEvent{}, err)
 				return
 			}
+			if m, closed := e.ProviderEvent.(*LiveSessionClosedMessage); closed {
+				if d := s.billed(m.Usage.Seconds); d > 0 && !yield(genai.RealtimeEvent{Kind: genai.RealtimeEventUsage, Usage: &genai.Usage{SessionSeconds: d}}, nil) {
+					return
+				}
+			}
 			if ok && !yield(e, nil) {
 				return
 			}
 		}
 	}
+}
+
+// billed records the cumulative billed duration total and returns the
+// seconds added since the previous report.
+func (s *LiveSession) billed(total float64) float64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d := max(total-s.seconds, 0)
+	s.seconds = max(s.seconds, total)
+	return d
 }
 
 // sendToolResults answers one complete batch, then resumes the backend.
@@ -593,12 +609,8 @@ func (s *LiveSession) translate(b []byte) (genai.RealtimeEvent, bool, error) {
 		if err := internal.UnmarshalJSON(b, m); err != nil {
 			return e, false, fmt.Errorf("invalid OpenAI Live usage: %w", err)
 		}
-		s.mu.Lock()
-		d := max(m.Usage.Seconds-s.seconds, 0)
-		s.seconds = max(s.seconds, m.Usage.Seconds)
-		s.mu.Unlock()
 		e.Kind = genai.RealtimeEventUsage
-		e.Usage = &genai.Usage{SessionSeconds: d}
+		e.Usage = &genai.Usage{SessionSeconds: s.billed(m.Usage.Seconds)}
 	case LiveEventSessionClosed:
 		m := &LiveSessionClosedMessage{}
 		if err := internal.UnmarshalJSON(b, m); err != nil {

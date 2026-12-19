@@ -212,7 +212,7 @@ func TestConnectLiveSession(t *testing.T) {
 				`{"type":"session.usage.updated","event_id":"e8","usage":{"seconds":2,"active_seconds":2,"paused_seconds":0},"context_window":{"usage_ratio":0.1}}`,
 				// Usage is cumulative; the event reports the increase.
 				`{"type":"session.usage.updated","event_id":"e8b","usage":{"seconds":5}}`,
-				`{"type":"session.closed","event_id":"e9","reason":"close_requested","session":` + liveSessionJSON + `,"usage":{"seconds":3}}`,
+				`{"type":"session.closed","event_id":"e9","reason":"close_requested","session":` + liveSessionJSON + `,"usage":{"seconds":7}}`,
 			} {
 				realtimetest.Write(t, ctx, ws, m)
 			}
@@ -287,6 +287,8 @@ func TestConnectLiveSession(t *testing.T) {
 			{Kind: genai.RealtimeEventProvider, ProviderEvent: &LiveInfoMessage{Type: LiveEventInfo, EventID: "e7", Code: "data_channel_permissions", Message: "m"}},
 			{Kind: genai.RealtimeEventUsage, Usage: &genai.Usage{SessionSeconds: 2}},
 			{Kind: genai.RealtimeEventUsage, Usage: &genai.Usage{SessionSeconds: 3}},
+			// session.closed bills the seconds after the last update.
+			{Kind: genai.RealtimeEventUsage, Usage: &genai.Usage{SessionSeconds: 2}},
 		}
 		if len(got) != len(wantEvents)+1 {
 			t.Fatalf("got %d events: %+v", len(got), got)
@@ -295,7 +297,7 @@ func TestConnectLiveSession(t *testing.T) {
 			t.Errorf("events\ngot  %+v\nwant %+v", got[:len(wantEvents)], wantEvents)
 		}
 		closed, ok := got[len(wantEvents)].ProviderEvent.(*LiveSessionClosedMessage)
-		if !ok || closed.RealtimeEventName() != string(LiveEventSessionClosed) || closed.Reason != LiveCloseRequested || closed.Usage.Seconds != 3 || closed.Session.ID != "sess_1" {
+		if !ok || closed.RealtimeEventName() != string(LiveEventSessionClosed) || closed.Reason != LiveCloseRequested || closed.Usage.Seconds != 7 || closed.Session.ID != "sess_1" {
 			t.Errorf("closed = %#v", got[len(wantEvents)].ProviderEvent)
 		}
 		if err := s.Send(t.Context(), genai.RealtimeInputContent{Audio: []byte{0, 0}}); !errors.Is(err, io.EOF) {

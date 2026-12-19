@@ -9,6 +9,7 @@ package openaibase
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"iter"
 	"net/http"
@@ -49,8 +50,6 @@ func TestConnectLiveSession(t *testing.T) {
 				opts []genai.RealtimeOption
 				want []string
 			}{
-				// Tools are rejected until Responses delegation is implemented.
-				{"tools", []genai.RealtimeOption{&genai.RealtimeOptionTools{}}, []string{"RealtimeOptionTools"}},
 				{"manual", []genai.RealtimeOption{genai.RealtimeTurnManual}, []string{"RealtimeTurnDetection"}},
 				{"effort", []genai.RealtimeOption{genai.EffortLow, genai.ReasoningOutput{}}, []string{"EffortLevel"}},
 				{"text output", []genai.RealtimeOption{genai.Modalities{genai.ModalityText}}, []string{"Modalities"}},
@@ -71,7 +70,6 @@ func TestConnectLiveSession(t *testing.T) {
 					MaxOutputTokens:             1,
 					Truncation:                  &Truncation{Strategy: TruncationAuto},
 					Tracing:                     &Tracing{Auto: true},
-					ParallelToolCalls:           new(false),
 					ImageDetail:                 DetailHigh,
 					MCPTools:                    []Tool{{Type: ToolMCP, ServerLabel: "s", ServerURL: "https://mcp.example"}},
 				}}, []string{
@@ -87,7 +85,6 @@ func TestConnectLiveSession(t *testing.T) {
 					"RealtimeOption.MaxOutputTokens",
 					"RealtimeOption.Truncation",
 					"RealtimeOption.Tracing",
-					"RealtimeOption.ParallelToolCalls",
 					"RealtimeOption.ImageDetail",
 					"RealtimeOption.MCPTools",
 				}},
@@ -113,6 +110,7 @@ func TestConnectLiveSession(t *testing.T) {
 				{"duplicate", "gpt-live-1.2", []genai.RealtimeOption{genai.RealtimeOptionInstructions("a"), genai.RealtimeOptionInstructions("b")}},
 				{"invalid option", "gpt-live-1.2", []genai.RealtimeOption{&RealtimeOption{Endpoint: "http://x"}}},
 				{"voice and voice id", "gpt-live-1.2", []genai.RealtimeOption{&genai.RealtimeOptionAudio{Voice: "marin"}, &RealtimeOption{VoiceID: "voice_1"}}},
+				{"delegation without tools", "gpt-live-1.2", []genai.RealtimeOption{&RealtimeOption{LiveDelegationModel: "gpt-6-sol"}}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					t.Parallel()
@@ -287,6 +285,140 @@ func TestConnectLiveSession(t *testing.T) {
 		}
 		if err := s.Send(t.Context(), genai.RealtimeInputContent{Audio: []byte{0, 0}}); !errors.Is(err, io.EOF) {
 			t.Errorf("send after close: %v", err)
+		}
+	})
+	t.Run("tools", func(t *testing.T) {
+		t.Parallel()
+		call := func(id, name string) string {
+			return `{"type":"response.event","event_id":"e","delegation_id":"d1","event":{"type":"response.output_item.done","output_index":0,"item":{"id":"fc","type":"function_call","status":"completed","call_id":"` + id + `","name":"` + name + `","arguments":"{}"}}}`
+		}
+		endpoint := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
+			for _, want := range []string{
+				`{"type":"session.start","session":{"model":"gpt-live-1.2","instructions":"Backend tools:\n- a: d\n- b: d\nDelegate to the backend when the user asks for anything these tools provide.\nDelegate to the backend before giving an answer that depends on backend work. Do not guess the result while waiting.","audio":{"format":{"type":"audio/pcm","rate":24000}},"delegation":{"type":"responses","responses":{"model":"gpt-6-luna","tools":[{"type":"function","name":"a","description":"d","parameters":{"type":"object"}},{"type":"function","name":"b","description":"d","parameters":{"type":"object"}}]}}}}`,
+				// Results follow call order, then resume the backend.
+				`{"type":"response.item.create","item":{"type":"function_call_output","call_id":"c1","output":"1"}}`,
+				`{"type":"response.item.create","item":{"type":"function_call_output","call_id":"c2","output":"2"}}`,
+				`{"type":"response.create"}`,
+			} {
+				_, b, err := ws.Read(ctx)
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				if string(b) != want {
+					t.Errorf("frame\ngot  %s\nwant %s", b, want)
+				}
+				if strings.Contains(want, "session.start") {
+					realtimetest.Write(t, ctx, ws, `{"type":"session.started","event_id":"e0","session":`+strings.Replace(liveSessionJSON, `"rate":16000`, `"rate":24000`, 1)+`}`)
+					for _, m := range []string{
+						call("c1", "a"),
+						`{"type":"response.event","event_id":"e","delegation_id":"d1","event":{"type":"response.output_text.delta","delta":"x"}}`,
+						call("c2", "b"),
+						`{"type":"response.event","event_id":"e","delegation_id":"d1","event":{"type":"response.completed","response":{"id":"resp_1","output":[]}}}`,
+						`{"type":"response.event","event_id":"e","delegation_id":"d2","event":{"type":"response.failed","response":{"id":"resp_2","error":{"code":"server_error","message":"boom"}}}}`,
+					} {
+						realtimetest.Write(t, ctx, ws, m)
+					}
+				}
+			}
+			realtimetest.Write(t, ctx, ws, `{"type":"session.closed","event_id":"e9","reason":"close_requested","session":`+liveSessionJSON+`,"usage":{"seconds":3}}`)
+			_, _, _ = ws.Read(ctx)
+		})
+		s, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
+			{Name: "a", Description: "d", InputSchemaOverride: []byte(`{"type":"object"}`)},
+			{Name: "b", Description: "d", InputSchemaOverride: []byte(`{"type":"object"}`)},
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s)
+		if !s.Info().Capabilities.ToolResults {
+			t.Fatal("ToolResults capability not reported")
+		}
+		next, stop := iter.Pull2(s.Receive(t.Context()))
+		t.Cleanup(stop)
+		var got []genai.RealtimeEvent
+		for len(got) < 5 {
+			e, err, ok := next()
+			if !ok || err != nil {
+				t.Fatalf("receive: %v", err)
+			}
+			got = append(got, e)
+		}
+		kinds := make([]genai.RealtimeEventKind, len(got))
+		for i := range got {
+			kinds[i] = got[i].Kind
+		}
+		p, r, ce := genai.RealtimeEventProvider, genai.RealtimeEventContentToolCalls, genai.RealtimeEventError
+		if want := []genai.RealtimeEventKind{p, p, p, r, ce}; !slices.Equal(kinds, want) {
+			t.Fatalf("kinds %v, want %v", kinds, want)
+		}
+		wantCalls := []genai.ToolCall{{ID: "c1", Name: "a", Arguments: "{}"}, {ID: "c2", Name: "b", Arguments: "{}"}}
+		if got[3].ResponseID != "resp_1" || !reflect.DeepEqual(got[3].Content.ToolCalls, wantCalls) {
+			t.Errorf("tool calls %+v", got[3])
+		}
+		if e := got[4].Error; got[4].ResponseID != "resp_2" || e == nil || e.Code != "server_error" || e.Message != "boom" {
+			t.Errorf("failed response %+v", got[4])
+		}
+		for _, results := range [][]genai.ToolCallResult{
+			{{ID: "c1", Name: "a", Result: "1"}},
+			{{ID: "c1", Name: "b", Result: "1"}, {ID: "c2", Name: "b", Result: "2"}},
+		} {
+			if err := s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: results}); err == nil {
+				t.Errorf("%+v accepted", results)
+			}
+		}
+		if err := s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: "c2", Name: "b", Result: "2"}, {ID: "c1", Name: "a", Result: "1"}}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: "c1", Name: "a", Result: "1"}}}); err == nil {
+			t.Error("answered call accepted twice")
+		}
+		// The peer closes the session once it read every expected frame.
+		for {
+			_, err, ok := next()
+			if !ok {
+				t.Fatal("stream ended without error")
+			}
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+	t.Run("open batches bounded", func(t *testing.T) {
+		t.Parallel()
+		// Batches that never complete count against the pending call limit
+		// together, whichever delegation holds them.
+		endpoint := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
+			realtimetest.Read(t, ctx, ws)
+			realtimetest.Write(t, ctx, ws, `{"type":"session.started","event_id":"e0","session":`+strings.Replace(liveSessionJSON, `"rate":16000`, `"rate":24000`, 1)+`}`)
+			for i := range maxTools + 1 {
+				realtimetest.Write(t, ctx, ws, fmt.Sprintf(`{"type":"response.event","event_id":"e","delegation_id":"d%d","event":{"type":"response.output_item.done","item":{"type":"function_call","call_id":"c%d","name":"a","arguments":"{}"}}}`, i, i))
+			}
+			_, _, _ = ws.Read(ctx)
+		})
+		s, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
+			{Name: "a", Description: "d", InputSchemaOverride: []byte(`{"type":"object"}`)},
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s)
+		n := 0
+		for _, err := range s.Receive(t.Context()) {
+			if err != nil {
+				if !strings.Contains(err.Error(), "correlation limit") {
+					t.Fatal(err)
+				}
+				break
+			}
+			n++
+		}
+		if n != maxTools {
+			t.Fatalf("accepted %d calls before the limit, want %d", n, maxTools)
 		}
 	})
 }

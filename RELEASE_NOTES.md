@@ -8,8 +8,15 @@
   `*openaibase.LiveSession` reporting `genai.RealtimeTurnDuplex`. Text with
   Generate prompts the model through `session.instructions.append`; text
   without Generate adds silent context through `session.thinking.append`.
-  Tools, effort levels, commits, documents, cancellation, truncation and
-  session updates return `base.ErrNotSupported`. Stream input audio
+  `genai.RealtimeOptionTools` enables OpenAI's Responses delegation: a backend
+  Responses model, `gpt-6-luna` unless `openaibase.RealtimeOption.LiveDelegationModel`
+  names another, runs the function tools and is billed separately. GPT-Live
+  does not see the backend tools, so the session appends a "Backend tools"
+  section listing each tool's name and description to the instructions. Calls
+  arrive as one `RealtimeEventContentToolCalls` batch per backend response and
+  are never cancelled. Effort levels, commits, documents, cancellation,
+  truncation, session updates and `RealtimeOption.MCPTools` return
+  `base.ErrNotSupported`. Stream input audio
   continuously, silence included: the model's timeline advances only as input
   audio arrives, so a prompt sent while no audio streams stays unanswered.
   Output audio also streams continuously, silence included.

@@ -56,6 +56,9 @@ type RealtimeRecorder struct {
 	// Skip identifies the client keepalives the provider's sessions send on
 	// their own, which fixtures leave out. Nil records every client message.
 	Skip websocketrecord.SkipFunc
+	// Normalize rewrites provider-specific payload content, such as account
+	// identifiers, after [MaskRealtimeAudio]. Nil keeps the masked payload.
+	Normalize websocketrecord.NormalizeFunc
 
 	mu    sync.Mutex
 	calls int
@@ -98,6 +101,11 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 		return nil, err
 	}
 	rec.Normalize = MaskRealtimeAudio
+	if n := r.Normalize; n != nil {
+		rec.Normalize = func(typ websocket.MessageType, data []byte) []byte {
+			return n(typ, MaskRealtimeAudio(typ, data))
+		}
+	}
 	rec.Skip = r.Skip
 	r.T.Cleanup(func() {
 		err := rec.Close()
@@ -296,6 +304,38 @@ func maskRealtimeAudio(v any) bool {
 		}
 	}
 	return changed
+}
+
+// RedactOpenAILive replaces the OpenAI account identifiers that a GPT-Live
+// response.event envelope echoes in its nested Responses object: string values
+// of event.response.user, prompt_cache_key and safety_identifier become
+// "REDACTED". Other payloads are returned unchanged.
+func RedactOpenAILive(_ websocket.MessageType, data []byte) []byte {
+	v, err := decodeJSONObject(data)
+	if err != nil {
+		return data
+	}
+	m, _ := v.(map[string]any)
+	if m["type"] != "response.event" {
+		return data
+	}
+	event, _ := m["event"].(map[string]any)
+	resp, _ := event["response"].(map[string]any)
+	changed := false
+	for _, k := range []string{"prompt_cache_key", "safety_identifier", "user"} {
+		if s, ok := resp[k].(string); ok && s != "REDACTED" {
+			resp[k] = "REDACTED"
+			changed = true
+		}
+	}
+	if !changed {
+		return data
+	}
+	out, err := json.Marshal(v, internal.JSONMarshalOptions)
+	if err != nil {
+		return data
+	}
+	return out
 }
 
 // UpdatingRecordings reports whether the run re-records cassettes.

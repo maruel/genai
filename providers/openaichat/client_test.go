@@ -1475,11 +1475,12 @@ func TestClient(t *testing.T) {
 				target = "wss://api.openai.com/v1/live/sessions"
 			}
 			rec := &internaltest.RealtimeRecorder{
-				Provider: c,
-				T:        t,
-				Target:   target,
-				Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
-				Updating: internaltest.UpdatingRecordings(),
+				Provider:  c,
+				T:         t,
+				Target:    target,
+				Dir:       filepath.Join("testdata", filepath.FromSlash(t.Name())),
+				Updating:  internaltest.UpdatingRecordings(),
+				Normalize: internaltest.RedactOpenAILive,
 				Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
 					out := slices.Clone(opts)
 					for i, opt := range out {

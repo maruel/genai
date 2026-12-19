@@ -4,7 +4,7 @@
 
 | Model                 | ➛In    | Out➛   | Tool | Cancel | Input transcript | Voices | Hz in/out     | Limits | Usage |
 | --------------------- | ------ | ------ | ---- | ------ | ---------------- | ------ | ------------- | ------ | ----- |
-| gpt-live-1.2          | 🎤💬   | 🎤     | ❌   | ❌     | auto             | 10     | 24k/24k (16k) | ❌     | ❌    |
+| gpt-live-1.2          | 🎤💬   | 🎤     | ✅   | ❌     | auto             | 10     | 24k/24k (16k) | ❌     | ❌    |
 | gpt-realtime-2.1🧠     | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
 | gpt-realtime-2.1      | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
 | gpt-realtime-2.1-mini | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |

@@ -17,6 +17,8 @@ import (
 	"net/http"
 	"reflect"
 	"slices"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -31,6 +33,10 @@ const (
 	liveRate    = 24000
 	liveLowRate = 16000
 )
+
+// liveDelegationModel is the default Responses backend that runs tools, as
+// recommended by https://developers.openai.com/api/docs/guides/live-delegation
+const liveDelegationModel = "gpt-6-luna"
 
 // ConnectLiveSession opens an OpenAI GPT-Live session, such as gpt-live-1.2,
 // with an explicit model and HTTP authentication transport. GPT-Live models
@@ -49,13 +55,21 @@ const (
 // InputTranscription and OutputTranscription flags are accepted and change
 // nothing. Output is audio only.
 //
-// Rejected with [base.ErrNotSupported] before dialing: [genai.RealtimeOptionTools]
-// (delegation is not implemented), [genai.RealtimeTurnManual],
+// GPT-Live cannot call tools itself. [genai.RealtimeOptionTools] enables
+// Responses delegation: the Live model hands tasks to a backend Responses
+// model, [RealtimeOption.LiveDelegationModel] or gpt-6-luna by default, which
+// calls the function tools. Backend usage is billed separately. GPT-Live does
+// not see the backend tools, so a "Backend tools" section listing each tool's
+// name and description, and when to delegate, is appended to the
+// instructions.
+// [RealtimeOption.ParallelToolCalls] applies to the backend.
+//
+// Rejected with [base.ErrNotSupported] before dialing: [genai.RealtimeTurnManual],
 // [genai.RealtimeTurnServer], [genai.RealtimeOptionTranscription], text output
 // [genai.Modalities], InputLanguage, OutputLanguage, a non-empty
-// [genai.EffortLevel], and
-// [RealtimeOption] fields other than Endpoint, VoiceID and the keepalive
-// durations. State the reply language in the instructions.
+// [genai.EffortLevel], and [RealtimeOption] fields other than Endpoint,
+// VoiceID, LiveDelegationModel, ParallelToolCalls and the keepalive durations.
+// State the reply language in the instructions.
 //
 // A session is a [*LiveSession]. Type assert the interface result to call
 // [LiveSession.SendRaw].
@@ -69,6 +83,7 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 	start := LiveStartMessage{Type: LiveEventSessionStart, Session: LiveSessionConfig{Model: model}}
 	o := RealtimeOption{}
 	var voice string
+	var tools []genai.RealtimeTool
 	rate := 0
 	var unsupported []string
 	// TODO: Move the nil, duplicate type and Validate checks of this loop into
@@ -92,6 +107,8 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 		switch v := opt.(type) {
 		case genai.RealtimeOptionInstructions:
 			start.Session.Instructions = string(v)
+		case *genai.RealtimeOptionTools:
+			tools = v.Tools
 		case *genai.RealtimeOptionAudio:
 			voice = v.Voice
 			in, out := v.InputFormat.SampleRate, v.OutputFormat.SampleRate
@@ -129,11 +146,6 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 			o = *v
 			unsupported = append(unsupported, o.liveUnsupported()...)
 		default:
-			// TODO: Accept [genai.RealtimeOptionTools] through Responses
-			// delegation, the session.start delegation field (openai-go v4.14.0
-			// live ResponsesDelegationConfig). Smoke must first qualify duplex
-			// tool turns (see its openRealtimeToolSession); then recording the
-			// tool probes for gpt-live-1.2 decides it.
 			unsupported = append(unsupported, internal.TypeName(opt))
 		}
 	}
@@ -142,6 +154,18 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 	}
 	if voice != "" && o.VoiceID != "" {
 		return nil, errors.New("OpenAI Live cannot set both Voice and VoiceID")
+	}
+	var names []string
+	if len(tools) != 0 {
+		r := &LiveResponsesDelegation{Model: cmp.Or(o.LiveDelegationModel, liveDelegationModel), ParallelToolCalls: o.ParallelToolCalls}
+		if err := r.Tools.Init(tools); err != nil {
+			return nil, err
+		}
+		names = r.Tools.Names()
+		start.Session.Delegation = &LiveDelegation{Type: LiveDelegationResponses, Responses: r}
+		start.Session.Instructions = liveToolInstructions(start.Session.Instructions, tools)
+	} else if o.LiveDelegationModel != "" || o.ParallelToolCalls != nil {
+		return nil, errors.New("OpenAI Live LiveDelegationModel and ParallelToolCalls require RealtimeOptionTools")
 	}
 	start.Session.Audio.Format = AudioFormat{Type: AudioPCM, Rate: cmp.Or(rate, liveRate)}
 	if voice != "" || o.VoiceID != "" {
@@ -164,11 +188,34 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 	if err != nil {
 		return nil, err
 	}
-	s := &LiveSession{ws: ws, sendMu: make(chan struct{}, 1)}
+	s := &LiveSession{ws: ws, sendMu: make(chan struct{}, 1), batches: map[string][]genai.ToolCall{}, calls: newToolCalls(names)}
 	if err := s.setup(ctx, data, &start.Session); err != nil {
 		return nil, errors.Join(err, ws.Close())
 	}
+	s.info.Capabilities.ToolResults = len(tools) != 0
 	return s, nil
+}
+
+// liveToolInstructions appends the backend capabilities to the Live
+// instructions. GPT-Live does not see the backend tools; per
+// https://developers.openai.com/api/docs/guides/live-prompting it decides
+// what to hand off from the capabilities its instructions list.
+func liveToolInstructions(instructions string, tools []genai.RealtimeTool) string {
+	var b strings.Builder
+	if instructions != "" {
+		b.WriteString(instructions)
+		b.WriteString("\n\n")
+	}
+	b.WriteString("Backend tools:\n")
+	for i := range tools {
+		b.WriteString("- ")
+		b.WriteString(tools[i].Name)
+		b.WriteString(": ")
+		b.WriteString(tools[i].Description)
+		b.WriteString("\n")
+	}
+	b.WriteString("Delegate to the backend when the user asks for anything these tools provide.\nDelegate to the backend before giving an answer that depends on backend work. Do not guess the result while waiting.")
+	return b.String()
 }
 
 // LiveSession owns an OpenAI GPT-Live session and its WebSocket connection.
@@ -181,8 +228,20 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 //     model; Text without Generate sends session.thinking.append, silent
 //     context that can shape later speech. Both are general session context
 //     limited to 500 tokens. Generate without Text is [base.ErrNotSupported].
-//   - Documents, tool results, [genai.RealtimeCancel], [genai.RealtimeTruncate]
-//     and [genai.RealtimeUpdate] are [base.ErrNotSupported].
+//   - The backend's function calls arrive as one
+//     [genai.RealtimeEventContentToolCalls] batch per completed backend
+//     response; ResponseID is that response. A failed or incomplete response
+//     never authorizes its calls and is a [genai.RealtimeEventError], as is a
+//     backend error event. Other backend events are [*LiveResponseEventMessage]
+//     provider events: the Live model, not the backend, speaks to the user.
+//   - ToolResults must answer one complete batch. Each result is a
+//     response.item.create, followed by response.create to resume the backend.
+//     The Live model keeps talking while calls are pending and nothing cancels
+//     them, so [genai.RealtimeTool.Async] and [genai.RealtimeTool.ReadOnly]
+//     change nothing and [genai.RealtimeEventToolCallsCancelled] never occurs.
+//     Sessions retain at most 1024 pending calls and 4096 historical call IDs.
+//   - Documents, [genai.RealtimeCancel], [genai.RealtimeTruncate] and
+//     [genai.RealtimeUpdate] are [base.ErrNotSupported].
 //   - Transcripts are deltas only; Live sends no completed transcript.
 //   - error events are recoverable [genai.RealtimeEventError] events carrying
 //     the server's code and message.
@@ -201,6 +260,12 @@ type LiveSession struct {
 	sendMu chan struct{}
 	// closed is set by Receive once session.closed arrives.
 	closed atomic.Bool
+
+	mu sync.Mutex
+	// batches holds the open batch of each delegation until its backend
+	// response ends. calls bounds them together.
+	batches map[string][]genai.ToolCall
+	calls   toolCalls
 }
 
 // Info implements [genai.RealtimeSession].
@@ -225,6 +290,9 @@ func (s *LiveSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	}
 	var msg any
 	var opt string
+	if v, ok := in.(genai.RealtimeInputContent); ok && v.ToolResults != nil {
+		return s.sendToolResults(ctx, v.ToolResults)
+	}
 	switch v := in.(type) {
 	case genai.RealtimeInputContent:
 		switch {
@@ -237,8 +305,6 @@ func (s *LiveSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 			msg = &LiveAudioAppendMessage{Type: LiveEventInputAudioAppend, Audio: v.Audio}
 		case !v.Doc.IsZero():
 			opt = "RealtimeInputContent.Doc"
-		case v.ToolResults != nil:
-			opt = "RealtimeInputContent.ToolResults"
 		case v.Text == "":
 			opt = "RealtimeInputContent.Generate"
 		case v.Generate:
@@ -291,6 +357,56 @@ func (s *LiveSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent
 			}
 		}
 	}
+}
+
+// sendToolResults answers one complete batch, then resumes the backend.
+func (s *LiveSession) sendToolResults(ctx context.Context, results []genai.ToolCallResult) error {
+	if !s.info.Capabilities.ToolResults {
+		return fmt.Errorf("OpenAI Live: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.ToolResults"}})
+	}
+	if s.closed.Load() {
+		return io.EOF
+	}
+	select {
+	case s.sendMu <- struct{}{}:
+		defer func() { <-s.sendMu }()
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-s.ws.Done():
+		return s.ws.Err()
+	}
+	s.mu.Lock()
+	order, err := s.calls.match(results)
+	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	frames := make([][]byte, len(results)+1)
+	for i := range results {
+		r := &results[i]
+		// Send the results in call order.
+		m := LiveResponseItemCreateMessage{Type: LiveEventResponseItemCreate, Item: LiveFunctionCallOutput{Type: ItemFunctionOutput, CallID: r.ID, Output: r.Result}}
+		b, err := json.Marshal(&m, internal.JSONMarshalOptions)
+		if err != nil {
+			return err
+		}
+		frames[order[i]] = b
+	}
+	b, err := json.Marshal(&LiveResponseCreateMessage{Type: LiveEventResponseCreate}, internal.JSONMarshalOptions)
+	if err != nil {
+		return err
+	}
+	frames[len(results)] = b
+	// A partial write failure is terminal and never retried.
+	for _, b := range frames {
+		if err := s.ws.Write(ctx, b); err != nil {
+			return err
+		}
+	}
+	s.mu.Lock()
+	s.calls.consume(results)
+	s.mu.Unlock()
+	return nil
 }
 
 // translate maps one server message. ok is false for skipped messages.
@@ -354,16 +470,74 @@ func (s *LiveSession) translate(b []byte) (genai.RealtimeEvent, bool, error) {
 		}
 		e.Kind = genai.RealtimeEventProvider
 		e.ProviderEvent = m
+	case LiveEventResponse:
+		m := &LiveResponseEventMessage{}
+		if err := internal.UnmarshalJSON(b, m); err != nil {
+			return e, false, fmt.Errorf("invalid OpenAI Live response event: %w", err)
+		}
+		return s.translateResponse(m)
 	case LiveEventCommentaryAppended, LiveEventDecision, LiveEventDecisionItemCreated, LiveEventDecisionItemDeleted,
 		LiveEventDelegationCreated, LiveEventInputAudioAppend, LiveEventInputAudioMuted, LiveEventInputAudioUnmuted,
 		LiveEventInstructionsAppended, LiveEventOutputAudioFixturePlayed, LiveEventOutputAudioFixturePlaying,
-		LiveEventResponse, LiveEventSessionStarted, LiveEventSessionUpdated, LiveEventThinkingAppended,
+		LiveEventSessionStarted, LiveEventSessionUpdated, LiveEventThinkingAppended,
 		LiveEventTransportAnswered, LiveEventTransportDTMFReceived, LiveEventTransportDTMFSend,
 		LiveEventTransportDTMFSent, LiveEventTransportFailed, LiveEventTransportRinging:
 		e.Kind = genai.RealtimeEventProvider
 		e.ProviderEvent = &env
 	default:
 		return e, false, nil
+	}
+	return e, true, nil
+}
+
+// translateResponse maps a nested backend event. Function calls accumulate per
+// delegation and are emitted as one batch when the backend response completes.
+func (s *LiveSession) translateResponse(m *LiveResponseEventMessage) (genai.RealtimeEvent, bool, error) {
+	e := genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ProviderEvent: m}
+	var n liveNestedEvent
+	if err := json.Unmarshal(m.Event, &n); err != nil || n.Type == "" {
+		return e, false, errors.New("invalid OpenAI Live nested response event")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch n.Type {
+	case liveNestedOutputItemDone:
+		if n.Item == nil || n.Item.Type != ItemFunctionCall {
+			break
+		}
+		batch := s.batches[m.DelegationID]
+		c, err := s.calls.admit(batch, n.Item.CallID, n.Item.Name, n.Item.Arguments)
+		if err != nil {
+			return e, false, err
+		}
+		s.batches[m.DelegationID] = append(batch, c)
+	case liveNestedCompleted:
+		calls := s.batches[m.DelegationID]
+		delete(s.batches, m.DelegationID)
+		if len(calls) == 0 {
+			break
+		}
+		if n.Response == nil || n.Response.ID == "" || len(n.Response.ID) > 256 {
+			return e, false, errors.New("invalid OpenAI Live nested response")
+		}
+		s.calls.commit(calls, n.Response.ID)
+		return genai.RealtimeEvent{Kind: genai.RealtimeEventContentToolCalls, ResponseID: n.Response.ID, Content: genai.RealtimeContent{ToolCalls: calls}}, true, nil
+	case liveNestedFailed, liveNestedIncomplete:
+		s.calls.discard(s.batches[m.DelegationID])
+		delete(s.batches, m.DelegationID)
+		re := &genai.RealtimeError{Code: string(n.Type), Message: "OpenAI Live backend response did not complete"}
+		if n.Response != nil {
+			e.ResponseID = n.Response.ID
+			if f := n.Response.Error; f != nil {
+				re.Code, re.Message = f.Code, f.Message
+			}
+		}
+		return genai.RealtimeEvent{Kind: genai.RealtimeEventError, ResponseID: e.ResponseID, Error: re}, true, nil
+	case liveNestedError:
+		s.calls.discard(s.batches[m.DelegationID])
+		delete(s.batches, m.DelegationID)
+		return genai.RealtimeEvent{Kind: genai.RealtimeEventError, Error: &genai.RealtimeError{Code: n.Code, Message: n.Message}}, true, nil
+	default:
 	}
 	return e, true, nil
 }

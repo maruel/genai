@@ -118,6 +118,25 @@ var fakeDuplexTurn = []genai.RealtimeEvent{
 	{Kind: genai.RealtimeEventUsage, Usage: &genai.Usage{InputTokens: 3, OutputTokens: 2, TotalTokens: 5}},
 }
 
+// fakeDuplexToolCalls is a duplex reply that speaks filler, then calls tool,
+// and ends nothing.
+func fakeDuplexToolCalls(tool string) []genai.RealtimeEvent {
+	return []genai.RealtimeEvent{
+		{Kind: genai.RealtimeEventTranscriptOutput, Content: genai.RealtimeContent{Text: "Let me check."}},
+		{Kind: genai.RealtimeEventContentToolCalls, ResponseID: "call_response", Content: genai.RealtimeContent{ToolCalls: []genai.ToolCall{{ID: "call_1", Name: tool, Arguments: "{}"}}}},
+		{Kind: genai.RealtimeEventContentAudio, Content: genai.RealtimeContent{Audio: []byte{0, 0}}},
+	}
+}
+
+// fakeDuplexToolAnswer is a duplex reply to tool results: filler, then the
+// answer split across transcript deltas, with no TurnDone.
+var fakeDuplexToolAnswer = []genai.RealtimeEvent{
+	{Kind: genai.RealtimeEventTranscriptOutput, Content: genai.RealtimeContent{Text: "One moment. "}},
+	{Kind: genai.RealtimeEventContentAudio, Content: genai.RealtimeContent{Audio: []byte{1, 0}}},
+	{Kind: genai.RealtimeEventTranscriptOutput, Content: genai.RealtimeContent{Text: "Violet"}},
+	{Kind: genai.RealtimeEventTranscriptOutput, Content: genai.RealtimeContent{Text: " seven."}},
+}
+
 // newFakeDuplexFactory scripts full-duplex sessions, which report every
 // command capability but AudioCommit and never end a turn.
 func newFakeDuplexFactory(t *testing.T) *fakeRealtimeFactory {
@@ -137,6 +156,10 @@ func newFakeDuplexFactory(t *testing.T) *fakeRealtimeFactory {
 	// A duplex transcript streams deltas and never sends a final one.
 	f.inputTranscript = []genai.RealtimeEvent{{Kind: genai.RealtimeEventTranscriptInput, Content: genai.RealtimeContent{Text: "Please say the word orange."}}}
 	f.catalogTurn = fakeDuplexTurn
+	f.toolPrompt = fakeDuplexToolCalls
+	f.audioTool = fakeDuplexToolCalls
+	f.toolResults = fakeDuplexToolAnswer
+	f.audioToolResults = fakeDuplexToolAnswer
 	return f
 }
 
@@ -1187,12 +1210,13 @@ func TestRunRealtime(t *testing.T) {
 			}
 			for _, p := range live.Probes {
 				// The factory refuses every other output rate.
-				wantSkip := p.Probe == smoke.RealtimeProbeTools || p.Probe == smoke.RealtimeProbeAudioTool || p.Probe.OutputRate() != 0
+				wantSkip := p.Probe.OutputRate() != 0
 				if p.Failed || p.Skipped != wantSkip {
 					t.Fatalf("probe %+v", p)
 				}
 			}
-			if !live.InputTranscriptRequested || !live.CatalogVoiceSpoke || live.Usage.TotalTokens == 0 {
+			// A duplex session has no turn to hold or end around a tool call.
+			if !live.InputTranscriptRequested || !live.CatalogVoiceSpoke || live.Usage.TotalTokens == 0 || live.AsyncToolTurnEnded || live.AsyncToolTurnHeld {
 				t.Fatalf("report %+v", live)
 			}
 			sent := f.sessions[0].Sent
@@ -1206,9 +1230,9 @@ func TestRunRealtime(t *testing.T) {
 				t.Fatal("audio does not end with silence")
 			}
 			// Audio is paced in 100 ms chunks, with no wait after the last chunk of
-			// each send: the core and input transcript sessions' audio turns, and the
-			// silence after each prompt.
-			sends := 2
+			// each send: the core, input transcript and audio tool sessions' audio
+			// turns, and the silence after each prompt and tool result batch.
+			sends := 3
 			n := 0
 			for _, s := range append(slices.Clone(f.sessions), f.catalogSession) {
 				for _, in := range s.Sent {

@@ -21,6 +21,31 @@ import (
 	"github.com/maruel/genai/base"
 )
 
+func TestRedactOpenAILive(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, in, want string
+	}{
+		{
+			"nested identifiers",
+			`{"type":"response.event","event":{"type":"response.completed","response":{"id":"r","user":"user-x","prompt_cache_key":"live:project:x","safety_identifier":null}}}`,
+			`{"event":{"response":{"id":"r","prompt_cache_key":"REDACTED","safety_identifier":null,"user":"REDACTED"},"type":"response.completed"},"type":"response.event"}`,
+		},
+		{
+			"other event keeps user",
+			`{"type":"conversation.item.added","item":{"user":"kept"}}`,
+			`{"type":"conversation.item.added","item":{"user":"kept"}}`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := string(RedactOpenAILive(websocket.MessageText, []byte(tc.in))); got != tc.want {
+				t.Fatalf("got %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestMaskRealtimeAudio(t *testing.T) {
 	t.Parallel()
 

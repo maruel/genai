@@ -112,6 +112,9 @@ func connectTranscriptionSession(ctx context.Context, hc *http.Client, model str
 			if o.ImageDetail != "" {
 				unsupported = append(unsupported, "RealtimeOption.ImageDetail")
 			}
+			if o.LiveDelegationModel != "" {
+				unsupported = append(unsupported, "RealtimeOption.LiveDelegationModel")
+			}
 		default:
 			unsupported = append(unsupported, internal.TypeName(opt))
 		}

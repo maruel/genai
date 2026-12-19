@@ -79,8 +79,13 @@ type RealtimeOption struct {
 	// workflow metadata). Nil disables tracing.
 	Tracing *Tracing
 	// ParallelToolCalls overrides whether the model may invoke multiple tools in
-	// one response. Nil keeps the default (true).
+	// one response. Nil keeps the default (true). With [ConnectLiveSession], it
+	// applies to the Responses backend and requires tools.
 	ParallelToolCalls *bool
+	// LiveDelegationModel selects the Responses model that runs tools for a
+	// GPT-Live session; empty uses gpt-6-luna. Only [ConnectLiveSession] accepts
+	// it, and only with [genai.RealtimeOptionTools].
+	LiveDelegationModel string
 	// ImageDetail sets the resolution hint ([DetailAuto], [DetailLow], or
 	// [DetailHigh]) on user image documents sent through [Session.Send].
 	ImageDetail ImageDetail
@@ -252,12 +257,14 @@ func (o *RealtimeOption) liveUnsupported() []string {
 	if o.Tracing != nil {
 		out = append(out, "RealtimeOption.Tracing")
 	}
-	if o.ParallelToolCalls != nil {
-		out = append(out, "RealtimeOption.ParallelToolCalls")
-	}
 	if o.ImageDetail != "" {
 		out = append(out, "RealtimeOption.ImageDetail")
 	}
+	// TODO: Accept hosted tools (MCP, web search, file search, code interpreter
+	// and the other ResponsesDelegationConfigToolUnionParam variants of the
+	// openai-go v4.14.0 live package) as tools of the Responses backend, in
+	// LiveDelegation.Tools. Start with MCPTools, which share the Tool wire type;
+	// recording a gpt-live-1.2 session that calls one decides it.
 	if len(o.MCPTools) != 0 {
 		out = append(out, "RealtimeOption.MCPTools")
 	}
@@ -396,6 +403,9 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 			return nil, fmt.Errorf("OpenAI realtime: %w", &base.ErrNotSupported{Options: []string{internal.TypeName(opt)}})
 		}
 		o = *v
+	}
+	if o.LiveDelegationModel != "" {
+		return nil, fmt.Errorf("OpenAI realtime: %w", &base.ErrNotSupported{Options: []string{"RealtimeOption.LiveDelegationModel"}})
 	}
 	if o.Endpoint == "" {
 		o.Endpoint = "wss://api.openai.com/v1/realtime"

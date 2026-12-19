@@ -8,7 +8,9 @@
 // events the session maps are modeled completely so strict decoding rejects
 // malformed ones; every other server event is recognized by its type only, as
 // [LiveEvent]. Fields whose payloads the session does not interpret (client,
-// delegation, input and triggers) stay open as raw JSON.
+// delegation, input and triggers) stay open as raw JSON. A response.event
+// envelope is modeled completely; its nested Responses event is decoded
+// leniently, reading only the fields the session interprets.
 //
 // DTOs sourced from github.com/openai/openai-go v4.14.0
 // (79c5e0c5305c1cd20ab19eea175683d5f7ccfe31), package live.
@@ -28,6 +30,8 @@ type LiveEventType string
 const (
 	LiveEventInputAudioAppend   LiveEventType = "session.input_audio.append"
 	LiveEventInstructionsAppend LiveEventType = "session.instructions.append"
+	LiveEventResponseCreate     LiveEventType = "response.create"
+	LiveEventResponseItemCreate LiveEventType = "response.item.create"
 	LiveEventSessionStart       LiveEventType = "session.start"
 	LiveEventThinkingAppend     LiveEventType = "session.thinking.append"
 )
@@ -96,8 +100,7 @@ const (
 	LiveCloseRequested      LiveCloseReason = "close_requested"
 )
 
-// LiveStartMessage is the session.start command. It omits delegation, which
-// selects the client's application.
+// LiveStartMessage is the session.start command.
 type LiveStartMessage struct {
 	Type    LiveEventType     `json:"type"`
 	Session LiveSessionConfig `json:"session"`
@@ -109,6 +112,36 @@ type LiveSessionConfig struct {
 	// Instructions are limited to 16,384 tokens; empty uses server defaults.
 	Instructions string          `json:"instructions,omitzero"`
 	Audio        LiveAudioConfig `json:"audio,omitzero"`
+	// Delegation is sent only with tools; omitted, the server applies its
+	// default delegation.
+	Delegation *LiveDelegation `json:"delegation,omitzero"`
+}
+
+// LiveDelegationType selects who handles work the Live model delegates.
+type LiveDelegationType string
+
+// Live delegation types. The session sends only [LiveDelegationResponses].
+const (
+	LiveDelegationClient    LiveDelegationType = "client"
+	LiveDelegationDecisions LiveDelegationType = "decisions"
+	LiveDelegationResponses LiveDelegationType = "responses"
+)
+
+// LiveDelegation selects who handles delegated work. The session sends only
+// Responses delegation.
+type LiveDelegation struct {
+	Type      LiveDelegationType       `json:"type"`
+	Responses *LiveResponsesDelegation `json:"responses,omitzero"`
+}
+
+// LiveResponsesDelegation configures the backend Responses model, billed
+// separately, that runs the tools on behalf of the Live model.
+type LiveResponsesDelegation struct {
+	// Model is the required backend Responses model.
+	Model string `json:"model"`
+	// ParallelToolCalls lets the backend request several calls in one response.
+	ParallelToolCalls *bool    `json:"parallel_tool_calls,omitzero"`
+	Tools             ToolList `json:"tools,omitzero"`
 }
 
 // LiveAudioConfig is the startup audio configuration. Format and voice are
@@ -140,6 +173,27 @@ type LiveTextAppendMessage struct {
 	// session context.
 	DelegationID *string `json:"delegation_id"`
 	Content      string  `json:"content"`
+}
+
+// LiveResponseItemCreateMessage is the response.item.create command. It
+// appends an item to the Responses backend conversation without resuming it.
+type LiveResponseItemCreateMessage struct {
+	Type LiveEventType          `json:"type"`
+	Item LiveFunctionCallOutput `json:"item"`
+}
+
+// LiveFunctionCallOutput is a function tool result for the Responses backend.
+type LiveFunctionCallOutput struct {
+	// Type is always [ItemFunctionOutput].
+	Type   ItemType `json:"type"`
+	CallID string   `json:"call_id"`
+	Output string   `json:"output"`
+}
+
+// LiveResponseCreateMessage is the response.create command. It resumes the
+// Responses backend once every pending call has a result.
+type LiveResponseCreateMessage struct {
+	Type LiveEventType `json:"type"`
 }
 
 // LiveSessionResource is the resolved session configuration and
@@ -265,6 +319,65 @@ type LiveSessionClosedMessage struct {
 // RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*LiveSessionClosedMessage) RealtimeEventName() string {
 	return string(LiveEventSessionClosed)
+}
+
+// LiveResponseEventMessage is the response.event envelope around a nested
+// Responses streaming event of the delegated backend.
+type LiveResponseEventMessage struct {
+	Type          LiveEventType `json:"type"`
+	EventID       string        `json:"event_id"`
+	ClientEventID string        `json:"client_event_id"`
+	// DelegationID may be empty when the event has no delegation.
+	DelegationID string         `json:"delegation_id"`
+	Event        jsontext.Value `json:"event"`
+}
+
+// RealtimeEventName implements [genai.RealtimeProviderEvent].
+func (*LiveResponseEventMessage) RealtimeEventName() string {
+	return string(LiveEventResponse)
+}
+
+// liveNestedEvent holds the fields the session reads from a nested Responses
+// streaming event. The Responses wire types live in providers/openairesponses,
+// which imports this package, so the event is decoded leniently.
+type liveNestedEvent struct {
+	Type     liveNestedEventType `json:"type"`
+	Response *liveNestedResponse `json:"response"`
+	Item     *liveNestedItem     `json:"item"`
+	// Code and Message are set on an error event.
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// liveNestedEventType identifies a nested Responses streaming event.
+type liveNestedEventType string
+
+// Nested Responses streaming event types the session interprets.
+const (
+	liveNestedCompleted      liveNestedEventType = "response.completed"
+	liveNestedError          liveNestedEventType = "error"
+	liveNestedFailed         liveNestedEventType = "response.failed"
+	liveNestedIncomplete     liveNestedEventType = "response.incomplete"
+	liveNestedOutputItemDone liveNestedEventType = "response.output_item.done"
+)
+
+type liveNestedResponse struct {
+	ID    string             `json:"id"`
+	Error *liveNestedFailure `json:"error"`
+}
+
+type liveNestedFailure struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// liveNestedItem is a Responses output item; the session acts only on
+// function_call items.
+type liveNestedItem struct {
+	Type      ItemType `json:"type"`
+	CallID    string   `json:"call_id"`
+	Name      string   `json:"name"`
+	Arguments string   `json:"arguments"`
 }
 
 // LiveInfoMessage is the info event, a session notice.

@@ -110,7 +110,7 @@ type Session struct {
 	sendMu  chan struct{}
 
 	mu            sync.Mutex
-	calls         toolCalls
+	calls         realtime.ToolCalls
 	current       string
 	suppressed    map[string]struct{}
 	cancelNext    bool
@@ -122,7 +122,7 @@ type Session struct {
 // newSession wraps an accepted OpenAI-wire connection. info must describe the
 // negotiated session.
 func newSession(ws *realtime.Conn, info *genai.RealtimeSessionInfo, names []string) *Session {
-	return &Session{ws: ws, info: *info, sendMu: make(chan struct{}, 1), calls: newToolCalls(names), suppressed: map[string]struct{}{}}
+	return &Session{ws: ws, info: *info, sendMu: make(chan struct{}, 1), calls: realtime.NewToolCalls(names, maxTools, maxToolHistory), suppressed: map[string]struct{}{}}
 }
 
 // ConnectRealtime opens an OpenAI-wire session, sends setup and waits for the
@@ -277,8 +277,8 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 			return err
 		}
 		if names != nil {
-			s.calls.setNames(names)
-			s.info.Capabilities.ToolResults = len(names) != 0 || len(s.calls.pending) != 0
+			s.calls.SetNames(names)
+			s.info.Capabilities.ToolResults = len(names) != 0 || s.calls.Pending() != 0
 		}
 		if u.OutputModalities != nil {
 			s.info.Capabilities.Truncate = (*u.OutputModalities)[0] == genai.ModalityAudio
@@ -312,7 +312,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 			if !s.info.Capabilities.ToolResults {
 				return &base.ErrNotSupported{Options: []string{"RealtimeInputContent.ToolResults"}}
 			}
-			order, err := s.calls.match(v.ToolResults)
+			order, err := s.calls.Match(v.ToolResults)
 			if err != nil {
 				return err
 			}
@@ -376,7 +376,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 			return err
 		}
 	}
-	s.calls.consume(results)
+	s.calls.Consume(results)
 	if _, ok := in.(genai.RealtimeCancel); ok {
 		if s.current != "" {
 			s.suppressed[s.current] = struct{}{}
@@ -779,14 +779,14 @@ func (s *Session) toolsLocked(r *Response) error {
 		if v.Type != ItemFunctionCall {
 			continue
 		}
-		c, err := s.calls.admit(calls, v.CallID, v.Name, v.Arguments)
+		c, err := s.calls.Admit(calls, v.CallID, v.Name, v.Arguments)
 		if err != nil {
 			return err
 		}
 		calls = append(calls, c)
 	}
 	if len(calls) != 0 {
-		s.calls.commit(calls, r.ID)
+		s.calls.Commit(calls, r.ID)
 		s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventContentToolCalls, ResponseID: r.ID, Content: genai.RealtimeContent{ToolCalls: calls}})
 	}
 	return nil

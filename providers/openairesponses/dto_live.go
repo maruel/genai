@@ -9,18 +9,19 @@
 // malformed ones; every other server event is recognized by its type only, as
 // [LiveEvent]. Fields whose payloads the session does not interpret (client,
 // delegation, input and triggers) stay open as raw JSON. A response.event
-// envelope is modeled completely; its nested Responses event is decoded
-// leniently, reading only the fields the session interprets.
+// envelope is modeled completely; its nested event is a strictly decoded
+// [ResponseStreamChunkResponse].
 //
 // DTOs sourced from github.com/openai/openai-go v4.14.0
 // (79c5e0c5305c1cd20ab19eea175683d5f7ccfe31), package live.
 
-package openaibase
+package openairesponses
 
 import (
 	"encoding/json/jsontext"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/providers/openaibase"
 )
 
 // LiveEventType identifies an OpenAI Live wire event.
@@ -140,21 +141,21 @@ type LiveResponsesDelegation struct {
 	// Model is the required backend Responses model.
 	Model string `json:"model"`
 	// ParallelToolCalls lets the backend request several calls in one response.
-	ParallelToolCalls *bool    `json:"parallel_tool_calls,omitzero"`
-	Tools             ToolList `json:"tools,omitzero"`
+	ParallelToolCalls *bool               `json:"parallel_tool_calls,omitzero"`
+	Tools             openaibase.ToolList `json:"tools,omitzero"`
 }
 
 // LiveAudioConfig is the startup audio configuration. Format and voice are
 // immutable after startup.
 type LiveAudioConfig struct {
-	// Format is [AudioPCM] at 16000 or 24000 Hz, or G.711 at 8000 Hz.
-	Format AudioFormat      `json:"format,omitzero"`
-	Output *LiveAudioOutput `json:"output,omitzero"`
+	// Format is [openaibase.AudioPCM] at 16000 or 24000 Hz, or G.711 at 8000 Hz.
+	Format openaibase.AudioFormat `json:"format,omitzero"`
+	Output *LiveAudioOutput       `json:"output,omitzero"`
 }
 
 // LiveAudioOutput selects the output voice. It defaults to marin.
 type LiveAudioOutput struct {
-	Voice Voice `json:"voice,omitzero"`
+	Voice openaibase.Voice `json:"voice,omitzero"`
 }
 
 // LiveAudioAppendMessage is the session.input_audio.append command. Audio is
@@ -184,10 +185,10 @@ type LiveResponseItemCreateMessage struct {
 
 // LiveFunctionCallOutput is a function tool result for the Responses backend.
 type LiveFunctionCallOutput struct {
-	// Type is always [ItemFunctionOutput].
-	Type   ItemType `json:"type"`
-	CallID string   `json:"call_id"`
-	Output string   `json:"output"`
+	// Type is always [openaibase.ItemFunctionOutput].
+	Type   openaibase.ItemType `json:"type"`
+	CallID string              `json:"call_id"`
+	Output string              `json:"output"`
 }
 
 // LiveResponseCreateMessage is the response.create command. It resumes the
@@ -335,49 +336,6 @@ type LiveResponseEventMessage struct {
 // RealtimeEventName implements [genai.RealtimeProviderEvent].
 func (*LiveResponseEventMessage) RealtimeEventName() string {
 	return string(LiveEventResponse)
-}
-
-// liveNestedEvent holds the fields the session reads from a nested Responses
-// streaming event. The Responses wire types live in providers/openairesponses,
-// which imports this package, so the event is decoded leniently.
-type liveNestedEvent struct {
-	Type     liveNestedEventType `json:"type"`
-	Response *liveNestedResponse `json:"response"`
-	Item     *liveNestedItem     `json:"item"`
-	// Code and Message are set on an error event.
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
-// liveNestedEventType identifies a nested Responses streaming event.
-type liveNestedEventType string
-
-// Nested Responses streaming event types the session interprets.
-const (
-	liveNestedCompleted      liveNestedEventType = "response.completed"
-	liveNestedError          liveNestedEventType = "error"
-	liveNestedFailed         liveNestedEventType = "response.failed"
-	liveNestedIncomplete     liveNestedEventType = "response.incomplete"
-	liveNestedOutputItemDone liveNestedEventType = "response.output_item.done"
-)
-
-type liveNestedResponse struct {
-	ID    string             `json:"id"`
-	Error *liveNestedFailure `json:"error"`
-}
-
-type liveNestedFailure struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
-// liveNestedItem is a Responses output item; the session acts only on
-// function_call items.
-type liveNestedItem struct {
-	Type      ItemType `json:"type"`
-	CallID    string   `json:"call_id"`
-	Name      string   `json:"name"`
-	Arguments string   `json:"arguments"`
 }
 
 // LiveInfoMessage is the info event, a session notice.

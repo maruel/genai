@@ -4,7 +4,7 @@
 
 // OpenAI GPT-Live full-duplex sessions over /v1/live/sessions.
 
-package openaibase
+package openairesponses
 
 import (
 	"cmp"
@@ -27,6 +27,14 @@ import (
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/realtime"
+	"github.com/maruel/genai/providers/openaibase"
+)
+
+// Bounds on tool correlation state and on one inbound wire message.
+const (
+	maxTools        = 1024
+	maxToolHistory  = 4096
+	maxMessageBytes = 16 << 20
 )
 
 // PCM16 rates a Live WebSocket accepts.
@@ -54,6 +62,13 @@ const liveTextAppendBytes = 500
 // liveDelegationModel is the default Responses backend that runs tools, as
 // recommended by https://developers.openai.com/api/docs/guides/live-delegation
 const liveDelegationModel = "gpt-6-luna"
+
+// isLiveModel reports whether model is a GPT-Live conversation model, which
+// /v1/realtime rejects. Transcription models such as gpt-live-transcribe stay
+// on /v1/realtime.
+func isLiveModel(model string) bool {
+	return strings.HasPrefix(model, "gpt-live-") && !strings.Contains(model, "transcribe")
+}
 
 // ConnectLiveSession opens an OpenAI GPT-Live session, such as gpt-live-1.2,
 // with an explicit model and HTTP authentication transport. GPT-Live models
@@ -100,7 +115,7 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 		return nil, errors.New("OpenAI Live requires an explicit model")
 	}
 	start := LiveStartMessage{Type: LiveEventSessionStart, Session: LiveSessionConfig{Model: model}}
-	o := RealtimeOption{}
+	o := openaibase.RealtimeOption{}
 	var voice string
 	var tools []genai.RealtimeTool
 	rate := 0
@@ -161,9 +176,9 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 		case genai.ReasoningOutput:
 			// The session decodes no reasoning event, and IncludeReasoning
 			// only requests reasoning where available.
-		case *RealtimeOption:
+		case *openaibase.RealtimeOption:
 			o = *v
-			unsupported = append(unsupported, o.liveUnsupported()...)
+			unsupported = append(unsupported, unsupportedLiveOptions(&o)...)
 		default:
 			unsupported = append(unsupported, internal.TypeName(opt))
 		}
@@ -172,7 +187,7 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 		return nil, fmt.Errorf("OpenAI Live: %w", &base.ErrNotSupported{Options: unsupported})
 	}
 	if voice != "" && o.VoiceID != "" {
-		return nil, errors.New("OpenAI Live cannot set both Voice and VoiceID")
+		return nil, errors.New("OpenAI Live cannot set both openaibase.Voice and VoiceID")
 	}
 	var names []string
 	if len(tools) != 0 {
@@ -186,9 +201,9 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 	} else if o.LiveDelegationModel != "" || o.ParallelToolCalls != nil {
 		return nil, errors.New("OpenAI Live LiveDelegationModel and ParallelToolCalls require RealtimeOptionTools")
 	}
-	start.Session.Audio.Format = AudioFormat{Type: AudioPCM, Rate: cmp.Or(rate, liveRate)}
+	start.Session.Audio.Format = openaibase.AudioFormat{Type: openaibase.AudioPCM, Rate: cmp.Or(rate, liveRate)}
 	if voice != "" || o.VoiceID != "" {
-		start.Session.Audio.Output = &LiveAudioOutput{Voice: Voice{Name: voice, ID: o.VoiceID}}
+		start.Session.Audio.Output = &LiveAudioOutput{Voice: openaibase.Voice{Name: voice, ID: o.VoiceID}}
 	}
 	if o.Endpoint == "" {
 		o.Endpoint = "wss://api.openai.com/v1/live/sessions"
@@ -207,12 +222,66 @@ func ConnectLiveSession(ctx context.Context, hc *http.Client, model string, opts
 	if err != nil {
 		return nil, err
 	}
-	s := &LiveSession{ws: ws, sendMu: make(chan struct{}, 1), batches: map[string][]genai.ToolCall{}, calls: newToolCalls(names)}
+	s := &LiveSession{ws: ws, sendMu: make(chan struct{}, 1), batches: map[string][]genai.ToolCall{}, calls: realtime.NewToolCalls(names, maxTools, maxToolHistory)}
 	if err := s.setup(ctx, data, &start.Session); err != nil {
 		return nil, errors.Join(err, ws.Close())
 	}
 	s.info.Capabilities.ToolResults = len(tools) != 0
 	return s, nil
+}
+
+// unsupportedOptions names the [openaibase.RealtimeOption] fields Live cannot
+// honor.
+func unsupportedLiveOptions(o *openaibase.RealtimeOption) []string {
+	var out []string
+	if o.InputTranscriptionModel != "" {
+		out = append(out, "RealtimeOption.InputTranscriptionModel")
+	}
+	if o.InputTranscriptionPrompt != "" {
+		out = append(out, "RealtimeOption.InputTranscriptionPrompt")
+	}
+	if len(o.InputTranscriptionLanguages) != 0 {
+		out = append(out, "RealtimeOption.InputTranscriptionLanguages")
+	}
+	if len(o.InputTranscriptionKeywords) != 0 {
+		out = append(out, "RealtimeOption.InputTranscriptionKeywords")
+	}
+	if o.InputTranscriptionDelay != "" {
+		out = append(out, "RealtimeOption.InputTranscriptionDelay")
+	}
+	if o.IncludeLogprobs {
+		out = append(out, "RealtimeOption.IncludeLogprobs")
+	}
+	if o.NoiseReduction != nil {
+		out = append(out, "RealtimeOption.NoiseReduction")
+	}
+	if o.TurnDetection != nil {
+		out = append(out, "RealtimeOption.TurnDetection")
+	}
+	if o.AudioOutputSpeed != 0 {
+		out = append(out, "RealtimeOption.AudioOutputSpeed")
+	}
+	if o.MaxOutputTokens != 0 {
+		out = append(out, "RealtimeOption.MaxOutputTokens")
+	}
+	if o.Truncation != nil {
+		out = append(out, "RealtimeOption.Truncation")
+	}
+	if o.Tracing != nil {
+		out = append(out, "RealtimeOption.Tracing")
+	}
+	if o.ImageDetail != "" {
+		out = append(out, "RealtimeOption.ImageDetail")
+	}
+	// TODO: Accept hosted tools (MCP, web search, file search, code interpreter
+	// and the other ResponsesDelegationConfigToolUnionParam variants of the
+	// openai-go v4.14.0 live package) as tools of the Responses backend, in
+	// LiveDelegation.Tools. Start with MCPTools, which share the Tool wire type;
+	// recording a gpt-live-1.2 session that calls one decides it.
+	if len(o.MCPTools) != 0 {
+		out = append(out, "RealtimeOption.MCPTools")
+	}
+	return out
 }
 
 // liveToolInstructions appends the backend capabilities to the Live
@@ -257,7 +326,7 @@ func liveToolInstructions(instructions string, tools []genai.RealtimeTool) strin
 //     [genai.RealtimeEventContentToolCalls] batch per completed backend
 //     response; ResponseID is that response. A failed or incomplete response
 //     never authorizes its calls and is a [genai.RealtimeEventError], as is a
-//     backend error event. Other backend events are [*LiveResponseEventMessage]
+//     backend error event. Other backend events are [*ResponseEventMessage]
 //     provider events: the Live model, not the backend, speaks to the user.
 //   - ToolResults must answer one complete batch. Each result is a
 //     response.item.create, followed by response.create to resume the backend.
@@ -290,7 +359,7 @@ type LiveSession struct {
 	// batches holds the open batch of each delegation until its backend
 	// response ends. calls bounds them together.
 	batches map[string][]genai.ToolCall
-	calls   toolCalls
+	calls   realtime.ToolCalls
 }
 
 // Info implements [genai.RealtimeSession].
@@ -445,7 +514,7 @@ func (s *LiveSession) sendToolResults(ctx context.Context, results []genai.ToolC
 		return s.ws.Err()
 	}
 	s.mu.Lock()
-	order, err := s.calls.match(results)
+	order, err := s.calls.Match(results)
 	s.mu.Unlock()
 	if err != nil {
 		return err
@@ -454,7 +523,7 @@ func (s *LiveSession) sendToolResults(ctx context.Context, results []genai.ToolC
 	for i := range results {
 		r := &results[i]
 		// Send the results in call order.
-		m := LiveResponseItemCreateMessage{Type: LiveEventResponseItemCreate, Item: LiveFunctionCallOutput{Type: ItemFunctionOutput, CallID: r.ID, Output: r.Result}}
+		m := LiveResponseItemCreateMessage{Type: LiveEventResponseItemCreate, Item: LiveFunctionCallOutput{Type: openaibase.ItemFunctionOutput, CallID: r.ID, Output: r.Result}}
 		b, err := json.Marshal(&m, internal.JSONMarshalOptions)
 		if err != nil {
 			return err
@@ -473,7 +542,7 @@ func (s *LiveSession) sendToolResults(ctx context.Context, results []genai.ToolC
 		}
 	}
 	s.mu.Lock()
-	s.calls.consume(results)
+	s.calls.Consume(results)
 	s.mu.Unlock()
 	return nil
 }
@@ -563,49 +632,46 @@ func (s *LiveSession) translate(b []byte) (genai.RealtimeEvent, bool, error) {
 // delegation and are emitted as one batch when the backend response completes.
 func (s *LiveSession) translateResponse(m *LiveResponseEventMessage) (genai.RealtimeEvent, bool, error) {
 	e := genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ProviderEvent: m}
-	var n liveNestedEvent
-	if err := json.Unmarshal(m.Event, &n); err != nil || n.Type == "" {
-		return e, false, errors.New("invalid OpenAI Live nested response event")
+	var n ResponseStreamChunkResponse
+	if err := internal.UnmarshalJSON(m.Event, &n); err != nil {
+		return e, false, fmt.Errorf("decode OpenAI Live nested response event: %w", err)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	switch n.Type {
-	case liveNestedOutputItemDone:
-		if n.Item == nil || n.Item.Type != ItemFunctionCall {
+	case ResponseOutputItemDone:
+		if n.Item.Type != MessageFunctionCall {
 			break
 		}
 		batch := s.batches[m.DelegationID]
-		c, err := s.calls.admit(batch, n.Item.CallID, n.Item.Name, n.Item.Arguments)
+		c, err := s.calls.Admit(batch, n.Item.CallID, n.Item.Name, n.Item.Arguments.Text)
 		if err != nil {
 			return e, false, err
 		}
 		s.batches[m.DelegationID] = append(batch, c)
-	case liveNestedCompleted:
+	case ResponseCompleted:
 		calls := s.batches[m.DelegationID]
 		delete(s.batches, m.DelegationID)
 		if len(calls) == 0 {
 			break
 		}
-		if n.Response == nil || n.Response.ID == "" || len(n.Response.ID) > 256 {
+		if n.Response.ID == "" || len(n.Response.ID) > 256 {
 			return e, false, errors.New("invalid OpenAI Live nested response")
 		}
-		s.calls.commit(calls, n.Response.ID)
+		s.calls.Commit(calls, n.Response.ID)
 		return genai.RealtimeEvent{Kind: genai.RealtimeEventContentToolCalls, ResponseID: n.Response.ID, Content: genai.RealtimeContent{ToolCalls: calls}}, true, nil
-	case liveNestedFailed, liveNestedIncomplete:
-		s.calls.discard(s.batches[m.DelegationID])
+	case ResponseFailed, ResponseIncomplete:
+		s.calls.Discard(s.batches[m.DelegationID])
 		delete(s.batches, m.DelegationID)
 		re := &genai.RealtimeError{Code: string(n.Type), Message: "OpenAI Live backend response did not complete"}
-		if n.Response != nil {
-			e.ResponseID = n.Response.ID
-			if f := n.Response.Error; f != nil {
-				re.Code, re.Message = f.Code, f.Message
-			}
+		if f := n.Response.Error; f.Code != "" || f.Message != "" {
+			re.Code, re.Message = f.Code, f.Message
 		}
-		return genai.RealtimeEvent{Kind: genai.RealtimeEventError, ResponseID: e.ResponseID, Error: re}, true, nil
-	case liveNestedError:
-		s.calls.discard(s.batches[m.DelegationID])
+		return genai.RealtimeEvent{Kind: genai.RealtimeEventError, ResponseID: n.Response.ID, Error: re}, true, nil
+	case ResponseError:
+		s.calls.Discard(s.batches[m.DelegationID])
 		delete(s.batches, m.DelegationID)
-		return genai.RealtimeEvent{Kind: genai.RealtimeEventError, Error: &genai.RealtimeError{Code: n.Code, Message: n.Message}}, true, nil
+		return genai.RealtimeEvent{Kind: genai.RealtimeEventError, Error: &genai.RealtimeError{Code: cmp.Or(n.ErrorVal.Code, n.Code), Message: n.ErrorVal.Message}}, true, nil
 	default:
 	}
 	return e, true, nil
@@ -636,7 +702,7 @@ func (s *LiveSession) setup(ctx context.Context, start []byte, want *LiveSession
 			if got.ID == "" || len(got.ID) > 256 {
 				return errors.New("invalid OpenAI Live session identity")
 			}
-			if got.Audio.Format != (AudioFormat{}) && got.Audio.Format != want.Audio.Format {
+			if got.Audio.Format != (openaibase.AudioFormat{}) && got.Audio.Format != want.Audio.Format {
 				return errors.New("OpenAI Live did not accept the audio format")
 			}
 			if w := want.Audio.Output; w != nil && got.Audio.Output != nil && got.Audio.Output.Voice != w.Voice {

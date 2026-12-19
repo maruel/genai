@@ -2,9 +2,9 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// Function call correlation shared by the realtime and Live sessions.
+// Function call correlation shared by realtime sessions.
 
-package openaibase
+package realtime
 
 import (
 	"encoding/json/jsontext"
@@ -13,39 +13,42 @@ import (
 	"github.com/maruel/genai"
 )
 
-// toolCalls correlates peer-supplied function calls with the caller's
+// ToolCalls correlates peer-supplied function calls with the caller's
 // results. Calls are admitted one at a time into open batches, committed as a
 // complete batch, then matched and consumed when the caller answers. It bounds
-// pending and open calls to maxTools and remembered call IDs to
-// maxToolHistory. The owner serializes access.
-type toolCalls struct {
+// pending and open calls to maxPending and remembered call IDs to maxHistory.
+// The owner serializes access.
+type ToolCalls struct {
 	names   map[string]struct{}
 	pending map[string]pendingTool
 	// history prevents replayed call IDs from executing twice. Sessions are
 	// bounded; reconnecting is caller policy, never implicit replay.
 	history map[string]struct{}
 	// open counts admitted calls of batches not yet committed or discarded.
-	open int
+	open       int
+	maxPending int
+	maxHistory int
 }
 
-func newToolCalls(names []string) toolCalls {
-	c := toolCalls{pending: map[string]pendingTool{}, history: map[string]struct{}{}}
-	c.setNames(names)
+// NewToolCalls accepts calls to the declared tool names.
+func NewToolCalls(names []string, maxPending, maxHistory int) ToolCalls {
+	c := ToolCalls{pending: map[string]pendingTool{}, history: map[string]struct{}{}, maxPending: maxPending, maxHistory: maxHistory}
+	c.SetNames(names)
 	return c
 }
 
-// setNames replaces the declared tool names.
-func (c *toolCalls) setNames(names []string) {
+// SetNames replaces the declared tool names.
+func (c *ToolCalls) SetNames(names []string) {
 	c.names = make(map[string]struct{}, len(names))
 	for _, n := range names {
 		c.names[n] = struct{}{}
 	}
 }
 
-// admit validates one call against batch, the open batch it joins, and
+// Admit validates one call against batch, the open batch it joins, and
 // returns it.
-func (c *toolCalls) admit(batch []genai.ToolCall, id, name, args string) (genai.ToolCall, error) {
-	if len(c.pending)+c.open >= maxTools || len(c.history)+c.open >= maxToolHistory {
+func (c *ToolCalls) Admit(batch []genai.ToolCall, id, name, args string) (genai.ToolCall, error) {
+	if len(c.pending)+c.open >= c.maxPending || len(c.history)+c.open >= c.maxHistory {
 		return genai.ToolCall{}, errors.New("realtime tool correlation limit reached")
 	}
 	if id == "" || len(id) > 256 || name == "" || !jsontext.Value(args).IsValid() {
@@ -66,8 +69,8 @@ func (c *toolCalls) admit(batch []genai.ToolCall, id, name, args string) (genai.
 	return genai.ToolCall{ID: id, Name: name, Arguments: args}, nil
 }
 
-// commit makes an open batch pending under responseID.
-func (c *toolCalls) commit(batch []genai.ToolCall, responseID string) {
+// Commit makes an open batch pending under responseID.
+func (c *ToolCalls) Commit(batch []genai.ToolCall, responseID string) {
 	c.open -= len(batch)
 	for i := range batch {
 		c.pending[batch[i].ID] = pendingTool{index: i, name: batch[i].Name, responseID: responseID}
@@ -75,14 +78,14 @@ func (c *toolCalls) commit(batch []genai.ToolCall, responseID string) {
 	}
 }
 
-// discard drops an open batch that never authorizes its calls.
-func (c *toolCalls) discard(batch []genai.ToolCall) {
+// Discard drops an open batch that never authorizes its calls.
+func (c *ToolCalls) Discard(batch []genai.ToolCall) {
 	c.open -= len(batch)
 }
 
-// match requires results to answer exactly one pending batch and returns each
+// Match requires results to answer exactly one pending batch and returns each
 // result's position in that batch.
-func (c *toolCalls) match(results []genai.ToolCallResult) ([]int, error) {
+func (c *ToolCalls) Match(results []genai.ToolCallResult) ([]int, error) {
 	order := make([]int, len(results))
 	var batch string
 	for i := range results {
@@ -109,8 +112,8 @@ func (c *toolCalls) match(results []genai.ToolCallResult) ([]int, error) {
 	return order, nil
 }
 
-// consume forgets answered calls.
-func (c *toolCalls) consume(results []genai.ToolCallResult) {
+// Consume forgets answered calls.
+func (c *ToolCalls) Consume(results []genai.ToolCallResult) {
 	for i := range results {
 		delete(c.pending, results[i].ID)
 	}
@@ -120,4 +123,9 @@ type pendingTool struct {
 	index      int
 	name       string
 	responseID string
+}
+
+// Pending reports the number of calls awaiting a result.
+func (c *ToolCalls) Pending() int {
+	return len(c.pending)
 }

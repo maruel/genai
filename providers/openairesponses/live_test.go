@@ -4,7 +4,7 @@
 
 // Tests GPT-Live sessions against a scripted WebSocket peer, without credentials.
 
-package openaibase
+package openairesponses
 
 import (
 	"context"
@@ -23,6 +23,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal/realtimetest"
+	"github.com/maruel/genai/providers/openaibase"
 )
 
 const liveSessionJSON = `{"id":"sess_1","expires_at":1,"model":"gpt-live-1.2","status":"active","audio":{"format":{"type":"audio/pcm","rate":16000},"output":{"voice":"marin"}},"client":null,"delegation":null,"instructions":"Be brief.","store":false}`
@@ -37,7 +38,7 @@ func (n noDial) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func TestConnectLiveSession(t *testing.T) {
 	t.Parallel()
-	wsURL := func(endpoint string) *RealtimeOption {
+	wsURL := func(endpoint string) *openaibase.RealtimeOption {
 		return &RealtimeOption{Endpoint: "ws" + strings.TrimPrefix(endpoint, "http")}
 	}
 	t.Run("error", func(t *testing.T) {
@@ -62,16 +63,16 @@ func TestConnectLiveSession(t *testing.T) {
 					InputTranscriptionPrompt:    "p",
 					InputTranscriptionLanguages: []string{"en"},
 					InputTranscriptionKeywords:  []string{"k"},
-					InputTranscriptionDelay:     TranscriptDelayLow,
+					InputTranscriptionDelay:     openaibase.TranscriptDelayLow,
 					IncludeLogprobs:             true,
-					NoiseReduction:              &NoiseReduction{Type: NoiseNearField},
-					TurnDetection:               &TurnDetection{Type: TurnServerVAD},
+					NoiseReduction:              &openaibase.NoiseReduction{Type: openaibase.NoiseNearField},
+					TurnDetection:               &openaibase.TurnDetection{Type: openaibase.TurnServerVAD},
 					AudioOutputSpeed:            1.2,
 					MaxOutputTokens:             1,
-					Truncation:                  &Truncation{Strategy: TruncationAuto},
-					Tracing:                     &Tracing{Auto: true},
-					ImageDetail:                 DetailHigh,
-					MCPTools:                    []Tool{{Type: ToolMCP, ServerLabel: "s", ServerURL: "https://mcp.example"}},
+					Truncation:                  &openaibase.Truncation{Strategy: openaibase.TruncationAuto},
+					Tracing:                     &openaibase.Tracing{Auto: true},
+					ImageDetail:                 openaibase.DetailHigh,
+					MCPTools:                    []openaibase.Tool{{Type: openaibase.ToolMCP, ServerLabel: "s", ServerURL: "https://mcp.example"}},
 				}}, []string{
 					"RealtimeOption.InputTranscriptionModel",
 					"RealtimeOption.InputTranscriptionPrompt",
@@ -297,6 +298,30 @@ func TestConnectLiveSession(t *testing.T) {
 		if err := s.Send(t.Context(), genai.RealtimeInputContent{Audio: []byte{0, 0}}); !errors.Is(err, io.EOF) {
 			t.Errorf("send after close: %v", err)
 		}
+	})
+	t.Run("unknown nested field", func(t *testing.T) {
+		t.Parallel()
+		endpoint := realtimetest.Peer(t, nil, func(ctx context.Context, ws *websocket.Conn) {
+			if _, _, err := ws.Read(ctx); err != nil {
+				t.Error(err)
+				return
+			}
+			realtimetest.Write(t, ctx, ws, `{"type":"session.started","event_id":"e0","session":`+strings.Replace(liveSessionJSON, `"rate":16000`, `"rate":24000`, 1)+`}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"response.event","event_id":"e","delegation_id":"d1","event":{"type":"response.completed","response":{"id":"resp_1"},"unexpected":1}}`)
+			_, _, _ = ws.Read(ctx)
+		})
+		s, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint))
+		if err != nil {
+			t.Fatal(err)
+		}
+		realtimetest.Close(t, s)
+		for _, err := range s.Receive(t.Context()) {
+			if err == nil || !strings.Contains(err.Error(), "unexpected") {
+				t.Fatalf("got %v, want an unknown field error", err)
+			}
+			return
+		}
+		t.Fatal("no event")
 	})
 	t.Run("tools", func(t *testing.T) {
 		t.Parallel()

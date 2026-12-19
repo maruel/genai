@@ -100,8 +100,7 @@ func (o *GenOptionText) Validate() error {
 }
 
 // RealtimeSession is the concrete OpenAI realtime session returned by
-// ConnectRealtime, except for GPT-Live models, which return
-// [*openaibase.LiveSession].
+// ConnectRealtime, except for GPT-Live models, which return [*LiveSession].
 type RealtimeSession = openaibase.Session
 
 // RealtimeOption configures OpenAI Realtime beyond the portable session contract.
@@ -1071,11 +1070,14 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 // explicit model and HTTP authentication transport. It uses the shared OpenAI
 // realtime implementation; see [openaibase.ConnectRealtimeSession].
 //
-// A gpt-live-* conversation model opens over /v1/live/sessions instead; see
-// [openaibase.ConnectLiveSession].
+// A GPT-Live conversation model opens over /v1/live/sessions instead; see
+// [ConnectLiveSession].
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	if c.auth == AuthCodex {
 		return nil, &base.ErrNotSupported{}
+	}
+	if isLiveModel(c.ModelID()) {
+		return ConnectLiveSession(ctx, c.HTTPClient(), c.ModelID(), opts...)
 	}
 	s, err := openaibase.ConnectRealtimeSession(ctx, c.HTTPClient(), c.ModelID(), opts...)
 	if err != nil {

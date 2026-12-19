@@ -40,12 +40,12 @@
 - In record mode, `websocketrecord.Recorder.Close` waits up to 2 seconds for
   open connections to end before it cancels them, so a client's final message
   reaches the fixture. `Discard` still cancels them at once.
-- openairesponses and openaichat `ConnectRealtime` open `gpt-live-*`
+- openairesponses `ConnectRealtime` opens `gpt-live-*`
   conversation models, such as `gpt-live-1.2`, over OpenAI's full-duplex
   `/v1/live/sessions` WebSocket instead of `/v1/realtime`, which rejects them;
   `gpt-live-transcribe` keeps its `/v1/realtime` transcription path. The
-  engine is `openaibase.ConnectLiveSession`, and the session is an
-  `*openaibase.LiveSession` reporting `genai.RealtimeTurnDuplex` without
+  engine is `openairesponses.ConnectLiveSession`, and the session is an
+  `*openairesponses.LiveSession` reporting `genai.RealtimeTurnDuplex` without
   `RealtimeCapabilities.TurnEvents`. Text with
   Generate prompts the model through `session.instructions.append`; text
   without Generate adds silent context through `session.thinking.append`.

@@ -34,6 +34,7 @@ verify: custom-gcl
 	@files=$$(git ls-files '*.sh' 'scripts/hooks/*'); [ -z "$$files" ] || go tool shfmt -d $$files
 	@go tool addlicense -ignore '.venv/**' -ignore '.ruff_cache/**' -ignore 'examples/**' -ignore '**/testdata/**' -check .
 	@uv run --locked python scripts/lint_binaries.py
+	@uv run --locked python scripts/lint_recordings.py
 	@uv run --locked python scripts/update_agents_file_index.py --check
 	@uv run --locked python -m unittest discover -s providers/claudecode -p 'test_*.py'
 

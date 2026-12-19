@@ -21,6 +21,8 @@ fi
 
 uv run --locked python scripts/lint_binaries.py
 
+uv run --locked python scripts/lint_recordings.py
+
 uv run --locked python scripts/update_agents_file_index.py --check
 
 declare -a unformatted=()

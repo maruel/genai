@@ -1,0 +1,63 @@
+[
+  {
+    "probe": "setup"
+  },
+  {
+    "probe": "text"
+  },
+  {
+    "probe": "reuse"
+  },
+  {
+    "probe": "cancellation"
+  },
+  {
+    "probe": "audio"
+  },
+  {
+    "probe": "image",
+    "skipped": true,
+    "reason": "session does not accept image input"
+  },
+  {
+    "probe": "tools"
+  },
+  {
+    "probe": "audio_tool"
+  },
+  {
+    "probe": "input_transcript",
+    "skipped": true,
+    "reason": "llama.cpp realtime conversation settings: not supported: RealtimeOptionAudio.InputTranscription"
+  },
+  {
+    "probe": "output_rate_8000",
+    "skipped": true,
+    "reason": "llama.cpp realtime output is the model's native rate, see Info().OutputFormat: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_16000",
+    "skipped": true,
+    "reason": "llama.cpp realtime output is the model's native rate, see Info().OutputFormat: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_22050",
+    "skipped": true,
+    "reason": "llama.cpp realtime output is the model's native rate, see Info().OutputFormat: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_44100",
+    "skipped": true,
+    "reason": "llama.cpp realtime output is the model's native rate, see Info().OutputFormat: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_48000",
+    "skipped": true,
+    "reason": "llama.cpp realtime output is the model's native rate, see Info().OutputFormat: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "catalog_voice",
+    "skipped": true,
+    "reason": "not supported: RealtimeOptionAudio.Voice"
+  }
+]

@@ -105,6 +105,76 @@ func TestRealtimeOptionTools(t *testing.T) {
 	})
 }
 
+func TestRealtimeSessionInfo(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
+		info := func(td genai.RealtimeTurnDetection, c genai.RealtimeCapabilities, mods ...genai.Modality) genai.RealtimeSessionInfo {
+			return genai.RealtimeSessionInfo{
+				InputFormat:     genai.AudioFormat{SampleRate: 16000},
+				OutputFormat:    genai.AudioFormat{SampleRate: 24000},
+				InputModalities: mods,
+				TurnDetection:   td,
+				Capabilities:    c,
+			}
+		}
+		turns := genai.RealtimeCapabilities{TurnEvents: true}
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
+			textOnly := info(genai.RealtimeTurnManual, turns, genai.ModalityText)
+			textOnly.OutputFormat = genai.AudioFormat{}
+			for name, v := range map[string]genai.RealtimeSessionInfo{
+				"manual":    info(genai.RealtimeTurnManual, genai.RealtimeCapabilities{AudioCommit: true, TurnEvents: true}, genai.ModalityAudio, genai.ModalityImage, genai.ModalityText),
+				"server":    info(genai.RealtimeTurnServer, turns, genai.ModalityAudio),
+				"duplex":    info(genai.RealtimeTurnDuplex, genai.RealtimeCapabilities{}, genai.ModalityAudio),
+				"no output": textOnly,
+			} {
+				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
+					if err := v.Validate(); err != nil {
+						t.Fatal(err)
+					}
+				})
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
+			badIn := info(genai.RealtimeTurnServer, turns, genai.ModalityAudio)
+			badIn.InputFormat = genai.AudioFormat{}
+			badOut := info(genai.RealtimeTurnServer, turns, genai.ModalityAudio)
+			badOut.OutputFormat = genai.AudioFormat{SampleRate: -1}
+			for _, tc := range []struct {
+				name string
+				info genai.RealtimeSessionInfo
+				want string
+			}{
+				{"input format", badIn, "input format: sample rate must be positive"},
+				{"output format", badOut, "output format: sample rate must be positive"},
+				{"no input", info(genai.RealtimeTurnServer, turns), "input modalities: session states no accepted input"},
+				{"unsupported input", info(genai.RealtimeTurnServer, turns, genai.ModalityAudio, genai.ModalityVideo), `input modalities: unsupported "video"`},
+				{"duplicate input", info(genai.RealtimeTurnServer, turns, genai.ModalityAudio, genai.ModalityAudio), `input modalities: duplicate "audio"`},
+				{"empty turn detection", info("", turns, genai.ModalityAudio), `turn detection: must be "manual", "server" or "duplex", got ""`},
+				{"manual without turn events", info(genai.RealtimeTurnManual, genai.RealtimeCapabilities{}, genai.ModalityAudio), "capabilities: a manual session does not report TurnEvents"},
+				{"server without turn events", info(genai.RealtimeTurnServer, genai.RealtimeCapabilities{}, genai.ModalityAudio), "capabilities: a server session does not report TurnEvents"},
+				{"duplex audio commit", info(genai.RealtimeTurnDuplex, genai.RealtimeCapabilities{AudioCommit: true}, genai.ModalityAudio), "capabilities: a duplex session reports AudioCommit"},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
+					if err := tc.info.Validate(); err == nil || err.Error() != tc.want {
+						t.Fatalf("err=%v, want %q", err, tc.want)
+					}
+				})
+			}
+		})
+	})
+}
+
 func TestRealtimeContent(t *testing.T) {
 	t.Parallel()
 

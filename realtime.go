@@ -35,7 +35,8 @@ import (
 type RealtimeSession interface {
 	io.Closer
 	// Info returns immutable native formats, accepted input kinds, configured
-	// features, and accepted operations after setup.
+	// features, and accepted operations after setup. The result must satisfy
+	// [RealtimeSessionInfo.Validate].
 	Info() RealtimeSessionInfo
 	// Send applies one complete command to the session and writes it to the
 	// provider. It rejects invalid, unsupported, and out-of-order commands before
@@ -342,6 +343,48 @@ type RealtimeSessionInfo struct {
 	// [RealtimeTurnDuplex] for a full-duplex model.
 	TurnDetection RealtimeTurnDetection
 	Capabilities  RealtimeCapabilities
+}
+
+// Validate checks the invariants every [RealtimeSession.Info] must satisfy:
+// valid formats, at least one distinct supported input kind, an accepted turn
+// mode, [RealtimeCapabilities.TurnEvents] for a [RealtimeTurnManual] or
+// [RealtimeTurnServer] session, and no [RealtimeCapabilities.AudioCommit] for a
+// [RealtimeTurnDuplex] session.
+func (i *RealtimeSessionInfo) Validate() error {
+	if err := i.InputFormat.Validate(); err != nil {
+		return fmt.Errorf("input format: %w", err)
+	}
+	if i.OutputFormat != (AudioFormat{}) {
+		if err := i.OutputFormat.Validate(); err != nil {
+			return fmt.Errorf("output format: %w", err)
+		}
+	}
+	if len(i.InputModalities) == 0 {
+		return errors.New("input modalities: session states no accepted input")
+	}
+	for j, m := range i.InputModalities {
+		switch m {
+		case ModalityAudio, ModalityImage, ModalityText:
+		default:
+			return fmt.Errorf("input modalities: unsupported %q", m)
+		}
+		if slices.Contains(i.InputModalities[:j], m) {
+			return fmt.Errorf("input modalities: duplicate %q", m)
+		}
+	}
+	switch i.TurnDetection {
+	case RealtimeTurnManual, RealtimeTurnServer:
+		if !i.Capabilities.TurnEvents {
+			return fmt.Errorf("capabilities: a %s session does not report TurnEvents", i.TurnDetection)
+		}
+		return nil
+	case RealtimeTurnDuplex:
+		if i.Capabilities.AudioCommit {
+			return errors.New("capabilities: a duplex session reports AudioCommit")
+		}
+		return nil
+	}
+	return fmt.Errorf("turn detection: must be %q, %q or %q, got %q", RealtimeTurnManual, RealtimeTurnServer, RealtimeTurnDuplex, i.TurnDetection)
 }
 
 // RealtimeInput is one command sent to [RealtimeSession]. Only the types in this

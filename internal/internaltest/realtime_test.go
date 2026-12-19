@@ -9,6 +9,7 @@ package internaltest
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -130,33 +131,99 @@ func TestRetainFailedRecording(t *testing.T) {
 	}
 }
 
-func TestRealtimeRecorderRefusalWithoutFixture(t *testing.T) {
-	t.Setenv("RECORD", "")
-	dir := t.TempDir()
-	p := &refusingProvider{}
-	r := &RealtimeRecorder{
-		Provider: p,
-		T:        t,
-		Target:   "ws://127.0.0.1:1/",
-		Dir:      dir,
-		Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
-			p.endpoints = append(p.endpoints, endpoint)
-			return opts
-		},
-	}
-	_, err := r.ConnectRealtime(smoke.WithRealtimeSessionName(t.Context(), "setup"), genai.RealtimeTurnManual)
-	if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
-		t.Fatalf("ConnectRealtime() = %v, want ErrNotSupported", err)
-	}
-	if !slices.Equal(p.endpoints, []string{deadEndpoint}) {
-		t.Fatalf("endpoints = %q", p.endpoints)
-	}
-	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
-		t.Fatalf("fixtures = %v, %v", entries, err)
-	}
-	if r.opened["setup"] != 1 {
-		t.Fatalf("opened = %v", r.opened)
-	}
+func TestRealtimeRecorder(t *testing.T) {
+	// The parents stay serial: CheckRealtimeProbes/error/missing sets RECORD.
+	t.Run("ConnectRealtime", func(t *testing.T) { //nolint:paralleltest // See above.
+		t.Run("refusal before dialing leaves no fixture", func(t *testing.T) { //nolint:paralleltest // See above.
+			for _, updating := range []bool{false, true} {
+				t.Run(fmt.Sprintf("updating=%t", updating), func(t *testing.T) {
+					t.Parallel()
+					dir := t.TempDir()
+					p := &refusingProvider{}
+					r := &RealtimeRecorder{
+						Provider: p,
+						T:        t,
+						Target:   "ws://127.0.0.1:1/",
+						Dir:      dir,
+						Updating: updating,
+						Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
+							p.endpoints = append(p.endpoints, endpoint)
+							return opts
+						},
+					}
+					_, err := r.ConnectRealtime(smoke.WithRealtimeSessionName(t.Context(), "setup"), genai.RealtimeTurnManual)
+					if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
+						t.Fatalf("ConnectRealtime() = %v, want ErrNotSupported", err)
+					}
+					if !slices.Equal(p.endpoints, []string{deadEndpoint}) {
+						t.Fatalf("endpoints = %q", p.endpoints)
+					}
+					if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
+						t.Fatalf("fixtures = %v, %v", entries, err)
+					}
+					if r.opened["setup"] != 1 {
+						t.Fatalf("opened = %v", r.opened)
+					}
+				})
+			}
+		})
+	})
+	t.Run("CheckRealtimeProbes", func(t *testing.T) {
+		probes := []smoke.RealtimeProbeResult{
+			{Probe: smoke.RealtimeProbeSetup},
+			{Probe: smoke.RealtimeProbeImage, Skipped: true, Reason: "session does not accept image input"},
+		}
+		check := func(t *testing.T, dir string, updating bool, got []smoke.RealtimeProbeResult) []string {
+			tb := &errorsTB{TB: t}
+			r := &RealtimeRecorder{T: tb, Dir: dir, Updating: updating}
+			r.CheckRealtimeProbes(got)
+			return tb.errs
+		}
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			if errs := check(t, dir, true, probes); len(errs) != 0 {
+				t.Fatal(errs)
+			}
+			if errs := check(t, dir, false, probes); len(errs) != 0 {
+				t.Fatal(errs)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Run("missing", func(t *testing.T) {
+				// RECORD writes a missing file instead of failing.
+				t.Setenv("RECORD", "")
+				dir := t.TempDir()
+				if errs := check(t, dir, false, probes); len(errs) != 1 {
+					t.Fatalf("errors = %q", errs)
+				}
+				if _, err := os.Stat(filepath.Join(dir, RealtimeProbesFile)); !errors.Is(err, fs.ErrNotExist) {
+					t.Fatalf("replay wrote the outcomes: %v", err)
+				}
+			})
+			t.Run("different", func(t *testing.T) {
+				t.Parallel()
+				dir := t.TempDir()
+				check(t, dir, true, probes)
+				failed := slices.Clone(probes)
+				failed[1] = smoke.RealtimeProbeResult{Probe: smoke.RealtimeProbeImage, Failed: true, Reason: "timeout"}
+				if errs := check(t, dir, false, failed); len(errs) != 1 {
+					t.Fatalf("errors = %q", errs)
+				}
+			})
+		})
+	})
+}
+
+// errorsTB collects Errorf calls instead of failing the test.
+type errorsTB struct {
+	testing.TB
+
+	errs []string
+}
+
+func (e *errorsTB) Errorf(format string, args ...any) {
+	e.errs = append(e.errs, fmt.Sprintf(format, args...))
 }
 
 // refusingProvider refuses every realtime session before dialing.

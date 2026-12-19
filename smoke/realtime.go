@@ -93,14 +93,14 @@ func RealtimeProbeOutputRate(rate int) RealtimeProbe {
 
 // RealtimeProbeResult is the capability-gated outcome of one core probe.
 type RealtimeProbeResult struct {
-	Probe RealtimeProbe
+	Probe RealtimeProbe `json:"probe"`
 	// Skipped reports that the session's reported capabilities exclude the probe.
-	Skipped bool
+	Skipped bool `json:"skipped,omitzero"`
 	// Failed reports that the probe ran and did not pass. The image and
 	// audio-tool probes are optional and report failure instead of failing the run.
-	Failed bool
+	Failed bool `json:"failed,omitzero"`
 	// Reason explains a skipped or failed probe.
-	Reason string
+	Reason string `json:"reason,omitzero"`
 }
 
 // RealtimeReport reports what [RunRealtime] observed.
@@ -155,6 +155,16 @@ type RealtimeReport struct {
 type RealtimeReplay interface {
 	// IsReplay reports whether the session replays a recording.
 	IsReplay() bool
+}
+
+// RealtimeProbeChecker is implemented by a provider that checks the probe
+// outcomes of [RunRealtimeScenario], such as a recorder that compares a replay
+// with the recorded run. A failed or skipped probe does not fail the scenario,
+// so only the outcomes tell a probe that fails differently from the recording.
+type RealtimeProbeChecker interface {
+	// CheckRealtimeProbes receives the outcomes of a scenario whose probes all
+	// ran, in execution order.
+	CheckRealtimeProbes(probes []RealtimeProbeResult)
 }
 
 // WithRealtimeSessionName returns a copy of ctx that names the realtime
@@ -240,7 +250,7 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 		}
 	}()
 	info := s.Info()
-	if err := realtimeValidateInfo(&info); err != nil {
+	if err := info.Validate(); err != nil {
 		return report, fmt.Errorf("probe %s: %w", RealtimeProbeSetup, err)
 	}
 	report.Info = info
@@ -296,7 +306,7 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 		report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeImage, Skipped: true, Reason: ierr.Error()})
 	} else {
 		iinfo := is.Info()
-		if ierr := realtimeValidateInfo(&iinfo); ierr != nil {
+		if ierr := iinfo.Validate(); ierr != nil {
 			return report, errors.Join(fmt.Errorf("probe %s: %w", RealtimeProbeImage, ierr), is.Close())
 		}
 		iev := newRealtimeEvents(ctx, is, &report)
@@ -408,7 +418,7 @@ func realtimeCatalogVoice(ctx context.Context, f RealtimeSessionFactory, report 
 		return res, nil
 	}
 	info := s.Info()
-	err = realtimeValidateInfo(&info)
+	err = info.Validate()
 	var ev *realtimeEvents
 	if err == nil {
 		ev = newRealtimeEvents(ctx, s, report)
@@ -459,7 +469,7 @@ func realtimeOutputRate(ctx context.Context, f RealtimeSessionFactory, report *R
 		return res, nil
 	}
 	info := s.Info()
-	if err = realtimeValidateInfo(&info); err == nil && info.OutputFormat.SampleRate != rate {
+	if err = info.Validate(); err == nil && info.OutputFormat.SampleRate != rate {
 		err = fmt.Errorf("probe %s: session reports %d Hz output", probe, info.OutputFormat.SampleRate)
 	}
 	if err == nil {
@@ -526,7 +536,7 @@ func realtimeInputTranscript(ctx context.Context, f RealtimeSessionFactory, repo
 		return res, fmt.Errorf("probe %s: %w", RealtimeProbeInputTranscript, err)
 	}
 	info := s.Info()
-	if err := realtimeValidateInfo(&info); err != nil {
+	if err := info.Validate(); err != nil {
 		return res, errors.Join(fmt.Errorf("probe %s: %w", RealtimeProbeInputTranscript, err), s.Close())
 	}
 	tctx, cancel := context.WithTimeout(ctx, realtimeInputTranscriptWait)
@@ -549,7 +559,9 @@ func realtimeInputTranscript(ctx context.Context, f RealtimeSessionFactory, repo
 		_, timedOut, err = ev.awaitUntil(RealtimeProbeInputTranscript, timer, func(e *genai.RealtimeEvent) bool {
 			return e.Kind == genai.RealtimeEventTranscriptInput && e.Content.Final
 		}, nil)
-		if timedOut {
+		// A live wait ends at the deadline of tctx instead. Both mean that the
+		// transcript never came, so a replay reports what the recording did.
+		if timedOut || (err != nil && tctx.Err() != nil && ctx.Err() == nil) {
 			err = fmt.Errorf("probe %s: no final input transcript", RealtimeProbeInputTranscript)
 		}
 	}
@@ -622,6 +634,8 @@ func RealtimeSupported(ctx context.Context, c genai.Provider) (ok bool, reason s
 // catalogVoice, when set, names a voice from the provider's voice-listing
 // catalog for [RealtimeProbeCatalogVoice]; empty skips the probe.
 // Each session is named after its probe with [WithRealtimeSessionName].
+// When c, or a provider it wraps through [genai.ProviderUnwrap], implements
+// [RealtimeProbeChecker], it receives the probe outcomes once every probe ran.
 // A previously recorded tool result must keep passing. A model that never
 // recorded one records a failed audio probe instead of failing the run. A Flaky
 // result stays Flaky across later passes and failures.
@@ -680,6 +694,17 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, cat
 	usage = report.Usage
 	if err != nil {
 		return sc, usage, err
+	}
+	for p := c; p != nil; {
+		if k, ok := p.(RealtimeProbeChecker); ok {
+			k.CheckRealtimeProbes(report.Probes)
+			break
+		}
+		u, ok := p.(genai.ProviderUnwrap)
+		if !ok {
+			break
+		}
+		p = u.Unwrap()
 	}
 	if report.Reasoning != reason {
 		internal.Logger(ctx).DebugContext(ctx, "realtime reasoning mode", "declared", reason, "measured", report.Reasoning)
@@ -862,46 +887,6 @@ const realtimeDuplexToolTail = 10 * time.Second
 // realtimeDuplexSilence returns d of mono PCM16 silence at rate Hz.
 func realtimeDuplexSilence(rate int, d time.Duration) []byte {
 	return make([]byte, int(d/time.Millisecond)*rate/1000*2)
-}
-
-// realtimeValidateInfo checks the formats, the input kinds, and the turn mode the
-// session accepted.
-func realtimeValidateInfo(info *genai.RealtimeSessionInfo) error {
-	if err := info.InputFormat.Validate(); err != nil {
-		return fmt.Errorf("input format: %w", err)
-	}
-	// A zero output format means the session generates no audio.
-	if info.OutputFormat != (genai.AudioFormat{}) {
-		if err := info.OutputFormat.Validate(); err != nil {
-			return fmt.Errorf("output format: %w", err)
-		}
-	}
-	if len(info.InputModalities) == 0 {
-		return errors.New("input modalities: session states no accepted input")
-	}
-	for i, m := range info.InputModalities {
-		switch m {
-		case genai.ModalityAudio, genai.ModalityImage, genai.ModalityText:
-		default:
-			return fmt.Errorf("input modalities: unsupported %q", m)
-		}
-		if slices.Contains(info.InputModalities[:i], m) {
-			return fmt.Errorf("input modalities: duplicate %q", m)
-		}
-	}
-	switch info.TurnDetection {
-	case genai.RealtimeTurnManual, genai.RealtimeTurnServer:
-		if !info.Capabilities.TurnEvents {
-			return fmt.Errorf("capabilities: a %s session does not report TurnEvents", info.TurnDetection)
-		}
-		return nil
-	case genai.RealtimeTurnDuplex:
-		if info.Capabilities.AudioCommit {
-			return errors.New("capabilities: a duplex session reports AudioCommit")
-		}
-		return nil
-	}
-	return fmt.Errorf("turn detection: must be %q, %q or %q, got %q", genai.RealtimeTurnManual, genai.RealtimeTurnServer, genai.RealtimeTurnDuplex, info.TurnDetection)
 }
 
 // realtimePrompt sends in, which requests a reply. A duplex session then
@@ -1116,7 +1101,7 @@ func openRealtimeToolSession(ctx context.Context, f RealtimeSessionFactory, prob
 		return nil, genai.RealtimeSessionInfo{}, err.Error(), nil //nolint:nilerr // A rejected tool setup is a skipped capability.
 	}
 	info := s.Info()
-	if err := realtimeValidateInfo(&info); err != nil {
+	if err := info.Validate(); err != nil {
 		return nil, info, "", errors.Join(fmt.Errorf("probe %s: %w", probe, err), s.Close())
 	}
 	if !info.Capabilities.ToolResults {
@@ -1240,7 +1225,7 @@ func realtimeToolAnswer(probe RealtimeProbe, ev *realtimeEvents, calls *genai.Re
 			return err
 		}
 		if timedOut {
-			return fmt.Errorf("probe %s: tool result transcript %q does not contain %q within %v", probe, transcript.String()+text.String(), realtimeToolCode, ev.toolWait())
+			return fmt.Errorf("probe %s: tool result transcript %q does not contain %q before the tool wait ended", probe, transcript.String()+text.String(), realtimeToolCode)
 		}
 		return ev.awaitTurnEnd(probe, nil, nil)
 	}
@@ -1393,7 +1378,7 @@ func (e *realtimeEvents) awaitToolCalls(probe RealtimeProbe) (genai.RealtimeEven
 	defer timer.Stop()
 	calls, timedOut, err := e.awaitUntil(probe, timer.C, realtimeToolCalls, nil)
 	if timedOut {
-		return calls, fmt.Errorf("probe %s: no tool call within %v", probe, e.toolWait())
+		return calls, fmt.Errorf("probe %s: no tool call before the tool wait ended", probe)
 	}
 	return calls, err
 }
@@ -1481,7 +1466,7 @@ func (e *realtimeEvents) awaitTurnEnd(probe RealtimeProbe, visit func(*genai.Rea
 		}
 		timer.Reset(e.quiet)
 	}
-	return fmt.Errorf("probe %s: %d events without a quiet %v", probe, realtimeEventBudget, e.quiet)
+	return fmt.Errorf("probe %s: %d events without a quiet window", probe, realtimeEventBudget)
 }
 
 // awaitUntil is await bounded by timer; timedOut reports that timer fired before

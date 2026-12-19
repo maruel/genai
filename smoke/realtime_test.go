@@ -1271,37 +1271,7 @@ func TestRunRealtime(t *testing.T) {
 			}
 		})
 
-		t.Run("output format", func(t *testing.T) {
-			t.Parallel()
-
-			f := newFakeRealtimeFactory(t)
-			f.info.OutputFormat = genai.AudioFormat{SampleRate: -1}
-			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "probe setup") {
-				t.Fatalf("err=%v", err)
-			}
-		})
-
-		t.Run("input modalities", func(t *testing.T) {
-			t.Parallel()
-
-			for name, mods := range map[string][]genai.Modality{
-				"empty":       nil,
-				"unsupported": {genai.ModalityAudio, genai.ModalityVideo},
-				"duplicate":   {genai.ModalityAudio, genai.ModalityAudio},
-			} {
-				t.Run(name, func(t *testing.T) {
-					t.Parallel()
-
-					f := newFakeRealtimeFactory(t)
-					f.info.InputModalities = mods
-					if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "input modalities") {
-						t.Fatalf("err=%v", err)
-					}
-				})
-			}
-		})
-
-		t.Run("empty turn detection", func(t *testing.T) {
+		t.Run("invalid info", func(t *testing.T) {
 			t.Parallel()
 
 			f := newFakeRealtimeFactory(t)
@@ -1312,37 +1282,6 @@ func TestRunRealtime(t *testing.T) {
 			}
 			if len(report.Probes) != 0 {
 				t.Fatalf("probes=%v", report.Probes)
-			}
-		})
-
-		t.Run("no turn events", func(t *testing.T) {
-			t.Parallel()
-
-			for _, mode := range []genai.RealtimeTurnDetection{genai.RealtimeTurnManual, genai.RealtimeTurnServer} {
-				t.Run(string(mode), func(t *testing.T) {
-					t.Parallel()
-
-					f := newFakeRealtimeFactory(t)
-					f.info.TurnDetection = mode
-					f.info.Capabilities.TurnEvents = false
-					report, err := smoke.RunRealtime(t.Context(), f.open)
-					if err == nil || !strings.Contains(err.Error(), "TurnEvents") {
-						t.Fatalf("err=%v", err)
-					}
-					if len(report.Probes) != 0 {
-						t.Fatalf("probes=%v", report.Probes)
-					}
-				})
-			}
-		})
-
-		t.Run("duplex audio commit", func(t *testing.T) {
-			t.Parallel()
-
-			f := newFakeDuplexFactory(t)
-			f.info.Capabilities.AudioCommit = true
-			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "AudioCommit") {
-				t.Fatalf("err=%v", err)
 			}
 		})
 

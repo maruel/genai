@@ -107,6 +107,10 @@ by placing fake executables on `PATH`.
   failed cassettes). For surgical re-recording, delete the specific cassette files that need updating, then
   run `RECORD=failure_only go test ./<directory>`.
 - Use `-run` to scope recording to specific tests.
+- A realtime scenario also stores its probe outcomes (passed, skipped or failed, with the reason) in
+  `Realtime-probes.json` beside its `Realtime-*.ndjson` sessions. A replay fails when an outcome differs.
+  The run that records a session rewrites the file. When a code change alters an outcome while the sessions
+  still replay, delete only that file, rerun with `RECORD=failure_only` and review the diff.
 - When recording smoketests against live APIs, run fewer models at a time (use `-run`) to avoid exceeding
   the default 10-minute `go test` timeout. Reasoning models in particular can generate tens of thousands
   of tokens per test, making a full recording run take 20+ minutes.

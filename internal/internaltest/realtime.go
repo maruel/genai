@@ -8,6 +8,7 @@ package internaltest
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -23,6 +24,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
@@ -42,14 +44,23 @@ import (
 // leaves the other fixtures in place. Mutation adds the recording proxy
 // endpoint to opts before the provider connects.
 //
-// When Updating is true, existing fixtures are replaced, and a session is
-// recorded even where no fixture exists. Otherwise a call that the provider
-// refuses before dialing returns the refusal without a fixture, and any other
-// missing fixture fails unless RECORD is set. Set it from [UpdatingRecordings] so that cassettes
+// A call that the provider refuses before dialing returns the refusal without a
+// fixture. When Updating is true, existing fixtures are replaced, and a session
+// is recorded even where no fixture exists. Otherwise a missing fixture fails
+// unless RECORD is set. Set Updating from [UpdatingRecordings] so that cassettes
 // follow RECORD and not -update-scoreboard, which only refreshes the scoreboard.
-// A failed session keeps its recording as Realtime-<name>.failed.ndjson. Audio
-// payloads are replaced with a two-byte marker so fixtures stay small; event
-// structure and transcripts are preserved.
+// A session whose Info fails [genai.RealtimeSessionInfo.Validate] fails the
+// test. A failed session keeps its recording as
+// Realtime-<name>.failed.ndjson. Audio payloads are replaced with a two-byte
+// marker so fixtures stay small; event structure and transcripts are preserved.
+//
+// It implements [smoke.RealtimeProbeChecker]: the probe outcomes of a
+// scenario are a fixture too, [RealtimeProbesFile] in [RealtimeRecorder.Dir]. A
+// run that recorded a session, or that runs with [RealtimeRecorder.Updating],
+// writes them. A replay compares them and
+// fails the test when they differ; a missing file fails unless RECORD is set,
+// which writes it from the replay. Delete the file and run with
+// RECORD=failure_only to accept the outcomes of a changed probe.
 type RealtimeRecorder struct {
 	genai.Provider
 
@@ -68,6 +79,8 @@ type RealtimeRecorder struct {
 	mu sync.Mutex
 	// opened counts the sessions opened under each name.
 	opened map[string]int
+	// live reports that a session was recorded instead of replayed.
+	live bool
 }
 
 // ConnectRealtime implements [genai.Provider].
@@ -90,30 +103,36 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 		if err := os.Remove(path + ".ndjson"); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, fmt.Errorf("remove realtime recording: %w", err)
 		}
-	} else if _, err := os.Stat(path + ".ndjson"); errors.Is(err, fs.ErrNotExist) {
-		// A refusal before dialing needs no fixture. Asking with an endpoint that
-		// cannot connect tells it apart from a session without risking a live call.
-		if r.Mutation != nil {
-			if _, err := r.Provider.ConnectRealtime(ctx, r.Mutation(slices.Clone(opts), deadEndpoint)...); err != nil {
-				if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
-					return nil, err
-				}
+	}
+	// A refusal before dialing needs no fixture. Asking with an endpoint that
+	// cannot connect tells it apart from a session without risking a live call.
+	if _, err := r.Provider.ConnectRealtime(ctx, r.Mutation(slices.Clone(opts), deadEndpoint)...); err != nil {
+		if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
+			return nil, err
+		}
+	}
+	if !r.Updating {
+		if _, err := os.Stat(path + ".ndjson"); errors.Is(err, fs.ErrNotExist) {
+			// A missing fixture means the flow opens a session it did not open
+			// when recorded. Failing says so; skipping would make a gap look like
+			// a confirmation. Recording takes a deliberate RECORD so a flow change
+			// cannot turn into a live call.
+			if os.Getenv("RECORD") == "" {
+				r.T.Fatalf("missing realtime recording %s; record it with RECORD=failure_only scoped to this model", path+".ndjson")
 			}
+		} else if err != nil {
+			return nil, fmt.Errorf("stat realtime recording: %w", err)
 		}
-		// A missing fixture means the flow opens a session it did not open when
-		// recorded. Failing says so; skipping would make a gap look like a
-		// confirmation. Recording takes a deliberate RECORD so a flow change cannot
-		// turn into a live call.
-		if os.Getenv("RECORD") == "" {
-			r.T.Fatalf("missing realtime recording %s; record it with RECORD=failure_only scoped to this model", path+".ndjson")
-		}
-	} else if err != nil {
-		return nil, fmt.Errorf("stat realtime recording: %w", err)
 	}
 	markRecording(r.T, path+".ndjson")
 	rec, err := websocketrecord.New(path)
 	if err != nil {
 		return nil, err
+	}
+	if !rec.IsReplay() {
+		r.mu.Lock()
+		r.live = true
+		r.mu.Unlock()
 	}
 	rec.Normalize = MaskRealtimeAudio
 	if n := r.Normalize; n != nil {
@@ -133,9 +152,6 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 	})
 	if err := rec.Start(r.Target); err != nil {
 		return nil, errors.Join(err, rec.Discard())
-	}
-	if r.Mutation == nil {
-		return nil, errors.Join(errors.New("realtime recorder requires an endpoint mutation"), rec.Discard())
 	}
 	opts = r.Mutation(opts, rec.WSURL())
 	s, err := r.Provider.ConnectRealtime(ctx, opts...)
@@ -159,10 +175,51 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 		}
 		return nil, err
 	}
+	// Every recorded session of every provider passes here, including those a
+	// provider test opens without smoke.
+	info := s.Info()
+	if err := info.Validate(); err != nil {
+		r.T.Errorf("realtime session info: %v", err)
+	}
 	if rec.IsReplay() {
 		return &replaySession{RealtimeSession: s}, nil
 	}
 	return s, nil
+}
+
+// CheckRealtimeProbes implements [smoke.RealtimeProbeChecker].
+func (r *RealtimeRecorder) CheckRealtimeProbes(probes []smoke.RealtimeProbeResult) {
+	path := filepath.Join(r.Dir, RealtimeProbesFile)
+	markRecording(r.T, path)
+	r.mu.Lock()
+	live := r.live
+	r.mu.Unlock()
+	if !live && !r.Updating {
+		raw, err := os.ReadFile(path) //nolint:gosec // Fixture in the test's directory.
+		switch {
+		case err == nil:
+			var want []smoke.RealtimeProbeResult
+			if err := json.Unmarshal(raw, &want, json.RejectUnknownMembers(true)); err != nil {
+				r.T.Fatalf("decode %s: %v", path, err)
+			}
+			if diff := cmp.Diff(want, probes); diff != "" {
+				r.T.Errorf("realtime probe outcomes differ from %s (-recorded +replayed):\n%s", path, diff)
+			}
+			return
+		case !errors.Is(err, fs.ErrNotExist):
+			r.T.Fatal(err)
+		case os.Getenv("RECORD") == "":
+			r.T.Errorf("missing realtime probe outcomes %s; record them with RECORD=failure_only scoped to this model", path)
+			return
+		}
+	}
+	raw, err := json.Marshal(probes, internal.JSONMarshalOptions, jsontext.Multiline(true), jsontext.WithIndent("  "))
+	if err != nil {
+		r.T.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(raw, '\n'), 0o600); err != nil {
+		r.T.Fatal(err)
+	}
 }
 
 // deadEndpoint refuses connections, so a provider that accepts its options
@@ -173,6 +230,10 @@ const deadEndpoint = "ws://127.0.0.1:1/"
 func (r *RealtimeRecorder) Unwrap() genai.Provider {
 	return r.Provider
 }
+
+// RealtimeProbesFile is the name of the file, in [RealtimeRecorder.Dir], that
+// holds the probe outcomes of the recorded scenario.
+const RealtimeProbesFile = "Realtime-probes.json"
 
 // BackgroundToolTurn asks s for a call of the non-blocking tool with prompt and
 // requires the call's turn to end before the result; earlier filler turns do

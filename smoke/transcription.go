@@ -90,7 +90,7 @@ func transcribe(ctx context.Context, c genai.Provider, lang string) (info genai.
 
 func transcribeSession(ctx context.Context, s genai.RealtimeSession) (final string, drafts bool, err error) {
 	info := s.Info()
-	if err := realtimeValidateInfo(&info); err != nil {
+	if err := info.Validate(); err != nil {
 		return "", false, err
 	}
 	if info.OutputFormat != (genai.AudioFormat{}) || !slices.Equal(info.InputModalities, []genai.Modality{genai.ModalityAudio}) || info.Capabilities != (genai.RealtimeCapabilities{AudioCommit: true, TurnEvents: true}) {

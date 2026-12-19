@@ -1,0 +1,61 @@
+[
+  {
+    "probe": "setup"
+  },
+  {
+    "probe": "text"
+  },
+  {
+    "probe": "reuse"
+  },
+  {
+    "probe": "cancellation"
+  },
+  {
+    "probe": "audio"
+  },
+  {
+    "probe": "image"
+  },
+  {
+    "probe": "tools"
+  },
+  {
+    "probe": "audio_tool"
+  },
+  {
+    "probe": "input_transcript",
+    "failed": true,
+    "reason": "probe input_transcript: no final input transcript"
+  },
+  {
+    "probe": "output_rate_8000",
+    "skipped": true,
+    "reason": "OpenAI realtime output is PCM16 at 24000 Hz: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_16000",
+    "skipped": true,
+    "reason": "OpenAI realtime output is PCM16 at 24000 Hz: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_22050",
+    "skipped": true,
+    "reason": "OpenAI realtime output is PCM16 at 24000 Hz: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_44100",
+    "skipped": true,
+    "reason": "OpenAI realtime output is PCM16 at 24000 Hz: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_48000",
+    "skipped": true,
+    "reason": "OpenAI realtime output is PCM16 at 24000 Hz: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "catalog_voice",
+    "skipped": true,
+    "reason": "not supported: RealtimeOptionAudio.Voice"
+  }
+]

@@ -799,7 +799,7 @@ func unexpectedRecordings(dir string, used map[string]struct{}) ([]string, error
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || !strings.HasSuffix(path, ".ndjson") || strings.HasSuffix(path, ".failed.ndjson") {
+		if d.IsDir() || (!strings.HasSuffix(path, ".ndjson") && d.Name() != internaltest.RealtimeProbesFile) || strings.HasSuffix(path, ".failed.ndjson") {
 			return nil
 		}
 		abs, err := filepath.Abs(path)

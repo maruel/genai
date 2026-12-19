@@ -542,7 +542,7 @@ func TestUnexpectedRecordings(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	for _, name := range []string{"used.ndjson", "extra.ndjson", "probe.failed.ndjson", "Realtime-setup.ndjson", "ignored.yaml", "sub/extra.ndjson"} {
+	for _, name := range []string{"used.ndjson", "extra.ndjson", "probe.failed.ndjson", "Realtime-setup.ndjson", "Realtime-probes.json", "other.json", "ignored.yaml", "sub/extra.ndjson"} {
 		path := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			t.Fatal(err)
@@ -560,7 +560,7 @@ func TestUnexpectedRecordings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"Realtime-setup.ndjson", "extra.ndjson", "sub/extra.ndjson"}
+	want := []string{"Realtime-probes.json", "Realtime-setup.ndjson", "extra.ndjson", "sub/extra.ndjson"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("unexpected recordings: got %v, want %v", got, want)
 	}

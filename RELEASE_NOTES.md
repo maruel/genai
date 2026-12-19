@@ -1,5 +1,16 @@
 # Pending genai release notes
 
+- `smoke.RunRealtimeScenario` hands its probe outcomes to the provider, or a
+  provider it wraps through `genai.ProviderUnwrap`, that implements the new
+  `smoke.RealtimeProbeChecker`. `smoke.RealtimeProbeResult` gains JSON tags
+  (`probe`, `skipped`, `failed`, `reason`). Probe failure reasons no longer
+  quote the wait durations, which differ between a live run and a replay.
+- `genai.RealtimeSessionInfo.Validate` checks the invariants every
+  `RealtimeSession.Info` must satisfy: valid formats, distinct supported input
+  kinds, an accepted turn mode, `RealtimeCapabilities.TurnEvents` for manual and
+  server sessions, and no `AudioCommit` for duplex sessions. smoke qualification
+  calls it instead of its own copy. Providers implementing `RealtimeSession`
+  should return an `Info` that passes it.
 - `smoke.WithRealtimeSessionName` names the realtime session opened with a
   context, and `smoke.RealtimeSessionName` reads the name back. smoke names
   each session after the probe that opens it (`setup`, `image`, `tools`,

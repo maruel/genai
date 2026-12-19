@@ -1,0 +1,65 @@
+[
+  {
+    "probe": "setup"
+  },
+  {
+    "probe": "text"
+  },
+  {
+    "probe": "reuse"
+  },
+  {
+    "probe": "cancellation",
+    "skipped": true,
+    "reason": "session does not report CancelResponse"
+  },
+  {
+    "probe": "audio"
+  },
+  {
+    "probe": "image",
+    "skipped": true,
+    "reason": "session does not accept image input"
+  },
+  {
+    "probe": "tools",
+    "skipped": true,
+    "reason": "OpenAI Live: not supported: Modalities"
+  },
+  {
+    "probe": "audio_tool"
+  },
+  {
+    "probe": "input_transcript",
+    "skipped": true,
+    "reason": "input transcripts arrive unrequested"
+  },
+  {
+    "probe": "output_rate_8000",
+    "skipped": true,
+    "reason": "OpenAI Live: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_16000"
+  },
+  {
+    "probe": "output_rate_22050",
+    "skipped": true,
+    "reason": "OpenAI Live: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_44100",
+    "skipped": true,
+    "reason": "OpenAI Live: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "output_rate_48000",
+    "skipped": true,
+    "reason": "OpenAI Live: not supported: RealtimeOptionAudio.OutputFormat"
+  },
+  {
+    "probe": "catalog_voice",
+    "skipped": true,
+    "reason": "not supported: RealtimeOptionAudio.Voice"
+  }
+]

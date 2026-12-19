@@ -6,8 +6,8 @@
 | --------------------- | ------ | ------ | ---- | ------ | ---------------- | ------ | ------------- | ------ | ----- |
 | gpt-live-1.2          | 🎤💬   | 🎤     | ✅   | ❌     | auto             | 10     | 24k/24k (16k) | ❌     | ❌    |
 | gpt-realtime-2.1🧠     | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
-| gpt-realtime-2.1      | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request       | 10     | 24k/24k       | ✅     | ✅    |
-| gpt-realtime-2.1-mini | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request       | 10     | 24k/24k       | ✅     | ✅    |
+| gpt-realtime-2.1      | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
+| gpt-realtime-2.1-mini | 🎤💬📸 | 🎤💬   | ✅   | ✅     | on request💲      | 10     | 24k/24k       | ✅     | ✅    |
 
 <details>
 <summary>‼️ Click here for the legend of columns and symbols</summary>

@@ -20,6 +20,7 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/internal/myrecorder"
 	"github.com/maruel/genai/smoke"
 )
 
@@ -132,11 +133,13 @@ func TestRetainFailedRecording(t *testing.T) {
 }
 
 func TestRealtimeRecorder(t *testing.T) {
-	// The parents stay serial: CheckRealtimeProbes/error/missing sets RECORD.
-	t.Run("ConnectRealtime", func(t *testing.T) { //nolint:paralleltest // See above.
-		t.Run("refusal before dialing leaves no fixture", func(t *testing.T) { //nolint:paralleltest // See above.
-			for _, updating := range []bool{false, true} {
-				t.Run(fmt.Sprintf("updating=%t", updating), func(t *testing.T) {
+	t.Parallel()
+	t.Run("ConnectRealtime", func(t *testing.T) {
+		t.Parallel()
+		t.Run("refusal before dialing leaves no fixture", func(t *testing.T) {
+			t.Parallel()
+			for _, mode := range []myrecorder.Mode{myrecorder.ModeReplay, myrecorder.ModeAll} {
+				t.Run(fmt.Sprintf("mode=%q", mode), func(t *testing.T) {
 					t.Parallel()
 					dir := t.TempDir()
 					p := &refusingProvider{}
@@ -145,7 +148,7 @@ func TestRealtimeRecorder(t *testing.T) {
 						T:        t,
 						Target:   "ws://127.0.0.1:1/",
 						Dir:      dir,
-						Updating: updating,
+						Mode:     mode,
 						Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
 							p.endpoints = append(p.endpoints, endpoint)
 							return opts
@@ -169,32 +172,33 @@ func TestRealtimeRecorder(t *testing.T) {
 		})
 	})
 	t.Run("CheckRealtimeProbes", func(t *testing.T) {
+		t.Parallel()
 		probes := []smoke.RealtimeProbeResult{
 			{Probe: smoke.RealtimeProbeSetup},
 			{Probe: smoke.RealtimeProbeImage, Skipped: true, Reason: "session does not accept image input"},
 		}
-		check := func(t *testing.T, dir string, updating bool, got []smoke.RealtimeProbeResult) []string {
+		check := func(t *testing.T, dir string, mode myrecorder.Mode, got []smoke.RealtimeProbeResult) []string {
 			tb := &errorsTB{TB: t}
-			r := &RealtimeRecorder{T: tb, Dir: dir, Updating: updating}
+			r := &RealtimeRecorder{T: tb, Dir: dir, Mode: mode}
 			r.CheckRealtimeProbes(got)
 			return tb.errs
 		}
 		t.Run("valid", func(t *testing.T) {
 			t.Parallel()
 			dir := t.TempDir()
-			if errs := check(t, dir, true, probes); len(errs) != 0 {
+			if errs := check(t, dir, myrecorder.ModeAll, probes); len(errs) != 0 {
 				t.Fatal(errs)
 			}
-			if errs := check(t, dir, false, probes); len(errs) != 0 {
+			if errs := check(t, dir, myrecorder.ModeReplay, probes); len(errs) != 0 {
 				t.Fatal(errs)
 			}
 		})
 		t.Run("error", func(t *testing.T) {
+			t.Parallel()
 			t.Run("missing", func(t *testing.T) {
-				// RECORD writes a missing file instead of failing.
-				t.Setenv("RECORD", "")
+				t.Parallel()
 				dir := t.TempDir()
-				if errs := check(t, dir, false, probes); len(errs) != 1 {
+				if errs := check(t, dir, myrecorder.ModeReplay, probes); len(errs) != 1 {
 					t.Fatalf("errors = %q", errs)
 				}
 				if _, err := os.Stat(filepath.Join(dir, RealtimeProbesFile)); !errors.Is(err, fs.ErrNotExist) {
@@ -204,10 +208,10 @@ func TestRealtimeRecorder(t *testing.T) {
 			t.Run("different", func(t *testing.T) {
 				t.Parallel()
 				dir := t.TempDir()
-				check(t, dir, true, probes)
+				check(t, dir, myrecorder.ModeAll, probes)
 				failed := slices.Clone(probes)
 				failed[1] = smoke.RealtimeProbeResult{Probe: smoke.RealtimeProbeImage, Failed: true, Reason: "timeout"}
-				if errs := check(t, dir, false, failed); len(errs) != 1 {
+				if errs := check(t, dir, myrecorder.ModeReplay, failed); len(errs) != 1 {
 					t.Fatalf("errors = %q", errs)
 				}
 			})

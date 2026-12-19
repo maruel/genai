@@ -20,11 +20,12 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/internal/internaltest"
+	"github.com/maruel/genai/internal/myrecorder"
 	"github.com/maruel/genai/providers/openairesponses"
 )
 
 func testCodexAuth(t *testing.T, records *internaltest.Records) {
-	if os.Getenv("RECORD") == "" {
+	if records.Records.Mode == myrecorder.ModeReplay {
 		t.Setenv("CODEX_HOME", codexTestCredentials(t))
 	}
 	getClient := func(t *testing.T, opts ...genai.ProviderOption) *openairesponses.Client {

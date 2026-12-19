@@ -433,7 +433,7 @@ func TestClient(t *testing.T) {
 		t.Run("Download", func(t *testing.T) {
 			t.Parallel()
 
-			isRecording := os.Getenv("RECORD") == "all"
+			isRecording := internaltest.RecordMode(t) == myrecorder.ModeAll
 			for {
 				m, err := c.FileGetMetadata(ctx, fm.ID)
 				if err != nil {

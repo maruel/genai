@@ -48,6 +48,16 @@ func AssertType[T any](t testing.TB, v any) T {
 	return value
 }
 
+// RecordMode returns the recording mode the RECORD environment variable
+// selects. It fails the test on an unknown value.
+func RecordMode(t testing.TB) myrecorder.Mode {
+	m, err := envMode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
 // Records manages HTTP recording/playback for tests.
 type Records struct {
 	Records *myrecorder.Records
@@ -56,9 +66,14 @@ type Records struct {
 	rerecord map[string]struct{} // test names to re-record
 }
 
-// NewRecords creates a new Records instance.
+// NewRecords creates a new Records instance that records according to
+// [RecordMode].
 func NewRecords() *Records {
-	rr, err := myrecorder.NewRecords("testdata")
+	m, err := envMode()
+	if err != nil {
+		panic(err)
+	}
+	rr, err := myrecorder.NewRecords("testdata", m)
 	if err != nil {
 		panic(err)
 	}
@@ -70,7 +85,7 @@ func NewRecords() *Records {
 
 // Close finalizes all recordings.
 //
-// When RECORD=failure_only is set, it re-runs failed tests to re-record their
+// In [myrecorder.ModeFailureOnly], it re-runs failed tests to re-record their
 // cassettes.
 func (r *Records) Close() error {
 	filtered := false
@@ -97,7 +112,7 @@ func (r *Records) Close() error {
 		return err
 	}
 	// Re-scan after rerun to detect any truly orphaned cassettes.
-	rr, err := myrecorder.NewRecords("testdata")
+	rr, err := myrecorder.NewRecords("testdata", r.Records.Mode)
 	if err != nil {
 		return err
 	}
@@ -109,11 +124,12 @@ func (r *Records) Close() error {
 
 // Record records and replays HTTP requests for unit testing.
 //
-// When the environment variable RECORD is set, it controls recording behavior:
-//   - "all": forcibly re-record all cassettes into testdata/<testname>.yaml.
-//   - "failure_only": replay existing interactions; missing ones are
-//     recorded as new episodes (ModeReplayWithNewEpisodes). If the test fails
-//     for any other reason, the cassette is deleted and re-recorded via rerun.
+// The [myrecorder.Records.Mode] controls recording behavior:
+//   - [myrecorder.ModeAll]: forcibly re-record all cassettes into
+//     testdata/<testname>.yaml.
+//   - [myrecorder.ModeFailureOnly]: replay existing interactions; missing ones
+//     are recorded as new episodes. If the test fails for any other reason,
+//     the cassette is deleted and re-recorded via rerun.
 //
 // It ignores the port number in the URL both for recording and playback so it
 // works with local services like ollama and llama-server.
@@ -135,7 +151,7 @@ func (r *Records) RecordWithName(t testing.TB, name string, h http.RoundTripper,
 		if err := rr.Stop(); err != nil {
 			t.Error(err)
 		}
-		if os.Getenv("RECORD") == "failure_only" && t.Failed() && isPrimary {
+		if r.Records.Mode == myrecorder.ModeFailureOnly && t.Failed() && isPrimary {
 			_ = os.Remove(rr.CassettePath())
 			r.mu.Lock()
 			if r.rerecord == nil {
@@ -148,8 +164,8 @@ func (r *Records) RecordWithName(t testing.TB, name string, h http.RoundTripper,
 	return rr
 }
 
-// rerun re-executes the test binary for the given test names without the
-// RECORD env var, so ModeRecordOnce re-records the (now deleted) cassettes.
+// rerun re-executes the test binary for the given test names with
+// [myrecorder.ModeAll], so the (now deleted) cassettes are recorded again.
 func (r *Records) rerun(tests []string) error {
 	escaped := make([]string, len(tests))
 	for i, t := range tests {
@@ -164,7 +180,7 @@ func (r *Records) rerun(tests []string) error {
 	}
 	// Set RECORD=all so the subprocess starts a real server and records fresh
 	// cassettes for the deleted ones.
-	cmd.Env = append(cmd.Env, "RECORD=all")
+	cmd.Env = append(cmd.Env, "RECORD="+string(myrecorder.ModeAll))
 	fmt.Fprintf(os.Stderr, "Re-recording %d failed test(s)...\n", len(tests))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -568,4 +584,9 @@ func ChatErrors(t testing.TB, p genai.Provider) iter.Seq2[string, error] {
 		_, err := finish()
 		yield("GenStream", err)
 	}
+}
+
+// envMode parses the RECORD environment variable.
+func envMode() (myrecorder.Mode, error) {
+	return myrecorder.ParseMode(os.Getenv("RECORD"))
 }

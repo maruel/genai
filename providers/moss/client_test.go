@@ -116,7 +116,7 @@ func realtimeRecorder(t testing.TB, opts ...genai.ProviderOption) *internaltest.
 		T:        t,
 		Target:   "wss://api.mosi.cn/v1/realtime",
 		Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
-		Updating: internaltest.UpdatingRecordings(),
+		Mode:     internaltest.RecordMode(t),
 		Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
 			out := slices.Clone(opts)
 			for i, opt := range out {

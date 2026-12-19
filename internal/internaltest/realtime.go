@@ -29,6 +29,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/myrecorder"
 	"github.com/maruel/genai/internal/realtime"
 	"github.com/maruel/genai/smoke"
 	"github.com/maruel/genai/websocketrecord"
@@ -45,10 +46,11 @@ import (
 // endpoint to opts before the provider connects.
 //
 // A call that the provider refuses before dialing returns the refusal without a
-// fixture. When Updating is true, existing fixtures are replaced, and a session
-// is recorded even where no fixture exists. Otherwise a missing fixture fails
-// unless RECORD is set. Set Updating from [UpdatingRecordings] so that cassettes
-// follow RECORD and not -update-scoreboard, which only refreshes the scoreboard.
+// fixture. In [myrecorder.ModeAll], existing fixtures are replaced, and a
+// session is recorded even where no fixture exists. In
+// [myrecorder.ModeReplay], a missing fixture fails. Set Mode from [RecordMode]
+// so that cassettes follow RECORD and not -update-scoreboard, which only
+// refreshes the scoreboard.
 // A session whose Info fails [genai.RealtimeSessionInfo.Validate] fails the
 // test. A failed session keeps its recording as
 // Realtime-<name>.failed.ndjson. Audio payloads are replaced with a two-byte
@@ -56,18 +58,18 @@ import (
 //
 // It implements [smoke.RealtimeProbeChecker]: the probe outcomes of a
 // scenario are a fixture too, [RealtimeProbesFile] in [RealtimeRecorder.Dir]. A
-// run that recorded a session, or that runs with [RealtimeRecorder.Updating],
-// writes them. A replay compares them and
-// fails the test when they differ; a missing file fails unless RECORD is set,
-// which writes it from the replay. Delete the file and run with
-// RECORD=failure_only to accept the outcomes of a changed probe.
+// run that recorded a session, or that runs in [myrecorder.ModeAll], writes
+// them. A replay compares them and fails the test when they differ; a missing
+// file fails in [myrecorder.ModeReplay], and is otherwise written from the
+// replay. Delete the file and run with RECORD=failure_only to accept the
+// outcomes of a changed probe.
 type RealtimeRecorder struct {
 	genai.Provider
 
 	T        testing.TB
 	Target   string
 	Dir      string
-	Updating bool
+	Mode     myrecorder.Mode
 	Mutation func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption
 	// Skip identifies the client keepalives the provider's sessions send on
 	// their own, which fixtures leave out. Nil records every client message.
@@ -99,7 +101,7 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 	}
 	r.mu.Unlock()
 	path := filepath.Join(r.Dir, "Realtime-"+name)
-	if r.Updating {
+	if r.Mode == myrecorder.ModeAll {
 		if err := os.Remove(path + ".ndjson"); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, fmt.Errorf("remove realtime recording: %w", err)
 		}
@@ -111,13 +113,13 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 			return nil, err
 		}
 	}
-	if !r.Updating {
+	if r.Mode != myrecorder.ModeAll {
 		if _, err := os.Stat(path + ".ndjson"); errors.Is(err, fs.ErrNotExist) {
 			// A missing fixture means the flow opens a session it did not open
 			// when recorded. Failing says so; skipping would make a gap look like
 			// a confirmation. Recording takes a deliberate RECORD so a flow change
 			// cannot turn into a live call.
-			if os.Getenv("RECORD") == "" {
+			if r.Mode == myrecorder.ModeReplay {
 				r.T.Fatalf("missing realtime recording %s; record it with RECORD=failure_only scoped to this model", path+".ndjson")
 			}
 		} else if err != nil {
@@ -163,7 +165,7 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 		_, unsupported := errors.AsType[*base.ErrNotSupported](err)
 		_, closed := errors.AsType[*realtime.CloseError](err)
 		var cerr error
-		if r.Updating || unsupported || closed {
+		if r.Mode == myrecorder.ModeAll || unsupported || closed {
 			cerr = rec.Close()
 		} else {
 			cerr = rec.Discard()
@@ -194,7 +196,7 @@ func (r *RealtimeRecorder) CheckRealtimeProbes(probes []smoke.RealtimeProbeResul
 	r.mu.Lock()
 	live := r.live
 	r.mu.Unlock()
-	if !live && !r.Updating {
+	if !live && r.Mode != myrecorder.ModeAll {
 		raw, err := os.ReadFile(path) //nolint:gosec // Fixture in the test's directory.
 		switch {
 		case err == nil:
@@ -208,7 +210,7 @@ func (r *RealtimeRecorder) CheckRealtimeProbes(probes []smoke.RealtimeProbeResul
 			return
 		case !errors.Is(err, fs.ErrNotExist):
 			r.T.Fatal(err)
-		case os.Getenv("RECORD") == "":
+		case r.Mode == myrecorder.ModeReplay:
 			r.T.Errorf("missing realtime probe outcomes %s; record them with RECORD=failure_only scoped to this model", path)
 			return
 		}
@@ -416,15 +418,6 @@ func RedactOpenAILive(_ websocket.MessageType, data []byte) []byte {
 		return data
 	}
 	return out
-}
-
-// UpdatingRecordings reports whether the run re-records cassettes.
-//
-// Only RECORD=all replaces existing fixtures; RECORD=failure_only records the
-// missing ones and replays the rest. Both leave -update-scoreboard as a pure
-// scoreboard refresh.
-func UpdatingRecordings() bool {
-	return os.Getenv("RECORD") == "all"
 }
 
 func retainFailedRecording(fixture string) error {

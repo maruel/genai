@@ -222,6 +222,7 @@ func TestClient(t *testing.T) {
 							T:        t,
 							Target:   "wss://ap-southeast-1.maas.qwencloudapi.com/api-ws/v1/realtime",
 							Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
+							Mode:     internaltest.RecordMode(t),
 							Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
 								return append(slices.Clip(opts), &alibaba.RealtimeOption{Endpoint: endpoint}, genai.RealtimeTurnManual)
 							},

@@ -30,6 +30,7 @@ import (
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
+	"github.com/maruel/genai/internal/myrecorder"
 	"github.com/maruel/genai/providers/ollama"
 	"github.com/maruel/genai/scoreboard"
 	"github.com/maruel/genai/smoke"
@@ -534,7 +535,7 @@ type lazyServer struct {
 func (l *lazyServer) lazyStart(t testing.TB) string {
 	// Skip server startup when not recording. The HTTP cassettes in testdata/
 	// are replayed by the recording transport so the URL is never contacted.
-	if os.Getenv("RECORD") == "" {
+	if internaltest.RecordMode(t) == myrecorder.ModeReplay {
 		return "http://localhost:0"
 	}
 	l.mu.Lock()

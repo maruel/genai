@@ -40,6 +40,7 @@ import (
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
+	"github.com/maruel/genai/internal/myrecorder"
 	"github.com/maruel/genai/internal/realtimetest"
 	"github.com/maruel/genai/providers/llamacpp"
 	"github.com/maruel/genai/providers/llamacpp/llamacppsrv"
@@ -1366,7 +1367,7 @@ func TestClient(t *testing.T) {
 				T:        t,
 				Target:   "ws" + strings.TrimPrefix(remote, "http") + "/v1/realtime",
 				Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
-				Updating: internaltest.UpdatingRecordings(),
+				Mode:     internaltest.RecordMode(t),
 				Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
 					out := slices.Clone(opts)
 					for i, opt := range out {
@@ -1622,7 +1623,7 @@ func (l *lazyServer) lazyStartModel(t testing.TB, model scoreboard.Model) string
 		return "http://127.0.0.1:0"
 	}
 	// Replay cassettes unless the run records them.
-	if os.Getenv("RECORD") == "" {
+	if internaltest.RecordMode(t) == myrecorder.ModeReplay {
 		return "http://127.0.0.1:0"
 	}
 	l.mu.Lock()

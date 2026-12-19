@@ -41,6 +41,7 @@ import (
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
+	"github.com/maruel/genai/internal/myrecorder"
 	"github.com/maruel/genai/internal/realtime"
 	"github.com/maruel/genai/internal/realtimetest"
 	"github.com/maruel/genai/providers/gemini"
@@ -128,7 +129,7 @@ func liveRecorder(t testing.TB, c *gemini.Client) *internaltest.RealtimeRecorder
 		T:        t,
 		Target:   target,
 		Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
-		Updating: internaltest.UpdatingRecordings(),
+		Mode:     internaltest.RecordMode(t),
 		Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
 			out := slices.Clone(opts)
 			for i, opt := range out {
@@ -3334,7 +3335,7 @@ func TestClient(t *testing.T) {
 		t.Logf("Uploaded file: %s", fm.Name)
 
 		// Wait for ACTIVE state; files may be PROCESSING initially.
-		isRecording := os.Getenv("RECORD") == "all"
+		isRecording := internaltest.RecordMode(t) == myrecorder.ModeAll
 		for fm.State == gemini.FileStateProcessing {
 			if !isRecording {
 				t.Skip("file still processing and not recording")
@@ -3403,7 +3404,7 @@ func TestClient(t *testing.T) {
 		}
 		c := internaltest.AssertType[*gemini.Client](t, ci)
 		ctx := t.Context()
-		isRecording := os.Getenv("RECORD") == "all"
+		isRecording := internaltest.RecordMode(t) == myrecorder.ModeAll
 
 		// Create store.
 		store, err := c.FileSearchStoreCreate(ctx, "genai-test-store")

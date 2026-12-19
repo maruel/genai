@@ -27,17 +27,42 @@ import (
 	"github.com/maruel/genai/httprecord"
 )
 
+// Mode selects whether recorders replay or record fixtures. The RECORD
+// environment variable holds it; parse it with [ParseMode].
+type Mode string
+
+const (
+	// ModeReplay is the default: recorders replay existing fixtures.
+	ModeReplay Mode = ""
+	// ModeFailureOnly records missing fixtures and replays the existing ones.
+	ModeFailureOnly Mode = "failure_only"
+	// ModeAll records every fixture again.
+	ModeAll Mode = "all"
+)
+
+// ParseMode returns the [Mode] named by s and rejects unknown values.
+func ParseMode(s string) (Mode, error) {
+	switch m := Mode(s); m {
+	case ModeReplay, ModeFailureOnly, ModeAll:
+		return m, nil
+	default:
+		return "", fmt.Errorf("invalid RECORD value %q; expected \"all\" or \"failure_only\"", s)
+	}
+}
+
 // Records represents HTTP recordings.
 type Records struct {
+	Mode Mode // Immutable
+
 	root        string
 	mu          sync.Mutex
 	preexisting map[string]struct{}
 	recorded    map[string]struct{}
 }
 
-// NewRecords creates a new recorder.
-func NewRecords(root string) (*Records, error) {
-	r := &Records{root: root, preexisting: make(map[string]struct{}), recorded: make(map[string]struct{})}
+// NewRecords creates a new recorder that records according to mode.
+func NewRecords(root string, mode Mode) (*Records, error) {
+	r := &Records{Mode: mode, root: root, preexisting: make(map[string]struct{}), recorded: make(map[string]struct{})}
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && strings.HasSuffix(path, ".yaml") {
 			r.preexisting[path[len(root)+1:]] = struct{}{}
@@ -80,11 +105,11 @@ func (r *Records) Signal(name string) error {
 
 // Record records and replays HTTP requests.
 //
-// When the environment variable RECORD is set, it controls recording behavior:
-//   - "all": forcibly re-record all cassettes into <root>/<testname>.yaml.
-//   - "failure_only": replay existing interactions; missing ones are
-//     recorded as new episodes (ModeReplayWithNewEpisodes). The cassette is
-//     only saved when interactions were added or changed.
+// [Records.Mode] controls recording behavior:
+//   - [ModeAll]: forcibly re-record all cassettes into <root>/<testname>.yaml.
+//   - [ModeFailureOnly]: replay existing interactions; missing ones are
+//     recorded as new episodes ([recorder.ModeReplayWithNewEpisodes]). The
+//     cassette is only saved when interactions were added or changed.
 //
 // It ignores the port number in the URL both for recording and playback so it
 // works with local services like ollama and llama-server.
@@ -92,21 +117,19 @@ func (r *Records) Signal(name string) error {
 // Don't forget to call Stop()!
 func (r *Records) Record(name string, h http.RoundTripper, opts ...recorder.Option) (*Recorder, error) {
 	name = strings.ReplaceAll(strings.ReplaceAll(name, "/", string(os.PathSeparator)), ":", "-")
-	mode := recorder.ModeRecordOnce
-	isRecording := false
-	if v := os.Getenv("RECORD"); v == "all" {
-		mode = recorder.ModeRecordOnly
-		isRecording = true
-	} else if v == "failure_only" {
+	var mode recorder.Mode
+	switch r.Mode {
+	case ModeReplay:
+		mode = recorder.ModeRecordOnce
+	case ModeFailureOnly:
 		mode = recorder.ModeReplayWithNewEpisodes
-		isRecording = true
-	} else if v != "" {
-		return nil, fmt.Errorf("invalid RECORD value %q; expected \"all\" or \"failure_only\"", v)
+	case ModeAll:
+		mode = recorder.ModeRecordOnly
 	}
 	// Wrap the transport with retry logic during recording to prevent
 	// rate-limited responses from being persisted in cassettes.
 	inner := h
-	if isRecording {
+	if r.Mode != ModeReplay {
 		inner = &roundtrippers.Retry{
 			Transport: h,
 			Policy: &roundtrippers.ExponentialBackoff{

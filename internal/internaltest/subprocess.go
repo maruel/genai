@@ -17,14 +17,15 @@ import (
 	"testing"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/internal/myrecorder"
 	"github.com/maruel/genai/subprocessrecord"
 )
 
 // SubprocessRecorder provides recording and replay of subprocess I/O for
 // testing CLI-based providers.
 //
-// It wraps [subprocessrecord.Recorder] with test-specific logic: it checks the
-// RECORD environment variable and ensures the binary is available.
+// It wraps [subprocessrecord.Recorder] with test-specific logic: it follows
+// [RecordMode] and ensures the binary is available.
 //
 // Use it as a ProviderOptionStarterWrapper:
 //
@@ -42,8 +43,9 @@ type SubprocessRecorder struct {
 // NewSubprocessRecorder returns a recorder whose fixture file lives at
 // testdata/<name>.ndjson.
 //
-// When RECORD is "all", a fresh trace is always recorded. When RECORD is
-// "failure_only", recording happens only when the fixture is missing or empty.
+// In [myrecorder.ModeAll], a fresh trace is always recorded. In
+// [myrecorder.ModeFailureOnly], recording happens only when the fixture is
+// missing or empty.
 // Otherwise the existing fixture is replayed, and a missing or empty fixture
 // makes the starter fail without launching the binary. Recorded lines are
 // sanitized to redact IPv4 addresses and emails. A non-nil sanitize also
@@ -55,12 +57,12 @@ func NewSubprocessRecorder(t testing.TB, name, binaryName string, sanitize subpr
 	markRecording(t, fixture+".ndjson")
 	st, err := os.Stat(fixture + ".ndjson")
 	exists := err == nil && st.Size() != 0
-	switch rec := os.Getenv("RECORD"); rec {
-	case "all", "failure_only":
+	switch m := RecordMode(t); m {
+	case myrecorder.ModeAll, myrecorder.ModeFailureOnly:
 		if _, err := exec.LookPath(binaryName); err != nil {
-			t.Fatalf("RECORD=%s but %s not found: %v", rec, binaryName, err)
+			t.Fatalf("RECORD=%s but %s not found: %v", m, binaryName, err)
 		}
-		if rec == "all" || !exists {
+		if m == myrecorder.ModeAll || !exists {
 			// Remove the fixture so subprocessrecord.New records fresh.
 			_ = os.Remove(fixture + ".ndjson")
 		}

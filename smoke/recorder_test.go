@@ -30,7 +30,7 @@ func TestHTTPSpecRecordsNothing(t *testing.T) {
 	// Score and Spec answer what the harness asks before it measures, so they must not
 	// open a cassette; a probe must.
 	var wrappers []func(http.RoundTripper) http.RoundTripper
-	rec, err := myrecorder.NewRecords(t.TempDir())
+	rec, err := myrecorder.NewRecords(t.TempDir(), myrecorder.ModeReplay)
 	if err != nil {
 		t.Fatal(err)
 	}

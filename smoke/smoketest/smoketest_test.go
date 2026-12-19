@@ -250,7 +250,7 @@ func TestRun(t *testing.T) {
 				if err := os.WriteFile(path, original, 0o600); err != nil {
 					t.Fatal(err)
 				}
-				rec, err := myrecorder.NewRecords(t.TempDir())
+				rec, err := myrecorder.NewRecords(t.TempDir(), myrecorder.ModeReplay)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -404,7 +404,7 @@ func TestRun(t *testing.T) {
 				if err := os.WriteFile("scoreboard.json", raw, 0o600); err != nil {
 					t.Fatal(err)
 				}
-				rec, err := myrecorder.NewRecords(t.TempDir())
+				rec, err := myrecorder.NewRecords(t.TempDir(), myrecorder.ModeReplay)
 				if err != nil {
 					t.Fatal(err)
 				}

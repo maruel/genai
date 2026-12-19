@@ -25,6 +25,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal/internaltest"
+	"github.com/maruel/genai/internal/myrecorder"
 	"github.com/maruel/genai/websocketrecord"
 )
 
@@ -140,7 +141,7 @@ func TestWebSocketConn(t *testing.T) {
 		}
 		target := ""
 		if !rec.IsReplay() {
-			if os.Getenv("RECORD") != "failure_only" || os.Getenv("OPENAI_API_KEY") == "" {
+			if internaltest.RecordMode(t) != myrecorder.ModeFailureOnly || os.Getenv("OPENAI_API_KEY") == "" {
 				t.Skip("set RECORD=failure_only and OPENAI_API_KEY to record")
 			}
 			target = "wss://api.openai.com/v1/responses"

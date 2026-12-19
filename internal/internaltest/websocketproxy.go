@@ -13,14 +13,15 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/maruel/genai/internal/myrecorder"
 	"github.com/maruel/genai/websocketrecord"
 )
 
 // NewWebSocketProxy records or replays the frames of one WebSocket wire.
 //
-// The fixture lives at testdata/<name>.ndjson. When RECORD is "all", the fixture is
-// recorded again; when it is "failure_only", only a missing or empty fixture is
-// recorded. Otherwise the fixture is replayed, and a missing fixture fails the test:
+// The fixture lives at testdata/<name>.ndjson. In [myrecorder.ModeAll], the fixture
+// is recorded again; in [myrecorder.ModeFailureOnly], only a missing or empty
+// fixture is recorded. Otherwise the fixture is replayed, and a missing fixture fails the test:
 // an empty frame stream would read as a refusal instead of a gap.
 //
 // The returned recorder serves the proxy the client dials; target is the base URL the
@@ -30,9 +31,9 @@ func NewWebSocketProxy(t testing.TB, name, target string) *websocketrecord.Recor
 	markRecording(t, fixture+".ndjson")
 	_, err := os.Stat(fixture + ".ndjson")
 	exists := err == nil
-	switch rec := os.Getenv("RECORD"); rec {
-	case "all", "failure_only":
-		if rec == "all" || !exists {
+	switch m := RecordMode(t); m {
+	case myrecorder.ModeAll, myrecorder.ModeFailureOnly:
+		if m == myrecorder.ModeAll || !exists {
 			_ = os.Remove(fixture + ".ndjson")
 		}
 	default:

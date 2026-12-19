@@ -14,8 +14,26 @@ import (
 	"testing"
 )
 
+func TestParseMode(t *testing.T) {
+	t.Parallel()
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+		for in, want := range map[string]Mode{"": ModeReplay, "failure_only": ModeFailureOnly, "all": ModeAll} {
+			if got, err := ParseMode(in); err != nil || got != want {
+				t.Errorf("ParseMode(%q) = %q, %v; want %q", in, got, err, want)
+			}
+		}
+	})
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+		if got, err := ParseMode("1"); err == nil {
+			t.Fatalf("ParseMode(\"1\") = %q, want error", got)
+		}
+	})
+}
+
 func TestTrimPolls(t *testing.T) {
-	t.Setenv("RECORD", "")
+	t.Parallel()
 	var polls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		state := "pending"
@@ -28,7 +46,7 @@ func TestTrimPolls(t *testing.T) {
 	root := t.TempDir()
 	// poll returns the number of requests sent until the server reports done.
 	poll := func(t *testing.T) int {
-		r, err := NewRecords(root)
+		r, err := NewRecords(root, ModeReplay)
 		if err != nil {
 			t.Fatal(err)
 		}

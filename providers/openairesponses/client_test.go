@@ -278,7 +278,7 @@ func TestClient(t *testing.T) {
 					T:         t,
 					Target:    target,
 					Dir:       filepath.Join("testdata", filepath.FromSlash(t.Name())),
-					Updating:  internaltest.UpdatingRecordings(),
+					Mode:      internaltest.RecordMode(t),
 					Normalize: internaltest.RedactOpenAILive,
 					Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
 						out := slices.Clone(opts)

@@ -21,6 +21,7 @@ import (
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
+	"github.com/maruel/genai/internal/myrecorder"
 	"github.com/maruel/genai/scoreboard"
 	"github.com/maruel/genai/smoke"
 	"github.com/maruel/genai/smoke/smoketest"
@@ -233,7 +234,7 @@ func TestGenStreamErrors(t *testing.T) {
 func TestClient(t *testing.T) {
 	// Replays never launch codex. A live RECORD run gives codex an isolated
 	// home through t.Setenv, which forbids t.Parallel.
-	if os.Getenv("RECORD") == "" {
+	if internaltest.RecordMode(t) == myrecorder.ModeReplay {
 		t.Parallel()
 	} else {
 		home, codexHome := setupCodexSmokeHome(t)

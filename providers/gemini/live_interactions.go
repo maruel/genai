@@ -7,6 +7,7 @@
 package gemini
 
 import (
+	"cmp"
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
@@ -399,8 +400,7 @@ func (s *LiveInteractionSession) event(typ LiveInteractionEventType, raw []byte)
 	}
 	switch typ {
 	case LiveInteractionErrorEvent:
-		// Do not echo a provider message that could contain caller content.
-		return &genai.RealtimeError{Code: e.Error.Code, Message: "gemini live interaction provider error"}
+		return &genai.RealtimeError{Code: e.Error.Code, Message: cmp.Or(e.Error.Message, "gemini live interaction provider error")}
 	case LiveInteractionStatusUpdate:
 		if err := s.addUsage(e.Usage); err != nil {
 			return err

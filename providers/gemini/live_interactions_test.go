@@ -117,7 +117,7 @@ func TestLiveInteractionSession(t *testing.T) {
 				`{"event_type":"interaction.status_update","interaction_id":"v1_test","status":"idle","usage":{"total_input_tokens":3,"total_tokens":3,"total_audio_seconds":2}},`+
 				`{"event_type":"interaction.requires_reconnection"}]}`)
 			realtimetest.Write(t, ctx, ws, `{"event_type":"interaction.completed","status":{"code":0},"usage":{"total_input_tokens":5,"total_tokens":5,"total_audio_seconds":2}}`)
-			realtimetest.Write(t, ctx, ws, `{"event_type":"error","error":{"code":"invalid_request","message":"caller content"}}`)
+			realtimetest.Write(t, ctx, ws, `{"event_type":"error","error":{"code":"invalid_request","message":"turn is malformed"}}`)
 		})
 		s, err := liveClientForModel(t, "gemini-live-duplex-1").ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint})
 		if err != nil {
@@ -129,7 +129,7 @@ func TestLiveInteractionSession(t *testing.T) {
 		for e, err := range s.Receive(t.Context()) {
 			if err != nil {
 				var re *genai.RealtimeError
-				if !errors.As(err, &re) || re.Code != "invalid_request" || strings.Contains(re.Message, "caller content") {
+				if !errors.As(err, &re) || re.Code != "invalid_request" || re.Message != "turn is malformed" {
 					t.Fatalf("err=%v", err)
 				}
 				break

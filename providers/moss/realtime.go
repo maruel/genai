@@ -586,7 +586,7 @@ func (s *RealtimeSession) translate(ctx context.Context, data []byte) error {
 			return err
 		}
 		e.Kind = genai.RealtimeEventError
-		e.Error = &genai.RealtimeError{Code: "session_update_rejected", Message: "MOSS realtime rejected the session update"}
+		e.Error = &genai.RealtimeError{Code: "session_update_rejected", Message: msg}
 	case ServerError:
 		rej, err := d.rejection()
 		if err != nil {

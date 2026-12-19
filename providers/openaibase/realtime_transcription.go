@@ -7,6 +7,7 @@
 package openaibase
 
 import (
+	"cmp"
 	"context"
 	"encoding/json/v2"
 	"errors"
@@ -311,6 +312,7 @@ func (s *transcriptionSession) Receive(ctx context.Context) iter.Seq2[genai.Real
 				if m.Error != nil {
 					e.Code = m.Error.Code
 					e.EventID = m.Error.EventID
+					e.Message = cmp.Or(m.Error.Message, e.Message)
 				}
 				s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventError, ItemID: m.ItemID, Error: e})
 				if m.Type == EventInputTranscriptFailed {
@@ -374,6 +376,7 @@ func (s *transcriptionSession) setup(ctx context.Context, update []byte, format 
 			e := &genai.RealtimeError{Message: "OpenAI rejected the transcription setup"}
 			if m.Error != nil {
 				e.Code = m.Error.Code
+				e.Message = cmp.Or(m.Error.Message, e.Message)
 			}
 			return e
 		default:

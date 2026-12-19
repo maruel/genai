@@ -7,6 +7,7 @@
 package llamacpp
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json/jsontext"
@@ -691,13 +692,11 @@ func (s *RealtimeSession) translateLocked(m *ServerMessage) error {
 		if m.Error == nil {
 			return errors.New("realtime error event omitted error")
 		}
-		// Provider messages can echo user input or credentials. Preserve bounded
-		// machine correlation, with a stable message rather than raw server text.
 		if len(m.Error.Code) > 128 || len(m.Error.EventID) > 256 {
 			return errors.New("realtime error correlation exceeds limit")
 		}
 		e.Kind = genai.RealtimeEventError
-		e.Error = &genai.RealtimeError{Code: m.Error.Code, EventID: m.Error.EventID, Message: "Realtime provider rejected an operation"}
+		e.Error = &genai.RealtimeError{Code: m.Error.Code, EventID: m.Error.EventID, Message: cmp.Or(m.Error.Message, "Realtime provider rejected an operation")}
 		s.pending = append(s.pending, e)
 		if s.cancelEventID != "" && m.Error.EventID == s.cancelEventID {
 			s.cancelNext = false

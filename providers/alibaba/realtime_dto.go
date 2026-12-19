@@ -11,6 +11,7 @@
 package alibaba
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/maruel/genai"
@@ -377,5 +378,5 @@ type RealtimeError struct {
 }
 
 func (e *RealtimeError) portable() *genai.RealtimeError {
-	return &genai.RealtimeError{Code: e.Code, EventID: e.EventID, Message: "Alibaba realtime rejected an operation"}
+	return &genai.RealtimeError{Code: e.Code, EventID: e.EventID, Message: cmp.Or(e.Message, "Alibaba realtime rejected an operation")}
 }

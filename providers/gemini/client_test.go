@@ -1011,7 +1011,7 @@ func TestClient(t *testing.T) {
 		t.Run("TerminalProtocolErrors", func(t *testing.T) {
 			t.Parallel()
 
-			for _, frame := range []string{`{`, `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=16000","data":"AAAA"}}]}}}`, `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"AA=="}}]}}}`, `{"toolCall":{"functionCalls":[{"name":"bad","args":[]}]}}`, `{"toolCall":{"functionCalls":[{"id":"same","name":"a"},{"id":"same","name":"b"}]}}`, `{"goAway":{"timeLeft":"bad"}}`, `{"error":{"code":400,"message":"secret-sensitive-content"}}`} {
+			for _, frame := range []string{`{`, `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=16000","data":"AAAA"}}]}}}`, `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"AA=="}}]}}}`, `{"toolCall":{"functionCalls":[{"name":"bad","args":[]}]}}`, `{"toolCall":{"functionCalls":[{"id":"same","name":"a"},{"id":"same","name":"b"}]}}`, `{"goAway":{"timeLeft":"bad"}}`, `{"error":{"code":400,"message":"request is malformed"}}`} {
 				t.Run(frame, func(t *testing.T) {
 					t.Parallel()
 
@@ -1030,7 +1030,7 @@ func TestClient(t *testing.T) {
 					if !ok {
 						t.Fatal("realtime session ended")
 					}
-					if first == nil || strings.Contains(first.Error(), "secret-sensitive-content") {
+					if first == nil || (strings.Contains(frame, `"error"`) && !strings.Contains(first.Error(), "request is malformed")) {
 						t.Fatalf("protocol error: %v", first)
 					}
 					next2, stop2 := iter.Pull2(s.Receive(t.Context()))

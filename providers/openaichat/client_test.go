@@ -299,7 +299,7 @@ func TestClient(t *testing.T) {
 						`{"type":"response.output_text.delta","response_id":"resp_one","item_id":"text_one","delta":"stale"}`,
 						`{"type":"response.output_audio.delta","response_id":"resp_one","item_id":"audio_one","delta":"AQACAA=="}`,
 						`{"type":"response.done","response":{"id":"resp_one","status":"cancelled","output":[{"type":"function_call","call_id":"cancelled_call","name":"lookup","arguments":"{}"}]}}`,
-						`{"type":"error","error":{"code":"invalid_request","event_id":"event_bad","message":"secret"}}`,
+						`{"type":"error","error":{"code":"invalid_request","event_id":"event_bad","message":"item is invalid"}}`,
 						`{"type":"response.created","response":{"id":"resp_two"}}`,
 						`{"type":"response.output_text.done","response_id":"resp_two","item_id":"text_two","text":"done"}`,
 						`{"type":"response.done","response":{"id":"resp_two","status":"completed","output":[]}}`,
@@ -335,7 +335,7 @@ func TestClient(t *testing.T) {
 				realtimetest.Receive(t, s, genai.RealtimeEventGenerationDone)
 				realtimetest.Receive(t, s, genai.RealtimeEventTurnDone)
 				e := realtimetest.Receive(t, s, genai.RealtimeEventError)
-				if e.Error.Code != "invalid_request" || e.Error.EventID != "event_bad" || e.Error.Message == "secret" {
+				if e.Error.Code != "invalid_request" || e.Error.EventID != "event_bad" || e.Error.Message != "item is invalid" {
 					t.Fatalf("error %+v", e)
 				}
 				e = realtimetest.Receive(t, s, genai.RealtimeEventContentText)

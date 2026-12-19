@@ -12,6 +12,7 @@
 package moss
 
 import (
+	"cmp"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -744,7 +745,7 @@ func (d *ServerData) rejection() (*genai.RealtimeError, error) {
 	if err := json.Unmarshal(d.Error, &de); err != nil || de.Code == "" || len(de.Code) > 128 || len(de.ClientEventID) > 256 {
 		return nil, errors.New("invalid moss realtime error payload")
 	}
-	return &genai.RealtimeError{Code: de.Code, Message: "MOSS realtime rejected an operation", EventID: de.ClientEventID}, nil
+	return &genai.RealtimeError{Code: de.Code, Message: cmp.Or(de.Message, "MOSS realtime rejected an operation"), EventID: de.ClientEventID}, nil
 }
 
 // DelegationFile is an attached or generated file.

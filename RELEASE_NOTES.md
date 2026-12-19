@@ -1,5 +1,12 @@
 # Pending genai release notes
 
+- Realtime errors carry the provider's error text. `genai.RealtimeError.Message`
+  is the server's message when it reports one, and a fixed summary otherwise,
+  in alibaba, gemini, llamacpp, moss, openaibase and the OpenAI providers. An
+  OpenAI `/v1/realtime` setup rejection now returns the server's code and
+  message, e.g. `realtime provider rejected setup: invalid_model: Model ... is
+  not supported in realtime mode`, instead of the fixed text. Scoreboard
+  `refused` reasons change accordingly.
 - smoke: the realtime `tools` probe runs on models that output audio only. The
   session factory falls back from text output to audio output with output
   transcription, as for the `image` probe, and the probe reads the answer from

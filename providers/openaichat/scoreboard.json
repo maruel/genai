@@ -647,7 +647,7 @@
       "models": [
         "gpt-6-luna"
       ],
-      "refused": "realtime provider rejected setup",
+      "refused": "realtime provider rejected setup: invalid_model: Model \"gpt-6-luna\" is not supported in realtime mode. See https://platform.openai.com/docs/models for a list of supported models.",
       "wire": "session",
       "reason": true
     },
@@ -655,14 +655,14 @@
       "models": [
         "gpt-6-luna"
       ],
-      "refused": "realtime provider rejected setup",
+      "refused": "realtime provider rejected setup: invalid_model: Model \"gpt-6-luna\" is not supported in realtime mode. See https://platform.openai.com/docs/models for a list of supported models.",
       "wire": "session"
     },
     {
       "models": [
         "gpt-6.1-sol"
       ],
-      "refused": "realtime provider rejected setup",
+      "refused": "realtime provider rejected setup: invalid_model: Model \"gpt-6.1-sol\" is not supported in realtime mode. See https://platform.openai.com/docs/models for a list of supported models.",
       "wire": "session",
       "reason": true
     },
@@ -670,7 +670,7 @@
       "models": [
         "gpt-6.1-terra"
       ],
-      "refused": "realtime provider rejected setup",
+      "refused": "realtime provider rejected setup: invalid_model: Model \"gpt-6.1-terra\" is not supported in realtime mode. See https://platform.openai.com/docs/models for a list of supported models.",
       "wire": "session",
       "reason": true
     },
@@ -678,7 +678,7 @@
       "models": [
         "gpt-audio"
       ],
-      "refused": "realtime provider rejected setup",
+      "refused": "realtime provider rejected setup: invalid_model: Model \"gpt-audio\" is not supported in realtime mode. See https://platform.openai.com/docs/models for a list of supported models.",
       "wire": "session"
     },
     {

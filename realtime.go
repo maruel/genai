@@ -783,7 +783,8 @@ type RealtimeEvent struct {
 type RealtimeError struct {
 	// Code is the provider error code when reported.
 	Code string
-	// Message is a short, caller-safe description of the failure.
+	// Message is the provider's description of the failure, or a fixed summary
+	// when it reports none.
 	Message string
 	// EventID identifies the rejected client event when reported.
 	EventID string

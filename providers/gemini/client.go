@@ -40,6 +40,7 @@ package gemini
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	_ "embed"
 	"encoding/json/jsontext"
@@ -638,7 +639,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		return nil, errors.Join(fmt.Errorf("decode Gemini Live setup response: %w", err), ws.Close())
 	}
 	if msg.Error != nil {
-		return nil, errors.Join(&genai.RealtimeError{Code: strconv.FormatInt(msg.Error.Code, 10), Message: "gemini live setup rejected"}, ws.Close())
+		return nil, errors.Join(&genai.RealtimeError{Code: strconv.FormatInt(msg.Error.Code, 10), Message: cmp.Or(msg.Error.Message, "gemini live setup rejected")}, ws.Close())
 	}
 	if msg.SetupComplete == nil {
 		return nil, errors.Join(errors.New("gemini live expected setupComplete"), ws.Close())
@@ -2601,7 +2602,7 @@ func (c *Client) connectLiveInteraction(ctx context.Context, opts []genai.Realti
 	id := e.InteractionID
 	switch {
 	case e.EventType == LiveInteractionErrorEvent && e.Error != nil:
-		return nil, errors.Join(&genai.RealtimeError{Code: e.Error.Code, Message: "gemini live interaction setup rejected"}, ws.Close())
+		return nil, errors.Join(&genai.RealtimeError{Code: e.Error.Code, Message: cmp.Or(e.Error.Message, "gemini live interaction setup rejected")}, ws.Close())
 	case o.ResumeHandle != "":
 		if e.EventType != LiveInteractionConnected {
 			return nil, errors.Join(errors.New("gemini live interaction expected interaction.connected"), ws.Close())

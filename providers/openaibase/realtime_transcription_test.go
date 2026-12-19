@@ -75,10 +75,10 @@ func TestConnectTranscriptionSession(t *testing.T) {
 		}, func(ctx context.Context, ws *websocket.Conn) {
 			realtimetest.Write(t, ctx, ws, `{"type":"session.created","event_id":"e","session":`+transcriptionSessionJSON+`}`)
 			realtimetest.Read(t, ctx, ws)
-			realtimetest.Write(t, ctx, ws, `{"type":"error","event_id":"e","error":{"code":"invalid_value","message":"secret"}}`)
+			realtimetest.Write(t, ctx, ws, `{"type":"error","event_id":"e","error":{"code":"invalid_value","message":"language is invalid"}}`)
 		})
 		_, err := connect(t, endpoint)
-		if e, ok := errors.AsType[*genai.RealtimeError](err); !ok || e.Code != "invalid_value" || strings.Contains(e.Message, "secret") {
+		if e, ok := errors.AsType[*genai.RealtimeError](err); !ok || e.Code != "invalid_value" || e.Message != "language is invalid" {
 			t.Fatal(err)
 		}
 	})

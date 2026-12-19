@@ -12,6 +12,7 @@
 package openaibase
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json/jsontext"
@@ -171,10 +172,11 @@ func ConnectRealtime(ctx context.Context, hc *http.Client, endpoint string, ping
 			}
 			return newSession(ws, &info, setup.Tools.Names()), nil
 		case EventError:
-			// TODO: Decode the error event and return its code and message, as
-			// LiveSession.setup does, instead of this fixed text. Check with the
-			// recorded refusals: scoreboard "refused" reasons change with it.
-			return nil, errors.Join(errors.New("realtime provider rejected setup"), ws.Close())
+			re := &genai.RealtimeError{Message: "unknown error"}
+			if m.Error != nil {
+				re = &genai.RealtimeError{Code: m.Error.Code, EventID: m.Error.EventID, Message: cmp.Or(m.Error.Message, re.Message)}
+			}
+			return nil, errors.Join(fmt.Errorf("realtime provider rejected setup: %w", re), ws.Close())
 		default:
 		}
 	}
@@ -607,6 +609,9 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 		case StatusFailed, StatusIncomplete:
 			e.Kind = genai.RealtimeEventError
 			e.Error = &genai.RealtimeError{Code: string(r.Status), Message: "Realtime response did not complete"}
+			if d := r.StatusDetails; d != nil && d.Error != nil && d.Error.Message != "" {
+				e.Error.Message = d.Error.Message
+			}
 			s.pending = append(s.pending, e)
 			e.Error = nil
 		case StatusInProgress:
@@ -753,13 +758,11 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 		if m.Error == nil {
 			return errors.New("realtime error event omitted error")
 		}
-		// Provider messages can echo user input or credentials. Preserve bounded
-		// machine correlation, with a stable message rather than raw server text.
 		if len(m.Error.Code) > 128 || len(m.Error.EventID) > 256 {
 			return errors.New("realtime error correlation exceeds limit")
 		}
 		e.Kind = genai.RealtimeEventError
-		e.Error = &genai.RealtimeError{Code: m.Error.Code, EventID: m.Error.EventID, Message: "Realtime provider rejected an operation"}
+		e.Error = &genai.RealtimeError{Code: m.Error.Code, EventID: m.Error.EventID, Message: cmp.Or(m.Error.Message, "Realtime provider rejected an operation")}
 		s.pending = append(s.pending, e)
 		if s.cancelEventID != "" && m.Error.EventID == s.cancelEventID {
 			s.cancelNext = false

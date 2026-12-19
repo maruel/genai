@@ -37,6 +37,10 @@
   longer closes at the end of the fixture: it stays open until the client
   closes it. In replay mode `Discard` now reports the same errors. Tests that
   ignored `Close` errors in replay should check them.
+- `websocketrecord` records a server that drops the connection without a
+  close frame as a final close line with status 1006 (abnormal closure), and
+  replay drops the client's connection at that line. Such a replay used to
+  wait for a client message that never came.
 - In record mode, `websocketrecord.Recorder.Close` waits up to 2 seconds for
   open connections to end before it cancels them, so a client's final message
   reaches the fixture. `Discard` still cancels them at once.

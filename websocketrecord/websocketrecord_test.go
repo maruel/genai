@@ -190,6 +190,55 @@ func TestRecorder(t *testing.T) {
 			}
 			assertClose(t, replay.WSURL())
 		})
+		t.Run("upstream_drop", func(t *testing.T) {
+			t.Parallel()
+
+			// A provider that drops the connection without a close frame.
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				c, err := websocket.Accept(w, r, nil)
+				if err != nil {
+					return
+				}
+				_ = c.Write(r.Context(), websocket.MessageText, []byte("partial"))
+				_ = c.CloseNow()
+			}))
+			t.Cleanup(srv.Close)
+			assertDrop := func(t *testing.T, url string) {
+				c, _, err := websocket.Dial(t.Context(), url, nil) //nolint:bodyclose // coder/websocket owns the response body.
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = c.CloseNow() })
+				if _, data, err := c.Read(t.Context()); err != nil || string(data) != "partial" {
+					t.Fatalf("Read() = %q, %v", data, err)
+				}
+				_, _, err = c.Read(t.Context())
+				if err == nil || websocket.CloseStatus(err) != -1 {
+					t.Fatalf("Read() = %v, want a dropped connection", err)
+				}
+			}
+			path := filepath.Join(t.TempDir(), "test")
+			rec := newRecorder(t, path, "ws"+strings.TrimPrefix(srv.URL, "http"))
+			assertDrop(t, rec.WSURL())
+			if err := rec.Close(); err != nil {
+				t.Fatal(err)
+			}
+			b, err := os.ReadFile(path + ".ndjson") //nolint:gosec // Test-owned path.
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.HasSuffix(string(b), `{"dir":"<","type":"close","code":1006}`+"\n") {
+				t.Fatalf("fixture does not end with an abnormal closure:\n%s", b)
+			}
+			replay := newRecorder(t, path, "")
+			t.Cleanup(func() {
+				if err := replay.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			assertDrop(t, replay.WSURL())
+		})
+
 		t.Run("skip", func(t *testing.T) {
 			t.Parallel()
 

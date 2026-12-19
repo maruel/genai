@@ -22,7 +22,9 @@
 //
 // Text messages omit the type. Binary messages use base64 data. A "close" line
 // records the status and reason of the server's close frame; replay closes the
-// client with them. It is the last line, and a fixture without one ends with a
+// client with them. A server that drops the connection without a close frame
+// records status 1006 (abnormal closure), and replay drops the client's
+// connection too. It is the last line, and a fixture without one ends with a
 // normal closure.
 //
 //	{"dir":"<","type":"close","code":1008,"reason":"model not found"}
@@ -375,6 +377,10 @@ func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 		}
 		r.mu.Unlock()
 		r.wg.Done()
+		if code == websocket.StatusAbnormalClosure {
+			// The server dropped the connection; the deferred CloseNow does too.
+			return
+		}
 		if code != 0 {
 			// Close waits up to 5 s for the peer's close handshake, which a client
 			// that reads on demand never completes during a replayed run. The wait
@@ -430,8 +436,9 @@ func (r *Recorder) relayBoth(ctx context.Context, c, u *websocket.Conn) {
 // relay forwards src's messages to dst. When src closes with a status, relay
 // closes dst with the same status and reason before returning, so that the
 // client sees why the provider ended the session; the handler's CloseNow would
-// otherwise leave it an abnormal closure. It records the server's close so a
-// replay ends the same way, unless the client closed first.
+// otherwise leave it an abnormal closure. It records the server's close, or
+// its drop of the connection, so a replay ends the same way, unless the client
+// closed first.
 func (r *Recorder) relay(ctx context.Context, src, dst *websocket.Conn, dir string, clientClosed *atomic.Bool) error {
 	for {
 		typ, data, err := src.Read(ctx)
@@ -443,6 +450,8 @@ func (r *Recorder) relay(ctx context.Context, src, dst *websocket.Conn, dir stri
 					err = errors.Join(err, r.write(&message{Dir: dir, Type: "close", Code: ce.Code, Reason: ce.Reason}))
 				}
 				_ = dst.Close(ce.Code, ce.Reason)
+			} else if dir == "<" && ctx.Err() == nil && !clientClosed.Load() {
+				err = errors.Join(err, r.write(&message{Dir: dir, Type: "close", Code: websocket.StatusAbnormalClosure}))
 			}
 			return err
 		}

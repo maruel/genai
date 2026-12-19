@@ -35,6 +35,11 @@ func TestRedactOpenAILive(t *testing.T) {
 			`{"event":{"response":{"id":"r","prompt_cache_key":"REDACTED","safety_identifier":null,"user":"REDACTED"},"type":"response.completed"},"type":"response.event"}`,
 		},
 		{
+			"session id",
+			`{"type":"session.started","session":{"id":"live_u0_x","expires_at":1}}`,
+			`{"session":{"expires_at":1,"id":"REDACTED"},"type":"session.started"}`,
+		},
+		{
 			"other event keeps user",
 			`{"type":"conversation.item.added","item":{"user":"kept"}}`,
 			`{"type":"conversation.item.added","item":{"user":"kept"}}`,

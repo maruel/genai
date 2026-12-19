@@ -388,25 +388,35 @@ func maskRealtimeAudio(v any) bool {
 	return changed
 }
 
-// RedactOpenAILive replaces the OpenAI account identifiers that a GPT-Live
-// response.event envelope echoes in its nested Responses object: string values
-// of event.response.user, prompt_cache_key and safety_identifier become
-// "REDACTED". Other payloads are returned unchanged.
+// RedactOpenAILive replaces identifiers that GPT-Live events carry with
+// "REDACTED": the session.started session.id, which secret scanners mistake for
+// a token, and the OpenAI account identifiers that a response.event envelope
+// echoes in its nested Responses object (string values of event.response.user,
+// prompt_cache_key and safety_identifier). Other payloads are returned
+// unchanged.
 func RedactOpenAILive(_ websocket.MessageType, data []byte) []byte {
 	v, err := decodeJSONObject(data)
 	if err != nil {
 		return data
 	}
 	m, _ := v.(map[string]any)
-	if m["type"] != "response.event" {
+	var obj map[string]any
+	var keys []string
+	switch m["type"] {
+	case "session.started":
+		obj, _ = m["session"].(map[string]any)
+		keys = []string{"id"}
+	case "response.event":
+		event, _ := m["event"].(map[string]any)
+		obj, _ = event["response"].(map[string]any)
+		keys = []string{"prompt_cache_key", "safety_identifier", "user"}
+	default:
 		return data
 	}
-	event, _ := m["event"].(map[string]any)
-	resp, _ := event["response"].(map[string]any)
 	changed := false
-	for _, k := range []string{"prompt_cache_key", "safety_identifier", "user"} {
-		if s, ok := resp[k].(string); ok && s != "REDACTED" {
-			resp[k] = "REDACTED"
+	for _, k := range keys {
+		if s, ok := obj[k].(string); ok && s != "REDACTED" {
+			obj[k] = "REDACTED"
 			changed = true
 		}
 	}

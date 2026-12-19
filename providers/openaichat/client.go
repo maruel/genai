@@ -4,10 +4,28 @@
 
 // Package openaichat implements a client for the OpenAI Chat Completion API.
 //
-// It is described at https://platform.openai.com/docs/api-reference/
+// # When to use Chat Completions
+//
+// As of December 2026, Chat Completions and Responses accept audio input on
+// supported models. Only Chat Completions can return spoken replies in the same
+// request. Use [GenOptionAudio] to select the voice and output format.
+//
+// Responses also lacks several Chat Completions features. Use
+// [genai.GenOptionText.Stop] for stop sequences and [genai.GenOptionSeed] for
+// best-effort reproducibility. Raw requests via [ChatRequest] also support
+// multiple choices (n), predicted outputs (prediction), token bias
+// (logit_bias), and repetition penalties
+// (frequency_penalty and presence_penalty). Support varies by model.
+//
+// To reassess these differences, see OpenAI's [migration guide] and compare
+// the [Chat Completions] and [Responses] request parameters.
 //
 // Embedding requests use [Client.Embed] or [Client.EmbedRaw]. Shared native
 // types and embedding controls are documented in [openaibase].
+//
+// [migration guide]: https://developers.openai.com/api/docs/guides/migrate-to-responses
+// [Chat Completions]: https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
+// [Responses]: https://developers.openai.com/api/reference/resources/responses/methods/create
 package openaichat
 
 // See official client at https://github.com/openai/openai-go

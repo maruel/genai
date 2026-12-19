@@ -66,8 +66,10 @@ func isLiveInteractionModel(model string) bool {
 //     100 ms of silence each 100 ms while the caller sends no audio for longer
 //     than 150 ms, so a caller may send speech only.
 //   - Output audio is continuous: silence follows speech.
-//   - Turn detection is server-side only. Commit, cancellation, truncation and
-//     runtime updates are unsupported.
+//   - The session reports [genai.RealtimeTurnDuplex] with
+//     [genai.RealtimeCapabilities.TurnEvents]: the model decides when to speak,
+//     and the interaction status marks turn ends. Commit, cancellation,
+//     truncation and runtime updates are unsupported.
 //   - A turn starts at status in_progress or at a model transcript, whichever
 //     comes first. Its end, at status idle or requires_action, emits
 //     GenerationDone then TurnDone. Its

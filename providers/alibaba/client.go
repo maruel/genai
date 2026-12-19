@@ -397,6 +397,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 				AudioCommit:    turn == genai.RealtimeTurnManual,
 				CancelResponse: true,
 				ToolResults:    len(cfg.Tools) != 0,
+				TurnEvents:     true,
 			},
 		},
 	}

@@ -26,6 +26,10 @@
 // normal closure.
 //
 //	{"dir":"<","type":"close","code":1008,"reason":"model not found"}
+//
+// Replay fails, through [Recorder.Close], when a client message differs from
+// its fixture line, when a client sends a message after the last line, or when
+// a client stops before it sends every client line.
 package websocketrecord
 
 import (
@@ -43,14 +47,20 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/coder/websocket"
 
 	"github.com/maruel/genai/internal"
 )
+
+// drainTimeout bounds how long Close waits for recording connections to end
+// before it cancels them.
+const drainTimeout = 2 * time.Second
 
 // NormalizeFunc rewrites a WebSocket payload before recording and comparison.
 //
@@ -76,6 +86,9 @@ type message struct {
 	// Code and Reason are the server's close status and reason.
 	Code   websocket.StatusCode `json:"code,omitzero"`
 	Reason string               `json:"reason,omitzero"`
+
+	// line is the 1-based fixture line number.
+	line int
 }
 
 func (m *message) payload() []byte {
@@ -135,22 +148,28 @@ type Recorder struct {
 
 	ctx    context.Context
 	cancel context.CancelFunc
+	// wg tracks handlers, so Close lets a recording record what its client sent
+	// before it went away, and a replay reach its verdict.
+	wg sync.WaitGroup
 
 	mu     sync.Mutex
+	closed bool
 	target string
 	srv    *httptest.Server
 	lines  []message
 	f      io.WriteCloser
 	enc    *jsontext.Encoder
+	// conns counts the replayed connections.
+	conns int
+	// errs holds each replayed connection's deviation from the fixture.
+	errs []error
 }
 
 // New creates a Recorder for the given path.
 //
 // The path should not include the ".ndjson" extension; it is appended
-// automatically. If a fixture file exists, the recorder replays it. An empty
-// fixture replays no frame: a probe the client refused before it dialed leaves
-// one, and its position in the sequence must stay. Otherwise the recorder
-// records.
+// automatically. If a fixture file exists, the recorder replays it. Otherwise
+// the recorder records.
 func New(path string) (*Recorder, error) {
 	fixture := path + ".ndjson"
 	ctx, cancel := context.WithCancel(context.Background())
@@ -182,7 +201,7 @@ func (r *Recorder) Start(target string) error {
 	if r.srv != nil {
 		return errors.New("websocketrecord: already started")
 	}
-	if r.ctx.Err() != nil {
+	if r.closed {
 		return errors.New("websocketrecord: closed")
 	}
 	if !r.replay {
@@ -234,37 +253,61 @@ func (r *Recorder) IsReplay() bool {
 	return r.replay
 }
 
-// Close stops the proxy and closes the fixture file. In record mode it removes
-// an empty fixture because no exchange was recorded.
+// Close stops the proxy and closes the fixture file. It first waits up to 2
+// seconds for active connections to end, so a message a client wrote right
+// before it disconnected reaches the fixture or the replay comparison, then
+// cancels the remaining ones.
+//
+// In replay mode it returns the first deviation of each connection from the
+// fixture: a client message that differs from its line, a client message after
+// the last line, or a client that stopped, or never connected, before it sent
+// every client line. A replayed connection stays open past the last line until
+// the client closes it.
 func (r *Recorder) Close() error {
 	return r.close(false)
 }
 
-// Discard stops the proxy and removes a recorded fixture. It does not remove
-// the fixture in replay mode. Call it when a live recording fails and must not
-// be replayed.
+// Discard cancels active connections, stops the proxy and removes a recorded
+// fixture. Call it when a live recording fails and must not be replayed. In
+// replay mode it is Close: it keeps the fixture and reports the deviations
+// from it.
 func (r *Recorder) Discard() error {
-	return r.close(true)
+	return r.close(!r.replay)
 }
 
 func (r *Recorder) close(discard bool) error {
 	r.mu.Lock()
 	srv := r.srv
 	r.srv = nil
-	f := r.f
-	r.f = nil
-	r.enc = nil
-	replay := r.replay
-	r.cancel()
+	r.closed = true
 	r.mu.Unlock()
-	var errs []error
+	if discard {
+		r.cancel()
+	}
+	// The timer bounds both waits: srv.Close waits for a handler still dialing
+	// upstream, and wg for a recording whose peers never close.
+	t := time.AfterFunc(drainTimeout, r.cancel)
 	if srv != nil {
 		srv.Close()
 	}
+	r.wg.Wait()
+	t.Stop()
+	r.cancel()
+	r.mu.Lock()
+	f := r.f
+	r.f = nil
+	r.enc = nil
+	r.mu.Unlock()
+	var errs []error
 	if f != nil {
 		errs = append(errs, f.Close())
 	}
-	if !replay && discard {
+	// Only the Close that stops the proxy reports, so a second Close does not
+	// repeat the verdict.
+	if r.replay && srv != nil {
+		errs = append(errs, r.verdict()...)
+	}
+	if discard {
 		if err := os.Remove(r.fixture); err != nil && !errors.Is(err, os.ErrNotExist) {
 			errs = append(errs, err)
 		}
@@ -278,7 +321,7 @@ func (r *Recorder) load() error {
 		return fmt.Errorf("websocketrecord: failed to read fixture: %w", err)
 	}
 	sc := bufio.NewScanner(bytes.NewReader(data))
-	for sc.Scan() {
+	for n := 1; sc.Scan(); n++ {
 		line := sc.Bytes()
 		if len(line) == 0 {
 			continue
@@ -287,6 +330,7 @@ func (r *Recorder) load() error {
 		if err := json.Unmarshal(line, &m); err != nil {
 			return fmt.Errorf("websocketrecord: invalid fixture line: %w", err)
 		}
+		m.line = n
 		if err := m.validate(); err != nil {
 			return err
 		}
@@ -315,14 +359,37 @@ func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 	stop := context.AfterFunc(r.ctx, cancel) //nolint:contextcheck // recorder Close must cancel active handlers.
 	defer stop()
 	if r.replay {
+		// Close waits for the verdict; Add runs before the hijack, as below.
+		r.wg.Add(1)
 		c := accept()
 		if c == nil {
+			r.wg.Done()
 			return
 		}
 		defer func() { _ = c.CloseNow() }()
-		r.replayConn(ctx, c)
+		code, reason, err := r.replayConn(ctx, c)
+		r.mu.Lock()
+		r.conns++
+		if err != nil {
+			r.errs = append(r.errs, err)
+		}
+		r.mu.Unlock()
+		r.wg.Done()
+		if code != 0 {
+			// Close waits up to 5 s for the peer's close handshake, which a client
+			// that reads on demand never completes during a replayed run. The wait
+			// does not delay the test: Recorder.Close waits for the verdict above, and
+			// httptest stops tracking a connection once the handler hijacks it.
+			// CloseNow would end the wait, but it can drop the close frame and leave
+			// the client with an abnormal close.
+			_ = c.Close(code, reason)
+		}
 		return
 	}
+	// Close waits for this handler; Add runs before the hijack that lets the
+	// proxy's srv.Close return.
+	r.wg.Add(1)
+	defer r.wg.Done()
 	// Dial first, so a failed upstream dial answers the client with an HTTP
 	// error instead of an accepted socket.
 	target, err := r.upstreamURL(req)
@@ -390,7 +457,10 @@ func (r *Recorder) relay(ctx context.Context, src, dst *websocket.Conn, dir stri
 	}
 }
 
-func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn) {
+// replayConn plays the fixture on c. It returns the status the handler closes
+// c with, zero when c already ended, and the client's first deviation from the
+// fixture.
+func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn) (websocket.StatusCode, string, error) {
 	r.mu.Lock()
 	lines := slices.Clone(r.lines)
 	r.mu.Unlock()
@@ -398,12 +468,9 @@ func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn) {
 		m := &lines[i]
 		switch m.Dir {
 		case ">":
-			typ, data, err := c.Read(ctx)
-			for err == nil && r.Skip != nil && r.Skip(typ, data) {
-				typ, data, err = c.Read(ctx)
-			}
+			typ, data, err := r.readClient(ctx, c)
 			if err != nil {
-				return
+				return 0, "", r.stopped(lines[i:], err)
 			}
 			want := m.payload()
 			if r.Normalize != nil {
@@ -411,32 +478,116 @@ func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn) {
 				want = r.Normalize(m.messageType(), want)
 			}
 			if typ != m.messageType() || !bytes.Equal(data, want) {
-				_ = c.Close(websocket.StatusPolicyViolation, "replay message mismatch")
-				return
+				return websocket.StatusPolicyViolation, "replay message mismatch", r.mismatch(m, want, typ, data)
 			}
 		case "<":
 			if m.Type == "close" {
 				// Mirror relay: the same status, and the same failure for a status
 				// that cannot be sent.
-				_ = c.Close(m.Code, m.Reason)
-				return
+				return m.Code, m.Reason, nil
 			}
 			payload := m.payload()
 			if r.Normalize != nil {
 				payload = r.Normalize(m.messageType(), payload)
 			}
 			if err := c.Write(ctx, m.messageType(), payload); err != nil {
-				return
+				return 0, "", r.stopped(lines[i+1:], err)
 			}
 		}
 	}
-	// Close waits up to 5 s for the peer's close handshake, which a client that
-	// reads on demand never completes during a replayed run. The wait is harmless:
-	// httptest stops tracking a connection as soon as the handler hijacks it, so a
-	// replayed test does not wait for the handler to return. CloseNow would end the
-	// wait, but it can drop the close frame and leave the client with an abnormal
-	// close instead of a normal one.
-	_ = c.Close(websocket.StatusNormalClosure, "")
+	// The recording holds every client message up to the close, so one past the
+	// last line is a deviation. Read until the client closes or Close cancels:
+	// the close handshake would drop a later data message unseen.
+	typ, data, err := r.readClient(ctx, c)
+	if err == nil {
+		last := 0
+		if len(lines) != 0 {
+			last = lines[len(lines)-1].line
+		}
+		if r.Normalize != nil {
+			data = r.Normalize(typ, data)
+		}
+		err = fmt.Errorf("websocketrecord: %s:%d: client sent a message after the last line: %s %s", r.fixture, last, typeName(typ), excerpt(data, 0))
+		return websocket.StatusPolicyViolation, "replay message after the fixture end", err
+	}
+	return 0, "", nil
+}
+
+// readClient returns the next client message that Skip does not drop.
+func (r *Recorder) readClient(ctx context.Context, c *websocket.Conn) (websocket.MessageType, []byte, error) {
+	for {
+		typ, data, err := c.Read(ctx)
+		if err != nil || r.Skip == nil || !r.Skip(typ, data) {
+			return typ, data, err
+		}
+	}
+}
+
+// stopped reports a connection that ended with rest of the fixture unplayed.
+// Server lines the client did not read are not a deviation; a client line it
+// did not send is.
+func (r *Recorder) stopped(rest []message, err error) error {
+	i := slices.IndexFunc(rest, func(m message) bool { return m.Dir == ">" })
+	if i == -1 {
+		return nil
+	}
+	m := &rest[i]
+	want := m.payload()
+	if r.Normalize != nil {
+		want = r.Normalize(m.messageType(), want)
+	}
+	return fmt.Errorf("websocketrecord: %s:%d: client stopped before sending %s %s: %w", r.fixture, m.line, typeName(m.messageType()), excerpt(want, 0), err)
+}
+
+// mismatch describes a client message that differs from fixture line m,
+// centered on the first differing byte.
+func (r *Recorder) mismatch(m *message, want []byte, typ websocket.MessageType, got []byte) error {
+	at := 0
+	for at < len(want) && at < len(got) && want[at] == got[at] {
+		at++
+	}
+	return fmt.Errorf("websocketrecord: %s:%d: client message differs at byte %d:\n  want %s %s\n  got  %s %s",
+		r.fixture, m.line, at, typeName(m.messageType()), excerpt(want, at), typeName(typ), excerpt(got, at))
+}
+
+// verdict returns the replay failures, and a failure when the fixture expects
+// a client message but no client connected.
+func (r *Recorder) verdict() []error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	errs := r.errs
+	if r.conns == 0 {
+		if err := r.stopped(r.lines, errors.New("no client connected")); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errs
+}
+
+// excerptRadius is the number of bytes an excerpt shows on each side of the
+// byte it centers on.
+const excerptRadius = 80
+
+// excerpt quotes up to excerptRadius bytes on each side of data[at]; binary
+// bytes are escaped.
+func excerpt(data []byte, at int) string {
+	lo := max(at-excerptRadius, 0)
+	hi := min(at+excerptRadius, len(data))
+	s := strconv.Quote(string(data[lo:hi]))
+	if lo > 0 {
+		s = "…" + s
+	}
+	if hi < len(data) {
+		s += "…"
+	}
+	return fmt.Sprintf("(%d bytes) %s", len(data), s)
+}
+
+func typeName(typ websocket.MessageType) string {
+	if typ == websocket.MessageBinary {
+		return "binary"
+	}
+	return "text"
 }
 
 func (r *Recorder) record(dir string, typ websocket.MessageType, data []byte) error {

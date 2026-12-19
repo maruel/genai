@@ -80,7 +80,7 @@ func TestClient(t *testing.T) {
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
 				t.Parallel()
-				s, err := realtimeRecorder(t, genai.ProviderOptionModel("moss-live-1.1")).ConnectRealtime(t.Context(),
+				s, err := realtimeRecorder(t, genai.ProviderOptionModel("moss-live-1.1")).ConnectRealtime(smoke.WithRealtimeSessionName(t.Context(), "background_tool"),
 					genai.RealtimeOptionInstructions(tc.instructions), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{tc.tool}})
 				if err != nil {
 					t.Fatal(err)

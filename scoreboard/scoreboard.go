@@ -50,7 +50,7 @@ const (
 	// recorder proxies the frames, one fixture per scenario name.
 	WireWebSocket Wire = "ws"
 	// WireSession runs a realtime session over a WebSocket. The recorder wraps
-	// ConnectRealtime, one fixture per session call.
+	// ConnectRealtime, one fixture per named session.
 	WireSession Wire = "session"
 	// WireSubprocess runs a command line provider. The recorder wraps the process,
 	// one trace per scenario name.

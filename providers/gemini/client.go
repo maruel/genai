@@ -409,7 +409,7 @@ func (c *Client) HTTPClient() *http.Client {
 // accepts speech and image frames, instructions, tools, EffortLevel low, medium
 // or high, and RealtimeOptionAudio Voice and OutputLanguage. Send rejects text.
 // Connecting rejects other input or output formats, an input language, text
-// output, manual turns, ReasoningOutput, transcription sessions and
+// output, a turn mode, ReasoningOutput, transcription sessions and
 // compression. Resumption reattaches to the interaction; see
 // [LiveInteractionSession].
 //
@@ -605,6 +605,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	}
 	info.InputModalities = []genai.Modality{genai.ModalityAudio, genai.ModalityImage, genai.ModalityText}
 	info.Capabilities.AudioCommit = true
+	info.Capabilities.TurnEvents = true
 	if transcription {
 		info.OutputFormat = genai.AudioFormat{}
 		info.InputModalities = []genai.Modality{genai.ModalityAudio}
@@ -2532,7 +2533,7 @@ func (c *Client) connectLiveInteraction(ctx context.Context, opts []genai.Realti
 				unsupported = append(unsupported, "Modalities")
 			}
 		case genai.RealtimeTurnDetection:
-			if v == genai.RealtimeTurnManual {
+			if v != "" {
 				unsupported = append(unsupported, "RealtimeTurnDetection")
 			}
 		case *RealtimeOption:
@@ -2616,8 +2617,8 @@ func (c *Client) connectLiveInteraction(ctx context.Context, opts []genai.Realti
 			InputFormat:     genai.AudioFormat{SampleRate: liveInteractionInputRate},
 			OutputFormat:    genai.AudioFormat{SampleRate: liveOutputRate},
 			InputModalities: []genai.Modality{genai.ModalityAudio, genai.ModalityImage},
-			TurnDetection:   genai.RealtimeTurnServer,
-			Capabilities:    genai.RealtimeCapabilities{ToolResults: len(tools) != 0 || len(o.ResumeToolCalls) != 0},
+			TurnDetection:   genai.RealtimeTurnDuplex,
+			Capabilities:    genai.RealtimeCapabilities{ToolResults: len(tools) != 0 || len(o.ResumeToolCalls) != 0, TurnEvents: true},
 		},
 		pingTimeout: o.PingTimeout,
 		transcripts: map[string]*liveTranscript{},

@@ -45,6 +45,8 @@ const liveDelegationModel = "gpt-6-luna"
 //
 // The session reports [genai.RealtimeTurnDuplex]: stream audio at playback
 // speed without Commit, silence included, and the model decides when to speak.
+// It does not report [genai.RealtimeCapabilities.TurnEvents]: it emits no
+// GenerationDone or TurnDone, so the caller infers turn ends.
 // The session timeline advances only as input audio arrives: text sent while
 // no audio streams stays pending and can fail with a
 // context_injection_incomplete error event. Output audio streams continuously,

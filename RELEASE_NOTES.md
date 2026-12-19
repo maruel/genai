@@ -1,11 +1,31 @@
 # Pending genai release notes
 
+- `smoke.WithRealtimeSessionName` names the realtime session opened with a
+  context, and `smoke.RealtimeSessionName` reads the name back. smoke names
+  each session after the probe that opens it (`setup`, `image`, `tools`,
+  `transcription`, ...) and the support check `supported`, so a recording
+  provider can name fixtures after sessions. A wrapper that records realtime
+  sessions should read the name instead of counting connections: a new probe
+  then no longer shifts every later fixture.
+- `websocketrecord.Recorder.Close` fails a replay that deviates from its
+  fixture. The error names the fixture line and quotes the expected and
+  received payloads around the first differing byte. A deviation is a client
+  message that differs from its line, a client message after the last line,
+  or a client that stops, or never connects, before it sends every client
+  line; server lines left unread do not count. A replayed connection no
+  longer closes at the end of the fixture: it stays open until the client
+  closes it. In replay mode `Discard` now reports the same errors. Tests that
+  ignored `Close` errors in replay should check them.
+- In record mode, `websocketrecord.Recorder.Close` waits up to 2 seconds for
+  open connections to end before it cancels them, so a client's final message
+  reaches the fixture. `Discard` still cancels them at once.
 - openairesponses and openaichat `ConnectRealtime` open `gpt-live-*`
   conversation models, such as `gpt-live-1.2`, over OpenAI's full-duplex
   `/v1/live/sessions` WebSocket instead of `/v1/realtime`, which rejects them;
   `gpt-live-transcribe` keeps its `/v1/realtime` transcription path. The
   engine is `openaibase.ConnectLiveSession`, and the session is an
-  `*openaibase.LiveSession` reporting `genai.RealtimeTurnDuplex`. Text with
+  `*openaibase.LiveSession` reporting `genai.RealtimeTurnDuplex` without
+  `RealtimeCapabilities.TurnEvents`. Text with
   Generate prompts the model through `session.instructions.append`; text
   without Generate adds silent context through `session.thinking.append`.
   `genai.RealtimeOptionTools` enables OpenAI's Responses delegation: a backend
@@ -23,14 +43,24 @@
 - `genai.RealtimeTurnDuplex` is a new `RealtimeSessionInfo.TurnDetection`
   value for full-duplex models: the model listens and speaks at the same time
   and decides when to speak. Such a session takes audio at playback speed,
-  silence included, without Commit and never emits
-  `RealtimeEventGenerationDone` or `RealtimeEventTurnDone`; callers infer turn
-  boundaries themselves. Sessions report the mode but callers cannot request
-  it: `RealtimeTurnDetection` and `RealtimeUpdate` validation reject it. Code
-  that switches on `TurnDetection` should handle the new value. smoke
-  qualifies duplex sessions by streaming 5 seconds of silence after each
-  prompt, ending each turn 3 seconds after its last text or output transcript,
-  and skipping their tool probes.
+  silence included, without Commit. Sessions report the mode but callers
+  cannot request it: `RealtimeTurnDetection` and `RealtimeUpdate` validation
+  reject it. Code that switches on `TurnDetection` should handle the new
+  value. smoke streams 5 seconds of silence after each prompt to a duplex
+  session and counts only its text and output transcripts as output, since
+  its output audio streams silence.
+- Breaking: `genai.RealtimeCapabilities.TurnEvents` reports that a session
+  ends each turn with `RealtimeEventTurnDone`, preceded by
+  `RealtimeEventGenerationDone` for each response. The turn mode now states
+  only who decides when to speak. Every manual and server session reports
+  `TurnEvents`; a duplex session reports it when its provider marks turn ends.
+  Upgrade: a caller that inferred turn ends for every `RealtimeTurnDuplex`
+  session should test `Info().Capabilities.TurnEvents` instead, and a custom
+  `genai.RealtimeSession` with manual or server turns must set it, or smoke
+  rejects the session. smoke ends a turn of a session without `TurnEvents` 3
+  seconds after its last text or output transcript. Its tool probes bound the
+  waits for the call and the answer instead of awaiting `TurnDone`, and
+  report neither `AsyncToolTurnEnded` nor `AsyncToolTurnHeld`.
 - The provider scoreboard summary displays Text and Tool symbols in legend
   order regardless of model result order. It also combines JSON capabilities
   across models and displays the array marker once.
@@ -50,8 +80,9 @@
   `*gemini.LiveInteractionSession`. It accepts 16 kHz speech and images; send
   an image `Doc` alone, as one video frame, and stream video as successive
   frames. Text and non-image documents are rejected. It reports
-  `genai.RealtimeTurnServer`, not `RealtimeTurnDuplex`: the interaction status
-  marks turn ends, so it emits `RealtimeEventTurnDone`. It streams silence while
+  `genai.RealtimeTurnDuplex` with `RealtimeCapabilities.TurnEvents`: the
+  interaction status marks turn ends, so it emits `RealtimeEventTurnDone`, and
+  a requested turn mode is rejected. It streams silence while
   the caller sends no audio, because the model paces its output on continuous
   input. Tool calls are non-blocking, and `Close` ends the interaction.
   With `gemini.RealtimeOption.SessionResumption`, the session emits a

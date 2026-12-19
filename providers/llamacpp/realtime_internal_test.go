@@ -38,6 +38,7 @@ func newRealtimeTestSession(t *testing.T, names []string, script func(context.Co
 			AudioCommit:    true,
 			CancelResponse: true,
 			ToolResults:    len(names) != 0,
+			TurnEvents:     true,
 			Update: genai.RealtimeUpdateCapabilities{
 				Instructions:       true,
 				Tools:              true,

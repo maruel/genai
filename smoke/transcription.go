@@ -36,7 +36,8 @@ const transcriptionWords = "access code"
 // [base.ErrNotSupported] does not accept a language; otherwise the session must
 // end its turn, and ForcesLanguage records whether the transcript lost the
 // English words. Audio is paced at playback speed unless the session replays a
-// recording, so a live server decodes it as it is spoken.
+// recording, so a live server decodes it as it is spoken. Both sessions are
+// named [RealtimeProbeTranscription] with [WithRealtimeSessionName].
 func RunTranscriptionScenario(ctx context.Context, c genai.Provider) (scoreboard.Realtime, genai.Usage, error) {
 	model := c.ModelID()
 	sc := scoreboard.Realtime{Models: []string{model}}
@@ -79,7 +80,7 @@ func transcribe(ctx context.Context, c genai.Provider, lang string) (info genai.
 	if lang != "" {
 		opts = append(opts, &genai.RealtimeOptionAudio{InputLanguage: lang})
 	}
-	s, err := c.ConnectRealtime(ctx, opts...)
+	s, err := c.ConnectRealtime(WithRealtimeSessionName(ctx, string(RealtimeProbeTranscription)), opts...)
 	if err != nil {
 		return genai.RealtimeSessionInfo{}, "", false, err
 	}
@@ -92,7 +93,7 @@ func transcribeSession(ctx context.Context, s genai.RealtimeSession) (final stri
 	if err := realtimeValidateInfo(&info); err != nil {
 		return "", false, err
 	}
-	if info.OutputFormat != (genai.AudioFormat{}) || !slices.Equal(info.InputModalities, []genai.Modality{genai.ModalityAudio}) || info.Capabilities != (genai.RealtimeCapabilities{AudioCommit: true}) {
+	if info.OutputFormat != (genai.AudioFormat{}) || !slices.Equal(info.InputModalities, []genai.Modality{genai.ModalityAudio}) || info.Capabilities != (genai.RealtimeCapabilities{AudioCommit: true, TurnEvents: true}) {
 		return "", false, fmt.Errorf("transcription session info %+v", info)
 	}
 	audio, err := speech(ctx, speechFixtureCode, info.InputFormat.SampleRate)

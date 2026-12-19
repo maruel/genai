@@ -863,6 +863,7 @@ func acceptSetup(want, got *SessionConfig, info *genai.RealtimeSessionInfo) erro
 		CancelResponse: true,
 		ToolResults:    len(want.Tools.Names()) != 0,
 		Truncate:       got.OutputModalities[0] == genai.ModalityAudio,
+		TurnEvents:     true,
 		Update: genai.RealtimeUpdateCapabilities{
 			Instructions:       true,
 			Tools:              true,

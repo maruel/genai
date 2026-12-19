@@ -348,7 +348,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		InputFormat:     genai.AudioFormat{SampleRate: cfg.AudioFormat.SampleRate},
 		InputModalities: []genai.Modality{genai.ModalityAudio},
 		TurnDetection:   genai.RealtimeTurnManual,
-		Capabilities:    genai.RealtimeCapabilities{AudioCommit: true},
+		Capabilities:    genai.RealtimeCapabilities{AudioCommit: true, TurnEvents: true},
 	}
 	return s, nil
 }

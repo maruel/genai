@@ -287,6 +287,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			Capabilities: genai.RealtimeCapabilities{
 				CancelResponse: true,
 				ToolResults:    true,
+				TurnEvents:     true,
 				Update:         genai.RealtimeUpdateCapabilities{Instructions: true, Tools: true},
 			},
 		},

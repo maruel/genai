@@ -206,7 +206,7 @@ func TestClient(t *testing.T) {
 		schema := genai.JSONSchema(`{"type":"object","properties":{}}`)
 		// get_time stays BLOCKING beside the NON_BLOCKING async tool; the
 		// recorded setup carries both behaviors.
-		s, err := liveRecorder(t, c).ConnectRealtime(t.Context(),
+		s, err := liveRecorder(t, c).ConnectRealtime(smoke.WithRealtimeSessionName(t.Context(), "background_tool"),
 			genai.RealtimeOptionInstructions("Reply in English. When the user asks for the access code, call lookup_code and tell them it is on its way. Read the code once the result arrives."),
 			&genai.RealtimeOptionAudio{OutputTranscription: true},
 			&genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
@@ -243,7 +243,7 @@ func TestClient(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 		t.Cleanup(cancel)
 		// The first connection issues the call and ends its turn without the result.
-		s1, err := r.ConnectRealtime(ctx, append(opts, &gemini.RealtimeOption{SessionResumption: true})...)
+		s1, err := r.ConnectRealtime(smoke.WithRealtimeSessionName(ctx, "first"), append(opts, &gemini.RealtimeOption{SessionResumption: true})...)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -276,7 +276,7 @@ func TestClient(t *testing.T) {
 		}
 		// The resumed connection accepts the result of the previous connection's call.
 		resume := slices.Concat(opts, []genai.RealtimeOption{&gemini.RealtimeOption{ResumeHandle: handle, ResumeToolCalls: []genai.ToolCall{call}}})
-		s2, err := r.ConnectRealtime(ctx, resume...)
+		s2, err := r.ConnectRealtime(smoke.WithRealtimeSessionName(ctx, "resumed"), resume...)
 		if ce, ok := errors.AsType[*realtime.CloseError](err); ok && ce.Code == 1008 && strings.Contains(ce.Reason, "already connected to an existing client") {
 			// Observed live once: Gemini had not yet released s1's session when the
 			// resume arrived, and a retry passed. The refusal keeps its fixture, so a
@@ -288,7 +288,7 @@ func TestClient(t *testing.T) {
 				case <-time.After(2 * time.Second):
 				}
 			}
-			s2, err = r.ConnectRealtime(ctx, resume...)
+			s2, err = r.ConnectRealtime(smoke.WithRealtimeSessionName(ctx, "resumed"), resume...)
 		}
 		if err != nil {
 			t.Fatal(err)
@@ -333,7 +333,7 @@ func TestClient(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 		t.Cleanup(cancel)
 		// The first connection hears the request, issues the call and detaches.
-		s1, err := r.ConnectRealtime(ctx, append(opts, &gemini.RealtimeOption{SessionResumption: true})...)
+		s1, err := r.ConnectRealtime(smoke.WithRealtimeSessionName(ctx, "first"), append(opts, &gemini.RealtimeOption{SessionResumption: true})...)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -389,7 +389,7 @@ func TestClient(t *testing.T) {
 			t.Fatalf("handle %q, call %+v", handle, call)
 		}
 		// The resumed connection answers the previous connection's call.
-		s2, err := r.ConnectRealtime(ctx, slices.Concat(opts, []genai.RealtimeOption{&gemini.RealtimeOption{ResumeHandle: handle, ResumeToolCalls: []genai.ToolCall{call}}})...)
+		s2, err := r.ConnectRealtime(smoke.WithRealtimeSessionName(ctx, "resumed"), slices.Concat(opts, []genai.RealtimeOption{&gemini.RealtimeOption{ResumeHandle: handle, ResumeToolCalls: []genai.ToolCall{call}}})...)
 		if err != nil {
 			t.Fatal(err)
 		}

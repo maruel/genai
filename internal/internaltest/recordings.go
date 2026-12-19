@@ -30,7 +30,7 @@ type RecordingUsage struct {
 
 // TakeRecordings returns the fixture paths used by tests named prefix or one
 // of its subtests, then clears those entries. It classifies each path as Used
-// or Missing at call time; a Realtime-N.failed.ndjson twin counts as Used.
+// or Missing at call time; a Realtime-<name>.failed.ndjson twin counts as Used.
 func TakeRecordings(prefix string) RecordingUsage {
 	recordings.Lock()
 	defer recordings.Unlock()

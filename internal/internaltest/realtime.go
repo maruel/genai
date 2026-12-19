@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -27,22 +28,26 @@ import (
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/realtime"
+	"github.com/maruel/genai/smoke"
 	"github.com/maruel/genai/websocketrecord"
 )
 
 // RealtimeRecorder records or replays each realtime WebSocket session opened
 // through Provider.
 //
-// One fixture is created per ConnectRealtime call. Dir must contain the
-// fixtures named Realtime-1.ndjson, Realtime-2.ndjson, and so on. Mutation adds
-// the recording proxy endpoint to opts before the provider connects.
+// One fixture is created per ConnectRealtime call, named after the session:
+// ctx must carry a name from [smoke.WithRealtimeSessionName], and the fixture
+// is Dir/Realtime-<name>.ndjson. The second session opened under the same name
+// is Realtime-<name>-2.ndjson, and so on, so a session added under a new name
+// leaves the other fixtures in place. Mutation adds the recording proxy
+// endpoint to opts before the provider connects.
 //
 // When Updating is true, existing fixtures are replaced, and a session is
 // recorded even where no fixture exists. Otherwise a call that the provider
 // refuses before dialing returns the refusal without a fixture, and any other
 // missing fixture fails unless RECORD is set. Set it from [UpdatingRecordings] so that cassettes
 // follow RECORD and not -update-scoreboard, which only refreshes the scoreboard.
-// A failed session keeps its recording as Realtime-N.failed.ndjson. Audio
+// A failed session keeps its recording as Realtime-<name>.failed.ndjson. Audio
 // payloads are replaced with a two-byte marker so fixtures stay small; event
 // structure and transcripts are preserved.
 type RealtimeRecorder struct {
@@ -60,17 +65,27 @@ type RealtimeRecorder struct {
 	// identifiers, after [MaskRealtimeAudio]. Nil keeps the masked payload.
 	Normalize websocketrecord.NormalizeFunc
 
-	mu    sync.Mutex
-	calls int
+	mu sync.Mutex
+	// opened counts the sessions opened under each name.
+	opened map[string]int
 }
 
 // ConnectRealtime implements [genai.Provider].
 func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
+	name := smoke.RealtimeSessionName(ctx)
+	if !filepath.IsLocal(name) || strings.ContainsAny(name, `/\`) {
+		r.T.Fatalf("realtime session name %q must be a file name; set it with smoke.WithRealtimeSessionName", name)
+	}
 	r.mu.Lock()
-	r.calls++
-	call := r.calls
+	if r.opened == nil {
+		r.opened = map[string]int{}
+	}
+	r.opened[name]++
+	if n := r.opened[name]; n > 1 {
+		name += "-" + strconv.Itoa(n)
+	}
 	r.mu.Unlock()
-	path := filepath.Join(r.Dir, fmt.Sprintf("Realtime-%d", call))
+	path := filepath.Join(r.Dir, "Realtime-"+name)
 	if r.Updating {
 		if err := os.Remove(path + ".ndjson"); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, fmt.Errorf("remove realtime recording: %w", err)
@@ -85,10 +100,10 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 				}
 			}
 		}
-		// A realtime fixture is numbered by position, so a missing number means the
-		// probe flow opens one more session than when it was recorded. Failing says
-		// so; skipping would make a gap look like a confirmation. Recording takes a
-		// deliberate RECORD so a flow change cannot turn into a live call.
+		// A missing fixture means the flow opens a session it did not open when
+		// recorded. Failing says so; skipping would make a gap look like a
+		// confirmation. Recording takes a deliberate RECORD so a flow change cannot
+		// turn into a live call.
 		if os.Getenv("RECORD") == "" {
 			r.T.Fatalf("missing realtime recording %s; record it with RECORD=failure_only scoped to this model", path+".ndjson")
 		}
@@ -125,20 +140,24 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 	opts = r.Mutation(opts, rec.WSURL())
 	s, err := r.Provider.ConnectRealtime(ctx, opts...)
 	if err != nil {
-		if !r.Updating {
-			// A refusal, from genai or a server close, is a result whose fixture
-			// keeps its call number. Any other failure must not leave a fixture
-			// that the next run replays as one.
-			_, unsupported := errors.AsType[*base.ErrNotSupported](err)
-			_, closed := errors.AsType[*realtime.CloseError](err)
-			if unsupported || closed {
-				return nil, errors.Join(err, rec.Close())
-			}
-			return nil, errors.Join(err, rec.Discard())
+		// A refusal, from genai or a server close, is a result: keep the exchange,
+		// and the name it took, so replay reproduces the refusal instead of asking
+		// again. Any other failure must not leave a fixture that
+		// the next run replays as one, unless re-recording.
+		_, unsupported := errors.AsType[*base.ErrNotSupported](err)
+		_, closed := errors.AsType[*realtime.CloseError](err)
+		var cerr error
+		if r.Updating || unsupported || closed {
+			cerr = rec.Close()
+		} else {
+			cerr = rec.Discard()
 		}
-		// A refused session is a result. Keep the exchange, and keep the call number
-		// that names it, so replay reproduces the refusal instead of asking again.
-		return nil, errors.Join(err, rec.Close())
+		// A replay deviation also ends the session, so it fails the test rather
+		// than join err, which the caller would take for the provider's answer.
+		if cerr != nil {
+			r.T.Error(cerr)
+		}
+		return nil, err
 	}
 	if rec.IsReplay() {
 		return &replaySession{RealtimeSession: s}, nil

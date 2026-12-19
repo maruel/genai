@@ -10,12 +10,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 )
@@ -83,27 +85,6 @@ func TestNew(t *testing.T) {
 		recordMessages(t, rec.WSURL()+"/responses")
 		if len(got) != 1 || got[0] != "/v1/responses" {
 			t.Fatalf("upstream paths: %q", got)
-		}
-	})
-	t.Run("empty fixture is kept", func(t *testing.T) {
-		t.Parallel()
-
-		// A fixture is numbered by the call that created it, so a session that
-		// exchanged no frame must leave an empty file: removing it shifts every
-		// later number.
-		path := filepath.Join(t.TempDir(), "test")
-		rec, err := New(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := rec.Start(echoServer(t)); err != nil {
-			t.Fatal(err)
-		}
-		if err := rec.Close(); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := os.Stat(path + ".ndjson"); err != nil {
-			t.Fatalf("empty fixture was removed: %v", err)
 		}
 	})
 	t.Run("error", func(t *testing.T) {
@@ -312,6 +293,83 @@ func TestRecorder(t *testing.T) {
 				t.Fatalf("fixture:\n%s", data)
 			}
 		})
+		t.Run("client_drops_after_write", func(t *testing.T) {
+			t.Parallel()
+
+			// A client that writes then drops the socket without a close handshake
+			// leaves its message buffered in the proxy; Close must still record it.
+			for range 100 {
+				path := filepath.Join(t.TempDir(), "test")
+				rec := newRecorder(t, path, echoServer(t))
+				c, _, err := websocket.Dial(t.Context(), rec.WSURL(), nil) //nolint:bodyclose // coder/websocket owns the response body.
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := c.Write(t.Context(), websocket.MessageText, []byte("bye")); err != nil {
+					t.Fatal(err)
+				}
+				if err := c.CloseNow(); err != nil {
+					t.Fatal(err)
+				}
+				if err := rec.Close(); err != nil {
+					t.Fatal(err)
+				}
+				data, err := os.ReadFile(path + ".ndjson") //nolint:gosec // Test-owned path.
+				if err != nil {
+					t.Fatal(err)
+				}
+				// The upstream echo may or may not precede the drop.
+				if first, _, _ := strings.Cut(string(data), "\n"); first != `{"dir":">","msg":"bye"}` {
+					t.Fatalf("fixture:\n%s", data)
+				}
+			}
+		})
+		t.Run("unread_server_lines", func(t *testing.T) {
+			t.Parallel()
+
+			// A client may stop once it sent every client line, such as after the
+			// reply it waited for.
+			path := filepath.Join(t.TempDir(), "test")
+			fixture := `{"dir":">","msg":"hello"}` + "\n" + `{"dir":"<","msg":"hello"}` + "\n" + `{"dir":"<","msg":"unread"}` + "\n"
+			if err := os.WriteFile(path+".ndjson", []byte(fixture), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			rec := newRecorder(t, path, "")
+			c, _, err := websocket.Dial(t.Context(), rec.WSURL(), nil) //nolint:bodyclose // coder/websocket owns the response body.
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := c.Write(t.Context(), websocket.MessageText, []byte("hello")); err != nil {
+				t.Fatal(err)
+			}
+			if err := c.CloseNow(); err != nil {
+				t.Fatal(err)
+			}
+			if err := rec.Close(); err != nil {
+				t.Fatal(err)
+			}
+		})
+		t.Run("peer_never_closes", func(t *testing.T) {
+			t.Parallel()
+
+			path := filepath.Join(t.TempDir(), "test")
+			rec := newRecorder(t, path, echoServer(t))
+			c, _, err := websocket.Dial(t.Context(), rec.WSURL(), nil) //nolint:bodyclose // coder/websocket owns the response body.
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = c.CloseNow() })
+			start := time.Now()
+			if err := rec.Close(); err != nil {
+				t.Fatal(err)
+			}
+			if d := time.Since(start); d > 2*drainTimeout {
+				t.Fatalf("Close took %s", d)
+			}
+			if _, _, err := c.Read(t.Context()); err == nil {
+				t.Fatal("connection still open after Close")
+			}
+		})
 	})
 	t.Run("error", func(t *testing.T) {
 		t.Parallel()
@@ -337,38 +395,153 @@ func TestRecorder(t *testing.T) {
 				}
 			}
 		})
-		t.Run("mismatch", func(t *testing.T) {
+		t.Run("replay", func(t *testing.T) {
 			t.Parallel()
 
-			path := filepath.Join(t.TempDir(), "test")
-			rec := newRecorder(t, path, echoServer(t))
-			recordMessages(t, rec.WSURL())
-			if err := rec.Close(); err != nil {
-				t.Fatal(err)
-			}
+			// Fixture lines 1 and 3 are client messages; line 2 answers line 1.
+			const fixture = `{"dir":">","msg":"hello"}` + "\n" +
+				`{"dir":"<","msg":"hello"}` + "\n" +
+				`{"dir":">","type":"binary","data":"AAEC/w=="}` + "\n" +
+				`{"dir":"<","msg":"unread"}` + "\n"
+			// long differs from its replay at byte 200, so the excerpt truncates both
+			// ends.
+			long := strings.Repeat("a", 200) + "b" + strings.Repeat("c", 200)
+			for _, tc := range []struct {
+				name string
+				// fixture replaces the shared fixture when set.
+				fixture string
+				// client drives the replay; nil never connects.
+				client func(t *testing.T, c *websocket.Conn)
+				want   string
+				// stopped is the client close status the error wraps after want.
+				stopped websocket.StatusCode
+			}{
+				{
+					name: "mismatch",
+					client: func(t *testing.T, c *websocket.Conn) {
+						if err := c.Write(t.Context(), websocket.MessageText, []byte("help")); err != nil {
+							t.Fatal(err)
+						}
+						if _, _, err := c.Read(t.Context()); websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
+							t.Fatalf("Read() = %v, want policy violation", err)
+						}
+					},
+					want: "websocketrecord: %s:1: client message differs at byte 3:\n" +
+						`  want text (5 bytes) "hello"` + "\n" +
+						`  got  text (4 bytes) "help"`,
+				},
+				{
+					name: "type_mismatch",
+					client: func(t *testing.T, c *websocket.Conn) {
+						if err := c.Write(t.Context(), websocket.MessageText, []byte("hello")); err != nil {
+							t.Fatal(err)
+						}
+						if _, _, err := c.Read(t.Context()); err != nil {
+							t.Fatal(err)
+						}
+						if err := c.Write(t.Context(), websocket.MessageText, []byte{0, 1, 2, 255}); err != nil {
+							t.Fatal(err)
+						}
+						if _, _, err := c.Read(t.Context()); websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
+							t.Fatalf("Read() = %v, want policy violation", err)
+						}
+					},
+					want: "websocketrecord: %s:3: client message differs at byte 4:\n" +
+						`  want binary (4 bytes) "\x00\x01\x02\xff"` + "\n" +
+						`  got  text (4 bytes) "\x00\x01\x02\xff"`,
+				},
+				{
+					name: "client_stopped",
+					client: func(t *testing.T, c *websocket.Conn) {
+						if err := c.Write(t.Context(), websocket.MessageText, []byte("hello")); err != nil {
+							t.Fatal(err)
+						}
+						if _, _, err := c.Read(t.Context()); err != nil {
+							t.Fatal(err)
+						}
+						if err := c.Close(websocket.StatusNormalClosure, ""); err != nil {
+							t.Fatal(err)
+						}
+					},
+					want:    `websocketrecord: %s:3: client stopped before sending binary (4 bytes) "\x00\x01\x02\xff": `,
+					stopped: websocket.StatusNormalClosure,
+				},
+				{
+					name:    "excerpt",
+					fixture: `{"dir":">","msg":"` + long + `"}` + "\n",
+					client: func(t *testing.T, c *websocket.Conn) {
+						if err := c.Write(t.Context(), websocket.MessageText, []byte(strings.Replace(long, "b", "x", 1))); err != nil {
+							t.Fatal(err)
+						}
+						if _, _, err := c.Read(t.Context()); websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
+							t.Fatalf("Read() = %v, want policy violation", err)
+						}
+					},
+					want: "websocketrecord: %s:1: client message differs at byte 200:\n" +
+						`  want text (401 bytes) …"` + strings.Repeat("a", 80) + "b" + strings.Repeat("c", 79) + `"…` + "\n" +
+						`  got  text (401 bytes) …"` + strings.Repeat("a", 80) + "x" + strings.Repeat("c", 79) + `"…`,
+				},
+				{
+					name: "after_last_line",
+					client: func(t *testing.T, c *websocket.Conn) {
+						for _, m := range []struct {
+							typ  websocket.MessageType
+							data []byte
+						}{
+							{websocket.MessageText, []byte("hello")},
+							{websocket.MessageBinary, []byte{0, 1, 2, 255}},
+						} {
+							if err := c.Write(t.Context(), m.typ, m.data); err != nil {
+								t.Fatal(err)
+							}
+							if _, _, err := c.Read(t.Context()); err != nil {
+								t.Fatal(err)
+							}
+						}
+						if err := c.Write(t.Context(), websocket.MessageText, []byte("extra")); err != nil {
+							t.Fatal(err)
+						}
+						if _, _, err := c.Read(t.Context()); websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
+							t.Fatalf("Read() = %v, want policy violation", err)
+						}
+					},
+					want: `websocketrecord: %s:4: client sent a message after the last line: text (5 bytes) "extra"`,
+				},
+				{
+					name: "no_client",
+					want: `websocketrecord: %s:1: client stopped before sending text (5 bytes) "hello": no client connected`,
+				},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
 
-			rec2, err := New(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() {
-				if err := rec2.Close(); err != nil {
-					t.Error(err)
-				}
-			})
-			if err := rec2.Start(""); err != nil {
-				t.Fatal(err)
-			}
-			c, _, err := websocket.Dial(t.Context(), rec2.WSURL(), &websocket.DialOptions{}) //nolint:bodyclose // coder/websocket owns the response body.
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { _ = c.CloseNow() })
-			if err := c.Write(t.Context(), websocket.MessageText, []byte("wrong")); err != nil {
-				t.Fatal(err)
-			}
-			if _, _, err := c.Read(t.Context()); websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
-				t.Fatalf("Read() = %v, want policy violation", err)
+					path := filepath.Join(t.TempDir(), "test")
+					data := fixture
+					if tc.fixture != "" {
+						data = tc.fixture
+					}
+					if err := os.WriteFile(path+".ndjson", []byte(data), 0o600); err != nil {
+						t.Fatal(err)
+					}
+					rec := newRecorder(t, path, "")
+					if tc.client != nil {
+						c, _, err := websocket.Dial(t.Context(), rec.WSURL(), nil) //nolint:bodyclose // coder/websocket owns the response body.
+						if err != nil {
+							t.Fatal(err)
+						}
+						t.Cleanup(func() { _ = c.CloseNow() })
+						tc.client(t, c)
+					}
+					err := rec.Close()
+					want := fmt.Sprintf(tc.want, path+".ndjson")
+					if tc.stopped != 0 {
+						if !strings.HasPrefix(fmt.Sprint(err), want) || websocket.CloseStatus(err) != tc.stopped {
+							t.Fatalf("Close() = %v\nwant %s<%v>", err, want, tc.stopped)
+						}
+					} else if fmt.Sprint(err) != want {
+						t.Fatalf("Close() = %v\nwant %s", err, want)
+					}
+				})
 			}
 		})
 	})

@@ -19,6 +19,7 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/smoke"
 )
 
 func TestRedactOpenAILive(t *testing.T) {
@@ -114,7 +115,7 @@ func TestRetainFailedRecording(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	src := filepath.Join(dir, "Realtime-1.ndjson")
+	src := filepath.Join(dir, "Realtime-setup.ndjson")
 	if err := os.WriteFile(src, []byte("{}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +125,7 @@ func TestRetainFailedRecording(t *testing.T) {
 	if _, err := os.Stat(src); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("source still exists: %v", err)
 	}
-	if got, err := os.ReadFile(filepath.Join(dir, "Realtime-1.failed.ndjson")); err != nil || string(got) != "{}\n" { //nolint:gosec // Test-owned path.
+	if got, err := os.ReadFile(filepath.Join(dir, "Realtime-setup.failed.ndjson")); err != nil || string(got) != "{}\n" { //nolint:gosec // Test-owned path.
 		t.Fatalf("failed recording: %q, %v", got, err)
 	}
 }
@@ -143,7 +144,7 @@ func TestRealtimeRecorderRefusalWithoutFixture(t *testing.T) {
 			return opts
 		},
 	}
-	_, err := r.ConnectRealtime(t.Context(), genai.RealtimeTurnManual)
+	_, err := r.ConnectRealtime(smoke.WithRealtimeSessionName(t.Context(), "setup"), genai.RealtimeTurnManual)
 	if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
 		t.Fatalf("ConnectRealtime() = %v, want ErrNotSupported", err)
 	}
@@ -153,8 +154,8 @@ func TestRealtimeRecorderRefusalWithoutFixture(t *testing.T) {
 	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
 		t.Fatalf("fixtures = %v, %v", entries, err)
 	}
-	if r.calls != 1 {
-		t.Fatalf("calls = %d", r.calls)
+	if r.opened["setup"] != 1 {
+		t.Fatalf("opened = %v", r.opened)
 	}
 }
 

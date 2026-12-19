@@ -172,8 +172,7 @@ func (c *Conn) Abort(err error) {
 // The peer reads the close frame after every message written before it, and
 // the handshake drains inbound messages until the peer closes, up to 5
 // seconds. Close drops the socket without a close frame, so a peer may stop
-// reading before it handles the last messages: websocketrecord's relay lost a
-// final message that way.
+// reading before it handles the last messages.
 func (c *Conn) Shutdown() error {
 	if c.Err() == nil {
 		// Best effort: a peer that is gone or does not answer ends the session anyway.

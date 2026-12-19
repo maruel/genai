@@ -368,7 +368,7 @@ func (s *transcriptionSession) setup(ctx context.Context, update []byte, format 
 			}
 			s.info.InputFormat = genai.AudioFormat{SampleRate: format.Rate}
 			s.info.InputModalities = []genai.Modality{genai.ModalityAudio}
-			s.info.Capabilities = genai.RealtimeCapabilities{AudioCommit: s.info.TurnDetection == genai.RealtimeTurnManual}
+			s.info.Capabilities = genai.RealtimeCapabilities{AudioCommit: s.info.TurnDetection == genai.RealtimeTurnManual, TurnEvents: true}
 			return nil
 		case EventError:
 			e := &genai.RealtimeError{Message: "OpenAI rejected the transcription setup"}

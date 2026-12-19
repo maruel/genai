@@ -90,7 +90,7 @@ func TestLiveInteractionSession(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if info := s.Info(); info.ID != "v1_test" || !slices.Equal(info.InputModalities, []genai.Modality{genai.ModalityAudio, genai.ModalityImage}) || info.TurnDetection != genai.RealtimeTurnServer {
+		if info := s.Info(); info.ID != "v1_test" || !slices.Equal(info.InputModalities, []genai.Modality{genai.ModalityAudio, genai.ModalityImage}) || info.TurnDetection != genai.RealtimeTurnDuplex || !info.Capabilities.TurnEvents {
 			t.Fatalf("info=%+v", info)
 		}
 		select {
@@ -196,8 +196,8 @@ func TestLiveInteractionSession(t *testing.T) {
 	t.Run("error", func(t *testing.T) {
 		t.Parallel()
 
-		// Duplex turns are server-detected; a manual turn is refused before dialing.
-		_, err := liveClientForModel(t, "gemini-live-duplex-1").ConnectRealtime(t.Context(), genai.RealtimeTurnManual, &gemini.RealtimeOption{Endpoint: "ws://127.0.0.1:1/"})
+		// The duplex model decides when to speak; a requested turn mode is refused before dialing.
+		_, err := liveClientForModel(t, "gemini-live-duplex-1").ConnectRealtime(t.Context(), genai.RealtimeTurnServer, &gemini.RealtimeOption{Endpoint: "ws://127.0.0.1:1/"})
 		if err == nil || !strings.Contains(err.Error(), "RealtimeTurnDetection") {
 			t.Fatalf("err=%v", err)
 		}

@@ -34,7 +34,7 @@ var fakeRealtimeInfo = genai.RealtimeSessionInfo{
 	OutputFormat:    genai.AudioFormat{SampleRate: 24000},
 	InputModalities: []genai.Modality{genai.ModalityAudio, genai.ModalityImage, genai.ModalityText},
 	TurnDetection:   genai.RealtimeTurnManual,
-	Capabilities:    genai.RealtimeCapabilities{CancelResponse: true, ToolResults: true},
+	Capabilities:    genai.RealtimeCapabilities{CancelResponse: true, ToolResults: true, TurnEvents: true},
 }
 
 // fakeRateProbes are the output rate probes of a session whose native output
@@ -138,10 +138,11 @@ var fakeDuplexToolAnswer = []genai.RealtimeEvent{
 }
 
 // newFakeDuplexFactory scripts full-duplex sessions, which report every
-// command capability but AudioCommit and never end a turn.
+// capability but AudioCommit and TurnEvents and never end a turn.
 func newFakeDuplexFactory(t *testing.T) *fakeRealtimeFactory {
 	f := newFakeRealtimeFactory(t)
 	f.info.TurnDetection = genai.RealtimeTurnDuplex
+	f.info.Capabilities.TurnEvents = false
 	f.text = fakeDuplexTurn
 	f.reuse = fakeDuplexTurn
 	f.audio = fakeDuplexTurn
@@ -1091,7 +1092,7 @@ func TestRunRealtime(t *testing.T) {
 			t.Parallel()
 
 			f := newFakeRealtimeFactory(t)
-			f.info.Capabilities = genai.RealtimeCapabilities{}
+			f.info.Capabilities = genai.RealtimeCapabilities{TurnEvents: true}
 			f.info.InputModalities = []genai.Modality{genai.ModalityAudio, genai.ModalityText}
 			report, err := smoke.RunRealtime(t.Context(), f.open)
 			if err != nil {
@@ -1113,15 +1114,16 @@ func TestRunRealtime(t *testing.T) {
 		t.Run("audio only", func(t *testing.T) {
 			t.Parallel()
 
-			// A full-duplex session: speech in, speech out, server turns, async
+			// A full-duplex session with turn events: speech in, speech out, async
 			// tools, no cancellation.
 			f := newFakeRealtimeFactory(t)
 			f.info.InputModalities = []genai.Modality{genai.ModalityAudio, genai.ModalityImage}
-			f.info.TurnDetection = genai.RealtimeTurnServer
-			f.info.Capabilities = genai.RealtimeCapabilities{ToolResults: true}
+			f.info.TurnDetection = genai.RealtimeTurnDuplex
+			f.info.Capabilities = genai.RealtimeCapabilities{ToolResults: true, TurnEvents: true}
 			f.audioTool = fakeAsyncToolCalls
-			f.catalogTurn = fakeCatalogTurn
-			// Replay skips the playback-speed pacing of server-VAD audio.
+			// Duplex output audio streams before the transcript that marks speech.
+			f.catalogTurn = slices.Concat(fakeAudioTurn, fakeCatalogTurn)
+			// Replay skips the playback-speed pacing of duplex audio.
 			f.replay = true
 			report, err := smoke.RunRealtime(t.Context(), f.open)
 			if err != nil {
@@ -1215,7 +1217,7 @@ func TestRunRealtime(t *testing.T) {
 					t.Fatalf("probe %+v", p)
 				}
 			}
-			// A duplex session has no turn to hold or end around a tool call.
+			// A session without TurnEvents has no turn to hold or end around a tool call.
 			if !live.InputTranscriptRequested || !live.CatalogVoiceSpoke || live.Usage.TotalTokens == 0 || live.AsyncToolTurnEnded || live.AsyncToolTurnHeld {
 				t.Fatalf("report %+v", live)
 			}
@@ -1310,6 +1312,27 @@ func TestRunRealtime(t *testing.T) {
 			}
 			if len(report.Probes) != 0 {
 				t.Fatalf("probes=%v", report.Probes)
+			}
+		})
+
+		t.Run("no turn events", func(t *testing.T) {
+			t.Parallel()
+
+			for _, mode := range []genai.RealtimeTurnDetection{genai.RealtimeTurnManual, genai.RealtimeTurnServer} {
+				t.Run(string(mode), func(t *testing.T) {
+					t.Parallel()
+
+					f := newFakeRealtimeFactory(t)
+					f.info.TurnDetection = mode
+					f.info.Capabilities.TurnEvents = false
+					report, err := smoke.RunRealtime(t.Context(), f.open)
+					if err == nil || !strings.Contains(err.Error(), "TurnEvents") {
+						t.Fatalf("err=%v", err)
+					}
+					if len(report.Probes) != 0 {
+						t.Fatalf("probes=%v", report.Probes)
+					}
+				})
 			}
 		})
 
@@ -1799,7 +1822,7 @@ func TestRunRealtimeScenario(t *testing.T) {
 			f := newFakeRealtimeFactory(t)
 			f.info.InputModalities = []genai.Modality{genai.ModalityAudio, genai.ModalityImage}
 			f.info.TurnDetection = genai.RealtimeTurnServer
-			f.info.Capabilities = genai.RealtimeCapabilities{ToolResults: true}
+			f.info.Capabilities = genai.RealtimeCapabilities{ToolResults: true, TurnEvents: true}
 			f.audioTool = fakeAsyncToolCalls
 			f.replay = true
 			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard()}

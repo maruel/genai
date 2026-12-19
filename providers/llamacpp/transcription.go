@@ -95,7 +95,7 @@ func newTranscriptionSession(conn *TranscriptionConn, format genai.AudioFormat) 
 		InputFormat:     native,
 		InputModalities: []genai.Modality{genai.ModalityAudio},
 		TurnDetection:   genai.RealtimeTurnManual,
-		Capabilities:    genai.RealtimeCapabilities{AudioCommit: true},
+		Capabilities:    genai.RealtimeCapabilities{AudioCommit: true, TurnEvents: true},
 	}
 	return &transcriptionSession{conn: conn, info: info}, nil
 }

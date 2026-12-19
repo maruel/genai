@@ -684,6 +684,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 				AudioCommit:    true,
 				CancelResponse: true,
 				ToolResults:    len(want.Tools) != 0,
+				TurnEvents:     true,
 				Update: genai.RealtimeUpdateCapabilities{
 					Instructions:       true,
 					Tools:              true,

@@ -157,6 +157,26 @@ type RealtimeReplay interface {
 	IsReplay() bool
 }
 
+// WithRealtimeSessionName returns a copy of ctx that names the realtime
+// session opened with it.
+//
+// The smoke runners name each session after the probe that opens it, so a
+// recording provider can name its fixture after the session instead of the
+// order of connection. name must be usable as a file name.
+func WithRealtimeSessionName(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, realtimeSessionNameKey{}, name)
+}
+
+// RealtimeSessionName returns the name [WithRealtimeSessionName] attached to
+// ctx, or "" when none is attached.
+func RealtimeSessionName(ctx context.Context) string {
+	s, _ := ctx.Value(realtimeSessionNameKey{}).(string)
+	return s
+}
+
+// realtimeSessionNameKey is the context key of [WithRealtimeSessionName].
+type realtimeSessionNameKey struct{}
+
 // RunRealtime qualifies a realtime provider with the core probes.
 //
 // The runner opens one session without tools and qualifies it: setup validates
@@ -187,12 +207,13 @@ type RealtimeReplay interface {
 // Probes instead of failing the run. Probes the reported capabilities exclude are
 // skipped instead of failing.
 //
-// A [genai.RealtimeTurnDuplex] session emits no TurnDone: its audio streams
-// without Commit, each prompt is followed by 5 s of silence so the model's
-// timeline reaches its reply, and each turn ends once no text or output
-// transcript arrives for 3 s after the first, 200 ms when the session replays a
-// recording. Its audio, silence included, marks no output. Its tool probes are
-// skipped.
+// A [genai.RealtimeTurnDuplex] session takes its audio without Commit, and each
+// prompt is followed by 5 s of silence so the model's timeline reaches its
+// reply. Its output audio, silence included, marks no output; text and output
+// transcripts do. A session without [genai.RealtimeCapabilities.TurnEvents]
+// emits no TurnDone: each turn ends once no text or output transcript arrives
+// for 3 s after the first, 200 ms when the session replays a recording, and its
+// tool probes bound each wait instead and report no async turn behavior.
 //
 // Every received event is validated with RealtimeContent.Validate. Provider
 // error events, invalid content, a session that ends before the awaited event, a
@@ -333,6 +354,13 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 			}
 		}
 	}
+	// TODO: Add a resumption probe so the scoreboard reports reconnection
+	// support: speak the audio-tool request, detach once the tool call arrives,
+	// resume the session, then answer the call and require the answer.
+	// providers/gemini TestClient/ResumeDuplexTool shows the flow. Resumption
+	// is provider-specific (gemini.RealtimeOption.SessionResumption,
+	// ResumeHandle, ResumeToolCalls); a portable genai resumption option, or a
+	// factory hook to detach and resume, unblocks it.
 	res, err := realtimeInputTranscript(ctx, f, &report)
 	if err != nil {
 		return report, err
@@ -506,12 +534,24 @@ func realtimeInputTranscript(ctx context.Context, f RealtimeSessionFactory, repo
 	ev := newRealtimeEvents(tctx, s, report)
 	ev.requested = true
 	err = realtimeAudioTurn(tctx, ev, s, &info, speechFixtureOrange, RealtimeProbeInputTranscript, false)
-	// A duplex turn consumes the transcript until the stream goes quiet; a
-	// provider that streams only deltas never sends a final one.
+	// A turn without TurnDone consumes the transcript until the stream goes
+	// quiet; a provider that streams only deltas never sends a final one.
 	if err == nil && !ev.inputFinal && ev.quiet == 0 {
-		_, err = ev.await(RealtimeProbeInputTranscript, func(e *genai.RealtimeEvent) bool {
+		// A replay delivers the rest of the recording at once, so a transcript
+		// the recorded run waited for in vain is missing after the quiet window.
+		var timer <-chan time.Time
+		if ev.replay {
+			t := time.NewTimer(realtimeReplayQuiet)
+			defer t.Stop()
+			timer = t.C
+		}
+		var timedOut bool
+		_, timedOut, err = ev.awaitUntil(RealtimeProbeInputTranscript, timer, func(e *genai.RealtimeEvent) bool {
 			return e.Kind == genai.RealtimeEventTranscriptInput && e.Content.Final
 		}, nil)
+		if timedOut {
+			err = fmt.Errorf("probe %s: no final input transcript", RealtimeProbeInputTranscript)
+		}
 	}
 	ev.release()
 	if cerr := s.Close(); cerr != nil {
@@ -537,14 +577,15 @@ func realtimeInputTranscript(ctx context.Context, f RealtimeSessionFactory, repo
 // It opens one session with the default options, closes it, and returns the
 // provider message when the model is turned down. A provider without the
 // realtime capability reports false without a request. Use it to discover which
-// models a realtime-capable provider serves before running the probes.
+// models a realtime-capable provider serves before running the probes. The
+// session is named "supported" with [WithRealtimeSessionName].
 func RealtimeSupported(ctx context.Context, c genai.Provider) (ok bool, reason string, err error) {
 	if !c.Capabilities().Realtime {
 		return false, "provider does not support realtime", nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	s, err := c.ConnectRealtime(ctx, genai.RealtimeOptionInstructions("Reply with one word."))
+	s, err := c.ConnectRealtime(WithRealtimeSessionName(ctx, "supported"), genai.RealtimeOptionInstructions("Reply with one word."))
 	if err != nil {
 		if ctx.Err() != nil {
 			return false, "", fmt.Errorf("realtime setup: %w", err)
@@ -580,6 +621,7 @@ func RealtimeSupported(ctx context.Context, c genai.Provider) (ok bool, reason s
 // reports through [RealtimeReplay] that it replays a recording.
 // catalogVoice, when set, names a voice from the provider's voice-listing
 // catalog for [RealtimeProbeCatalogVoice]; empty skips the probe.
+// Each session is named after its probe with [WithRealtimeSessionName].
 // A previously recorded tool result must keep passing. A model that never
 // recorded one records a failed audio probe instead of failing the run. A Flaky
 // result stays Flaky across later passes and failures.
@@ -596,6 +638,7 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, cat
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	report, err := RunRealtime(ctx, func(ctx context.Context, probe RealtimeProbe, tools []genai.RealtimeTool) (genai.RealtimeSession, error) {
+		ctx = WithRealtimeSessionName(ctx, string(probe))
 		instructions := "Follow the user's request exactly."
 		if len(tools) != 0 {
 			// LFM3-Audio and similar models need their documented text-only
@@ -786,8 +829,8 @@ func realtimeToolDefs() []genai.RealtimeTool {
 }
 
 // realtimeAsyncToolWait bounds the wait for the call's turn to end before the
-// tool probes send the result. In a duplex session, which ends no turn, it
-// bounds the wait for the call and for the answer instead. A replayed
+// tool probes send the result. In a session without TurnEvents, which ends no
+// turn, it bounds the wait for the call and for the answer instead. A replayed
 // recording delivers every event that preceded the next command at once, so it
 // needs only realtimeAsyncToolReplayWait.
 var (
@@ -795,14 +838,14 @@ var (
 	realtimeAsyncToolReplayWait = 3 * time.Second
 )
 
-// realtimeDuplexQuiet ends a duplex turn once no output arrived for that long
-// after its first output. A replayed recording delivers every event that
-// preceded the next command at once, then waits for that command, so the
-// stream goes quiet as soon as the recorded turn is consumed and
-// realtimeDuplexReplayQuiet only needs to exceed local delivery jitter.
+// realtimeQuiet ends a turn of a session without TurnEvents once no output
+// arrived for that long after its first output. A replayed recording delivers
+// every event that preceded the next command at once, then waits for that
+// command, so the stream goes quiet as soon as the recorded turn is consumed
+// and realtimeReplayQuiet only needs to exceed local delivery jitter.
 var (
-	realtimeDuplexQuiet       = 3 * time.Second
-	realtimeDuplexReplayQuiet = 200 * time.Millisecond
+	realtimeQuiet       = 3 * time.Second
+	realtimeReplayQuiet = 200 * time.Millisecond
 )
 
 // realtimeDuplexTail is the silence streamed after each prompt to a duplex
@@ -848,6 +891,9 @@ func realtimeValidateInfo(info *genai.RealtimeSessionInfo) error {
 	}
 	switch info.TurnDetection {
 	case genai.RealtimeTurnManual, genai.RealtimeTurnServer:
+		if !info.Capabilities.TurnEvents {
+			return fmt.Errorf("capabilities: a %s session does not report TurnEvents", info.TurnDetection)
+		}
 		return nil
 	case genai.RealtimeTurnDuplex:
 		if info.Capabilities.AudioCommit {
@@ -1061,8 +1107,9 @@ func realtimeImage(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSess
 }
 
 // openRealtimeToolSession opens a session with tools for one tool probe. A
-// provider setup error or missing ToolResults capability returns a skip reason
-// instead of an error, so providers without tool support remain qualifiable.
+// provider setup error or a missing ToolResults capability returns a skip
+// reason instead of an error, so providers without tool support remain
+// qualifiable.
 func openRealtimeToolSession(ctx context.Context, f RealtimeSessionFactory, probe RealtimeProbe) (genai.RealtimeSession, genai.RealtimeSessionInfo, string, error) {
 	s, err := f(ctx, probe, realtimeToolDefs())
 	if err != nil {
@@ -1117,8 +1164,8 @@ func realtimeToolResults(ctx context.Context, ev *realtimeEvents, s genai.Realti
 		results[i] = genai.ToolCallResult{ID: call.ID, Name: call.Name, Result: realtimeToolResult}
 	}
 	if ev.quiet != 0 {
-		// A duplex session has no turn to hold or end: the backend waits for
-		// the result while the model keeps talking.
+		// A session without TurnEvents has no turn to hold or end: the
+		// backend waits for the result while the model keeps talking.
 		if err := realtimePrompt(ctx, s, &genai.RealtimeInputContent{ToolResults: results, Generate: true}); err != nil {
 			return fmt.Errorf("probe %s: %w", probe, err)
 		}
@@ -1181,8 +1228,8 @@ func realtimeToolAnswer(probe RealtimeProbe, ev *realtimeEvents, calls *genai.Re
 		}
 	}
 	if ev.quiet != 0 {
-		// A duplex model may speak filler before the answer, and it ends no
-		// turn: wait for the answer in the transcript, then for quiet.
+		// The model may speak filler before the answer, and the session ends
+		// no turn: wait for the answer in the transcript, then for quiet.
 		timer := time.NewTimer(ev.toolWait())
 		defer timer.Stop()
 		_, timedOut, err := ev.awaitUntil(probe, timer.C, func(e *genai.RealtimeEvent) bool {
@@ -1305,9 +1352,12 @@ type realtimeEvents struct {
 	outputTranscript bool
 	// audio reports that nonempty output audio arrived.
 	audio bool
-	// quiet is the window without output that ends a turn of a
-	// [genai.RealtimeTurnDuplex] session. It is zero for sessions that emit
-	// TurnDone.
+	// continuous reports a [genai.RealtimeTurnDuplex] session, whose output
+	// audio streams silence while the model does not speak.
+	continuous bool
+	// quiet is the window without output that ends a turn of a session
+	// without [genai.RealtimeCapabilities.TurnEvents]. It is zero for sessions
+	// that emit TurnDone.
 	quiet time.Duration
 	// replay reports that the session replays a recording.
 	replay bool
@@ -1317,14 +1367,15 @@ type realtimeEvents struct {
 func newRealtimeEvents(ctx context.Context, s genai.RealtimeSession, report *RealtimeReport) *realtimeEvents {
 	ctx, cancel := context.WithCancel(ctx)
 	next, stop := iter.Pull2(s.Receive(ctx))
-	e := &realtimeEvents{next: next, stop: stop, cancel: cancel, report: report, usageIDs: make(map[string]struct{})}
+	info := s.Info()
+	e := &realtimeEvents{next: next, stop: stop, cancel: cancel, report: report, usageIDs: make(map[string]struct{}), continuous: info.TurnDetection == genai.RealtimeTurnDuplex}
 	if r, ok := s.(RealtimeReplay); ok {
 		e.replay = r.IsReplay()
 	}
-	if s.Info().TurnDetection == genai.RealtimeTurnDuplex {
-		e.quiet = realtimeDuplexQuiet
+	if !info.Capabilities.TurnEvents {
+		e.quiet = realtimeQuiet
 		if e.replay {
-			e.quiet = realtimeDuplexReplayQuiet
+			e.quiet = realtimeReplayQuiet
 		}
 	}
 	return e
@@ -1332,8 +1383,8 @@ func newRealtimeEvents(ctx context.Context, s genai.RealtimeSession, report *Rea
 
 // awaitToolCalls returns the next tool call batch. A non-blocking provider may
 // finish filler utterances before it emits the call; GenerationDone describes
-// that filler, not a completed request. A duplex session has no TurnDone to
-// abort on, so its wait is bounded instead.
+// that filler, not a completed request. A session without TurnEvents has no
+// TurnDone to abort on, so its wait is bounded instead.
 func (e *realtimeEvents) awaitToolCalls(probe RealtimeProbe) (genai.RealtimeEvent, error) {
 	if e.quiet == 0 {
 		return e.await(probe, realtimeToolCalls, realtimeAbort("turn completed without a tool call", genai.RealtimeEventTurnDone))
@@ -1399,12 +1450,10 @@ func (e *realtimeEvents) await(probe RealtimeProbe, match func(*genai.RealtimeEv
 }
 
 // awaitTurnEnd consumes the rest of the current turn, through TurnDone. A
-// duplex session has no TurnDone: its turn ends once no output arrives for the
-// quiet window, so trailing output never reaches the next probe, or when the
-// session ends, as a replayed recording does where the recorded run closed the
-// session during that window. Call it after
-// the turn's first output. visit, when set, sees every consumed event; abort
-// works as in await.
+// session without TurnEvents has no TurnDone: its turn ends once no output
+// arrives for the quiet window, so trailing output never reaches the next
+// probe, or when the session ends. Call it after the turn's first output.
+// visit, when set, sees every consumed event; abort works as in await.
 func (e *realtimeEvents) awaitTurnEnd(probe RealtimeProbe, visit func(*genai.RealtimeEvent), abort func(*genai.RealtimeEvent) error) error {
 	if e.quiet == 0 {
 		_, err := e.await(probe, func(ev *genai.RealtimeEvent) bool {
@@ -1503,7 +1552,7 @@ func (e *realtimeEvents) awaitUntil(probe RealtimeProbe, timer <-chan time.Time,
 func (e *realtimeEvents) generating(ev *genai.RealtimeEvent) bool {
 	switch ev.Kind {
 	case genai.RealtimeEventContentAudio:
-		return e.quiet == 0 && len(ev.Content.Audio) != 0
+		return !e.continuous && len(ev.Content.Audio) != 0
 	case genai.RealtimeEventTranscriptOutput, genai.RealtimeEventContentText:
 		return ev.Content.Text != ""
 	default:
@@ -1519,7 +1568,7 @@ func (e *realtimeEvents) outputAudio(ev *genai.RealtimeEvent) bool {
 	if ev.Kind == genai.RealtimeEventContentAudio {
 		return e.generating(ev)
 	}
-	return e.quiet != 0 && e.audio && ev.Kind == genai.RealtimeEventTranscriptOutput && e.generating(ev)
+	return e.continuous && e.audio && ev.Kind == genai.RealtimeEventTranscriptOutput && e.generating(ev)
 }
 
 // addUsage accumulates one non-cumulative snapshot. A duplicate response ID

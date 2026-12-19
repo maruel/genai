@@ -386,6 +386,18 @@ func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProb
 	return s, nil
 }
 
+// assertToolProbeFailed requires the run to record a failed tools probe whose
+// reason contains want, instead of failing.
+func assertToolProbeFailed(t *testing.T, f *fakeRealtimeFactory, want string) {
+	report, err := smoke.RunRealtime(t.Context(), f.open)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := probeResult(t, &report, smoke.RealtimeProbeTools); !r.Failed || !strings.Contains(r.Reason, want) {
+		t.Fatalf("probe tools=%+v, want failure containing %q", r, want)
+	}
+}
+
 // fakeSilence reports silent audio, such as the tail after a duplex prompt,
 // which asks for nothing.
 func fakeSilence(in *genai.RealtimeInputContent) bool {
@@ -712,7 +724,7 @@ func TestRunRealtime(t *testing.T) {
 			t.Parallel()
 
 			f := newFakeRealtimeFactory(t)
-			f.toolErr = errors.New("no tools")
+			f.toolErr = &base.ErrNotSupported{Options: []string{"RealtimeOptionTools"}}
 			f.audioTool = fakeToolCalls
 			report, err := smoke.RunRealtime(t.Context(), f.open)
 			if err != nil {
@@ -724,6 +736,24 @@ func TestRunRealtime(t *testing.T) {
 			for _, p := range report.Probes {
 				if p.Probe == smoke.RealtimeProbeAudioTool && !p.Skipped {
 					t.Fatalf("audio tool probe ran: %+v", p)
+				}
+			}
+		})
+
+		t.Run("rejected tool setup fails the tool probes", func(t *testing.T) {
+			t.Parallel()
+
+			// A server error rejecting the setup is not a refusal: skipping it
+			// would hide a malformed request behind an unsupported capability.
+			f := newFakeRealtimeFactory(t)
+			f.toolErr = errors.New("missing required parameter")
+			report, err := smoke.RunRealtime(t.Context(), f.open)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, probe := range []smoke.RealtimeProbe{smoke.RealtimeProbeTools, smoke.RealtimeProbeAudioTool} {
+				if p := probeResult(t, &report, probe); !p.Failed || p.Skipped {
+					t.Fatalf("%s: %+v", probe, p)
 				}
 			}
 		})
@@ -1412,9 +1442,7 @@ func TestRunRealtime(t *testing.T) {
 
 			f := newFakeRealtimeFactory(t)
 			f.toolResults = fakeOutputTurn
-			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "does not contain") {
-				t.Fatalf("err=%v", err)
-			}
+			assertToolProbeFailed(t, f, "does not contain")
 		})
 
 		t.Run("no tool call", func(t *testing.T) {
@@ -1424,9 +1452,7 @@ func TestRunRealtime(t *testing.T) {
 			f.toolPrompt = func(string) []genai.RealtimeEvent {
 				return []genai.RealtimeEvent{{Kind: genai.RealtimeEventGenerationDone}, {Kind: genai.RealtimeEventTurnDone}}
 			}
-			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "without a tool call") {
-				t.Fatalf("err=%v", err)
-			}
+			assertToolProbeFailed(t, f, "without a tool call")
 		})
 
 		t.Run("tool call after turn done", func(t *testing.T) {
@@ -1436,9 +1462,7 @@ func TestRunRealtime(t *testing.T) {
 			f.toolPrompt = func(tool string) []genai.RealtimeEvent {
 				return append([]genai.RealtimeEvent{{Kind: genai.RealtimeEventTurnDone}}, fakeToolCalls(tool)...)
 			}
-			if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), "without a tool call") {
-				t.Fatalf("err=%v", err)
-			}
+			assertToolProbeFailed(t, f, "without a tool call")
 		})
 
 		t.Run("tool mismatch", func(t *testing.T) {
@@ -1478,9 +1502,7 @@ func TestRunRealtime(t *testing.T) {
 					f.toolPrompt = func(tool string) []genai.RealtimeEvent {
 						return []genai.RealtimeEvent{{Kind: genai.RealtimeEventContentToolCalls, Content: genai.RealtimeContent{ToolCalls: tc.calls(tool)}}}
 					}
-					if _, err := smoke.RunRealtime(t.Context(), f.open); err == nil || !strings.Contains(err.Error(), tc.want) {
-						t.Fatalf("err=%v", err)
-					}
+					assertToolProbeFailed(t, f, tc.want)
 				})
 			}
 		})
@@ -1530,6 +1552,8 @@ type realtimeProvider struct {
 	caps  genai.ProviderCapabilities
 	score scoreboard.Score
 	opens [][]genai.RealtimeOption
+	// noText rejects text output, as an audio-only model does.
+	noText bool
 }
 
 func (p *realtimeProvider) Close() error    { return nil }
@@ -1553,6 +1577,9 @@ func (p *realtimeProvider) ConnectRealtime(ctx context.Context, opts ...genai.Re
 			tools = v.Tools
 		case genai.Modalities:
 			if slices.Contains(v, genai.ModalityText) {
+				if p.noText {
+					return nil, &base.ErrNotSupported{Options: []string{"Modalities"}}
+				}
 				probe = smoke.RealtimeProbeTools
 			} else if slices.Contains(v, genai.ModalityAudio) {
 				probe = smoke.RealtimeProbeAudioTool
@@ -1772,6 +1799,42 @@ func TestRunRealtimeScenario(t *testing.T) {
 			want := map[genai.Modality]scoreboard.ModalCapability{genai.ModalityAudio: {Inline: true}, genai.ModalityImage: {Inline: true}}
 			if diff := cmp.Diff(want, sc.In); diff != "" {
 				t.Fatalf("in (-want +got):\n%s", diff)
+			}
+		})
+
+		t.Run("audio only output answers tools in transcript", func(t *testing.T) {
+			t.Parallel()
+
+			f := newFakeRealtimeFactory(t)
+			f.audioToolResults = []genai.RealtimeEvent{
+				{Kind: genai.RealtimeEventTranscriptOutput, ResponseID: "answer", Content: genai.RealtimeContent{Text: "violet seven"}},
+				{Kind: genai.RealtimeEventContentAudio, ResponseID: "answer", Content: genai.RealtimeContent{Audio: []byte{1, 0}}},
+				{Kind: genai.RealtimeEventTurnDone, ResponseID: "answer"},
+			}
+			p := &realtimeProvider{f: f, model: "model", caps: genai.ProviderCapabilities{Realtime: true}, score: realtimeScoreboard(), noText: true}
+			sc, _, err := smoke.RunRealtimeScenario(t.Context(), p, false, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if sc.Realtime == nil || sc.Realtime.Tools != scoreboard.True {
+				t.Fatalf("scenario=%+v", sc)
+			}
+			fallback := slices.ContainsFunc(p.opens, func(opts []genai.RealtimeOption) bool {
+				audio, transcript, tools := false, false, false
+				for _, o := range opts {
+					switch v := o.(type) {
+					case genai.Modalities:
+						audio = slices.Equal(v, genai.Modalities{genai.ModalityAudio})
+					case *genai.RealtimeOptionAudio:
+						transcript = transcript || v.OutputTranscription
+					case *genai.RealtimeOptionTools:
+						tools = true
+					}
+				}
+				return audio && transcript && tools
+			})
+			if !fallback {
+				t.Fatalf("no audio tools session with output transcription: %v", p.opens)
 			}
 		})
 

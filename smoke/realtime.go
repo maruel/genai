@@ -32,8 +32,8 @@ import (
 // session tools the probe needs; an empty list opens a session without tools.
 // The runner opens the core session with no tools, then opens separate sessions
 // with tools for the tool probes and a separate session for the image probe.
-// The factory must select the output modality the probe needs: text for
-// [RealtimeProbeTools], and for [RealtimeProbeImage] text output when the model
+// The factory must select the output modality the probe needs: for
+// [RealtimeProbeTools] and [RealtimeProbeImage], text output when the model
 // supports it or audio output with output transcription otherwise. The
 // audio-tool probe needs audio output.
 type RealtimeSessionFactory func(ctx context.Context, probe RealtimeProbe, tools []genai.RealtimeTool) (genai.RealtimeSession, error)
@@ -319,31 +319,34 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 		report.Probes = append(report.Probes, res)
 	}
 
-	ts, _, skip, err := openRealtimeToolSession(ctx, f, RealtimeProbeTools)
+	ts, _, skipped, err := openRealtimeToolSession(ctx, f, RealtimeProbeTools)
 	if err != nil {
 		return report, err
 	}
-	if skip != "" {
-		report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeTools, Skipped: true, Reason: skip})
+	if skipped != nil {
+		report.Probes = append(report.Probes, *skipped)
 	} else {
 		tev := newRealtimeEvents(ctx, ts, &report)
-		err := realtimeTools(ctx, tev, ts)
+		res, turnErr := realtimeTools(ctx, tev, ts)
 		tev.release()
-		err = errors.Join(err, ts.Close())
-		if err != nil {
-			return report, err
+		if closeErr := ts.Close(); closeErr != nil {
+			return report, errors.Join(turnErr, closeErr)
 		}
-		report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeTools})
+		if turnErr != nil {
+			res.Failed = true
+			res.Reason = turnErr.Error()
+		}
+		report.Probes = append(report.Probes, res)
 	}
 
 	{
-		as, ainfo, skip, err := openRealtimeToolSession(ctx, f, RealtimeProbeAudioTool)
+		as, ainfo, skipped, err := openRealtimeToolSession(ctx, f, RealtimeProbeAudioTool)
 		if err != nil {
 			return report, err
 		}
 		switch {
-		case skip != "":
-			report.Probes = append(report.Probes, RealtimeProbeResult{Probe: RealtimeProbeAudioTool, Skipped: true, Reason: skip})
+		case skipped != nil:
+			report.Probes = append(report.Probes, *skipped)
 		case !realtimeAudioSupported(&ainfo):
 			if err := as.Close(); err != nil {
 				return report, err
@@ -407,15 +410,7 @@ func realtimeCatalogVoice(ctx context.Context, f RealtimeSessionFactory, report 
 	}
 	s, err := f(ctx, probe, nil)
 	if err != nil {
-		_, unsupported := errors.AsType[*base.ErrNotSupported](err)
-		_, closed := errors.AsType[*realtime.CloseError](err)
-		if unsupported || closed {
-			res.Skipped = true
-		} else {
-			res.Failed = true
-		}
-		res.Reason = err.Error()
-		return res, nil
+		return realtimeSetupFailure(probe, err), nil
 	}
 	info := s.Info()
 	err = info.Validate()
@@ -458,15 +453,7 @@ func realtimeOutputRate(ctx context.Context, f RealtimeSessionFactory, report *R
 	}
 	s, err := f(ctx, probe, nil)
 	if err != nil {
-		_, unsupported := errors.AsType[*base.ErrNotSupported](err)
-		_, closed := errors.AsType[*realtime.CloseError](err)
-		if unsupported || closed {
-			res.Skipped = true
-		} else {
-			res.Failed = true
-		}
-		res.Reason = err.Error()
-		return res, nil
+		return realtimeSetupFailure(probe, err), nil
 	}
 	info := s.Info()
 	if err = info.Validate(); err == nil && info.OutputFormat.SampleRate != rate {
@@ -637,7 +624,7 @@ func RealtimeSupported(ctx context.Context, c genai.Provider) (ok bool, reason s
 // When c, or a provider it wraps through [genai.ProviderUnwrap], implements
 // [RealtimeProbeChecker], it receives the probe outcomes once every probe ran.
 // A previously recorded tool result must keep passing. A model that never
-// recorded one records a failed audio probe instead of failing the run. A Flaky
+// recorded one records a failed tool probe instead of failing the run. A Flaky
 // result stays Flaky across later passes and failures.
 func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, catalogVoice string) (scoreboard.Realtime, genai.Usage, error) {
 	var usage genai.Usage
@@ -663,18 +650,20 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, cat
 		if rate := probe.OutputRate(); rate != 0 {
 			connOpts = append(connOpts, &genai.RealtimeOptionAudio{OutputFormat: genai.AudioFormat{SampleRate: rate}})
 		}
+		var toolOpts []genai.RealtimeOption
+		if len(tools) != 0 {
+			toolOpts = []genai.RealtimeOption{&genai.RealtimeOptionTools{Tools: tools}}
+		}
 		switch probe {
-		case RealtimeProbeImage:
+		case RealtimeProbeImage, RealtimeProbeTools:
 			// Text output is exact and cheap. A model that outputs audio only reports
 			// its answer in an output transcript instead.
-			if s, err := c.ConnectRealtime(ctx, slices.Concat(connOpts, []genai.RealtimeOption{genai.Modalities{genai.ModalityText}})...); err == nil {
+			if s, err := c.ConnectRealtime(ctx, slices.Concat(connOpts, []genai.RealtimeOption{genai.Modalities{genai.ModalityText}}, toolOpts)...); err == nil {
 				return s, nil
 			} else if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
 				return nil, err
 			}
 			connOpts = append(connOpts, genai.Modalities{genai.ModalityAudio}, &genai.RealtimeOptionAudio{OutputTranscription: true})
-		case RealtimeProbeTools:
-			connOpts = append(connOpts, genai.Modalities{genai.ModalityText})
 		case RealtimeProbeAudioTool:
 			connOpts = append(connOpts, genai.Modalities{genai.ModalityAudio})
 		case RealtimeProbeInputTranscript:
@@ -686,10 +675,7 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, cat
 			connOpts = append(connOpts, &genai.RealtimeOptionAudio{Voice: catalogVoice, OutputTranscription: true})
 		case RealtimeProbeSetup, RealtimeProbeText, RealtimeProbeReuse, RealtimeProbeCancellation, RealtimeProbeAudio, RealtimeProbeTranscription:
 		}
-		if len(tools) != 0 {
-			connOpts = append(connOpts, &genai.RealtimeOptionTools{Tools: tools})
-		}
-		return c.ConnectRealtime(ctx, connOpts...)
+		return c.ConnectRealtime(ctx, slices.Concat(connOpts, toolOpts)...)
 	})
 	usage = report.Usage
 	if err != nil {
@@ -708,6 +694,13 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, cat
 	}
 	if report.Reasoning != reason {
 		internal.Logger(ctx).DebugContext(ctx, "realtime reasoning mode", "declared", reason, "measured", report.Reasoning)
+	}
+	for i := range report.Probes {
+		if p := &report.Probes[i]; p.Failed {
+			// A failure that is not a regression leaves the row unchanged, so the
+			// log is where a recording run shows why the probe did not pass.
+			internal.Logger(ctx).WarnContext(ctx, "realtime probe failed", "probe", p.Probe, "reason", p.Reason)
+		}
 	}
 	previous := realtimePrevious(c, model)
 	previousTools := scoreboard.False
@@ -1091,40 +1084,56 @@ func realtimeImage(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSess
 	return res, nil
 }
 
-// openRealtimeToolSession opens a session with tools for one tool probe. A
-// provider setup error or a missing ToolResults capability returns a skip
-// reason instead of an error, so providers without tool support remain
-// qualifiable.
-func openRealtimeToolSession(ctx context.Context, f RealtimeSessionFactory, probe RealtimeProbe) (genai.RealtimeSession, genai.RealtimeSessionInfo, string, error) {
+// openRealtimeToolSession opens a tool probe session. A session that did not
+// open or accepts no tool results yields the probe's result instead.
+func openRealtimeToolSession(ctx context.Context, f RealtimeSessionFactory, probe RealtimeProbe) (_ genai.RealtimeSession, _ genai.RealtimeSessionInfo, done *RealtimeProbeResult, _ error) {
 	s, err := f(ctx, probe, realtimeToolDefs())
 	if err != nil {
-		return nil, genai.RealtimeSessionInfo{}, err.Error(), nil //nolint:nilerr // A rejected tool setup is a skipped capability.
+		res := realtimeSetupFailure(probe, err)
+		return nil, genai.RealtimeSessionInfo{}, &res, nil
 	}
 	info := s.Info()
 	if err := info.Validate(); err != nil {
-		return nil, info, "", errors.Join(fmt.Errorf("probe %s: %w", probe, err), s.Close())
+		return nil, info, nil, errors.Join(fmt.Errorf("probe %s: %w", probe, err), s.Close())
 	}
 	if !info.Capabilities.ToolResults {
-		return nil, info, "session does not report ToolResults", s.Close()
+		return nil, info, &RealtimeProbeResult{Probe: probe, Skipped: true, Reason: "session does not report ToolResults"}, s.Close()
 	}
-	return s, info, "", nil
+	return s, info, nil, nil
+}
+
+// realtimeSetupFailure classifies a probe session the factory did not open. A
+// refusal before dialing or a close by the server is a skipped capability; any
+// other error, such as a server error event rejecting the setup, fails the
+// probe.
+func realtimeSetupFailure(probe RealtimeProbe, err error) RealtimeProbeResult {
+	_, unsupported := errors.AsType[*base.ErrNotSupported](err)
+	_, closed := errors.AsType[*realtime.CloseError](err)
+	return RealtimeProbeResult{Probe: probe, Skipped: unsupported || closed, Failed: !unsupported && !closed, Reason: err.Error()}
 }
 
 // realtimeTools qualifies a tool call and the tool results sent back for it.
-func realtimeTools(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession) error {
+func realtimeTools(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession) (RealtimeProbeResult, error) {
+	res := RealtimeProbeResult{Probe: RealtimeProbeTools}
 	if err := realtimePrompt(ctx, s, &genai.RealtimeInputContent{Text: realtimeToolPrompt, Generate: true}); err != nil {
-		return fmt.Errorf("probe %s: %w", RealtimeProbeTools, err)
+		if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
+			res.Skipped = true
+			res.Reason = err.Error()
+			return res, nil
+		}
+		return res, fmt.Errorf("probe %s: %w", RealtimeProbeTools, err)
 	}
 	calls, err := ev.awaitToolCalls(RealtimeProbeTools)
 	if err != nil {
-		return err
+		return res, err
 	}
-	return realtimeToolResults(ctx, ev, s, &calls, RealtimeProbeTools, false)
+	return res, realtimeToolResults(ctx, ev, s, &calls, RealtimeProbeTools, false)
 }
 
 // realtimeToolResults validates and sends one correlated result batch, then
-// requires the model's answer to the result. wantAudio selects a spoken answer
-// instead of a text answer.
+// requires the model's answer to the result. wantAudio requires a spoken
+// answer; otherwise the answer is text, or the output transcript of a session
+// that outputs audio only.
 func realtimeToolResults(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession, calls *genai.RealtimeEvent, probe RealtimeProbe, wantAudio bool) error {
 	if len(calls.Content.ToolCalls) == 0 {
 		return fmt.Errorf("probe %s: tool_calls event carried no call", probe)
@@ -1235,7 +1244,7 @@ func realtimeToolAnswer(probe RealtimeProbe, ev *realtimeEvents, calls *genai.Re
 		if wantAudio {
 			started = len(e.Content.Audio) != 0 || (e.Kind == genai.RealtimeEventTranscriptOutput && e.Content.Text != "")
 		} else {
-			started = e.Kind == genai.RealtimeEventContentText && e.Content.Text != ""
+			started = (e.Kind == genai.RealtimeEventContentText || e.Kind == genai.RealtimeEventTranscriptOutput) && e.Content.Text != ""
 		}
 		return started || e.Kind == genai.RealtimeEventTurnDone && !queued(e)
 	}, realtimeAbort("tool result answer was interrupted", genai.RealtimeEventInterrupted))
@@ -1264,8 +1273,8 @@ func realtimeToolAnswer(probe RealtimeProbe, ev *realtimeEvents, calls *genai.Re
 		}
 		return nil
 	}
-	if !realtimeHasToolAnswer(text.String()) {
-		return fmt.Errorf("probe %s: tool result text %q does not contain %q", probe, text.String(), realtimeToolCode)
+	if !realtimeHasToolAnswer(text.String()) && !realtimeHasToolAnswer(transcript.String()) {
+		return fmt.Errorf("probe %s: tool result text %q does not contain %q", probe, text.String()+transcript.String(), realtimeToolCode)
 	}
 	return nil
 }

@@ -1,5 +1,17 @@
 # Pending genai release notes
 
+- smoke: the realtime `tools` probe runs on models that output audio only. The
+  session factory falls back from text output to audio output with output
+  transcription, as for the `image` probe, and the probe reads the answer from
+  the transcript. A `tools` turn that fails is recorded as a failed probe
+  instead of failing the run, like `audio_tool`; a regression from a recorded
+  tool pass still fails it. `RealtimeSessionFactory` implementations must
+  apply the same fallback for `RealtimeProbeTools`.
+- smoke: a realtime tool probe whose session the provider fails to open now
+  fails instead of being skipped, unless the error is `base.ErrNotSupported` or
+  a server close, like the other probe sessions. A server error rejecting a
+  malformed tool setup no longer passes as an unsupported capability.
+  `RunRealtimeScenario` logs every failed probe as a warning.
 - dsh types the edit, write, read_image, glob, grep, skill, web_fetch,
   web_search, job_output, job_list and job_kill inputs. antigravity types the
   search_web and call_mcp_tool inputs (`SearchWebInput`, `CallMCPToolInput`).

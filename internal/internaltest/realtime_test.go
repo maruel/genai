@@ -169,7 +169,7 @@ func TestRealtimeRecorder(t *testing.T) {
 					if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
 						t.Fatalf("fixtures = %v, %v", entries, err)
 					}
-					if r.opened["setup"] != 1 {
+					if r.opened["setup"] != 0 {
 						t.Fatalf("opened = %v", r.opened)
 					}
 				})

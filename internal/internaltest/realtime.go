@@ -91,6 +91,14 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 	if !filepath.IsLocal(name) || strings.ContainsAny(name, `/\`) {
 		r.T.Fatalf("realtime session name %q must be a file name; set it with smoke.WithRealtimeSessionName", name)
 	}
+	// A refusal before dialing needs no fixture and takes no name. Asking with
+	// an endpoint that cannot connect tells it apart from a session without
+	// risking a live call.
+	if _, err := r.Provider.ConnectRealtime(ctx, r.Mutation(slices.Clone(opts), deadEndpoint)...); err != nil {
+		if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
+			return nil, err
+		}
+	}
 	r.mu.Lock()
 	if r.opened == nil {
 		r.opened = map[string]int{}
@@ -104,13 +112,6 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 	if r.Mode == myrecorder.ModeAll {
 		if err := os.Remove(path + ".ndjson"); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, fmt.Errorf("remove realtime recording: %w", err)
-		}
-	}
-	// A refusal before dialing needs no fixture. Asking with an endpoint that
-	// cannot connect tells it apart from a session without risking a live call.
-	if _, err := r.Provider.ConnectRealtime(ctx, r.Mutation(slices.Clone(opts), deadEndpoint)...); err != nil {
-		if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
-			return nil, err
 		}
 	}
 	if r.Mode != myrecorder.ModeAll {

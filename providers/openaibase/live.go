@@ -21,6 +21,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
@@ -33,6 +34,22 @@ const (
 	liveRate    = 24000
 	liveLowRate = 16000
 )
+
+// liveTextAppendBytes bounds the content of one session.instructions.append or
+// session.thinking.append. OpenAI's tokenizers are byte-level BPE, where every
+// token covers at least one byte, so 500 bytes stay within 500 tokens.
+//
+// The live package of openai-go v4.14.0 documents these text limits and
+// enforces none; it does not split text:
+//   - session.start instructions: 16,384 client-supplied tokens, immutable
+//     after startup.
+//   - session.start input: at most 128 text messages and a rendered-token
+//     limit, 8,192 by default.
+//   - session.instructions.append, session.thinking.append and
+//     session.commentary.append content: 500 tokens each.
+//
+// Splitting text across appends is this package's choice.
+const liveTextAppendBytes = 500
 
 // liveDelegationModel is the default Responses backend that runs tools, as
 // recommended by https://developers.openai.com/api/docs/guides/live-delegation
@@ -229,7 +246,13 @@ func liveToolInstructions(instructions string, tools []genai.RealtimeTool) strin
 //   - Text with Generate sends session.instructions.append, which prompts the
 //     model; Text without Generate sends session.thinking.append, silent
 //     context that can shape later speech. Both are general session context
-//     limited to 500 tokens. Generate without Text is [base.ErrNotSupported].
+//     limited to 500 tokens per command, so longer Text is split into
+//     consecutive commands of at most 500 bytes, preferably at whitespace;
+//     with Generate, only the last is session.instructions.append. Generate
+//     without Text is [base.ErrNotSupported]. Observed 2026-12-18 on
+//     gpt-live-1.2: 13 KB of context, 3,655 o200k tokens, was acknowledged
+//     over 22 s of streamed audio as 28 appends of 500 bytes, and over 17 s
+//     as 9 appends of 1,700 bytes, before the reply started.
 //   - The backend's function calls arrive as one
 //     [genai.RealtimeEventContentToolCalls] batch per completed backend
 //     response; ResponseID is that response. A failed or incomplete response
@@ -290,7 +313,7 @@ func (s *LiveSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	if err := in.Validate(); err != nil {
 		return err
 	}
-	var msg any
+	var msgs []any
 	var opt string
 	if v, ok := in.(genai.RealtimeInputContent); ok && v.ToolResults != nil {
 		return s.sendToolResults(ctx, v.ToolResults)
@@ -304,15 +327,21 @@ func (s *LiveSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 			if v.Generate {
 				opt = "RealtimeInputContent.Generate"
 			}
-			msg = &LiveAudioAppendMessage{Type: LiveEventInputAudioAppend, Audio: v.Audio}
+			msgs = append(msgs, &LiveAudioAppendMessage{Type: LiveEventInputAudioAppend, Audio: v.Audio})
 		case !v.Doc.IsZero():
 			opt = "RealtimeInputContent.Doc"
 		case v.Text == "":
 			opt = "RealtimeInputContent.Generate"
-		case v.Generate:
-			msg = &LiveTextAppendMessage{Type: LiveEventInstructionsAppend, Content: v.Text}
 		default:
-			msg = &LiveTextAppendMessage{Type: LiveEventThinkingAppend, Content: v.Text}
+			for text := v.Text; text != ""; {
+				n := liveTextCut(text)
+				t := LiveEventThinkingAppend
+				if v.Generate && n == len(text) {
+					t = LiveEventInstructionsAppend
+				}
+				msgs = append(msgs, &LiveTextAppendMessage{Type: t, Content: text[:n]})
+				text = text[n:]
+			}
 		}
 	default:
 		opt = internal.TypeName(in)
@@ -323,11 +352,49 @@ func (s *LiveSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	if s.closed.Load() {
 		return io.EOF
 	}
-	b, err := json.Marshal(msg, internal.JSONMarshalOptions)
-	if err != nil {
-		return err
+	frames := make([][]byte, len(msgs))
+	for i, m := range msgs {
+		b, err := json.Marshal(m, internal.JSONMarshalOptions)
+		if err != nil {
+			return err
+		}
+		frames[i] = b
 	}
-	return realtime.WriteRaw(ctx, s.ws, s.sendMu, b)
+	if len(frames) == 1 {
+		return realtime.WriteRaw(ctx, s.ws, s.sendMu, frames[0])
+	}
+	// Split text goes out uninterrupted. A partial write failure is terminal.
+	select {
+	case s.sendMu <- struct{}{}:
+		defer func() { <-s.sendMu }()
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-s.ws.Done():
+		return s.ws.Err()
+	}
+	for _, b := range frames {
+		if err := s.ws.Write(ctx, b); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// liveTextCut returns the length of the first text append of text: at most
+// liveTextAppendBytes on a UTF-8 boundary, after the last whitespace of its
+// second half when there is one.
+func liveTextCut(text string) int {
+	if len(text) <= liveTextAppendBytes {
+		return len(text)
+	}
+	n := liveTextAppendBytes
+	for !utf8.RuneStart(text[n]) {
+		n--
+	}
+	if i := strings.LastIndexAny(text[liveTextAppendBytes/2:n], " \n\t"); i != -1 {
+		return liveTextAppendBytes/2 + i + 1
+	}
+	return n
 }
 
 // Receive implements [genai.RealtimeSession].

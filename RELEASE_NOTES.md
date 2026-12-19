@@ -46,6 +46,11 @@
   `RealtimeCapabilities.TurnEvents`. Text with
   Generate prompts the model through `session.instructions.append`; text
   without Generate adds silent context through `session.thinking.append`.
+  Each command takes at most 500 tokens, so longer text is split into
+  consecutive commands of at most 500 bytes; with Generate, only the last
+  prompts. The model reads appended context at about 170 to 240 tokens per
+  second of streamed audio: 13 KB of context delayed a reply by 17 to 22
+  seconds.
   `genai.RealtimeOptionTools` enables OpenAI's Responses delegation: a backend
   Responses model, `gpt-6-luna` unless `openaibase.RealtimeOption.LiveDelegationModel`
   names another, runs the function tools and is billed separately. GPT-Live

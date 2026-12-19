@@ -165,6 +165,11 @@ func TestConnectLiveSession(t *testing.T) {
 	})
 	t.Run("valid", func(t *testing.T) {
 		t.Parallel()
+		// Text past 500 bytes splits after the last whitespace of the first 500
+		// bytes, or at a rune boundary without whitespace; only a generating
+		// input's last part prompts.
+		words := strings.Repeat("words ", 90) + "Answer."
+		runes := "x" + strings.Repeat("é", 300)
 		endpoint := realtimetest.Peer(t, func(r *http.Request) {
 			if r.URL.RawQuery != "" {
 				t.Errorf("query %q", r.URL.RawQuery)
@@ -176,6 +181,10 @@ func TestConnectLiveSession(t *testing.T) {
 				`{"type":"session.input_audio.append","audio":"AQI="}`,
 				`{"type":"session.instructions.append","delegation_id":null,"content":"Greet."}`,
 				`{"type":"session.thinking.append","delegation_id":null,"content":"Context."}`,
+				`{"type":"session.thinking.append","delegation_id":null,"content":"` + words[:498] + `"}`,
+				`{"type":"session.instructions.append","delegation_id":null,"content":"` + words[498:] + `"}`,
+				`{"type":"session.thinking.append","delegation_id":null,"content":"` + runes[:499] + `"}`,
+				`{"type":"session.thinking.append","delegation_id":null,"content":"` + runes[499:] + `"}`,
 			} {
 				_, b, err := ws.Read(ctx)
 				if err != nil {
@@ -243,6 +252,8 @@ func TestConnectLiveSession(t *testing.T) {
 			genai.RealtimeInputContent{Audio: []byte{1, 2}},
 			genai.RealtimeInputContent{Text: "Greet.", Generate: true},
 			genai.RealtimeInputContent{Text: "Context."},
+			genai.RealtimeInputContent{Text: words, Generate: true},
+			genai.RealtimeInputContent{Text: runes},
 		} {
 			if err := s.Send(t.Context(), in); err != nil {
 				t.Fatal(err)

@@ -38,14 +38,13 @@ func (n noDial) RoundTrip(r *http.Request) (*http.Response, error) {
 	return nil, errors.New("no network")
 }
 
-func TestConnectLiveSession(t *testing.T) {
+func TestLiveSession(t *testing.T) {
 	t.Parallel()
 	wsURL := func(endpoint string) *openaibase.RealtimeOption {
 		return &RealtimeOption{Endpoint: "ws" + strings.TrimPrefix(endpoint, "http")}
 	}
 	t.Run("error", func(t *testing.T) {
 		t.Parallel()
-		hc := &http.Client{Transport: noDial{t}}
 		t.Run("not supported", func(t *testing.T) {
 			t.Parallel()
 			for _, tc := range []struct {
@@ -94,7 +93,7 @@ func TestConnectLiveSession(t *testing.T) {
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					t.Parallel()
-					_, err := ConnectLiveSession(t.Context(), hc, "gpt-live-1.2", tc.opts...)
+					_, err := newLiveClient(t, noDial{t}).ConnectRealtime(t.Context(), tc.opts...)
 					if e, ok := errors.AsType[*base.ErrNotSupported](err); !ok || !slices.Equal(e.Options, tc.want) {
 						t.Fatalf("got %v, want ErrNotSupported for %v", err, tc.want)
 					}
@@ -104,20 +103,18 @@ func TestConnectLiveSession(t *testing.T) {
 		t.Run("invalid", func(t *testing.T) {
 			t.Parallel()
 			for _, tc := range []struct {
-				name  string
-				model string
-				opts  []genai.RealtimeOption
+				name string
+				opts []genai.RealtimeOption
 			}{
-				{"empty model", "", nil},
-				{"nil option", "gpt-live-1.2", []genai.RealtimeOption{nil}},
-				{"duplicate", "gpt-live-1.2", []genai.RealtimeOption{genai.RealtimeOptionInstructions("a"), genai.RealtimeOptionInstructions("b")}},
-				{"invalid option", "gpt-live-1.2", []genai.RealtimeOption{&RealtimeOption{Endpoint: "http://x"}}},
-				{"voice and voice id", "gpt-live-1.2", []genai.RealtimeOption{&genai.RealtimeOptionAudio{Voice: "marin"}, &RealtimeOption{VoiceID: "voice_1"}}},
-				{"delegation without tools", "gpt-live-1.2", []genai.RealtimeOption{&RealtimeOption{LiveDelegationModel: "gpt-6-sol"}}},
+				{"nil option", []genai.RealtimeOption{nil}},
+				{"duplicate", []genai.RealtimeOption{genai.RealtimeOptionInstructions("a"), genai.RealtimeOptionInstructions("b")}},
+				{"invalid option", []genai.RealtimeOption{&RealtimeOption{Endpoint: "http://x"}}},
+				{"voice and voice id", []genai.RealtimeOption{&genai.RealtimeOptionAudio{Voice: "marin"}, &RealtimeOption{VoiceID: "voice_1"}}},
+				{"delegation without tools", []genai.RealtimeOption{&RealtimeOption{LiveDelegationModel: "gpt-6-sol"}}},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					t.Parallel()
-					_, err := ConnectLiveSession(t.Context(), hc, tc.model, tc.opts...)
+					_, err := newLiveClient(t, noDial{t}).ConnectRealtime(t.Context(), tc.opts...)
 					if _, ok := errors.AsType[*base.ErrNotSupported](err); err == nil || ok {
 						t.Fatalf("got %v", err)
 					}
@@ -130,7 +127,7 @@ func TestConnectLiveSession(t *testing.T) {
 				realtimetest.Read(t, ctx, ws)
 				realtimetest.Write(t, ctx, ws, `{"type":"error","event_id":"e1","error":{"code":"invalid_model","message":"Model is not supported","type":"invalid_request_error","param":"session.model"}}`)
 			})
-			_, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint))
+			_, err := newLiveClient(t, http.DefaultTransport).ConnectRealtime(t.Context(), wsURL(endpoint))
 			if e, ok := errors.AsType[*genai.RealtimeError](err); !ok || e.Code != "invalid_model" || e.Message != "Model is not supported" {
 				t.Fatalf("got %v", err)
 			}
@@ -141,7 +138,7 @@ func TestConnectLiveSession(t *testing.T) {
 				realtimetest.Read(t, ctx, ws)
 				realtimetest.Write(t, ctx, ws, `{"type":"session.closed","event_id":"e1","reason":"expired","session":`+liveSessionJSON+`,"usage":{"seconds":0}}`)
 			})
-			if _, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint)); err == nil || !strings.Contains(err.Error(), "expired") {
+			if _, err := newLiveClient(t, http.DefaultTransport).ConnectRealtime(t.Context(), wsURL(endpoint)); err == nil || !strings.Contains(err.Error(), "expired") {
 				t.Fatalf("got %v", err)
 			}
 		})
@@ -153,7 +150,7 @@ func TestConnectLiveSession(t *testing.T) {
 				realtimetest.Write(t, ctx, ws, `{"type":"session.output_audio.delta","delta":"AA=="}`)
 				_, _, _ = ws.Read(ctx)
 			})
-			s, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 16000}})
+			s, err := newLiveClient(t, http.DefaultTransport).ConnectRealtime(t.Context(), wsURL(endpoint), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 16000}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -220,8 +217,7 @@ func TestConnectLiveSession(t *testing.T) {
 			}
 			_, _, _ = ws.Read(ctx)
 		})
-		s, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2",
-			wsURL(endpoint),
+		s, err := newLiveClient(t, http.DefaultTransport).ConnectRealtime(t.Context(), wsURL(endpoint),
 			genai.RealtimeOptionInstructions("Be brief."),
 			&genai.RealtimeOptionAudio{Voice: "marin", OutputFormat: genai.AudioFormat{SampleRate: 16000}, InputTranscription: true, OutputTranscription: true},
 			genai.Modalities{genai.ModalityAudio},
@@ -335,7 +331,7 @@ func TestConnectLiveSession(t *testing.T) {
 				t.Error(err)
 			}
 		})
-		s, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 16000}})
+		s, err := newLiveClient(t, http.DefaultTransport).ConnectRealtime(t.Context(), wsURL(endpoint), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 16000}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -375,7 +371,7 @@ func TestConnectLiveSession(t *testing.T) {
 			realtimetest.Write(t, ctx, ws, `{"type":"response.event","event_id":"e","delegation_id":"d1","event":{"type":"response.completed","response":{"id":"resp_1"},"unexpected":1}}`)
 			_, _, _ = ws.Read(ctx)
 		})
-		s, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint))
+		s, err := newLiveClient(t, http.DefaultTransport).ConnectRealtime(t.Context(), wsURL(endpoint))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -425,7 +421,7 @@ func TestConnectLiveSession(t *testing.T) {
 			realtimetest.Write(t, ctx, ws, `{"type":"session.closed","event_id":"e9","reason":"close_requested","session":`+liveSessionJSON+`,"usage":{"seconds":3}}`)
 			_, _, _ = ws.Read(ctx)
 		})
-		s, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
+		s, err := newLiveClient(t, http.DefaultTransport).ConnectRealtime(t.Context(), wsURL(endpoint), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
 			{Name: "a", Description: "d", InputSchemaOverride: []byte(`{"type":"object"}`)},
 			{Name: "b", Description: "d", InputSchemaOverride: []byte(`{"type":"object"}`)},
 		}})
@@ -501,7 +497,7 @@ func TestConnectLiveSession(t *testing.T) {
 			}
 			_, _, _ = ws.Read(ctx)
 		})
-		s, err := ConnectLiveSession(t.Context(), http.DefaultClient, "gpt-live-1.2", wsURL(endpoint), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
+		s, err := newLiveClient(t, http.DefaultTransport).ConnectRealtime(t.Context(), wsURL(endpoint), &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{
 			{Name: "a", Description: "d", InputSchemaOverride: []byte(`{"type":"object"}`)},
 		}})
 		if err != nil {
@@ -538,4 +534,14 @@ func readLiveCommand(ctx context.Context, ws *websocket.Conn) ([]byte, error) {
 			return b, nil
 		}
 	}
+}
+
+// newLiveClient returns a gpt-live-1.2 client whose requests go through rt.
+// The transport wrapper makes the API key optional.
+func newLiveClient(t *testing.T, rt http.RoundTripper) *Client {
+	c, err := New(t.Context(), genai.ProviderOptionModel("gpt-live-1.2"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return rt }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
 }

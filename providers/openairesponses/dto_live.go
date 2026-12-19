@@ -4,7 +4,8 @@
 
 // OpenAI Live (/v1/live/sessions) wire types.
 //
-// The client commands model the fields [ConnectLiveSession] sends. Server
+// The client commands model the fields [Client.ConnectRealtime] sends to a
+// GPT-Live model. Server
 // events the session maps are modeled completely so strict decoding rejects
 // malformed ones; every other server event is recognized by its type only, as
 // [LiveEvent]. Fields whose payloads the session does not interpret (client,

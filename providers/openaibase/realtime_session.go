@@ -31,8 +31,9 @@ type RealtimeOption struct {
 	// Endpoint replaces the WebSocket URL with a trusted proxy. The client's
 	// authentication transport is used for this endpoint too. No query is allowed;
 	// [ConnectRealtimeSession] adds the client's explicit model.
-	// [github.com/maruel/genai/providers/openairesponses.ConnectLiveSession]
-	// uses it verbatim and sends the model in session.start.
+	// [github.com/maruel/genai/providers/openairesponses.Client.ConnectRealtime]
+	// uses it verbatim for a GPT-Live model and sends the model in
+	// session.start.
 	Endpoint string
 	// InputTranscriptionModel is required when InputTranscription is requested.
 	// It is explicit because transcription model availability changes separately
@@ -84,8 +85,8 @@ type RealtimeOption struct {
 	ParallelToolCalls *bool
 	// LiveDelegationModel selects the Responses model that runs tools for a
 	// GPT-Live session; empty uses gpt-6-luna. Only
-	// [github.com/maruel/genai/providers/openairesponses.ConnectLiveSession]
-	// accepts it, and only with [genai.RealtimeOptionTools].
+	// [github.com/maruel/genai/providers/openairesponses.Client.ConnectRealtime]
+	// accepts it, for a GPT-Live model with [genai.RealtimeOptionTools].
 	LiveDelegationModel string
 	// ImageDetail sets the resolution hint ([DetailAuto], [DetailLow], or
 	// [DetailHigh]) on user image documents sent through [Session.Send].
@@ -238,7 +239,8 @@ var _ genai.RealtimeOption = (*RealtimeOption)(nil)
 // connectTranscriptionSession for its options.
 //
 // A GPT-Live conversation model rejects /v1/realtime; open it with
-// [github.com/maruel/genai/providers/openairesponses.ConnectLiveSession] instead.
+// [github.com/maruel/genai/providers/openairesponses.Client.ConnectRealtime]
+// instead.
 //
 // A conversation session is a [*Session]. Type assert the interface result to
 // call SendRaw.

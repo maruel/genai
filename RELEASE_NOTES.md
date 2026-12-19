@@ -78,8 +78,7 @@
   conversation models, such as `gpt-live-1.2`, over OpenAI's full-duplex
   `/v1/live/sessions` WebSocket instead of `/v1/realtime`, which rejects them;
   `gpt-live-transcribe` keeps its `/v1/realtime` transcription path. The
-  engine is `openairesponses.ConnectLiveSession`, and the session is an
-  `*openairesponses.LiveSession` reporting `genai.RealtimeTurnDuplex` without
+  session is an `*openairesponses.LiveSession` reporting `genai.RealtimeTurnDuplex` without
   `RealtimeCapabilities.TurnEvents`. Text with
   Generate prompts the model through `session.instructions.append`; text
   without Generate adds silent context through `session.thinking.append`.

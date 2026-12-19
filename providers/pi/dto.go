@@ -1337,11 +1337,18 @@ type SubagentDetails struct {
 // SubagentResult is one child run of a synchronous subagent call. Upstream:
 // SingleResult.
 type SubagentResult struct {
-	Agent         string                 `json:"agent"`
-	RunID         string                 `json:"runId,omitzero"`
-	ExitCode      int64                  `json:"exitCode"`
-	Interrupted   bool                   `json:"interrupted,omitzero"`
-	Stopped       bool                   `json:"stopped,omitzero"`
+	Agent       string `json:"agent"`
+	RunID       string `json:"runId,omitzero"`
+	ExitCode    int64  `json:"exitCode"`
+	Interrupted bool   `json:"interrupted,omitzero"`
+	Stopped     bool   `json:"stopped,omitzero"`
+	// Model is the child's launch model, which can carry a thinking suffix,
+	// e.g. "deepseek/deepseek-flash:high". When the launch names no model, it
+	// is the provider-qualified model of the child's first assistant message.
+	Model string `json:"model,omitzero"`
+	// Thinking is the child's effective thinking level, when known: the
+	// suffix of the launch model, or else the configured level.
+	Thinking      ThinkingLevel          `json:"thinking,omitzero"`
 	Error         string                 `json:"error,omitzero"`
 	FinalOutput   string                 `json:"finalOutput,omitzero"`
 	OutputState   SubagentOutputState    `json:"outputState,omitzero"`
@@ -1362,10 +1369,14 @@ type SubagentWaitCompletion struct {
 // SubagentWaitChildRun is one child of a settled detached run. Upstream:
 // WaitCompletionChild.
 type SubagentWaitChildRun struct {
-	Agent         string                 `json:"agent,omitzero"`
-	RunID         string                 `json:"runId,omitzero"`
-	Success       *bool                  `json:"success,omitzero"`
-	Error         string                 `json:"error,omitzero"`
+	Agent   string `json:"agent,omitzero"`
+	RunID   string `json:"runId,omitzero"`
+	Success *bool  `json:"success,omitzero"`
+	Error   string `json:"error,omitzero"`
+	// Model is the child's model as the run's result file records it. It can
+	// carry a thinking suffix, e.g. "deepseek/deepseek-flash:high"; the wait
+	// projection drops the separate thinking level.
+	Model         string                 `json:"model,omitzero"`
 	OutputState   SubagentOutputState    `json:"outputState,omitzero"`
 	ArtifactPaths *SubagentArtifactPaths `json:"artifactPaths,omitzero"`
 }

@@ -2,7 +2,7 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// OpenCode ACP session option values.
+// OpenCode ACP session option values, tool inputs, and task-tool metadata.
 
 package opencode
 
@@ -45,8 +45,10 @@ type Mode string
 // Tool payloads carried in ACP rawInput and rawOutput.
 //
 // Source: https://github.com/anomalyco/opencode v1.18.31
-// (014614d35b397775e5d397a490fc72368c894ec2): packages/opencode/src/tool/ for
-// inputs, packages/opencode/src/acp/tool.ts for rawOutput.
+// (014614d35b397775e5d397a490fc72368c894ec2), packages/opencode/src/:
+// tool/ for inputs, tool/task.ts for task metadata, tool/tool.ts for truncated
+// and outputPath, session/processor.ts for interrupted, and acp/tool.ts for
+// rawOutput.
 
 // OpenCode tool names, as in [acp.ToolCallUpdate.Title] for an in-progress call.
 const (
@@ -281,6 +283,34 @@ type ExecuteToolInput struct {
 type InvalidToolInput struct {
 	Tool  string `json:"tool"`
 	Error string `json:"error"`
+}
+
+// TaskToolMetadata is [ToolRawOutput.Metadata] for the task tool. A failed
+// call keeps the metadata the tool published while it ran.
+type TaskToolMetadata struct {
+	ParentSessionID string `json:"parentSessionId"`
+	// SessionID is the child session. [TaskToolInput.TaskID] resumes it.
+	SessionID string `json:"sessionId"`
+	// Model is the subagent's configured model, or else the model of the
+	// parent's assistant message. The model variant, which selects the
+	// reasoning effort, is not reported.
+	Model ModelRef `json:"model"`
+	// Background reports a call that runs or continues as a background job.
+	Background bool `json:"background,omitzero"`
+	// JobID is the background job. It equals [TaskToolMetadata.SessionID].
+	JobID string `json:"jobId,omitzero"`
+	// Truncated reports that OpenCode truncated [ToolRawOutput.Output];
+	// [TaskToolMetadata.OutputPath] holds the full output.
+	Truncated  bool   `json:"truncated,omitzero"`
+	OutputPath string `json:"outputPath,omitzero"`
+	// Interrupted reports a call aborted while it ran.
+	Interrupted bool `json:"interrupted,omitzero"`
+}
+
+// ModelRef identifies a model of a provider.
+type ModelRef struct {
+	ModelID    string `json:"modelID"`
+	ProviderID string `json:"providerID"`
 }
 
 // ToolRawOutput is [acp.ToolCallUpdateUpdate.RawOutput] for a completed or

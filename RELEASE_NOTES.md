@@ -298,6 +298,10 @@
   `SubagentToolArgs.WorkflowScript`.
 - antigravity, opencode, and dsh type their tool names, the tool inputs carried
   in ACP `rawInput`, and, for antigravity and opencode, `ToolRawOutput`.
+- pi `SubagentResult` reports each child's `Model` and `Thinking` level, and
+  `SubagentWaitChildRun` its `Model`. opencode `TaskToolMetadata` types the
+  task tool's `ToolRawOutput.Metadata`: the parent and child session IDs and
+  the child's `ModelRef`.
 
 - Anthropic model discovery accepts the `async_tools` capability in strict
   mode and exposes it as `anthropic.ModelCapabilities.AsyncTools`.

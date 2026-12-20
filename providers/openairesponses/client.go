@@ -1136,8 +1136,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 // without a request. The result is a [*LivePeer].
 //
 // Other models return [base.ErrNotSupported].
-func (c *Client) PrepareRealtimePeer(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimePeer, error) {
-	_ = ctx
+func (c *Client) PrepareRealtimePeer(_ context.Context, opts ...genai.RealtimeOption) (genai.RealtimePeer, error) {
 	if c.auth == AuthCodex || !isLiveModel(c.ModelID()) {
 		return nil, &base.ErrNotSupported{}
 	}

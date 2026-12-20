@@ -98,10 +98,14 @@ type Provider interface {
 	// session with [RealtimeOptionTranscription], and waits for setup acceptance.
 	// Requires Capabilities().Realtime. Unsupported session features return base.ErrNotSupported.
 	ConnectRealtime(ctx context.Context, opts ...RealtimeOption) (RealtimeSession, error)
-	// PrepareRealtimePeer creates the provider-side state of a realtime session
-	// whose media a remote WebRTC client carries, with the provider's
-	// credentials, and returns the peer whose plan the client needs before it
-	// creates its offer. It takes the options of [Provider.ConnectRealtime] and
+	// PrepareRealtimePeer prepares a realtime session whose media a remote
+	// WebRTC client carries, with the provider's credentials, and returns the
+	// peer whose plan the client needs before it creates its offer. It
+	// creates no provider-side state that [RealtimePeer.Close] cannot end: a
+	// provider that cannot end its session before the client connects creates
+	// it in the first [RealtimePeer.Answer]. Preparing and closing a peer
+	// therefore checks that the model serves peers without leaving a session
+	// behind. It takes the options of [Provider.ConnectRealtime] and
 	// rejects those it cannot honor over WebRTC, such as a PCM format that the
 	// SDP negotiates instead, with base.ErrNotSupported. A model that cannot
 	// serve a peer returns it too.

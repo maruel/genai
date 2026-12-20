@@ -32,14 +32,16 @@
   renegotiates media where the provider supports it; the session emits
   `genai.RealtimeEventPeerRenegotiate` when the provider requires it.
   `RealtimeSessionInfo.Validate` accepts zero audio formats only with
-  `PeerMedia`.
-- gemini implements it for `gemini-live-duplex-1`: `PrepareRealtimePeer`
-  creates the interaction with `POST /v1beta/interactions`, `Answer` posts
-  each offer to `POST /v1beta/interactions/{id}:webrtc`, and the
-  `LiveInteractionSession` runs over the relayed `events` channel, which
-  Gemini also opens from its side. `interaction.requires_reconnection`
-  becomes `genai.RealtimeEventPeerRenegotiate`. Gemini answers as an ICE-lite
-  peer, so clients need no STUN or TURN server.
+  `PeerMedia`. Preparing and closing a peer leaves no provider session, so it
+  checks that a model serves peers.
+- gemini implements it for `gemini-live-duplex-1`: the first `Answer`
+  creates the interaction with `POST /v1beta/interactions`, so credential and
+  model errors surface there; each `Answer` posts its offer to
+  `POST /v1beta/interactions/{id}:webrtc`; and the `LiveInteractionSession`
+  runs over the relayed `events` channel, which Gemini also opens from its
+  side. `interaction.requires_reconnection` becomes
+  `genai.RealtimeEventPeerRenegotiate`. Gemini answers as an ICE-lite peer, so
+  clients need no STUN or TURN server.
 - openairesponses implements it for GPT-Live models: `Answer` posts the offer
   and session configuration to `POST /v1/live/sessions` with the client's data
   channel locked to no events, and `Session` attaches the

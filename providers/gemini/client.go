@@ -2081,12 +2081,12 @@ func (c *Client) ConnectLiveRaw(ctx context.Context, setup *LiveSetup) (*LiveCon
 }
 
 // PrepareRealtimePeer implements [genai.Provider] for full-duplex
-// models served by Live Interactions, such as gemini-live-duplex-1. It creates
-// the interaction with POST /v1beta/interactions and returns a [*LivePeer].
-// It accepts the options of [Client.ConnectRealtime] for these models, except
-// audio formats, which the SDP negotiates, and resumption, which renegotiation
-// replaces.
-func (c *Client) PrepareRealtimePeer(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimePeer, error) {
+// models served by Live Interactions, such as gemini-live-duplex-1. It
+// validates the options without a request and returns a [*LivePeer], whose
+// first Answer creates the interaction. It accepts the options of
+// [Client.ConnectRealtime] for these models, except audio formats, which the
+// SDP negotiates, and resumption, which renegotiation replaces.
+func (c *Client) PrepareRealtimePeer(_ context.Context, opts ...genai.RealtimeOption) (genai.RealtimePeer, error) {
 	if !isLiveInteractionModel(c.impl.Model) {
 		return nil, fmt.Errorf("gemini WebRTC peer for model %q: %w", c.impl.Model, &base.ErrNotSupported{Options: []string{"PrepareRealtimePeer"}})
 	}
@@ -2106,14 +2106,7 @@ func (c *Client) PrepareRealtimePeer(ctx context.Context, opts ...genai.Realtime
 	} else {
 		u = "http://" + strings.TrimPrefix(u, "ws://")
 	}
-	var out LiveInteraction
-	if err := c.impl.DoRequest(ctx, http.MethodPost, u, &l.cfg, &out); err != nil {
-		return nil, err
-	}
-	if out.ID == "" {
-		return nil, errors.New("gemini live interaction creation returned no ID")
-	}
-	return &LivePeer{c: c, id: out.ID, url: u + "/" + url.PathEscape(out.ID) + ":webrtc", tools: len(l.cfg.Tools) != 0, pingTimeout: l.opt.PingTimeout}, nil
+	return &LivePeer{c: c, cfg: l.cfg, url: u, pingTimeout: l.opt.PingTimeout}, nil
 }
 
 // detectModelModalities tries its best to figure out the modality of a model

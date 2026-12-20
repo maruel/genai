@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 
@@ -30,11 +31,14 @@ const liveDataChannel = "events"
 //   - [LivePeer.Plan] lists one relayed channel, events. Gemini also opens a
 //     channel labelled events from its side and sends its events there, as
 //     binary messages holding JSON; it reads the client's.
-//   - [LivePeer.Answer] posts the offer to POST /v1beta/interactions/{id}:webrtc
-//     with the API key. Gemini answers as an ICE-lite peer with public UDP,
+//   - The first [LivePeer.Answer] creates the interaction with POST
+//     /v1beta/interactions, so that preparing and closing a peer leaves
+//     nothing behind, then posts the offer to POST
+//     /v1beta/interactions/{id}:webrtc with the API key. Gemini answers as an ICE-lite peer with public UDP,
 //     TCP and TLS candidates, so a client behind NAT connects with its host
-//     candidates alone, without STUN or TURN: observed from a NATed host, not
-//     yet from a mobile carrier. A later call reattaches a new client peer
+//     candidates alone, without STUN or TURN: observed from a NATed host and
+//     from a host on a phone's mobile data hotspot, for the first connection
+//     and a reconnection with a new offer. A later call reattaches a new client peer
 //     connection to the same interaction, after
 //     interaction.requires_reconnection, which the session reports as
 //     [genai.RealtimeEventPeerRenegotiate], or after the client lost its
@@ -51,18 +55,20 @@ const liveDataChannel = "events"
 //     Close sends interaction.complete, which ends the interaction for the
 //     client too.
 //   - Gemini rejects cancelling a live interaction with HTTP 400, so nothing
-//     but the session ends it: [LivePeer.Close] before [LivePeer.Session]
-//     leaves an answered interaction to end when the client closes its peer
-//     connection and the interaction idles out.
+//     but the session ends it: [LivePeer.Close] after [LivePeer.Answer] and
+//     before [LivePeer.Session] leaves the interaction to end when the client
+//     closes its peer connection and the interaction idles out.
 type LivePeer struct {
 	c *Client
-	// id is the interaction ID and url its signaling URL. Immutable.
-	id          string
+	// cfg creates the interaction at url, the interactions collection.
+	// Immutable.
+	cfg         LiveInteractionConfig
 	url         string
-	tools       bool
 	pingTimeout time.Duration
 
 	mu sync.Mutex
+	// id is the interaction ID once the first Answer created it.
+	id string
 	// answering, answered, attached and closed track the lifecycle.
 	answering bool
 	answered  bool
@@ -90,9 +96,33 @@ func (p *LivePeer) Answer(ctx context.Context, offerSDP string) (string, error) 
 		return "", errors.New("gemini WebRTC peer: Answer is already running")
 	}
 	p.answering = true
+	id := p.id
 	p.mu.Unlock()
+	if id == "" {
+		var created LiveInteraction
+		err := p.c.impl.DoRequest(ctx, http.MethodPost, p.url, &p.cfg, &created)
+		if err == nil && created.ID == "" {
+			err = errors.New("gemini live interaction creation returned no ID")
+		}
+		p.mu.Lock()
+		closed := p.closed
+		if err == nil {
+			// A created interaction serves the next offer.
+			p.id = created.ID
+		}
+		if err != nil || closed {
+			p.answering = false
+			p.mu.Unlock()
+			if err != nil {
+				return "", err
+			}
+			return "", errors.New("gemini WebRTC peer closed")
+		}
+		p.mu.Unlock()
+		id = created.ID
+	}
 	var out LiveInteractionWebRTCResponse
-	err := p.c.impl.DoRequest(ctx, http.MethodPost, p.url, &LiveInteractionWebRTCRequest{OfferSDP: offerSDP}, &out)
+	err := p.c.impl.DoRequest(ctx, http.MethodPost, p.url+"/"+url.PathEscape(id)+":webrtc", &LiveInteractionWebRTCRequest{OfferSDP: offerSDP}, &out)
 	if err == nil && out.AnswerSDP == "" {
 		err = errors.New("gemini WebRTC peer: the response has no answer SDP")
 	}
@@ -101,6 +131,11 @@ func (p *LivePeer) Answer(ctx context.Context, offerSDP string) (string, error) 
 	p.answering = false
 	if err != nil {
 		return "", err
+	}
+	if p.closed {
+		// Gemini cannot cancel the interaction; without the answer, the
+		// client connects no media and the interaction idles out.
+		return "", errors.New("gemini WebRTC peer closed")
 	}
 	p.answered = true
 	return out.AnswerSDP, nil
@@ -129,7 +164,7 @@ func (p *LivePeer) Session(_ context.Context, relay genai.RealtimeRelay) (genai.
 			ID:              p.id,
 			InputModalities: []genai.Modality{genai.ModalityImage},
 			TurnDetection:   genai.RealtimeTurnDuplex,
-			Capabilities:    genai.RealtimeCapabilities{ToolResults: p.tools, TurnEvents: true},
+			Capabilities:    genai.RealtimeCapabilities{ToolResults: len(p.cfg.Tools) != 0, TurnEvents: true},
 			PeerMedia:       true,
 		},
 		pingTimeout: p.pingTimeout,
@@ -140,7 +175,8 @@ func (p *LivePeer) Session(_ context.Context, relay genai.RealtimeRelay) (genai.
 	}, nil
 }
 
-// Close implements [genai.RealtimePeer]. It ends nothing; see [LivePeer].
+// Close implements [genai.RealtimePeer]. It ends nothing; before the first
+// [LivePeer.Answer] there is nothing to end. See [LivePeer].
 func (p *LivePeer) Close() error {
 	p.mu.Lock()
 	p.closed = true

@@ -138,8 +138,10 @@ UNVERIFIED.
   every connectivity check, so Google learns its NAT mapping as a
   peer-reflexive candidate and a client needs neither STUN nor TURN. Tested
   from a Docker bridge NAT behind a residential ISP NAT, with host candidates
-  only: the UDP pair connected in about 230 ms. UNVERIFIED: a mobile carrier
-  NAT, and the TCP and 443 fallbacks where UDP is blocked.
+  only: the UDP pair connected in about 230 ms. Also tested from a host on a
+  phone's mobile data hotspot: both the first connection and a reconnection
+  with a new offer connected, in 0.9 s and 1.0 s from the answer.
+  UNVERIFIED: the TCP and 443 fallbacks where UDP is blocked.
 - OBSERVED: Opus 48 kHz stereo with `minptime=10;useinbandfec=1`; G722, PCMU
   and PCMA are also accepted. The answer carries `a=ice-options:trickle`, yet
   the offer with gathered candidates and `a=end-of-candidates` connects.

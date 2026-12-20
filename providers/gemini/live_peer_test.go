@@ -27,12 +27,17 @@ func TestLivePeer(t *testing.T) {
 	t.Parallel()
 	t.Run("session", func(t *testing.T) {
 		t.Parallel()
-		endpoint, offers := peerServer(t, `{"model":"gemini-live-duplex-1","store":false,"system_instruction":"Be brief.","tools":[{"type":"function","name":"a","description":"d","parameters":{"type":"object"}}],"generation_config":{"speech_config":{"speakers":[{"voice":"Fola"}]}}}`)
+		srv := newPeerServer(t, `{"model":"gemini-live-duplex-1","store":false,"system_instruction":"Be brief.","tools":[{"type":"function","name":"a","description":"d","parameters":{"type":"object"}}],"generation_config":{"speech_config":{"speakers":[{"voice":"Fola"}]}}}`)
 		tools := &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "a", Description: "d", InputSchemaOverride: []byte(`{"type":"object"}`)}}}
-		p, err := liveClientForModel(t, "gemini-live-duplex-1").PrepareRealtimePeer(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint},
+		p, err := liveClientForModel(t, "gemini-live-duplex-1").PrepareRealtimePeer(t.Context(), &gemini.RealtimeOption{Endpoint: srv.endpoint},
 			genai.RealtimeOptionInstructions("Be brief."), &genai.RealtimeOptionAudio{Voice: "Fola"}, tools)
 		if err != nil {
 			t.Fatal(err)
+		}
+		// Gemini cannot cancel an interaction, so preparing a peer creates
+		// none: closing a peer before its first offer leaves nothing behind.
+		if n := srv.creates.Load(); n != 0 {
+			t.Fatalf("%d interactions created before the first answer", n)
 		}
 		t.Cleanup(func() {
 			if err := p.Close(); err != nil {
@@ -107,8 +112,8 @@ func TestLivePeer(t *testing.T) {
 		next(3)
 		// The client reattaches with a new offer to the same interaction. A
 		// transcript whose start the drain lost still arrives.
-		if a, err := p.Answer(t.Context(), "v=0 offer"); err != nil || a != "v=0 answer" || offers.Load() != 2 {
-			t.Fatalf("renegotiation %q, %v, %d offers", a, err, offers.Load())
+		if a, err := p.Answer(t.Context(), "v=0 offer"); err != nil || a != "v=0 answer" || srv.offers.Load() != 2 || srv.creates.Load() != 1 {
+			t.Fatalf("renegotiation %q, %v, %d offers, %d creations", a, err, srv.offers.Load(), srv.creates.Load())
 		}
 		if err := s.Send(t.Context(), genai.RealtimeInputContent{ToolResults: []genai.ToolCallResult{{ID: "c1", Name: "a", Result: "1"}}}); err != nil {
 			t.Fatal(err)
@@ -135,11 +140,53 @@ func TestLivePeer(t *testing.T) {
 			t.Fatalf("receive ended with %v", err)
 		}
 	})
+	t.Run("retry", func(t *testing.T) {
+		t.Parallel()
+		// An offer that fails after the creation retries on the same
+		// interaction.
+		srv := newPeerServer(t, `{"model":"gemini-live-duplex-1","store":false}`)
+		srv.failOffers.Store(1)
+		p, err := liveClientForModel(t, "gemini-live-duplex-1").PrepareRealtimePeer(t.Context(), &gemini.RealtimeOption{Endpoint: srv.endpoint})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := p.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+		if _, err := p.Answer(t.Context(), "v=0 offer"); err == nil {
+			t.Fatal("failed offer answered")
+		}
+		if a, err := p.Answer(t.Context(), "v=0 offer"); err != nil || a != "v=0 answer" {
+			t.Fatalf("retry %q, %v", a, err)
+		}
+		if c, o := srv.creates.Load(), srv.offers.Load(); c != 1 || o != 2 {
+			t.Fatalf("%d creations, %d offers", c, o)
+		}
+	})
+	t.Run("closed while answering", func(t *testing.T) {
+		t.Parallel()
+		// A peer closed during its first answer posts no offer, so the client
+		// connects no media to the interaction.
+		srv := newPeerServer(t, `{"model":"gemini-live-duplex-1","store":false}`)
+		p, err := liveClientForModel(t, "gemini-live-duplex-1").PrepareRealtimePeer(t.Context(), &gemini.RealtimeOption{Endpoint: srv.endpoint})
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv.closeOnCreate = p
+		if a, err := p.Answer(t.Context(), "v=0 offer"); err == nil || a != "" {
+			t.Fatalf("answer %q, %v", a, err)
+		}
+		if c, o := srv.creates.Load(), srv.offers.Load(); c != 1 || o != 0 {
+			t.Fatalf("%d creations, %d offers", c, o)
+		}
+	})
 	t.Run("relay", func(t *testing.T) {
 		t.Parallel()
 		// A message on a channel the plan does not relay ends the session.
-		endpoint, _ := peerServer(t, `{"model":"gemini-live-duplex-1","store":false}`)
-		p, err := liveClientForModel(t, "gemini-live-duplex-1").PrepareRealtimePeer(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint})
+		srv := newPeerServer(t, `{"model":"gemini-live-duplex-1","store":false}`)
+		p, err := liveClientForModel(t, "gemini-live-duplex-1").PrepareRealtimePeer(t.Context(), &gemini.RealtimeOption{Endpoint: srv.endpoint})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -241,10 +288,21 @@ func (r *fakeRelay) sent(t *testing.T) string {
 	}
 }
 
-// peerServer serves interaction creation and signaling. It returns the live
-// endpoint and the number of offers it answered.
-func peerServer(t *testing.T, wantCreate string) (string, *atomic.Int32) {
-	var offers atomic.Int32
+// peerServer serves interaction creation and signaling with the live
+// endpoint, and counts the requests.
+type peerServer struct {
+	endpoint string
+	// creates counts interaction creations and offers the offers posted.
+	creates, offers atomic.Int32
+	// failOffers fails that many offers before answering.
+	failOffers atomic.Int32
+	// closeOnCreate, when set before the first request, is closed before the
+	// server answers a creation.
+	closeOnCreate io.Closer
+}
+
+func newPeerServer(t *testing.T, wantCreate string) *peerServer {
+	s := &peerServer{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Goog-Api-Key") != "test-live-key" || r.Method != http.MethodPost {
 			t.Errorf("%s %s without the API key", r.Method, r.URL)
@@ -266,12 +324,23 @@ func peerServer(t *testing.T, wantCreate string) (string, *atomic.Int32) {
 			if got != wantCreate {
 				t.Errorf("create\ngot  %s\nwant %s", got, wantCreate)
 			}
+			s.creates.Add(1)
+			if s.closeOnCreate != nil {
+				if err := s.closeOnCreate.Close(); err != nil {
+					t.Error(err)
+				}
+			}
 			_, _ = io.WriteString(w, `{"id":"v1_peer","model":"gemini-live-duplex-1","object":"interaction","status":"idle"}`)
 		case "/v1beta/interactions/v1_peer:webrtc":
 			if got != `{"offer_sdp":"v=0 offer"}` {
 				t.Errorf("offer %s", got)
 			}
-			offers.Add(1)
+			s.offers.Add(1)
+			if s.failOffers.Add(-1) >= 0 {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{"error":{"code":400,"message":"bad offer","status":"INVALID_ARGUMENT"}}`)
+				return
+			}
 			_, _ = io.WriteString(w, `{"answer_sdp":"v=0 answer"}`)
 		default:
 			t.Errorf("unexpected %s", r.URL)
@@ -279,5 +348,6 @@ func peerServer(t *testing.T, wantCreate string) (string, *atomic.Int32) {
 		}
 	}))
 	t.Cleanup(srv.Close)
-	return "ws" + strings.TrimPrefix(srv.URL, "http") + "/v1beta/interactions/live", &offers
+	s.endpoint = "ws" + strings.TrimPrefix(srv.URL, "http") + "/v1beta/interactions/live"
+	return s
 }

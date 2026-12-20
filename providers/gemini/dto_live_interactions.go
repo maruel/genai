@@ -12,12 +12,14 @@
 // https://github.com/googleapis/js-genai tag v3.12.0, commit
 // 07312814319c71ab8cdafabbd571242c280c2b04, src/gaos/models/interactions.
 // github.com/googleapis/go-genai v1.85.0 has no Live Interactions client.
+// WebRTC signaling follows js-genai src/_interactions_webrtc.ts at the same
+// commit and was observed live; see docs/WEBRTC.md.
 //
-// This subset covers what a duplex conversation uses: creation, connect,
-// disconnect and completion, audio and video-frame input, function calls and
-// results, output audio and transcripts, status, usage and
-// requires_reconnection. Text input, config updates and step payloads are not
-// modeled.
+// This subset covers what a duplex conversation uses: creation over the
+// WebSocket or REST, WebRTC signaling, connect, disconnect and completion,
+// audio and video-frame input, function calls and results, output audio and
+// transcripts, status, usage and requires_reconnection. Text input, config
+// updates and step payloads are not modeled.
 
 package gemini
 
@@ -42,8 +44,7 @@ const (
 
 // LiveInteractionClientEvent is one client event. EventType selects the fields
 // that apply:
-//   - [LiveInteractionCreate]: Model, Store, SystemInstruction, Tools and
-//     GenerationConfig. Live sessions require Store false.
+//   - [LiveInteractionCreate]: Config.
 //   - [LiveInteractionAudioAppend]: Data, PCM16 in the format
 //     [LiveInteractionAudioConfig].InputStream declares.
 //   - [LiveInteractionVideoAppend]: Data and MIMEType, one video frame. Observed
@@ -55,19 +56,49 @@ const (
 //   - [LiveInteractionComplete] and [LiveInteractionDisconnect]: no field.
 //     Disconnect detaches the connection and keeps the interaction.
 type LiveInteractionClientEvent struct {
-	EventType         LiveInteractionClientEventType   `json:"event_type"`
-	ID                string                           `json:"id,omitzero"`
+	EventType LiveInteractionClientEventType `json:"event_type"`
+	Config    LiveInteractionConfig          `json:",embed"`
+	ID        string                         `json:"id,omitzero"`
+	Data      []byte                         `json:"data,omitzero"`
+	MIMEType  string                         `json:"mime_type,omitzero"`
+	CallID    string                         `json:"call_id,omitzero"`
+	Name      string                         `json:"name,omitzero"`
+	IsError   bool                           `json:"is_error,omitzero"`
+	Result    jsontext.Value                 `json:"result,omitzero"`
+}
+
+// LiveInteractionConfig configures a new live interaction, in the
+// [LiveInteractionCreate] event or the body of POST /v1beta/interactions.
+// Live sessions require Store false.
+type LiveInteractionConfig struct {
 	Model             string                           `json:"model,omitzero"`
 	Store             *bool                            `json:"store,omitzero"`
 	SystemInstruction string                           `json:"system_instruction,omitzero"`
 	Tools             []LiveInteractionTool            `json:"tools,omitzero"`
 	GenerationConfig  *LiveInteractionGenerationConfig `json:"generation_config,omitzero"`
-	Data              []byte                           `json:"data,omitzero"`
-	MIMEType          string                           `json:"mime_type,omitzero"`
-	CallID            string                           `json:"call_id,omitzero"`
-	Name              string                           `json:"name,omitzero"`
-	IsError           bool                             `json:"is_error,omitzero"`
-	Result            jsontext.Value                   `json:"result,omitzero"`
+}
+
+// LiveInteraction is the response of POST /v1beta/interactions for a live
+// model. Observed 2026-12-19 for gemini-live-duplex-1:
+// {"id":"v1_...","model":"gemini-live-duplex-1","object":"interaction","status":"idle"}.
+type LiveInteraction struct {
+	ID     string           `json:"id"`
+	Model  string           `json:"model,omitzero"`
+	Object string           `json:"object,omitzero"`
+	Status InteractionState `json:"status,omitzero"`
+}
+
+// LiveInteractionWebRTCRequest is the body of
+// POST /v1beta/interactions/{id}:webrtc, which attaches a WebRTC client to the
+// interaction. OfferSDP holds the gathered ICE candidates.
+type LiveInteractionWebRTCRequest struct {
+	OfferSDP string `json:"offer_sdp"`
+}
+
+// LiveInteractionWebRTCResponse is the response of
+// POST /v1beta/interactions/{id}:webrtc.
+type LiveInteractionWebRTCResponse struct {
+	AnswerSDP string `json:"answer_sdp"`
 }
 
 // LiveInteractionTool declares one function. Type is always "function".

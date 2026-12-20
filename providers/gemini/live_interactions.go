@@ -102,8 +102,11 @@ func isLiveInteractionModel(model string) bool {
 //   - Close sends interaction.complete, which ends the interaction and its
 //     billing, before closing. A resumable session detaches instead; call
 //     [LiveInteractionSession.Complete] to end it.
+//
+// [LivePeer.Session] returns one that runs over a relayed WebRTC data channel
+// instead; [LivePeer] lists the differences.
 type LiveInteractionSession struct {
-	ws          *realtime.Conn
+	conn        realtime.Transport
 	info        genai.RealtimeSessionInfo
 	pingTimeout time.Duration
 	wg          sync.WaitGroup
@@ -126,7 +129,9 @@ type LiveInteractionSession struct {
 
 	// resumable makes Close detach instead of completing the interaction.
 	resumable bool
-	// resumed means the interaction started on an earlier connection.
+	// resumed means a connection may join the interaction mid-stream: it
+	// started on an earlier connection, or the session is a peer's, whose media
+	// may reconnect.
 	resumed bool
 	// completed records that Complete sent interaction.complete.
 	completed atomic.Bool
@@ -138,20 +143,21 @@ func (s *LiveInteractionSession) Info() genai.RealtimeSessionInfo { return s.inf
 // Close implements [io.Closer]. It first sends interaction.complete, or
 // interaction.disconnect for a resumable session; a connection that already
 // failed or completed skips it. It then performs the WebSocket close handshake,
-// which waits up to 5 seconds for the server's close.
+// which waits up to 5 seconds for the server's close, or stops using a peer's
+// relay.
 func (s *LiveInteractionSession) Close() error {
-	if s.ws.Err() == nil && !s.completed.Load() {
+	if s.conn.Err() == nil && !s.completed.Load() {
 		ev := LiveInteractionComplete
 		if s.resumable {
 			ev = LiveInteractionDisconnect
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), s.pingTimeout)
 		// Best effort: the server may already be gone, and the session ends anyway.
-		_ = s.ws.Write(ctx, []byte(`{"event_type":"`+string(ev)+`"}`))
+		_ = s.conn.Write(ctx, []byte(`{"event_type":"`+string(ev)+`"}`))
 		cancel()
 	}
 	// The handshake makes the server read the event above before the close.
-	err := s.ws.Shutdown()
+	err := s.conn.Shutdown()
 	s.wg.Wait()
 	return err
 }
@@ -160,7 +166,7 @@ func (s *LiveInteractionSession) Close() error {
 // connection; call Close afterwards. A resumable session needs it, since its
 // Close only detaches.
 func (s *LiveInteractionSession) Complete(ctx context.Context) error {
-	if err := realtime.WriteRaw(ctx, s.ws, s.sendMu, []byte(`{"event_type":"`+string(LiveInteractionComplete)+`"}`)); err != nil {
+	if err := realtime.WriteRaw(ctx, s.conn, s.sendMu, []byte(`{"event_type":"`+string(LiveInteractionComplete)+`"}`)); err != nil {
 		return err
 	}
 	s.completed.Store(true)
@@ -172,7 +178,7 @@ func (s *LiveInteractionSession) Complete(ctx context.Context) error {
 // resulting state changes. Use [LiveInteractionSession.Send] for portable
 // commands.
 func (s *LiveInteractionSession) SendRaw(ctx context.Context, message []byte) error {
-	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
+	return realtime.WriteRaw(ctx, s.conn, s.sendMu, message)
 }
 
 // Send implements [genai.RealtimeSession].
@@ -191,6 +197,8 @@ func (s *LiveInteractionSession) Send(ctx context.Context, in genai.RealtimeInpu
 	switch {
 	case v.Commit:
 		return &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Commit"}}
+	case v.Audio != nil && s.info.PeerMedia:
+		return &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Audio"}}
 	case v.Audio != nil:
 		// Server turn detection replies on its own; Generate is advisory.
 		data, err := json.Marshal(&LiveInteractionClientEvent{EventType: LiveInteractionAudioAppend, Data: v.Audio}, internal.JSONMarshalOptions)
@@ -226,10 +234,10 @@ func (s *LiveInteractionSession) Send(ctx context.Context, in genai.RealtimeInpu
 		defer func() { <-s.sendMu }()
 	case <-ctx.Done():
 		return ctx.Err()
-	case <-s.ws.Done():
-		return s.ws.Err()
+	case <-s.conn.Done():
+		return s.conn.Err()
 	}
-	if err := s.ws.Err(); err != nil {
+	if err := s.conn.Err(); err != nil {
 		return err
 	}
 	if v.ToolResults != nil {
@@ -259,7 +267,7 @@ func (s *LiveInteractionSession) Send(ctx context.Context, in genai.RealtimeInpu
 		}
 	}
 	for _, b := range frames {
-		if err := s.ws.Write(ctx, b); err != nil {
+		if err := s.conn.Write(ctx, b); err != nil {
 			return err
 		}
 	}
@@ -276,12 +284,12 @@ func (s *LiveInteractionSession) Send(ctx context.Context, in genai.RealtimeInpu
 func (s *LiveInteractionSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
 		for {
-			if err := s.ws.Err(); err != nil {
+			if err := s.conn.Err(); err != nil {
 				yield(genai.RealtimeEvent{}, err)
 				return
 			}
 			if err := ctx.Err(); err != nil {
-				s.ws.Abort(err)
+				s.conn.Abort(err)
 				yield(genai.RealtimeEvent{}, err)
 				return
 			}
@@ -294,14 +302,14 @@ func (s *LiveInteractionSession) Receive(ctx context.Context) iter.Seq2[genai.Re
 				}
 				continue
 			}
-			data, err := s.ws.Read(ctx)
+			data, err := s.conn.Read(ctx)
 			if err != nil {
 				yield(genai.RealtimeEvent{}, err)
 				return
 			}
 			if err := s.translate(data); err != nil {
 				s.pending = nil
-				s.ws.Abort(err)
+				s.conn.Abort(err)
 				yield(genai.RealtimeEvent{}, err)
 				return
 			}
@@ -316,7 +324,7 @@ func (s *LiveInteractionSession) keepalive(ctx context.Context, frame []byte) {
 	defer t.Stop()
 	for {
 		select {
-		case <-s.ws.Done():
+		case <-s.conn.Done():
 			return
 		case <-t.C:
 		}
@@ -331,7 +339,7 @@ func (s *LiveInteractionSession) keepalive(ctx context.Context, frame []byte) {
 		if gap >= keepaliveTick*3/2 {
 			wctx, cancel := context.WithTimeout(ctx, s.pingTimeout)
 			for range min(int(gap/keepaliveTick), maxKeepaliveTicks) {
-				if err = s.ws.Write(wctx, frame); err != nil {
+				if err = s.conn.Write(wctx, frame); err != nil {
 					break
 				}
 			}
@@ -490,7 +498,11 @@ func (s *LiveInteractionSession) event(typ LiveInteractionEventType, raw []byte)
 	case LiveInteractionInterrupted:
 		s.queue(&genai.RealtimeEvent{Kind: genai.RealtimeEventInterrupted})
 	case LiveInteractionReconnectionRequired:
-		s.queue(&genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ProviderEvent: &GoAway{}})
+		if s.info.PeerMedia {
+			s.queue(&genai.RealtimeEvent{Kind: genai.RealtimeEventPeerRenegotiate})
+		} else {
+			s.queue(&genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ProviderEvent: &GoAway{}})
+		}
 	default:
 	}
 	return nil

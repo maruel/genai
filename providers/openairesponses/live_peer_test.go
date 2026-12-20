@@ -99,7 +99,7 @@ func TestLivePeer(t *testing.T) {
 		if plan, want := p.Plan(), (genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: "oai-events"}}}); !reflect.DeepEqual(plan, want) {
 			t.Fatalf("plan %+v", plan)
 		}
-		if _, err := p.Session(t.Context()); err == nil {
+		if _, err := p.Session(t.Context(), nil); err == nil {
 			t.Fatal("session before answer")
 		}
 		got, err := p.Answer(t.Context(), offer)
@@ -112,11 +112,11 @@ func TestLivePeer(t *testing.T) {
 		if _, err := p.Answer(t.Context(), offer); !isNotSupported(err, "RealtimePeer.Answer") {
 			t.Fatalf("renegotiation: %v", err)
 		}
-		s, err := p.Session(t.Context())
+		s, err := p.Session(t.Context(), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := p.Session(t.Context()); err == nil {
+		if _, err := p.Session(t.Context(), nil); err == nil {
 			t.Fatal("second session accepted")
 		}
 		info := s.Info()
@@ -231,7 +231,7 @@ func TestLivePeer(t *testing.T) {
 		}
 		canceled, cancel := context.WithCancel(t.Context())
 		cancel()
-		if _, err := p.Session(canceled); err == nil {
+		if _, err := p.Session(canceled, nil); err == nil {
 			t.Fatal("session with a canceled context")
 		}
 		if err := p.Close(); err != nil {
@@ -245,7 +245,7 @@ func TestLivePeer(t *testing.T) {
 		case <-time.After(5 * time.Second):
 			t.Fatal("Close did not end the session")
 		}
-		if _, err := p.Session(t.Context()); err == nil {
+		if _, err := p.Session(t.Context(), nil); err == nil {
 			t.Fatal("session after close")
 		}
 	})

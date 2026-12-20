@@ -2,8 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// Package realtime provides cancellable WebSocket I/O with bounded reads and
-// input checks for realtime providers.
+// Package realtime provides cancellable WebSocket I/O with bounded reads,
+// relayed data channel I/O, and input checks for realtime providers.
 package realtime
 
 import (
@@ -136,7 +136,7 @@ func (c *Conn) ReadMessage(ctx context.Context) (binary bool, data []byte, err e
 // WriteRaw writes one complete text message under sendMu. It rejects empty
 // messages and leaves message validation to the caller. A failed write cannot
 // be retried safely.
-func WriteRaw(ctx context.Context, c *Conn, sendMu chan struct{}, data []byte) error {
+func WriteRaw(ctx context.Context, c Transport, sendMu chan struct{}, data []byte) error {
 	if len(data) == 0 {
 		return errors.New("raw realtime message is empty")
 	}

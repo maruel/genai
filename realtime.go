@@ -14,7 +14,8 @@
 // exchanges the client's SDP offer for the provider's answer. Audio then flows
 // between the client and the provider over RTP; the server never sees it. The
 // server controls the conversation through a media-less [RealtimeSession] over
-// the provider's server control connection.
+// the provider's server control connection, or over data channels that the
+// client relays through a [RealtimeRelay] when the provider has none.
 
 package genai
 
@@ -677,6 +678,11 @@ const (
 	// response before normal completion. Stop and discard queued playback. The
 	// session remains usable.
 	RealtimeEventInterrupted RealtimeEventKind = "interrupted"
+	// RealtimeEventPeerRenegotiate reports that the provider is about to end
+	// the media connection of a [RealtimeSessionInfo.PeerMedia] session. Have
+	// the remote client build a new peer connection from [RealtimePeer.Plan]
+	// and pass its offer to [RealtimePeer.Answer]. The session continues.
+	RealtimeEventPeerRenegotiate RealtimeEventKind = "peer_renegotiate"
 	// RealtimeEventProvider carries an event with no portable kind. ProviderEvent
 	// holds the concrete provider type. Callers must ignore provider event types
 	// they do not handle.
@@ -833,21 +839,30 @@ func (e *RealtimeError) Error() string {
 type RealtimePeer interface {
 	// Close releases the provider-side state the peer owns. Before
 	// [RealtimePeer.Session] returns, it ends the provider session when
-	// [RealtimePeer.Answer] started one. Once [RealtimePeer.Session] returned a
-	// session, that session owns the provider session and [RealtimePeer.Close]
-	// only releases the peer. Call it once.
+	// [RealtimePeer.Answer] started one and the provider can end it. Once
+	// [RealtimePeer.Session] returned a session, that session owns the provider
+	// session and [RealtimePeer.Close] only releases the peer; keep the peer
+	// open while the session runs to renegotiate. Call it once.
 	io.Closer
 	// Plan returns what the remote client needs before it creates an offer.
 	Plan() RealtimePeerPlan
 	// Answer exchanges the remote client's SDP offer for the provider's SDP
 	// answer. The offer must contain the gathered ICE candidates: no provider
-	// supports trickle ICE. The first call starts the provider session. A later
-	// call returns [github.com/maruel/genai/base.ErrNotSupported].
+	// supports trickle ICE. The first call starts the provider session.
+	//
+	// A later call renegotiates: the client builds a new peer connection from
+	// [RealtimePeer.Plan] and the provider moves the media to it, while the
+	// conversation and the session from [RealtimePeer.Session] continue. Do it
+	// when the session emits [RealtimeEventPeerRenegotiate] or the client lost
+	// its connection. A provider that cannot renegotiate returns
+	// [github.com/maruel/genai/base.ErrNotSupported].
 	Answer(ctx context.Context, offerSDP string) (answerSDP string, err error)
 	// Session opens the media-less control session after the first
-	// [RealtimePeer.Answer]. Its [RealtimeSessionInfo.PeerMedia] is true. Call
-	// it once.
-	Session(ctx context.Context) (RealtimeSession, error)
+	// [RealtimePeer.Answer]. Its [RealtimeSessionInfo.PeerMedia] is true. relay
+	// carries the data channels that [RealtimePeerPlan] marks
+	// [RealtimeDataChannel.Relay]; pass nil when it marks none. The session
+	// uses relay until it ends; the caller owns relay. Call it once.
+	Session(ctx context.Context, relay RealtimeRelay) (RealtimeSession, error)
 }
 
 // RealtimePeerPlan describes the peer connection the remote client creates.
@@ -859,9 +874,42 @@ type RealtimePeerPlan struct {
 }
 
 // RealtimeDataChannel describes one data channel the client creates with
-// default, ordered and reliable, parameters. The client neither reads nor
-// writes it.
+// default, ordered and reliable, parameters.
 type RealtimeDataChannel struct {
 	// Label is the channel label.
 	Label string
+	// Relay makes the client relay the channel through the server's
+	// [RealtimeRelay]: it forwards each message it receives on a channel with
+	// this label, including one the provider opens with the same label, and
+	// writes each relayed message as text on the channel it created. Without
+	// it, the client neither reads nor writes the channel.
+	Relay bool
+}
+
+// RealtimeRelay carries the messages of relayed data channels between the
+// server and the remote client, typically over the client's control
+// connection. The server implements it. Its methods may be called
+// concurrently.
+//
+// Relayed messages keep their order in each direction. The relay outlives a
+// renegotiation: the client holds the messages it is sent while no channel
+// with their label is open and writes them once the new one opens.
+type RealtimeRelay interface {
+	// Send delivers msg to the client, which writes it on its channel labelled
+	// msg.Label. An error ends the session.
+	Send(ctx context.Context, msg RealtimeRelayMessage) error
+	// Read returns the next message the client received on a relayed channel.
+	// It returns when ctx is done. An error ends the session. The
+	// implementation bounds the message size, since a remote client sends it;
+	// a provider's SDP answer advertises its own data channel maximum.
+	Read(ctx context.Context) (RealtimeRelayMessage, error)
+}
+
+// RealtimeRelayMessage is one data channel message.
+type RealtimeRelayMessage struct {
+	// Label is the label of the channel that carries the message.
+	Label string
+	// Data is the message payload, text or binary as received. The client
+	// writes it as text.
+	Data []byte
 }

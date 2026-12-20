@@ -1218,7 +1218,7 @@ func realtimeToolAnswer(probe RealtimeProbe, ev *realtimeEvents, calls *genai.Re
 				}
 				text.WriteString(e.Content.Text)
 			}
-		case genai.RealtimeEventContentReasoning, genai.RealtimeEventError, genai.RealtimeEventGenerationDone, genai.RealtimeEventInputSpeechEnd, genai.RealtimeEventInputSpeechStart, genai.RealtimeEventTranscriptInput, genai.RealtimeEventTranscriptInputInterim, genai.RealtimeEventInterrupted, genai.RealtimeEventProvider, genai.RealtimeEventContentToolCalls, genai.RealtimeEventToolCallsCancelled, genai.RealtimeEventTurnDone, genai.RealtimeEventUsage:
+		case genai.RealtimeEventContentReasoning, genai.RealtimeEventError, genai.RealtimeEventGenerationDone, genai.RealtimeEventInputSpeechEnd, genai.RealtimeEventInputSpeechStart, genai.RealtimeEventTranscriptInput, genai.RealtimeEventTranscriptInputInterim, genai.RealtimeEventInterrupted, genai.RealtimeEventPeerRenegotiate, genai.RealtimeEventProvider, genai.RealtimeEventContentToolCalls, genai.RealtimeEventToolCallsCancelled, genai.RealtimeEventTurnDone, genai.RealtimeEventUsage:
 		}
 	}
 	if ev.quiet != 0 {

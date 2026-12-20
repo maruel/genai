@@ -115,8 +115,12 @@ func (p *LivePeer) Answer(ctx context.Context, offerSDP string) (string, error) 
 	return answer, nil
 }
 
-// Session implements [genai.RealtimePeer].
-func (p *LivePeer) Session(ctx context.Context) (genai.RealtimeSession, error) {
+// Session implements [genai.RealtimePeer]. The plan relays no channel, so relay
+// must be nil.
+func (p *LivePeer) Session(ctx context.Context, relay genai.RealtimeRelay) (genai.RealtimeSession, error) {
+	if relay != nil {
+		return nil, errors.New("OpenAI Live: the plan relays no data channel")
+	}
 	p.mu.Lock()
 	switch {
 	case p.closed:

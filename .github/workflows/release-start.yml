@@ -2,8 +2,7 @@
 # Use of this source code is governed under the Apache License, Version 2.0
 # that can be found in the LICENSE file.
 
-# Publish genai releases after push CI succeeds for the selected commit.
-
+# Publish the Go module after the reviewed commit passes push CI.
 name: Release
 run-name: Release ${{ inputs.version }} at ${{ inputs.commit }}
 
@@ -11,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Canonical Go module version (for example v0.12.0)
+        description: Canonical Go module version (for example v1.2.3)
         required: true
         type: string
       commit:

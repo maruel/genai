@@ -595,8 +595,10 @@ type InvokeSubagentInput struct {
 	Prompt string `json:"Prompt"`
 	// Workspace is inherit (default), branch or share.
 	Workspace string `json:"Workspace,omitzero"`
-	// Model, Fork, Count and WorkspaceURI are hidden from the tool schema; agy
-	// sets them. agy sends Model "inherit".
+	// Model is "inherit" or a model display name from the session/new
+	// availableModels, such as "Gemini Carbon (High)", which agy 1.6.1 let the
+	// model choose. Fork, Count and WorkspaceURI are hidden from the tool
+	// schema; agy sets them.
 	Model        string `json:"Model,omitzero"`
 	Fork         bool   `json:"Fork,omitzero"`
 	Count        int64  `json:"Count,omitzero"`

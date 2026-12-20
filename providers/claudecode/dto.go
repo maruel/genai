@@ -3092,7 +3092,11 @@ type AgentInput struct {
 	Prompt       string `json:"prompt"`
 	SubagentType string `json:"subagent_type,omitempty"`
 	// Model is a model alias such as "sonnet", "opus", "haiku", or "fable".
-	Model           string         `json:"model,omitempty"`
+	// [AgentOutput.ResolvedModel] reports the model ID it selected. Claude Code
+	// ignores Model and Effort when SubagentType is "fork".
+	Model string `json:"model,omitempty"`
+	// Effort is the requested reasoning effort. No output reports the effort
+	// the agent ran at.
 	Effort          Effort         `json:"effort,omitempty"`
 	RunInBackground bool           `json:"run_in_background,omitzero"`
 	Name            string         `json:"name,omitempty"`
@@ -3101,6 +3105,70 @@ type AgentInput struct {
 	TeamName string `json:"team_name,omitempty"`
 	// Mode is deprecated and ignored.
 	Mode string `json:"mode,omitempty"`
+}
+
+// AgentOutput is the Agent tool's tool_use_result. Status selects the fields
+// that are set.
+type AgentOutput struct {
+	Status AgentOutputStatus `json:"status"`
+	Prompt string            `json:"prompt"`
+	// AgentID is set when Status is completed or async_launched.
+	AgentID   string `json:"agentId,omitzero"`
+	AgentType string `json:"agentType,omitzero"`
+	// TaskID and SessionURL are set when Status is remote_launched.
+	TaskID      string `json:"taskId,omitzero"`
+	SessionURL  string `json:"sessionUrl,omitzero"`
+	Description string `json:"description,omitzero"`
+	// ResolvedModel is the model ID the agent ran, such as "claude-opus-5-5".
+	// When Status is async_launched, it is the model in use when the agent moved
+	// to the background.
+	ResolvedModel string `json:"resolvedModel,omitzero"`
+	// ModelsUsed lists the distinct models in order of use; more than one means
+	// that the model changed during the run.
+	ModelsUsed []string `json:"modelsUsed,omitempty"`
+	// Completed fields.
+	Content           []AgentOutputContent `json:"content,omitempty"`
+	TotalToolUseCount int64                `json:"totalToolUseCount,omitzero"`
+	TotalDurationMs   int64                `json:"totalDurationMs,omitzero"`
+	TotalTokens       int64                `json:"totalTokens,omitzero"`
+	Usage             MsgUsage             `json:"usage,omitzero"`
+	ToolsUsed         []string             `json:"toolsUsed,omitempty"`
+	ToolStats         AgentToolStats       `json:"toolStats,omitzero"`
+	WorktreePath      string               `json:"worktreePath,omitzero"`
+	WorktreeBranch    string               `json:"worktreeBranch,omitzero"`
+	// Launched fields.
+	IsAsync           bool   `json:"isAsync,omitzero"`
+	OutputFile        string `json:"outputFile,omitzero"`
+	CanReadOutputFile bool   `json:"canReadOutputFile,omitzero"`
+}
+
+// AgentOutputStatus is the outcome an [AgentOutput] reports.
+type AgentOutputStatus string
+
+// [AgentOutputStatus] values.
+const (
+	AgentOutputAsyncLaunched  AgentOutputStatus = "async_launched"
+	AgentOutputCompleted      AgentOutputStatus = "completed"
+	AgentOutputRemoteLaunched AgentOutputStatus = "remote_launched"
+)
+
+// AgentOutputContent is a text block of a completed agent's answer.
+type AgentOutputContent struct {
+	Type      string           `json:"type"`
+	Text      string           `json:"text"`
+	Citations []jsontext.Value `json:"citations,omitempty"`
+}
+
+// AgentToolStats counts the tool calls of a completed agent.
+type AgentToolStats struct {
+	ReadCount      int64 `json:"readCount"`
+	SearchCount    int64 `json:"searchCount"`
+	BashCount      int64 `json:"bashCount"`
+	EditFileCount  int64 `json:"editFileCount"`
+	LinesAdded     int64 `json:"linesAdded"`
+	LinesRemoved   int64 `json:"linesRemoved"`
+	OtherToolCount int64 `json:"otherToolCount"`
+	FrameCount     int64 `json:"frameCount,omitzero"`
 }
 
 // AgentIsolation selects where an Agent tool's agent works.

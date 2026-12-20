@@ -1,5 +1,8 @@
 # Pending genai release notes
 
+- claudecode `AgentOutput` types the Agent tool's `tool_use_result`,
+  including `ResolvedModel`, the model ID that an agent ran. antigravity
+  documents that `InvokeSubagentInput.Model` can hold a model display name.
 - opencode `TaskToolInput` gains `Model` and `ReasoningEffort`. OpenCode
   ignores them, but models send them when asked to choose a subagent's model,
   so strict decoding of recorded task calls accepts them.

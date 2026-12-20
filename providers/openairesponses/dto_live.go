@@ -5,7 +5,8 @@
 // OpenAI Live (/v1/live/sessions) wire types.
 //
 // The client commands model the fields [Client.ConnectRealtime] sends to a
-// GPT-Live model. Server
+// GPT-Live model, and the WebRTC session creation request and response of
+// [Client.PrepareRealtimePeer]. Server
 // events the session maps are modeled completely so strict decoding rejects
 // malformed ones; every other server event is recognized by its type only, as
 // [LiveEvent]. Fields whose payloads the session does not interpret (client,
@@ -80,7 +81,7 @@ const (
 )
 
 // Live server event types only a sideband connection sends, from
-// live.ConnectServerEventUnion. [LiveSession] uses the primary connection.
+// live.ConnectServerEventUnion: a WebRTC session in standby pauses and resumes.
 const (
 	LiveEventSessionPaused  LiveEventType = "session.paused"
 	LiveEventSessionResumed LiveEventType = "session.resumed"
@@ -133,6 +134,65 @@ type LiveSessionConfig struct {
 	// Delegation is sent only with tools; omitted, the server applies its
 	// default delegation.
 	Delegation *LiveDelegation `json:"delegation,omitzero"`
+	// Client restricts the WebRTC frontend data channel. It applies only to a
+	// WebRTC session and is startup-only.
+	Client *LiveClientConfig `json:"client,omitzero"`
+}
+
+// LiveClientConfig is the startup configuration of an untrusted WebRTC
+// frontend. Sideband connections are unaffected.
+type LiveClientConfig struct {
+	DataChannel LiveDataChannelConfig `json:"data_channel"`
+}
+
+// LiveDataChannelConfig lists the events the WebRTC frontend data channel may
+// carry. A nil list keeps the default, every event; an empty non-nil list
+// allows none. The SDK's "all" string variant is not modeled.
+type LiveDataChannelConfig struct {
+	AllowedClientEvents []LiveEventType           `json:"allowed_client_events,omitzero"`
+	AllowedServerEvents []LiveServerEventSelector `json:"allowed_server_events,omitzero"`
+}
+
+// LiveServerEventSelector selects one server event type for the data channel.
+type LiveServerEventSelector struct {
+	Type LiveEventType `json:"type"`
+	// ResponseEvent is the nested Responses event type; it is required when
+	// Type is [LiveEventResponse] and forbidden otherwise.
+	ResponseEvent ResponseType `json:"response_event,omitzero"`
+}
+
+// LiveTransportType is the transport of a session created by POST
+// /v1/live/sessions.
+type LiveTransportType string
+
+// LiveTransportWebRTC is the only transport of POST /v1/live/sessions.
+const LiveTransportWebRTC LiveTransportType = "webrtc"
+
+// LiveTransport carries the SDP offer in a [LiveCreateRequest] and the answer
+// in a [LiveCreateResponse].
+type LiveTransport struct {
+	Type LiveTransportType `json:"type"`
+	SDP  string            `json:"sdp"`
+}
+
+// LiveCreateRequest is the POST /v1/live/sessions body, from
+// live.LiveNewParams. The request starts the session: neither connection sends
+// session.start. Session omits Audio.Format, which the SDP negotiates.
+type LiveCreateRequest struct {
+	Session   LiveSessionConfig `json:"session"`
+	Transport LiveTransport     `json:"transport"`
+}
+
+// LiveCreateResponse is the 201 response of POST /v1/live/sessions, from
+// live.LiveNewResponse.
+type LiveCreateResponse struct {
+	Session   LiveCreatedSession `json:"session"`
+	Transport LiveTransport      `json:"transport"`
+}
+
+// LiveCreatedSession identifies a created session; the sideband attaches by ID.
+type LiveCreatedSession struct {
+	ID string `json:"id"`
 }
 
 // LiveDelegationType selects who handles work the Live model delegates.

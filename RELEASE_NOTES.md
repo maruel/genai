@@ -16,6 +16,27 @@
   `item/tool/call`, `account/chatgptAuthTokens/refresh`,
   `attestation/generate`, `currentTime/read` and the v1 `applyPatchApproval`
   and `execCommandApproval`.
+- WebRTC peers: a remote client such as a browser can exchange a realtime
+  session's audio with the provider directly while the server keeps the API
+  key, setup, tools and context. `genai.Provider.PrepareRealtimePeer`
+  returns a `genai.RealtimePeer`: `Plan` lists the data channels the client
+  creates, `Answer` exchanges its SDP offer for the provider's answer, and
+  `Session` opens a media-less `genai.RealtimeSession` over the provider's
+  server control connection, whose `Info().PeerMedia` is true and whose `Send`
+  rejects audio.
+  `RealtimeSessionInfo.Validate` accepts zero audio formats only with
+  `PeerMedia`.
+- openairesponses implements it for GPT-Live models: `Answer` posts the offer
+  and session configuration to `POST /v1/live/sessions` with the client's data
+  channel locked to no events, and `Session` attaches the
+  `/v1/live/sessions/{id}/attach?graceful_close=false` sideband, which carries
+  tool calls, appends, usage and `session.close`. GPT-Live cannot renegotiate
+  media; a second `Answer` returns `base.ErrNotSupported`. WebRTC sessions
+  reject PCM formats in `genai.RealtimeOptionAudio`. Sideband sessions report
+  `session.paused` and `session.resumed`, which the WebSocket session also
+  passes through now, as provider events.
+- A rejected realtime WebSocket handshake reports its HTTP status, e.g.
+  `realtime WebSocket handshake failed: HTTP 503`.
 - alibaba realtime sessions reject a function call whose ID an earlier call
   in the session used, and remember at most 4096 call IDs per session, like
   the OpenAI and llama.cpp sessions whose call tracking they now share.

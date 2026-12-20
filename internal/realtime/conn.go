@@ -54,13 +54,17 @@ func Dial(ctx context.Context, url string, hc *http.Client, maxReadBytes int, pi
 		return nil
 	}
 	// coder/websocket owns the response body, including failed upgrades.
-	ws, _, err := websocket.Dial(ctx, url, &websocket.DialOptions{HTTPClient: &client}) //nolint:bodyclose // coder/websocket owns and closes upgrade response bodies.
+	ws, resp, err := websocket.Dial(ctx, url, &websocket.DialOptions{HTTPClient: &client}) //nolint:bodyclose // coder/websocket owns and closes upgrade response bodies.
 	if err != nil {
 		// Handshake errors may include URL credentials or response bodies.
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		return nil, errors.New("realtime WebSocket handshake failed")
+		h := &HandshakeError{}
+		if resp != nil {
+			h.StatusCode = resp.StatusCode
+		}
+		return nil, h
 	}
 	ws.SetReadLimit(int64(maxReadBytes))
 	life, cancel := context.WithCancelCause(ctx)
@@ -232,4 +236,19 @@ type CloseError struct {
 
 func (e *CloseError) Error() string {
 	return fmt.Sprintf("realtime WebSocket closed (status %d): %q", e.Code, e.Reason)
+}
+
+// HandshakeError is a failed WebSocket opening handshake. It omits the
+// response body and URL, which may hold credentials.
+type HandshakeError struct {
+	// StatusCode is the HTTP status of the rejected upgrade, or zero when no
+	// response arrived.
+	StatusCode int
+}
+
+func (e *HandshakeError) Error() string {
+	if e.StatusCode == 0 {
+		return "realtime WebSocket handshake failed"
+	}
+	return fmt.Sprintf("realtime WebSocket handshake failed: HTTP %d", e.StatusCode)
 }

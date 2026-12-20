@@ -98,6 +98,15 @@ type Provider interface {
 	// session with [RealtimeOptionTranscription], and waits for setup acceptance.
 	// Requires Capabilities().Realtime. Unsupported session features return base.ErrNotSupported.
 	ConnectRealtime(ctx context.Context, opts ...RealtimeOption) (RealtimeSession, error)
+	// PrepareRealtimePeer creates the provider-side state of a realtime session
+	// whose media a remote WebRTC client carries, with the provider's
+	// credentials, and returns the peer whose plan the client needs before it
+	// creates its offer. It takes the options of [Provider.ConnectRealtime] and
+	// rejects those it cannot honor over WebRTC, such as a PCM format that the
+	// SDP negotiates instead, with base.ErrNotSupported. A model that cannot
+	// serve a peer returns it too.
+	// Requires Capabilities().RealtimePeer. Returns base.ErrNotSupported otherwise.
+	PrepareRealtimePeer(ctx context.Context, opts ...RealtimeOption) (RealtimePeer, error)
 	// ListModels returns the list of models the provider supports. Not all providers support it, some will
 	// return an ErrorNotSupported. For local providers like llamacpp and ollama, they may return only the
 	// model currently loaded.
@@ -145,6 +154,10 @@ type ProviderCapabilities struct {
 	// independent of its configured model. Session capabilities are negotiated by
 	// [Provider.ConnectRealtime] and reported through [RealtimeSession.Info].
 	Realtime bool
+	// RealtimePeer indicates that the client implements
+	// [Provider.PrepareRealtimePeer], independent of its configured model. A
+	// model that cannot serve a peer returns base.ErrNotSupported.
+	RealtimePeer bool
 	// Embed indicates that the client implements the embedding endpoint, independent
 	// of its configured model. [scoreboard.Score.Embedding] reports qualified support;
 	// a missing measurement means unknown, not unsupported.

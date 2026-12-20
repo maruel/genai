@@ -199,6 +199,11 @@ func (*NotImplemented) ConnectRealtime(context.Context, ...genai.RealtimeOption)
 	return nil, &ErrNotSupported{}
 }
 
+// PrepareRealtimePeer implements [genai.Provider].
+func (*NotImplemented) PrepareRealtimePeer(context.Context, ...genai.RealtimeOption) (genai.RealtimePeer, error) {
+	return nil, &ErrNotSupported{}
+}
+
 // Embed implements [genai.Provider].
 func (*NotImplemented) Embed(context.Context, *genai.EmbeddingRequest) (*genai.EmbeddingResponse, error) {
 	return nil, &ErrNotSupported{}

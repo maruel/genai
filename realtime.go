@@ -8,6 +8,13 @@
 // the request-oriented API. The session owns provider conversation state. The
 // application owns capture, playback, voice activity detection, tool execution,
 // and reconnection.
+//
+// The server prepares a [RealtimePeer] with the API key, hands its
+// [RealtimePeerPlan] to a remote client such as a browser or a mobile app, and
+// exchanges the client's SDP offer for the provider's answer. Audio then flows
+// between the client and the provider over RTP; the server never sees it. The
+// server controls the conversation through a media-less [RealtimeSession] over
+// the provider's server control connection.
 
 package genai
 
@@ -343,15 +350,34 @@ type RealtimeSessionInfo struct {
 	// [RealtimeTurnDuplex] for a full-duplex model.
 	TurnDetection RealtimeTurnDetection
 	Capabilities  RealtimeCapabilities
+	// PeerMedia reports that a remote WebRTC client, not this session, exchanges
+	// the conversation's audio with the provider, as in a session from
+	// [RealtimePeer.Session]. The session sends and emits no audio:
+	// [RealtimeSessionInfo.InputFormat] and [RealtimeSessionInfo.OutputFormat]
+	// are zero, [RealtimeSessionInfo.InputModalities] omits [ModalityAudio], and
+	// [RealtimeSession.Send] rejects [RealtimeInputContent.Audio] and
+	// [RealtimeInputContent.Commit] with [github.com/maruel/genai/base.ErrNotSupported].
+	PeerMedia bool
 }
 
 // Validate checks the invariants every [RealtimeSession.Info] must satisfy:
-// valid formats, at least one distinct supported input kind, an accepted turn
-// mode, [RealtimeCapabilities.TurnEvents] for a [RealtimeTurnManual] or
+// valid formats, or none and no audio input with PeerMedia, at least one
+// distinct supported input kind, an accepted turn mode,
+// [RealtimeCapabilities.TurnEvents] for a [RealtimeTurnManual] or
 // [RealtimeTurnServer] session, and no [RealtimeCapabilities.AudioCommit] for a
-// [RealtimeTurnDuplex] session.
+// [RealtimeTurnDuplex] or PeerMedia session.
 func (i *RealtimeSessionInfo) Validate() error {
-	if err := i.InputFormat.Validate(); err != nil {
+	if i.PeerMedia {
+		if i.InputFormat != (AudioFormat{}) || i.OutputFormat != (AudioFormat{}) {
+			return errors.New("peer media: the session reports an audio format")
+		}
+		if slices.Contains(i.InputModalities, ModalityAudio) {
+			return errors.New("peer media: the session accepts audio input")
+		}
+		if i.Capabilities.AudioCommit {
+			return errors.New("peer media: the session reports AudioCommit")
+		}
+	} else if err := i.InputFormat.Validate(); err != nil {
 		return fmt.Errorf("input format: %w", err)
 	}
 	if i.OutputFormat != (AudioFormat{}) {
@@ -796,4 +822,46 @@ func (e *RealtimeError) Error() string {
 		return e.Message
 	}
 	return e.Code + ": " + e.Message
+}
+
+// RealtimePeer is the server half of one provider session whose media a remote
+// WebRTC client carries.
+//
+// Call [RealtimePeer.Answer] with the client's offer, then
+// [RealtimePeer.Session] to control the conversation. Methods may be called
+// from different goroutines.
+type RealtimePeer interface {
+	// Close releases the provider-side state the peer owns. Before
+	// [RealtimePeer.Session] returns, it ends the provider session when
+	// [RealtimePeer.Answer] started one. Once [RealtimePeer.Session] returned a
+	// session, that session owns the provider session and [RealtimePeer.Close]
+	// only releases the peer. Call it once.
+	io.Closer
+	// Plan returns what the remote client needs before it creates an offer.
+	Plan() RealtimePeerPlan
+	// Answer exchanges the remote client's SDP offer for the provider's SDP
+	// answer. The offer must contain the gathered ICE candidates: no provider
+	// supports trickle ICE. The first call starts the provider session. A later
+	// call returns [github.com/maruel/genai/base.ErrNotSupported].
+	Answer(ctx context.Context, offerSDP string) (answerSDP string, err error)
+	// Session opens the media-less control session after the first
+	// [RealtimePeer.Answer]. Its [RealtimeSessionInfo.PeerMedia] is true. Call
+	// it once.
+	Session(ctx context.Context) (RealtimeSession, error)
+}
+
+// RealtimePeerPlan describes the peer connection the remote client creates.
+// The client adds its microphone track, creates the listed data channels,
+// gathers ICE candidates with its default ICE servers, then sends its offer.
+type RealtimePeerPlan struct {
+	// DataChannels lists the data channels the client creates.
+	DataChannels []RealtimeDataChannel
+}
+
+// RealtimeDataChannel describes one data channel the client creates with
+// default, ordered and reliable, parameters. The client neither reads nor
+// writes it.
+type RealtimeDataChannel struct {
+	// Label is the channel label.
+	Label string
 }

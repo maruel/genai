@@ -34,6 +34,9 @@ type RealtimeOption struct {
 	// [github.com/maruel/genai/providers/openairesponses.Client.ConnectRealtime]
 	// uses it verbatim for a GPT-Live model and sends the model in
 	// session.start.
+	// [github.com/maruel/genai/providers/openairesponses.Client.PrepareRealtimePeer]
+	// posts WebRTC offers to the http or https form of this URL and attaches
+	// sidebands below it.
 	Endpoint string
 	// InputTranscriptionModel is required when InputTranscription is requested.
 	// It is explicit because transcription model availability changes separately

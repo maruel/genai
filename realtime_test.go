@@ -127,10 +127,11 @@ func TestRealtimeSessionInfo(t *testing.T) {
 			textOnly := info(genai.RealtimeTurnManual, turns, genai.ModalityText)
 			textOnly.OutputFormat = genai.AudioFormat{}
 			for name, v := range map[string]genai.RealtimeSessionInfo{
-				"manual":    info(genai.RealtimeTurnManual, genai.RealtimeCapabilities{AudioCommit: true, TurnEvents: true}, genai.ModalityAudio, genai.ModalityImage, genai.ModalityText),
-				"server":    info(genai.RealtimeTurnServer, turns, genai.ModalityAudio),
-				"duplex":    info(genai.RealtimeTurnDuplex, genai.RealtimeCapabilities{}, genai.ModalityAudio),
-				"no output": textOnly,
+				"manual":     info(genai.RealtimeTurnManual, genai.RealtimeCapabilities{AudioCommit: true, TurnEvents: true}, genai.ModalityAudio, genai.ModalityImage, genai.ModalityText),
+				"server":     info(genai.RealtimeTurnServer, turns, genai.ModalityAudio),
+				"duplex":     info(genai.RealtimeTurnDuplex, genai.RealtimeCapabilities{}, genai.ModalityAudio),
+				"no output":  textOnly,
+				"peer media": {InputModalities: []genai.Modality{genai.ModalityText}, TurnDetection: genai.RealtimeTurnDuplex, PeerMedia: true},
 			} {
 				t.Run(name, func(t *testing.T) {
 					t.Parallel()
@@ -148,6 +149,11 @@ func TestRealtimeSessionInfo(t *testing.T) {
 			badIn.InputFormat = genai.AudioFormat{}
 			badOut := info(genai.RealtimeTurnServer, turns, genai.ModalityAudio)
 			badOut.OutputFormat = genai.AudioFormat{SampleRate: -1}
+			peer := func(c genai.RealtimeCapabilities, mods ...genai.Modality) genai.RealtimeSessionInfo {
+				return genai.RealtimeSessionInfo{InputModalities: mods, TurnDetection: genai.RealtimeTurnServer, Capabilities: c, PeerMedia: true}
+			}
+			peerFormat := peer(turns, genai.ModalityText)
+			peerFormat.OutputFormat = genai.AudioFormat{SampleRate: 24000}
 			for _, tc := range []struct {
 				name string
 				info genai.RealtimeSessionInfo
@@ -162,6 +168,9 @@ func TestRealtimeSessionInfo(t *testing.T) {
 				{"manual without turn events", info(genai.RealtimeTurnManual, genai.RealtimeCapabilities{}, genai.ModalityAudio), "capabilities: a manual session does not report TurnEvents"},
 				{"server without turn events", info(genai.RealtimeTurnServer, genai.RealtimeCapabilities{}, genai.ModalityAudio), "capabilities: a server session does not report TurnEvents"},
 				{"duplex audio commit", info(genai.RealtimeTurnDuplex, genai.RealtimeCapabilities{AudioCommit: true}, genai.ModalityAudio), "capabilities: a duplex session reports AudioCommit"},
+				{"peer media format", peerFormat, "peer media: the session reports an audio format"},
+				{"peer media audio input", peer(turns, genai.ModalityAudio), "peer media: the session accepts audio input"},
+				{"peer media audio commit", peer(genai.RealtimeCapabilities{AudioCommit: true, TurnEvents: true}, genai.ModalityText), "peer media: the session reports AudioCommit"},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					t.Parallel()

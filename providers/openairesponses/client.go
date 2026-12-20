@@ -405,7 +405,7 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 	if c.auth == AuthCodex {
 		return genai.ProviderCapabilities{}
 	}
-	return genai.ProviderCapabilities{Realtime: true, Embed: true, GenAsync: true}
+	return genai.ProviderCapabilities{Realtime: true, RealtimePeer: true, Embed: true, GenAsync: true}
 }
 
 // GenAsync implements [genai.Provider].
@@ -1111,7 +1111,8 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 // State the reply language in the instructions.
 //
 // A session is a [*LiveSession]. Type assert the interface result to call
-// [LiveSession.SendRaw].
+// [LiveSession.SendRaw]. [Client.PrepareRealtimePeer] opens the same session
+// with its audio carried by a remote WebRTC client.
 //
 // Protocol: the live package of github.com/openai/openai-go v4.14.0; see
 // dto_live.go.
@@ -1127,6 +1128,27 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		return nil, err
 	}
 	return s, nil
+}
+
+// PrepareRealtimePeer implements [genai.Provider] for a GPT-Live
+// model. It accepts the options of [Client.ConnectRealtime] except PCM formats
+// in [genai.RealtimeOptionAudio], which the SDP negotiates, and validates them
+// without a request. The result is a [*LivePeer].
+//
+// Other models return [base.ErrNotSupported].
+func (c *Client) PrepareRealtimePeer(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimePeer, error) {
+	_ = ctx
+	if c.auth == AuthCodex || !isLiveModel(c.ModelID()) {
+		return nil, &base.ErrNotSupported{}
+	}
+	cfg, err := c.liveConfig(opts, true)
+	if err != nil {
+		return nil, err
+	}
+	// Lock the untrusted client's data channel: the sideband carries all
+	// control, so the client can neither send commands nor read events.
+	cfg.session.Client = &LiveClientConfig{DataChannel: LiveDataChannelConfig{AllowedClientEvents: []LiveEventType{}, AllowedServerEvents: []LiveServerEventSelector{}}}
+	return &LivePeer{c: c, cfg: cfg}, nil
 }
 
 // RealtimeClientSecretCreate creates an ephemeral client secret for Realtime
@@ -1724,8 +1746,42 @@ func (c *Client) dialWebSocket(ctx context.Context) (*websocket.Conn, error) {
 // connectLive opens the GPT-Live session documented on
 // [Client.ConnectRealtime].
 func (c *Client) connectLive(ctx context.Context, opts []genai.RealtimeOption) (genai.RealtimeSession, error) {
-	start := LiveStartMessage{Type: LiveEventSessionStart, Session: LiveSessionConfig{Model: c.ModelID()}}
-	o := openaibase.RealtimeOption{}
+	cfg, err := c.liveConfig(opts, false)
+	if err != nil {
+		return nil, err
+	}
+	start := LiveStartMessage{Type: LiveEventSessionStart, Session: cfg.session}
+	o := &cfg.opt
+	data, err := json.Marshal(&start, internal.JSONMarshalOptions)
+	if err != nil {
+		return nil, fmt.Errorf("encode OpenAI Live setup: %w", err)
+	}
+	ws, err := realtime.Dial(ctx, o.Endpoint, c.HTTPClient(), maxMessageBytes, o.PingInterval, o.PingTimeout)
+	if err != nil {
+		return nil, err
+	}
+	s := newLiveSession(ws, o.PingTimeout, cfg.names)
+	if err := s.setup(ctx, data, &start.Session); err != nil {
+		return nil, errors.Join(err, ws.Close())
+	}
+	s.info.Capabilities.ToolResults = cfg.tools
+	keepalive, err := json.Marshal(&LiveAudioAppendMessage{Type: LiveEventInputAudioAppend, Audio: make([]byte, s.info.InputFormat.SampleRate*2*int(liveKeepaliveTick)/int(time.Second)), EventID: LiveKeepaliveEventID}, internal.JSONMarshalOptions)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("encode OpenAI Live keepalive: %w", err), ws.Close())
+	}
+	s.lastAudio = time.Now()
+	// The keepalive lives as long as the connection, past the setup context.
+	life := context.WithoutCancel(ctx)
+	s.wg.Go(func() { s.keepalive(life, keepalive) })
+	return s, nil
+}
+
+// liveConfig maps the options documented on [Client.ConnectRealtime] to the
+// startup configuration. With webrtc, the SDP negotiates the codec, so PCM
+// formats are rejected and Audio.Format stays unset.
+func (c *Client) liveConfig(opts []genai.RealtimeOption, webrtc bool) (*liveSetup, error) {
+	cfg := &liveSetup{session: LiveSessionConfig{Model: c.ModelID()}}
+	o := &cfg.opt
 	var voice string
 	var tools []genai.RealtimeTool
 	rate := 0
@@ -1750,14 +1806,14 @@ func (c *Client) connectLive(ctx context.Context, opts []genai.RealtimeOption) (
 		}
 		switch v := opt.(type) {
 		case genai.RealtimeOptionInstructions:
-			start.Session.Instructions = string(v)
+			cfg.session.Instructions = string(v)
 		case *genai.RealtimeOptionTools:
 			tools = v.Tools
 		case *genai.RealtimeOptionAudio:
 			voice = v.Voice
 			in, out := v.InputFormat.SampleRate, v.OutputFormat.SampleRate
-			badIn := in != 0 && in != liveRate && in != liveLowRate
-			badOut := out != 0 && out != liveRate && out != liveLowRate
+			badIn := in != 0 && (webrtc || (in != liveRate && in != liveLowRate))
+			badOut := out != 0 && (webrtc || (out != liveRate && out != liveLowRate))
 			if badIn || (in != 0 && out != 0 && in != out) {
 				unsupported = append(unsupported, "RealtimeOptionAudio.InputFormat")
 			}
@@ -1787,8 +1843,8 @@ func (c *Client) connectLive(ctx context.Context, opts []genai.RealtimeOption) (
 			// The session decodes no reasoning event, and IncludeReasoning
 			// only requests reasoning where available.
 		case *openaibase.RealtimeOption:
-			o = *v
-			unsupported = append(unsupported, unsupportedLiveOptions(&o)...)
+			*o = *v
+			unsupported = append(unsupported, unsupportedLiveOptions(o)...)
 		default:
 			unsupported = append(unsupported, internal.TypeName(opt))
 		}
@@ -1799,7 +1855,6 @@ func (c *Client) connectLive(ctx context.Context, opts []genai.RealtimeOption) (
 	if voice != "" && o.VoiceID != "" {
 		return nil, errors.New("OpenAI Live cannot set both openaibase.Voice and VoiceID")
 	}
-	var names []string
 	if len(tools) != 0 {
 		// gpt-6-luna is the default backend recommended by
 		// https://developers.openai.com/api/docs/guides/live-delegation
@@ -1807,15 +1862,18 @@ func (c *Client) connectLive(ctx context.Context, opts []genai.RealtimeOption) (
 		if err := r.Tools.Init(tools); err != nil {
 			return nil, err
 		}
-		names = r.Tools.Names()
-		start.Session.Delegation = &LiveDelegation{Type: LiveDelegationResponses, Responses: r}
-		start.Session.Instructions = liveToolInstructions(start.Session.Instructions, tools)
+		cfg.names = r.Tools.Names()
+		cfg.tools = true
+		cfg.session.Delegation = &LiveDelegation{Type: LiveDelegationResponses, Responses: r}
+		cfg.session.Instructions = liveToolInstructions(cfg.session.Instructions, tools)
 	} else if o.LiveDelegationModel != "" || o.ParallelToolCalls != nil {
 		return nil, errors.New("OpenAI Live LiveDelegationModel and ParallelToolCalls require RealtimeOptionTools")
 	}
-	start.Session.Audio.Format = openaibase.AudioFormat{Type: openaibase.AudioPCM, Rate: cmp.Or(rate, liveRate)}
+	if !webrtc {
+		cfg.session.Audio.Format = openaibase.AudioFormat{Type: openaibase.AudioPCM, Rate: cmp.Or(rate, liveRate)}
+	}
 	if voice != "" || o.VoiceID != "" {
-		start.Session.Audio.Output = &LiveAudioOutput{Voice: openaibase.Voice{Name: voice, ID: o.VoiceID}}
+		cfg.session.Audio.Output = &LiveAudioOutput{Voice: openaibase.Voice{Name: voice, ID: o.VoiceID}}
 	}
 	if o.Endpoint == "" {
 		o.Endpoint = "wss://api.openai.com/v1/live/sessions"
@@ -1826,26 +1884,5 @@ func (c *Client) connectLive(ctx context.Context, opts []genai.RealtimeOption) (
 	if o.PingTimeout == 0 {
 		o.PingTimeout = 10 * time.Second
 	}
-	data, err := json.Marshal(&start, internal.JSONMarshalOptions)
-	if err != nil {
-		return nil, fmt.Errorf("encode OpenAI Live setup: %w", err)
-	}
-	ws, err := realtime.Dial(ctx, o.Endpoint, c.HTTPClient(), maxMessageBytes, o.PingInterval, o.PingTimeout)
-	if err != nil {
-		return nil, err
-	}
-	s := &LiveSession{ws: ws, pingTimeout: o.PingTimeout, sendMu: make(chan struct{}, 1), ended: make(chan struct{}), batches: map[string][]genai.ToolCall{}, calls: realtime.NewToolCalls(names, maxTools, maxToolHistory)}
-	if err := s.setup(ctx, data, &start.Session); err != nil {
-		return nil, errors.Join(err, ws.Close())
-	}
-	s.info.Capabilities.ToolResults = len(tools) != 0
-	keepalive, err := json.Marshal(&LiveAudioAppendMessage{Type: LiveEventInputAudioAppend, Audio: make([]byte, s.info.InputFormat.SampleRate*2*int(liveKeepaliveTick)/int(time.Second)), EventID: LiveKeepaliveEventID}, internal.JSONMarshalOptions)
-	if err != nil {
-		return nil, errors.Join(fmt.Errorf("encode OpenAI Live keepalive: %w", err), ws.Close())
-	}
-	s.lastAudio = time.Now()
-	// The keepalive lives as long as the connection, past the setup context.
-	life := context.WithoutCancel(ctx)
-	s.wg.Go(func() { s.keepalive(life, keepalive) })
-	return s, nil
+	return cfg, nil
 }

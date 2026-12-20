@@ -138,6 +138,16 @@ func unsupportedLiveOptions(o *openaibase.RealtimeOption) []string {
 	return out
 }
 
+// liveSetup is a validated GPT-Live configuration.
+type liveSetup struct {
+	session LiveSessionConfig
+	// opt holds the provider option with defaults applied.
+	opt openaibase.RealtimeOption
+	// names are the declared tool names; tools reports any.
+	names []string
+	tools bool
+}
+
 // liveToolInstructions appends the backend capabilities to the Live
 // instructions. GPT-Live does not see the backend tools; per
 // https://developers.openai.com/api/docs/guides/live-prompting it decides
@@ -161,7 +171,9 @@ func liveToolInstructions(instructions string, tools []genai.RealtimeTool) strin
 }
 
 // LiveSession owns an OpenAI GPT-Live session and its WebSocket connection.
-// [Client.ConnectRealtime] opens one for a GPT-Live model.
+// [Client.ConnectRealtime] opens one for a GPT-Live model. [LivePeer.Session]
+// opens one over the sideband of a WebRTC session; see [LivePeer] for how it
+// differs.
 //
 // OpenAI-specific behavior:
 //   - Audio appends PCM16 at Info().InputFormat. Commit, and Generate with
@@ -225,6 +237,12 @@ type LiveSession struct {
 	// receiving counts the running Receive iterations.
 	receiving atomic.Int32
 
+	// peer marks a sideband session, whose media the WebRTC client carries.
+	peer bool
+	// seen holds the recent event IDs of a sideband, which replays the
+	// events of the 3 s before it attached. Owned by the Receive goroutine.
+	seen *eventIDs
+
 	mu sync.Mutex
 	// batches holds the open batch of each delegation until its backend
 	// response ends. calls bounds them together.
@@ -232,6 +250,12 @@ type LiveSession struct {
 	calls   realtime.ToolCalls
 	// seconds is the cumulative billed duration last reported.
 	seconds float64
+}
+
+// newLiveSession returns a session over ws whose backend may call the tools
+// in names.
+func newLiveSession(ws *realtime.Conn, pingTimeout time.Duration, names []string) *LiveSession {
+	return &LiveSession{ws: ws, pingTimeout: pingTimeout, sendMu: make(chan struct{}, 1), ended: make(chan struct{}), batches: map[string][]genai.ToolCall{}, calls: realtime.NewToolCalls(names, maxTools, maxToolHistory)}
 }
 
 // Info implements [genai.RealtimeSession].
@@ -281,6 +305,8 @@ func (s *LiveSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 		switch {
 		case v.Commit:
 			opt = "RealtimeInputContent.Commit"
+		case v.Audio != nil && s.peer:
+			opt = "RealtimeInputContent.Audio"
 		case v.Audio != nil:
 			if v.Generate {
 				opt = "RealtimeInputContent.Generate"
@@ -495,13 +521,25 @@ func (s *LiveSession) sendToolResults(ctx context.Context, results []genai.ToolC
 
 // translate maps one server message. ok is false for skipped messages.
 func (s *LiveSession) translate(b []byte) (genai.RealtimeEvent, bool, error) {
-	var env LiveEvent
+	var env liveEnvelope
 	if err := json.Unmarshal(b, &env); err != nil || env.Type == "" {
 		return genai.RealtimeEvent{}, false, errors.New("invalid OpenAI Live event payload")
 	}
+	if s.seen != nil && env.EventID != "" && !s.seen.add(env.EventID) {
+		return genai.RealtimeEvent{}, false, nil
+	}
 	e := genai.RealtimeEvent{}
 	switch env.Type {
-	case LiveEventOutputAudioDelta:
+	case LiveEventOutputAudioDelta, LiveEventInputAudioAppend:
+		if s.peer {
+			// The sideband reflects the WebRTC audio, without event IDs.
+			return e, false, nil
+		}
+		if env.Type == LiveEventInputAudioAppend {
+			e.Kind = genai.RealtimeEventProvider
+			e.ProviderEvent = &LiveEvent{Type: env.Type, ClientEventID: env.ClientEventID}
+			break
+		}
 		var m LiveOutputAudioDeltaMessage
 		if err := internal.UnmarshalJSON(b, &m); err != nil || len(m.Delta) == 0 || len(m.Delta)%2 != 0 {
 			return e, false, errors.New("invalid OpenAI Live PCM audio")
@@ -559,13 +597,13 @@ func (s *LiveSession) translate(b []byte) (genai.RealtimeEvent, bool, error) {
 		}
 		return s.translateResponse(m)
 	case LiveEventCommentaryAppended, LiveEventDecision, LiveEventDecisionItemCreated, LiveEventDecisionItemDeleted,
-		LiveEventDelegationCreated, LiveEventInputAudioAppend, LiveEventInputAudioMuted, LiveEventInputAudioUnmuted,
+		LiveEventDelegationCreated, LiveEventInputAudioMuted, LiveEventInputAudioUnmuted,
 		LiveEventInstructionsAppended, LiveEventOutputAudioFixturePlayed, LiveEventOutputAudioFixturePlaying,
-		LiveEventSessionStarted, LiveEventSessionUpdated, LiveEventThinkingAppended,
-		LiveEventTransportAnswered, LiveEventTransportDTMFReceived, LiveEventTransportDTMFSend,
-		LiveEventTransportDTMFSent, LiveEventTransportFailed, LiveEventTransportRinging:
+		LiveEventSessionPaused, LiveEventSessionResumed, LiveEventSessionStarted, LiveEventSessionUpdated,
+		LiveEventThinkingAppended, LiveEventTransportAnswered, LiveEventTransportDTMFReceived,
+		LiveEventTransportDTMFSend, LiveEventTransportDTMFSent, LiveEventTransportFailed, LiveEventTransportRinging:
 		e.Kind = genai.RealtimeEventProvider
-		e.ProviderEvent = &env
+		e.ProviderEvent = &LiveEvent{Type: env.Type, ClientEventID: env.ClientEventID}
 	default:
 		return e, false, nil
 	}
@@ -677,6 +715,36 @@ func (s *LiveSession) setup(ctx context.Context, start []byte, want *LiveSession
 		}
 	}
 	return errors.New("OpenAI Live setup exceeded event limit")
+}
+
+// liveEnvelope holds the fields every Live server event shares.
+type liveEnvelope struct {
+	Type          LiveEventType `json:"type"`
+	EventID       string        `json:"event_id"`
+	ClientEventID string        `json:"client_event_id"`
+}
+
+// eventIDs remembers the most recent event IDs, up to its capacity.
+type eventIDs struct {
+	ring []string
+	next int
+	set  map[string]struct{}
+}
+
+func newEventIDs(n int) *eventIDs {
+	return &eventIDs{ring: make([]string, n), set: make(map[string]struct{}, n)}
+}
+
+// add records id and reports whether it was new.
+func (e *eventIDs) add(id string) bool {
+	if _, ok := e.set[id]; ok {
+		return false
+	}
+	delete(e.set, e.ring[e.next])
+	e.ring[e.next] = id
+	e.set[id] = struct{}{}
+	e.next = (e.next + 1) % len(e.ring)
+	return true
 }
 
 var _ genai.RealtimeSession = (*LiveSession)(nil)

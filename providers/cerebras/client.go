@@ -54,13 +54,6 @@ func (q ProviderOptionQueueThreshold) Validate() error {
 	return validateQueueThreshold(time.Duration(q))
 }
 
-func validateQueueThreshold(q time.Duration) error {
-	if q != 0 && (q < 50*time.Millisecond || q > 20*time.Second) {
-		return fmt.Errorf("QueueThreshold must be between 50ms and 20s, got %s", q)
-	}
-	return nil
-}
-
 // GenOption controls Cerebras-specific generation settings.
 type GenOption struct {
 	// Prediction provides known output content for the model to reuse.
@@ -94,19 +87,6 @@ func (o *GenOption) Validate() error {
 }
 
 type queueThresholdContextKey struct{}
-
-func ctxWithQueueThreshold(ctx context.Context, opts []genai.GenOption) context.Context {
-	var q time.Duration
-	for _, opt := range opts {
-		if v, ok := opt.(*GenOption); ok && v.QueueThreshold != 0 {
-			q = v.QueueThreshold
-		}
-	}
-	if q == 0 {
-		return ctx
-	}
-	return context.WithValue(ctx, queueThresholdContextKey{}, q)
-}
 
 type queueThresholdHeader struct {
 	transport http.RoundTripper
@@ -372,6 +352,26 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 		}, func() (genai.Usage, [][]genai.Logprob, error) {
 			return u, l, finalErr
 		}
+}
+
+func validateQueueThreshold(q time.Duration) error {
+	if q != 0 && (q < 50*time.Millisecond || q > 20*time.Second) {
+		return fmt.Errorf("QueueThreshold must be between 50ms and 20s, got %s", q)
+	}
+	return nil
+}
+
+func ctxWithQueueThreshold(ctx context.Context, opts []genai.GenOption) context.Context {
+	var q time.Duration
+	for _, opt := range opts {
+		if v, ok := opt.(*GenOption); ok && v.QueueThreshold != 0 {
+			q = v.QueueThreshold
+		}
+	}
+	if q == 0 {
+		return ctx
+	}
+	return context.WithValue(ctx, queueThresholdContextKey{}, q)
 }
 
 func processHeaders(h http.Header) []genai.RateLimit {

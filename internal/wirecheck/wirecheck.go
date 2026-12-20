@@ -50,27 +50,6 @@ func Diff(want Object, t reflect.Type, allow ...string) []string {
 
 var jsontextValue = reflect.TypeFor[jsontext.Value]()
 
-func diff(prefix string, want Object, t reflect.Type, allow []string, out *[]string) {
-	got := Members(t)
-	for _, name := range slices.Sorted(maps.Keys(want)) {
-		f, ok := got[name]
-		if !ok {
-			*out = append(*out, "missing "+prefix+name)
-			continue
-		}
-		if w := want[name]; w != nil {
-			if e := structElem(f); e != nil {
-				diff(prefix+name+".", w, e, nil, out)
-			}
-		}
-	}
-	for _, name := range slices.Sorted(maps.Keys(got)) {
-		if _, ok := want[name]; !ok && !slices.Contains(allow, name) {
-			*out = append(*out, "extra "+prefix+name)
-		}
-	}
-}
-
 // Members returns the JSON member names of struct type t, or of the struct
 // t points to, and their Go types. Embedded structs without a JSON name are
 // inlined, as encoding/json/v2 does.
@@ -98,6 +77,27 @@ func Members(t reflect.Type) map[string]reflect.Type {
 		out[name] = f.Type
 	}
 	return out
+}
+
+func diff(prefix string, want Object, t reflect.Type, allow []string, out *[]string) {
+	got := Members(t)
+	for _, name := range slices.Sorted(maps.Keys(want)) {
+		f, ok := got[name]
+		if !ok {
+			*out = append(*out, "missing "+prefix+name)
+			continue
+		}
+		if w := want[name]; w != nil {
+			if e := structElem(f); e != nil {
+				diff(prefix+name+".", w, e, nil, out)
+			}
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(got)) {
+		if _, ok := want[name]; !ok && !slices.Contains(allow, name) {
+			*out = append(*out, "extra "+prefix+name)
+		}
+	}
 }
 
 // structElem returns the struct type a member decodes into, through pointers,

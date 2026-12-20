@@ -47,14 +47,6 @@ func TestTableSummaryRow(t *testing.T) {
 	}
 }
 
-func realtimeRow(in, out map[scoreboard.Modality]scoreboard.ModalCapability, f *scoreboard.RealtimeFunctionality) scoreboard.Realtime {
-	return scoreboard.Realtime{
-		In:       in,
-		Out:      out,
-		Realtime: f,
-	}
-}
-
 func TestTableRows(t *testing.T) {
 	t.Parallel()
 
@@ -276,4 +268,12 @@ func TestTableDataRow(t *testing.T) {
 			t.Fatalf("row=%+v", row)
 		}
 	})
+}
+
+func realtimeRow(in, out map[scoreboard.Modality]scoreboard.ModalCapability, f *scoreboard.RealtimeFunctionality) scoreboard.Realtime {
+	return scoreboard.Realtime{
+		In:       in,
+		Out:      out,
+		Realtime: f,
+	}
 }

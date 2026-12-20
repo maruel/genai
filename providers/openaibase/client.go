@@ -39,43 +39,6 @@ func UndatedModelID(id string) string {
 	return id
 }
 
-func textModelRank(id string, cheap, good bool) int {
-	if !strings.HasPrefix(id, "gpt") {
-		return 0
-	}
-	if cheap {
-		if strings.HasSuffix(id, "-luna") {
-			return 2
-		}
-		if strings.HasSuffix(id, "-nano") {
-			return 1
-		}
-		return 0
-	}
-	if good {
-		if strings.HasSuffix(id, "-terra") {
-			return 3
-		}
-		if strings.HasSuffix(id, "-sol") {
-			return 2
-		}
-		if strings.HasSuffix(id, "-mini") {
-			return 1
-		}
-		return 0
-	}
-	if strings.HasSuffix(id, "-astra") {
-		return 3
-	}
-	if strings.HasSuffix(id, "-sol") {
-		return 2
-	}
-	if !strings.Contains(id, "-luna") && !strings.Contains(id, "-terra") && !strings.Contains(id, "-nano") && !strings.Contains(id, "-mini") && !strings.Contains(id, "-pro") {
-		return 1
-	}
-	return 0
-}
-
 // Client holds the shared state and methods common to both the OpenAI Chat Completion and Responses API
 // providers.
 //
@@ -317,17 +280,6 @@ func (c *Client) SupportsImageStream(opts ...genai.GenOption) bool {
 		}
 	}
 	return true
-}
-
-func imageFormatExt(format string) string {
-	switch format {
-	case "png", "webp", "gif", "svg":
-		return format
-	case "jpeg":
-		return "jpg"
-	default:
-		return "jpg"
-	}
 }
 
 // TODO: Evaluate file-based Audio Transcription (POST /v1/audio/transcriptions, gpt-transcribe, diarization,
@@ -732,17 +684,6 @@ func (c *Client) IsImage() bool {
 	return slices.Contains(c.Impl.OutputModalities, genai.ModalityImage)
 }
 
-func isImageModelMatch(id string, cheap bool) bool {
-	if !strings.HasPrefix(id, "gpt-image") {
-		return false
-	}
-	isMini := strings.HasSuffix(id, "-mini")
-	if cheap {
-		return isMini || strings.HasSuffix(id, "-flare")
-	}
-	return !isMini
-}
-
 // ProcessHeaders extracts rate limit information from OpenAI HTTP response headers.
 func ProcessHeaders(h http.Header) []genai.RateLimit {
 	var limits []genai.RateLimit
@@ -923,4 +864,63 @@ func (c *Client) doImageEditRequest(ctx context.Context, u string, req *ImageReq
 		httpReq.Header.Set("Accept", "text/event-stream")
 	}
 	return c.Impl.Client.Do(httpReq)
+}
+
+func textModelRank(id string, cheap, good bool) int {
+	if !strings.HasPrefix(id, "gpt") {
+		return 0
+	}
+	if cheap {
+		if strings.HasSuffix(id, "-luna") {
+			return 2
+		}
+		if strings.HasSuffix(id, "-nano") {
+			return 1
+		}
+		return 0
+	}
+	if good {
+		if strings.HasSuffix(id, "-terra") {
+			return 3
+		}
+		if strings.HasSuffix(id, "-sol") {
+			return 2
+		}
+		if strings.HasSuffix(id, "-mini") {
+			return 1
+		}
+		return 0
+	}
+	if strings.HasSuffix(id, "-astra") {
+		return 3
+	}
+	if strings.HasSuffix(id, "-sol") {
+		return 2
+	}
+	if !strings.Contains(id, "-luna") && !strings.Contains(id, "-terra") && !strings.Contains(id, "-nano") && !strings.Contains(id, "-mini") && !strings.Contains(id, "-pro") {
+		return 1
+	}
+	return 0
+}
+
+func imageFormatExt(format string) string {
+	switch format {
+	case "png", "webp", "gif", "svg":
+		return format
+	case "jpeg":
+		return "jpg"
+	default:
+		return "jpg"
+	}
+}
+
+func isImageModelMatch(id string, cheap bool) bool {
+	if !strings.HasPrefix(id, "gpt-image") {
+		return false
+	}
+	isMini := strings.HasSuffix(id, "-mini")
+	if cheap {
+		return isMini || strings.HasSuffix(id, "-flare")
+	}
+	return !isMini
 }

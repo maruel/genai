@@ -1557,66 +1557,6 @@ func (c *Client) SystemOneRaw(ctx context.Context, in *SystemOneRequest, out *Sy
 	return c.impl.DoRequest(ctx, "POST", "https://generativelanguage.googleapis.com/v1beta/decisions", in, out)
 }
 
-// isPinnedModel returns true if the model name ends with a version number (e.g., -001, -002).
-func isPinnedModel(name string) bool {
-	parts := strings.Split(name, "-")
-	if len(parts) == 0 {
-		return false
-	}
-	lastPart := parts[len(parts)-1]
-	// A pinned model ends with 3 digits and is not "-latest"
-	if lastPart == "latest" {
-		return false
-	}
-	return len(lastPart) == 3 && lastPart[0] >= '0' && lastPart[0] <= '9'
-}
-
-// compareVersions compares two model names by their version numbers.
-// Returns >0 if a > b, <0 if a < b, 0 if equal or incomparable.
-// Example: "gemini-3-flash" > "gemini-2.5-flash".
-func compareVersions(a, b string) int {
-	// Extract version parts (e.g., "2.5" from "gemini-2.5-flash")
-	getVersionParts := func(name string) (major, minor int) {
-		parts := strings.Split(name, "-")
-		for i, part := range parts {
-			if part == "gemini" && i+1 < len(parts) {
-				versionStr := parts[i+1]
-				// Check if the next meaningful part is a type (flash, pro, etc)
-				var isVersionNumber bool
-				for j := i + 2; j < len(parts); j++ {
-					if parts[j] == "flash" || parts[j] == "pro" || parts[j] == "lite" {
-						isVersionNumber = true
-						break
-					}
-				}
-				if isVersionNumber {
-					// Parse major.minor version
-					versionParts := strings.Split(versionStr, ".")
-					if len(versionParts) >= 1 {
-						if v, err := strconv.Atoi(versionParts[0]); err == nil {
-							major = v
-						}
-					}
-					if len(versionParts) >= 2 {
-						if v, err := strconv.Atoi(versionParts[1]); err == nil {
-							minor = v
-						}
-					}
-					return major, minor
-				}
-			}
-		}
-		return major, minor
-	}
-
-	aMajor, aMinor := getVersionParts(a)
-	bMajor, bMinor := getVersionParts(b)
-	if aMajor != bMajor {
-		return aMajor - bMajor
-	}
-	return aMinor - bMinor
-}
-
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
 //
 // A chunk whose [ChatResponse.PromptFeedback] has a block reason ends the
@@ -1758,6 +1698,66 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 		}, func() (genai.Usage, [][]genai.Logprob, error) {
 			return u, nil, finalErr
 		}
+}
+
+// isPinnedModel returns true if the model name ends with a version number (e.g., -001, -002).
+func isPinnedModel(name string) bool {
+	parts := strings.Split(name, "-")
+	if len(parts) == 0 {
+		return false
+	}
+	lastPart := parts[len(parts)-1]
+	// A pinned model ends with 3 digits and is not "-latest"
+	if lastPart == "latest" {
+		return false
+	}
+	return len(lastPart) == 3 && lastPart[0] >= '0' && lastPart[0] <= '9'
+}
+
+// compareVersions compares two model names by their version numbers.
+// Returns >0 if a > b, <0 if a < b, 0 if equal or incomparable.
+// Example: "gemini-3-flash" > "gemini-2.5-flash".
+func compareVersions(a, b string) int {
+	// Extract version parts (e.g., "2.5" from "gemini-2.5-flash")
+	getVersionParts := func(name string) (major, minor int) {
+		parts := strings.Split(name, "-")
+		for i, part := range parts {
+			if part == "gemini" && i+1 < len(parts) {
+				versionStr := parts[i+1]
+				// Check if the next meaningful part is a type (flash, pro, etc)
+				var isVersionNumber bool
+				for j := i + 2; j < len(parts); j++ {
+					if parts[j] == "flash" || parts[j] == "pro" || parts[j] == "lite" {
+						isVersionNumber = true
+						break
+					}
+				}
+				if isVersionNumber {
+					// Parse major.minor version
+					versionParts := strings.Split(versionStr, ".")
+					if len(versionParts) >= 1 {
+						if v, err := strconv.Atoi(versionParts[0]); err == nil {
+							major = v
+						}
+					}
+					if len(versionParts) >= 2 {
+						if v, err := strconv.Atoi(versionParts[1]); err == nil {
+							minor = v
+						}
+					}
+					return major, minor
+				}
+			}
+		}
+		return major, minor
+	}
+
+	aMajor, aMinor := getVersionParts(a)
+	bMajor, bMinor := getVersionParts(b)
+	if aMajor != bMajor {
+		return aMajor - bMajor
+	}
+	return aMinor - bMinor
 }
 
 func yieldNothing[T any](yield func(T) bool) {

@@ -95,37 +95,11 @@ var fakeInterruption = []genai.RealtimeEvent{
 	{Kind: genai.RealtimeEventTurnDone},
 }
 
-// fakeToolCalls is a turn that calls tool once and ends output generation, the
-// way providers end a turn that requests tools.
-func fakeToolCalls(tool string) []genai.RealtimeEvent {
-	return []genai.RealtimeEvent{
-		{Kind: genai.RealtimeEventProvider, ProviderEvent: fakeProviderEvent{}},
-		{Kind: genai.RealtimeEventContentToolCalls, ResponseID: "call_response", Content: genai.RealtimeContent{ToolCalls: []genai.ToolCall{{ID: "call_1", Name: tool, Arguments: "{}"}}}},
-		{Kind: genai.RealtimeEventGenerationDone, ResponseID: "call_response"},
-	}
-}
-
-// fakeAsyncToolCalls is a turn that calls tool once and ends before the result,
-// the way a provider that honors genai.RealtimeTool.Async does.
-func fakeAsyncToolCalls(tool string) []genai.RealtimeEvent {
-	return append(fakeToolCalls(tool), genai.RealtimeEvent{Kind: genai.RealtimeEventTurnDone, ResponseID: "call_response"})
-}
-
 // fakeDuplexTurn is a duplex reply: output with no GenerationDone or TurnDone.
 var fakeDuplexTurn = []genai.RealtimeEvent{
 	{Kind: genai.RealtimeEventContentAudio, Content: genai.RealtimeContent{Audio: []byte{1, 0}}},
 	{Kind: genai.RealtimeEventTranscriptOutput, Content: genai.RealtimeContent{Text: "Hello."}},
 	{Kind: genai.RealtimeEventUsage, Usage: &genai.Usage{InputTokens: 3, OutputTokens: 2, TotalTokens: 5}},
-}
-
-// fakeDuplexToolCalls is a duplex reply that speaks filler, then calls tool,
-// and ends nothing.
-func fakeDuplexToolCalls(tool string) []genai.RealtimeEvent {
-	return []genai.RealtimeEvent{
-		{Kind: genai.RealtimeEventTranscriptOutput, Content: genai.RealtimeContent{Text: "Let me check."}},
-		{Kind: genai.RealtimeEventContentToolCalls, ResponseID: "call_response", Content: genai.RealtimeContent{ToolCalls: []genai.ToolCall{{ID: "call_1", Name: tool, Arguments: "{}"}}}},
-		{Kind: genai.RealtimeEventContentAudio, Content: genai.RealtimeContent{Audio: []byte{0, 0}}},
-	}
 }
 
 // fakeDuplexToolAnswer is a duplex reply to tool results: filler, then the
@@ -137,33 +111,6 @@ var fakeDuplexToolAnswer = []genai.RealtimeEvent{
 	{Kind: genai.RealtimeEventTranscriptOutput, Content: genai.RealtimeContent{Text: " seven."}},
 }
 
-// newFakeDuplexFactory scripts full-duplex sessions, which report every
-// capability but AudioCommit and TurnEvents and never end a turn.
-func newFakeDuplexFactory(t *testing.T) *fakeRealtimeFactory {
-	f := newFakeRealtimeFactory(t)
-	f.info.TurnDetection = genai.RealtimeTurnDuplex
-	f.info.Capabilities.TurnEvents = false
-	f.text = fakeDuplexTurn
-	f.reuse = fakeDuplexTurn
-	f.audio = fakeDuplexTurn
-	f.cancelPrompt = fakeDuplexTurn
-	f.cancel = []genai.RealtimeEvent{{Kind: genai.RealtimeEventInterrupted}}
-	// The answer is split, so only a turn that drains past its first output
-	// reads it whole.
-	f.image = []genai.RealtimeEvent{
-		{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Text: "ban"}},
-		{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Text: "ana"}},
-	}
-	// A duplex transcript streams deltas and never sends a final one.
-	f.inputTranscript = []genai.RealtimeEvent{{Kind: genai.RealtimeEventTranscriptInput, Content: genai.RealtimeContent{Text: "Please say the word orange."}}}
-	f.catalogTurn = fakeDuplexTurn
-	f.toolPrompt = fakeDuplexToolCalls
-	f.audioTool = fakeDuplexToolCalls
-	f.toolResults = fakeDuplexToolAnswer
-	f.audioToolResults = fakeDuplexToolAnswer
-	return f
-}
-
 // fakeProviderEvent is a provider-specific event the runner must ignore.
 type fakeProviderEvent struct{}
 
@@ -171,267 +118,6 @@ type fakeProviderEvent struct{}
 func (fakeProviderEvent) RealtimeEventName() string { return "fake.event" }
 
 var _ genai.RealtimeProviderEvent = fakeProviderEvent{}
-
-// fakeRealtimeFactory scripts and records the sessions RunRealtime opens.
-//
-// Each field scripts the reply to one command. A session opened without tools
-// skips the tool prompt. Text prompts are identified by content, so a change in
-// probe order cannot desync the script.
-type fakeRealtimeFactory struct {
-	t *testing.T
-	// text and reuse script the two text probes.
-	text, reuse []genai.RealtimeEvent
-	// toolPrompt scripts the tool probe's prompt with the requested tool name.
-	toolPrompt func(tool string) []genai.RealtimeEvent
-	// toolResults scripts the text tool probe's reply to the tool results.
-	toolResults []genai.RealtimeEvent
-	// audioToolResults scripts the audio tool probe's reply to the tool results.
-	audioToolResults []genai.RealtimeEvent
-	// cancelPrompt scripts the cancellation probe's prompt.
-	cancelPrompt []genai.RealtimeEvent
-	// cancel scripts the reply to the cancel command.
-	cancel []genai.RealtimeEvent
-	// audio scripts the reply to an audio-only turn.
-	audio []genai.RealtimeEvent
-	// audioTool scripts the reply to an audio turn that calls a tool.
-	audioTool func(tool string) []genai.RealtimeEvent
-	// image scripts the reply to the image turn.
-	image []genai.RealtimeEvent
-	// inputTranscript precedes the audio reply in the session that requests
-	// input transcription.
-	inputTranscript []genai.RealtimeEvent
-	// lateInputTranscript follows the audio reply in that session.
-	lateInputTranscript []genai.RealtimeEvent
-	// info is the info of the session. secondInfo overrides the audio-tool
-	// session's info when set.
-	info       genai.RealtimeSessionInfo
-	secondInfo *genai.RealtimeSessionInfo
-	// replay makes every session report that it replays a recording.
-	replay bool
-	// closeErr fails Close.
-	closeErr error
-	// err fails every factory call.
-	err error
-	// toolErr fails a factory call that requests tools.
-	toolErr error
-	// opens records the tools requested by each factory call, in order.
-	opens [][]genai.RealtimeTool
-	// probes records the probe requested by each factory call, in order.
-	probes []smoke.RealtimeProbe
-	// sessions lists the sessions opened, in order, except those of the output
-	// rate probes.
-	sessions []*realtimetest.FakeSession
-	// outputRates lists the output rates other than the native one that open a
-	// session; the others are refused before connecting.
-	outputRates []int
-	// rateProbes records the rate each output rate probe requested, in order.
-	rateProbes []int
-	// rateSessions lists the sessions the output rate probes opened, in order.
-	rateSessions []*realtimetest.FakeSession
-	// catalogTurn scripts the catalog voice probe's reply; nil refuses the probe
-	// before connecting.
-	catalogTurn []genai.RealtimeEvent
-	// catalogSession is the session the catalog voice probe opened.
-	catalogSession *realtimetest.FakeSession
-}
-
-func newFakeRealtimeFactory(t *testing.T) *fakeRealtimeFactory {
-	return &fakeRealtimeFactory{
-		t:                t,
-		text:             fakeOutputTurn,
-		reuse:            fakeOutputTurn,
-		toolPrompt:       fakeToolCalls,
-		toolResults:      fakeToolAnswer,
-		audioToolResults: fakeToolAnswer,
-		cancelPrompt:     fakeAudioTurn,
-		cancel:           fakeInterruption,
-		audio:            fakeOutputTurn,
-		image:            fakeImageTurn,
-		inputTranscript:  fakeInputTranscript,
-		info:             fakeRealtimeInfo,
-	}
-}
-
-func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProbe, tools []genai.RealtimeTool) (genai.RealtimeSession, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	if probe == smoke.RealtimeProbeCatalogVoice {
-		if f.catalogTurn == nil {
-			return nil, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.Voice"}}
-		}
-		s := realtimetest.NewFakeSession(f.info)
-		s.Replay = f.replay
-		spoke := false
-		s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
-			v, ok := in.(genai.RealtimeInputContent)
-			switch {
-			case ok && v.Text == "Say hello. Use only one word.":
-				return f.catalogTurn
-			case ok && fakeSilence(&v):
-				return nil
-			case ok && v.Audio != nil:
-				// A session without text input hears the request.
-				if spoke {
-					return nil
-				}
-				spoke = true
-				return f.catalogTurn
-			}
-			f.t.Fatalf("unexpected input %v", in)
-			return nil
-		}
-		f.catalogSession = s
-		return s, nil
-	}
-	if rate := probe.OutputRate(); rate != 0 {
-		f.rateProbes = append(f.rateProbes, rate)
-		if !slices.Contains(f.outputRates, rate) {
-			return nil, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputFormat"}}
-		}
-		info := f.info
-		info.OutputFormat.SampleRate = rate
-		s := realtimetest.NewFakeSession(info)
-		s.Replay = f.replay
-		s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
-			if v, ok := in.(genai.RealtimeInputContent); ok && strings.Contains(v.Text, "Say hello") {
-				return f.text
-			} else if ok && fakeSilence(&v) {
-				return nil
-			}
-			f.t.Fatalf("unexpected input %v", in)
-			return nil
-		}
-		f.rateSessions = append(f.rateSessions, s)
-		return s, nil
-	}
-	f.opens = append(f.opens, tools)
-	f.probes = append(f.probes, probe)
-	if f.err != nil {
-		return nil, f.err
-	}
-	tool := ""
-	if len(tools) != 0 {
-		if f.toolErr != nil {
-			return nil, f.toolErr
-		}
-		tool = tools[0].Name
-	}
-	audioToolSession := probe == smoke.RealtimeProbeAudioTool
-	audioReplied, imageSpoken := false, false
-	info := f.info
-	if audioToolSession && f.secondInfo != nil {
-		info = *f.secondInfo
-	}
-	s := realtimetest.NewFakeSession(info)
-	s.CloseErr = f.closeErr
-	s.Replay = f.replay
-	s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
-		switch v := in.(type) {
-		case genai.RealtimeInputContent:
-			switch {
-			case v.ToolResults != nil:
-				if audioToolSession {
-					return f.audioToolResults
-				}
-				return f.toolResults
-			case fakeSilence(&v):
-				// Trailing silence ends a server-VAD utterance; the next one gets its
-				// own reply.
-				audioReplied = false
-				return nil
-			case v.Audio != nil || v.Commit:
-				if audioReplied {
-					return nil
-				}
-				audioReplied = true
-				if imageSpoken {
-					// A spoken question follows an image sent alone.
-					imageSpoken = false
-					return f.image
-				}
-				if audioToolSession && f.audioTool != nil {
-					return f.audioTool(tool)
-				}
-				if probe == smoke.RealtimeProbeInputTranscript {
-					return slices.Concat(f.inputTranscript, f.audio, f.lateInputTranscript)
-				}
-				return f.audio
-			case !v.Doc.IsZero():
-				if v.Text == "" {
-					imageSpoken = true
-					return nil
-				}
-				return f.image
-			}
-			switch {
-			case strings.Contains(v.Text, "Say hello"):
-				return f.text
-			case strings.Contains(v.Text, "Say goodbye"):
-				return f.reuse
-			case strings.Contains(v.Text, "access code"):
-				return f.toolPrompt(tool)
-			case strings.Contains(v.Text, "Count slowly"):
-				return f.cancelPrompt
-			}
-			f.t.Fatalf("unexpected text prompt %q", v.Text)
-			return nil
-		case genai.RealtimeCancel:
-			return f.cancel
-		default:
-			return nil
-		}
-	}
-	f.sessions = append(f.sessions, s)
-	return s, nil
-}
-
-// assertToolProbeFailed requires the run to record a failed tools probe whose
-// reason contains want, instead of failing.
-func assertToolProbeFailed(t *testing.T, f *fakeRealtimeFactory, want string) {
-	report, err := smoke.RunRealtime(t.Context(), f.open)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if r := probeResult(t, &report, smoke.RealtimeProbeTools); !r.Failed || !strings.Contains(r.Reason, want) {
-		t.Fatalf("probe tools=%+v, want failure containing %q", r, want)
-	}
-}
-
-// fakeSilence reports silent audio, such as the tail after a duplex prompt,
-// which asks for nothing.
-func fakeSilence(in *genai.RealtimeInputContent) bool {
-	return in.Audio != nil && !in.Commit && !slices.ContainsFunc(in.Audio, func(b byte) bool { return b != 0 })
-}
-
-// audioChunks returns every audio input in sent.
-func audioChunks(sent []genai.RealtimeInput) [][]byte {
-	var out [][]byte
-	for i := range sent {
-		if in, ok := sent[i].(genai.RealtimeInputContent); ok && in.Audio != nil {
-			out = append(out, in.Audio)
-		}
-	}
-	return out
-}
-
-// ranProbes returns the name of every probe reported by r, in order.
-func ranProbes(r *smoke.RealtimeReport) []smoke.RealtimeProbe {
-	got := make([]smoke.RealtimeProbe, len(r.Probes))
-	for i := range r.Probes {
-		got[i] = r.Probes[i].Probe
-	}
-	return got
-}
-
-// probeResult returns the result of probe p.
-func probeResult(t *testing.T, r *smoke.RealtimeReport, p smoke.RealtimeProbe) smoke.RealtimeProbeResult {
-	i := slices.IndexFunc(r.Probes, func(x smoke.RealtimeProbeResult) bool { return x.Probe == p })
-	if i == -1 {
-		t.Fatalf("probe %s missing from %v", p, ranProbes(r))
-	}
-	return r.Probes[i]
-}
 
 func TestRunRealtime(t *testing.T) {
 	t.Parallel()
@@ -2065,4 +1751,318 @@ func TestRunRealtimeScenario(t *testing.T) {
 			}
 		})
 	})
+}
+
+// fakeRealtimeFactory scripts and records the sessions RunRealtime opens.
+//
+// Each field scripts the reply to one command. A session opened without tools
+// skips the tool prompt. Text prompts are identified by content, so a change in
+// probe order cannot desync the script.
+type fakeRealtimeFactory struct {
+	t *testing.T
+	// text and reuse script the two text probes.
+	text, reuse []genai.RealtimeEvent
+	// toolPrompt scripts the tool probe's prompt with the requested tool name.
+	toolPrompt func(tool string) []genai.RealtimeEvent
+	// toolResults scripts the text tool probe's reply to the tool results.
+	toolResults []genai.RealtimeEvent
+	// audioToolResults scripts the audio tool probe's reply to the tool results.
+	audioToolResults []genai.RealtimeEvent
+	// cancelPrompt scripts the cancellation probe's prompt.
+	cancelPrompt []genai.RealtimeEvent
+	// cancel scripts the reply to the cancel command.
+	cancel []genai.RealtimeEvent
+	// audio scripts the reply to an audio-only turn.
+	audio []genai.RealtimeEvent
+	// audioTool scripts the reply to an audio turn that calls a tool.
+	audioTool func(tool string) []genai.RealtimeEvent
+	// image scripts the reply to the image turn.
+	image []genai.RealtimeEvent
+	// inputTranscript precedes the audio reply in the session that requests
+	// input transcription.
+	inputTranscript []genai.RealtimeEvent
+	// lateInputTranscript follows the audio reply in that session.
+	lateInputTranscript []genai.RealtimeEvent
+	// info is the info of the session. secondInfo overrides the audio-tool
+	// session's info when set.
+	info       genai.RealtimeSessionInfo
+	secondInfo *genai.RealtimeSessionInfo
+	// replay makes every session report that it replays a recording.
+	replay bool
+	// closeErr fails Close.
+	closeErr error
+	// err fails every factory call.
+	err error
+	// toolErr fails a factory call that requests tools.
+	toolErr error
+	// opens records the tools requested by each factory call, in order.
+	opens [][]genai.RealtimeTool
+	// probes records the probe requested by each factory call, in order.
+	probes []smoke.RealtimeProbe
+	// sessions lists the sessions opened, in order, except those of the output
+	// rate probes.
+	sessions []*realtimetest.FakeSession
+	// outputRates lists the output rates other than the native one that open a
+	// session; the others are refused before connecting.
+	outputRates []int
+	// rateProbes records the rate each output rate probe requested, in order.
+	rateProbes []int
+	// rateSessions lists the sessions the output rate probes opened, in order.
+	rateSessions []*realtimetest.FakeSession
+	// catalogTurn scripts the catalog voice probe's reply; nil refuses the probe
+	// before connecting.
+	catalogTurn []genai.RealtimeEvent
+	// catalogSession is the session the catalog voice probe opened.
+	catalogSession *realtimetest.FakeSession
+}
+
+// newFakeDuplexFactory scripts full-duplex sessions, which report every
+// capability but AudioCommit and TurnEvents and never end a turn.
+func newFakeDuplexFactory(t *testing.T) *fakeRealtimeFactory {
+	f := newFakeRealtimeFactory(t)
+	f.info.TurnDetection = genai.RealtimeTurnDuplex
+	f.info.Capabilities.TurnEvents = false
+	f.text = fakeDuplexTurn
+	f.reuse = fakeDuplexTurn
+	f.audio = fakeDuplexTurn
+	f.cancelPrompt = fakeDuplexTurn
+	f.cancel = []genai.RealtimeEvent{{Kind: genai.RealtimeEventInterrupted}}
+	// The answer is split, so only a turn that drains past its first output
+	// reads it whole.
+	f.image = []genai.RealtimeEvent{
+		{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Text: "ban"}},
+		{Kind: genai.RealtimeEventContentText, Content: genai.RealtimeContent{Text: "ana"}},
+	}
+	// A duplex transcript streams deltas and never sends a final one.
+	f.inputTranscript = []genai.RealtimeEvent{{Kind: genai.RealtimeEventTranscriptInput, Content: genai.RealtimeContent{Text: "Please say the word orange."}}}
+	f.catalogTurn = fakeDuplexTurn
+	f.toolPrompt = fakeDuplexToolCalls
+	f.audioTool = fakeDuplexToolCalls
+	f.toolResults = fakeDuplexToolAnswer
+	f.audioToolResults = fakeDuplexToolAnswer
+	return f
+}
+
+func newFakeRealtimeFactory(t *testing.T) *fakeRealtimeFactory {
+	return &fakeRealtimeFactory{
+		t:                t,
+		text:             fakeOutputTurn,
+		reuse:            fakeOutputTurn,
+		toolPrompt:       fakeToolCalls,
+		toolResults:      fakeToolAnswer,
+		audioToolResults: fakeToolAnswer,
+		cancelPrompt:     fakeAudioTurn,
+		cancel:           fakeInterruption,
+		audio:            fakeOutputTurn,
+		image:            fakeImageTurn,
+		inputTranscript:  fakeInputTranscript,
+		info:             fakeRealtimeInfo,
+	}
+}
+
+func (f *fakeRealtimeFactory) open(ctx context.Context, probe smoke.RealtimeProbe, tools []genai.RealtimeTool) (genai.RealtimeSession, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if probe == smoke.RealtimeProbeCatalogVoice {
+		if f.catalogTurn == nil {
+			return nil, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.Voice"}}
+		}
+		s := realtimetest.NewFakeSession(f.info)
+		s.Replay = f.replay
+		spoke := false
+		s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
+			v, ok := in.(genai.RealtimeInputContent)
+			switch {
+			case ok && v.Text == "Say hello. Use only one word.":
+				return f.catalogTurn
+			case ok && fakeSilence(&v):
+				return nil
+			case ok && v.Audio != nil:
+				// A session without text input hears the request.
+				if spoke {
+					return nil
+				}
+				spoke = true
+				return f.catalogTurn
+			}
+			f.t.Fatalf("unexpected input %v", in)
+			return nil
+		}
+		f.catalogSession = s
+		return s, nil
+	}
+	if rate := probe.OutputRate(); rate != 0 {
+		f.rateProbes = append(f.rateProbes, rate)
+		if !slices.Contains(f.outputRates, rate) {
+			return nil, &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.OutputFormat"}}
+		}
+		info := f.info
+		info.OutputFormat.SampleRate = rate
+		s := realtimetest.NewFakeSession(info)
+		s.Replay = f.replay
+		s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
+			if v, ok := in.(genai.RealtimeInputContent); ok && strings.Contains(v.Text, "Say hello") {
+				return f.text
+			} else if ok && fakeSilence(&v) {
+				return nil
+			}
+			f.t.Fatalf("unexpected input %v", in)
+			return nil
+		}
+		f.rateSessions = append(f.rateSessions, s)
+		return s, nil
+	}
+	f.opens = append(f.opens, tools)
+	f.probes = append(f.probes, probe)
+	if f.err != nil {
+		return nil, f.err
+	}
+	tool := ""
+	if len(tools) != 0 {
+		if f.toolErr != nil {
+			return nil, f.toolErr
+		}
+		tool = tools[0].Name
+	}
+	audioToolSession := probe == smoke.RealtimeProbeAudioTool
+	audioReplied, imageSpoken := false, false
+	info := f.info
+	if audioToolSession && f.secondInfo != nil {
+		info = *f.secondInfo
+	}
+	s := realtimetest.NewFakeSession(info)
+	s.CloseErr = f.closeErr
+	s.Replay = f.replay
+	s.Reply = func(_ int, in genai.RealtimeInput) []genai.RealtimeEvent {
+		switch v := in.(type) {
+		case genai.RealtimeInputContent:
+			switch {
+			case v.ToolResults != nil:
+				if audioToolSession {
+					return f.audioToolResults
+				}
+				return f.toolResults
+			case fakeSilence(&v):
+				// Trailing silence ends a server-VAD utterance; the next one gets its
+				// own reply.
+				audioReplied = false
+				return nil
+			case v.Audio != nil || v.Commit:
+				if audioReplied {
+					return nil
+				}
+				audioReplied = true
+				if imageSpoken {
+					// A spoken question follows an image sent alone.
+					imageSpoken = false
+					return f.image
+				}
+				if audioToolSession && f.audioTool != nil {
+					return f.audioTool(tool)
+				}
+				if probe == smoke.RealtimeProbeInputTranscript {
+					return slices.Concat(f.inputTranscript, f.audio, f.lateInputTranscript)
+				}
+				return f.audio
+			case !v.Doc.IsZero():
+				if v.Text == "" {
+					imageSpoken = true
+					return nil
+				}
+				return f.image
+			}
+			switch {
+			case strings.Contains(v.Text, "Say hello"):
+				return f.text
+			case strings.Contains(v.Text, "Say goodbye"):
+				return f.reuse
+			case strings.Contains(v.Text, "access code"):
+				return f.toolPrompt(tool)
+			case strings.Contains(v.Text, "Count slowly"):
+				return f.cancelPrompt
+			}
+			f.t.Fatalf("unexpected text prompt %q", v.Text)
+			return nil
+		case genai.RealtimeCancel:
+			return f.cancel
+		default:
+			return nil
+		}
+	}
+	f.sessions = append(f.sessions, s)
+	return s, nil
+}
+
+// fakeToolCalls is a turn that calls tool once and ends output generation, the
+// way providers end a turn that requests tools.
+func fakeToolCalls(tool string) []genai.RealtimeEvent {
+	return []genai.RealtimeEvent{
+		{Kind: genai.RealtimeEventProvider, ProviderEvent: fakeProviderEvent{}},
+		{Kind: genai.RealtimeEventContentToolCalls, ResponseID: "call_response", Content: genai.RealtimeContent{ToolCalls: []genai.ToolCall{{ID: "call_1", Name: tool, Arguments: "{}"}}}},
+		{Kind: genai.RealtimeEventGenerationDone, ResponseID: "call_response"},
+	}
+}
+
+// fakeAsyncToolCalls is a turn that calls tool once and ends before the result,
+// the way a provider that honors genai.RealtimeTool.Async does.
+func fakeAsyncToolCalls(tool string) []genai.RealtimeEvent {
+	return append(fakeToolCalls(tool), genai.RealtimeEvent{Kind: genai.RealtimeEventTurnDone, ResponseID: "call_response"})
+}
+
+// fakeDuplexToolCalls is a duplex reply that speaks filler, then calls tool,
+// and ends nothing.
+func fakeDuplexToolCalls(tool string) []genai.RealtimeEvent {
+	return []genai.RealtimeEvent{
+		{Kind: genai.RealtimeEventTranscriptOutput, Content: genai.RealtimeContent{Text: "Let me check."}},
+		{Kind: genai.RealtimeEventContentToolCalls, ResponseID: "call_response", Content: genai.RealtimeContent{ToolCalls: []genai.ToolCall{{ID: "call_1", Name: tool, Arguments: "{}"}}}},
+		{Kind: genai.RealtimeEventContentAudio, Content: genai.RealtimeContent{Audio: []byte{0, 0}}},
+	}
+}
+
+// assertToolProbeFailed requires the run to record a failed tools probe whose
+// reason contains want, instead of failing.
+func assertToolProbeFailed(t *testing.T, f *fakeRealtimeFactory, want string) {
+	report, err := smoke.RunRealtime(t.Context(), f.open)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := probeResult(t, &report, smoke.RealtimeProbeTools); !r.Failed || !strings.Contains(r.Reason, want) {
+		t.Fatalf("probe tools=%+v, want failure containing %q", r, want)
+	}
+}
+
+// fakeSilence reports silent audio, such as the tail after a duplex prompt,
+// which asks for nothing.
+func fakeSilence(in *genai.RealtimeInputContent) bool {
+	return in.Audio != nil && !in.Commit && !slices.ContainsFunc(in.Audio, func(b byte) bool { return b != 0 })
+}
+
+// audioChunks returns every audio input in sent.
+func audioChunks(sent []genai.RealtimeInput) [][]byte {
+	var out [][]byte
+	for i := range sent {
+		if in, ok := sent[i].(genai.RealtimeInputContent); ok && in.Audio != nil {
+			out = append(out, in.Audio)
+		}
+	}
+	return out
+}
+
+// ranProbes returns the name of every probe reported by r, in order.
+func ranProbes(r *smoke.RealtimeReport) []smoke.RealtimeProbe {
+	got := make([]smoke.RealtimeProbe, len(r.Probes))
+	for i := range r.Probes {
+		got[i] = r.Probes[i].Probe
+	}
+	return got
+}
+
+// probeResult returns the result of probe p.
+func probeResult(t *testing.T, r *smoke.RealtimeReport, p smoke.RealtimeProbe) smoke.RealtimeProbeResult {
+	i := slices.IndexFunc(r.Probes, func(x smoke.RealtimeProbeResult) bool { return x.Probe == p })
+	if i == -1 {
+		t.Fatalf("probe %s missing from %v", p, ranProbes(r))
+	}
+	return r.Probes[i]
 }

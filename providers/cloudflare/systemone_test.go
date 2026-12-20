@@ -20,14 +20,6 @@ import (
 	"github.com/maruel/genai/providers/cloudflare"
 )
 
-func clefPNG(t *testing.T) []byte {
-	var b bytes.Buffer
-	if err := png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
-		t.Fatal(err)
-	}
-	return b.Bytes()
-}
-
 func TestDecisionImage(t *testing.T) {
 	t.Parallel()
 
@@ -166,4 +158,12 @@ func TestSystemOneResponse(t *testing.T) {
 			t.Fatalf("lost API details: %v", err)
 		}
 	})
+}
+
+func clefPNG(t *testing.T) []byte {
+	var b bytes.Buffer
+	if err := png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
 }

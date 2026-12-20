@@ -29,24 +29,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func getClientInner(t *testing.T, opts []genai.ProviderOption, fn func(http.RoundTripper) http.RoundTripper) (genai.Provider, error) {
-	if !slices.ContainsFunc(opts, func(o genai.ProviderOption) bool { _, ok := o.(genai.ProviderOptionAPIKey); return ok }) {
-		key := internaltest.GetEnv("MISTRAL_API_KEY")
-		if key == "" {
-			key = "<insert_api_key_here>"
-		}
-		opts = append(opts, genai.ProviderOptionAPIKey(key))
-	}
-	if fn != nil {
-		opts = append(opts, genai.ProviderOptionTransportWrapper(fn))
-	}
-	c, err := mistral.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 func TestClient(t *testing.T) {
 	t.Parallel()
 
@@ -367,4 +349,22 @@ func TestEffortLevel(t *testing.T) {
 			}
 		})
 	}
+}
+
+func getClientInner(t *testing.T, opts []genai.ProviderOption, fn func(http.RoundTripper) http.RoundTripper) (genai.Provider, error) {
+	if !slices.ContainsFunc(opts, func(o genai.ProviderOption) bool { _, ok := o.(genai.ProviderOptionAPIKey); return ok }) {
+		key := internaltest.GetEnv("MISTRAL_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		opts = append(opts, genai.ProviderOptionAPIKey(key))
+	}
+	if fn != nil {
+		opts = append(opts, genai.ProviderOptionTransportWrapper(fn))
+	}
+	c, err := mistral.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
 }

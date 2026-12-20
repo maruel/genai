@@ -264,57 +264,6 @@ type preferredModelTest struct {
 	Want     string                    // Expected model ID
 }
 
-// loadPreferredModelsFromScoreboard extracts the preferred model test data
-// (SOTA/Good/Cheap per output modality) from the provider's scoreboard.
-func loadPreferredModelsFromScoreboard(t *testing.T, newProvider func(t *testing.T, model string, modality genai.Modality) (genai.Provider, error)) []preferredModelTest {
-	// Create a provider instance without a model just to read the scoreboard.
-	var provider genai.Provider
-	var err error
-	for _, m := range []genai.Modality{genai.ModalityText, genai.ModalityImage, genai.ModalityDecision} {
-		provider, err = newProvider(t, "", m)
-		if err == nil {
-			break
-		}
-	}
-	if err != nil {
-		t.Fatalf("failed to create provider for scoreboard reading: %v", err)
-	}
-	score := provider.Scoreboard()
-	var tests []preferredModelTest
-	// Every section can mark a preferred model, so the scan covers each one.
-	for i := range score.Chat {
-		addPreferredTests(&tests, &score.Chat[i].Row, score.Chat[i].Outputs())
-	}
-	for i := range score.Embed {
-		addPreferredTests(&tests, &score.Embed[i].Row, score.Embed[i].Outputs())
-	}
-	for i := range score.SystemOne {
-		addPreferredTests(&tests, &score.SystemOne[i].Row, score.SystemOne[i].Outputs())
-	}
-	for i := range score.Realtime {
-		addPreferredTests(&tests, &score.Realtime[i].Row, score.Realtime[i].Outputs())
-	}
-	if len(tests) == 0 {
-		t.Fatal("no preferred models found in scoreboard")
-	}
-	return tests
-}
-
-// addPreferredTests appends one test per output modality for each tier the row marks.
-func addPreferredTests(tests *[]preferredModelTest, r *scoreboard.Row, out map[scoreboard.Modality]scoreboard.ModalCapability) {
-	for modality := range out {
-		if r.SOTA {
-			*tests = append(*tests, preferredModelTest{Modality: modality, Tier: genai.ModelSOTA, Want: r.Models[0]})
-		}
-		if r.Good {
-			*tests = append(*tests, preferredModelTest{Modality: modality, Tier: genai.ModelGood, Want: r.Models[0]})
-		}
-		if r.Cheap {
-			*tests = append(*tests, preferredModelTest{Modality: modality, Tier: genai.ModelCheap, Want: r.Models[0]})
-		}
-	}
-}
-
 // TestTextOutputDocInput tests that text output models correctly support Doc as input.
 //
 // It verifies that the model can find and reference text from an attached document.
@@ -385,12 +334,63 @@ func (u *unseekableReaderType) Seek(offset int64, whence int) (int64, error) {
 	return 0, errors.New("seek not supported")
 }
 
-func unseekableReader(data string) io.ReadSeeker {
-	return &unseekableReaderType{r: strings.NewReader(data)}
-}
-
 // IsNotSupported reports whether err holds a [base.ErrNotSupported].
 func IsNotSupported(err error) bool {
 	_, ok := errors.AsType[*base.ErrNotSupported](err)
 	return ok
+}
+
+// loadPreferredModelsFromScoreboard extracts the preferred model test data
+// (SOTA/Good/Cheap per output modality) from the provider's scoreboard.
+func loadPreferredModelsFromScoreboard(t *testing.T, newProvider func(t *testing.T, model string, modality genai.Modality) (genai.Provider, error)) []preferredModelTest {
+	// Create a provider instance without a model just to read the scoreboard.
+	var provider genai.Provider
+	var err error
+	for _, m := range []genai.Modality{genai.ModalityText, genai.ModalityImage, genai.ModalityDecision} {
+		provider, err = newProvider(t, "", m)
+		if err == nil {
+			break
+		}
+	}
+	if err != nil {
+		t.Fatalf("failed to create provider for scoreboard reading: %v", err)
+	}
+	score := provider.Scoreboard()
+	var tests []preferredModelTest
+	// Every section can mark a preferred model, so the scan covers each one.
+	for i := range score.Chat {
+		addPreferredTests(&tests, &score.Chat[i].Row, score.Chat[i].Outputs())
+	}
+	for i := range score.Embed {
+		addPreferredTests(&tests, &score.Embed[i].Row, score.Embed[i].Outputs())
+	}
+	for i := range score.SystemOne {
+		addPreferredTests(&tests, &score.SystemOne[i].Row, score.SystemOne[i].Outputs())
+	}
+	for i := range score.Realtime {
+		addPreferredTests(&tests, &score.Realtime[i].Row, score.Realtime[i].Outputs())
+	}
+	if len(tests) == 0 {
+		t.Fatal("no preferred models found in scoreboard")
+	}
+	return tests
+}
+
+// addPreferredTests appends one test per output modality for each tier the row marks.
+func addPreferredTests(tests *[]preferredModelTest, r *scoreboard.Row, out map[scoreboard.Modality]scoreboard.ModalCapability) {
+	for modality := range out {
+		if r.SOTA {
+			*tests = append(*tests, preferredModelTest{Modality: modality, Tier: genai.ModelSOTA, Want: r.Models[0]})
+		}
+		if r.Good {
+			*tests = append(*tests, preferredModelTest{Modality: modality, Tier: genai.ModelGood, Want: r.Models[0]})
+		}
+		if r.Cheap {
+			*tests = append(*tests, preferredModelTest{Modality: modality, Tier: genai.ModelCheap, Want: r.Models[0]})
+		}
+	}
+}
+
+func unseekableReader(data string) io.ReadSeeker {
+	return &unseekableReaderType{r: strings.NewReader(data)}
 }

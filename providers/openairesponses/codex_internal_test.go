@@ -28,20 +28,6 @@ import (
 	"github.com/maruel/roundtrippers"
 )
 
-func fakeToken(exp int64) string { return userToken(exp, "test-account", "test-user") }
-
-func writeCredentials(t *testing.T, exp int64) string {
-	dir := t.TempDir()
-	b, err := json.Marshal(map[string]any{"auth_mode": "chatgpt", "future_field": "preserved", "tokens": map[string]any{"access_token": fakeToken(exp), "account_id": "test-account", "refresh_token": "test-refresh", "id_token": fakeToken(exp), "future_token_field": "preserved"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "auth.json"), b, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	return dir
-}
-
 type closeSpy struct {
 	io.Reader
 
@@ -393,14 +379,6 @@ func TestCodexPingIgnoresModelCache(t *testing.T) {
 	}
 }
 
-func userToken(exp int64, account, user string) string {
-	b, err := json.Marshal(map[string]any{"exp": exp, "https://api.openai.com/auth": map[string]string{"chatgpt_account_id": account, "chatgpt_user_id": user}}, json.Deterministic(true))
-	if err != nil {
-		panic(err)
-	}
-	return "header." + base64.RawURLEncoding.EncodeToString(b) + ".signature"
-}
-
 func TestCodexCredentialIdentityMismatch(t *testing.T) {
 	t.Parallel()
 
@@ -432,4 +410,26 @@ func TestCodexCredentialIdentityMismatch(t *testing.T) {
 			}
 		})
 	}
+}
+
+func fakeToken(exp int64) string { return userToken(exp, "test-account", "test-user") }
+
+func writeCredentials(t *testing.T, exp int64) string {
+	dir := t.TempDir()
+	b, err := json.Marshal(map[string]any{"auth_mode": "chatgpt", "future_field": "preserved", "tokens": map[string]any{"access_token": fakeToken(exp), "account_id": "test-account", "refresh_token": "test-refresh", "id_token": fakeToken(exp), "future_token_field": "preserved"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "auth.json"), b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func userToken(exp int64, account, user string) string {
+	b, err := json.Marshal(map[string]any{"exp": exp, "https://api.openai.com/auth": map[string]string{"chatgpt_account_id": account, "chatgpt_user_id": user}}, json.Deterministic(true))
+	if err != nil {
+		panic(err)
+	}
+	return "header." + base64.RawURLEncoding.EncodeToString(b) + ".signature"
 }

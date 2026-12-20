@@ -18,28 +18,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
-	// Check if apiKey is provided in opts.
-	hasAPIKey := false
-	for _, opt := range opts {
-		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
-			hasAPIKey = true
-			break
-		}
-	}
-	if !hasAPIKey {
-		opts = append([]genai.ProviderOption{genai.ProviderOptionAPIKey(getAPIKeyTest(t))}, opts...)
-	}
-	if fn != nil {
-		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
-	}
-	c, err := huggingface.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 func TestClient(t *testing.T) {
 	t.Parallel()
 
@@ -166,17 +144,6 @@ func TestClient(t *testing.T) {
 	})
 }
 
-func getAPIKeyTest(t testing.TB) string {
-	if v := internaltest.GetEnv("HUGGINGFACE_API_KEY"); v != "" {
-		return v
-	}
-	apiKey, err := getAPIKey()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return apiKey
-}
-
 func TestEffortLevel(t *testing.T) {
 	t.Parallel()
 
@@ -205,4 +172,37 @@ func TestEffortLevel(t *testing.T) {
 			}
 		})
 	}
+}
+
+func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
+	// Check if apiKey is provided in opts.
+	hasAPIKey := false
+	for _, opt := range opts {
+		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
+			hasAPIKey = true
+			break
+		}
+	}
+	if !hasAPIKey {
+		opts = append([]genai.ProviderOption{genai.ProviderOptionAPIKey(getAPIKeyTest(t))}, opts...)
+	}
+	if fn != nil {
+		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
+	}
+	c, err := huggingface.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
+}
+
+func getAPIKeyTest(t testing.TB) string {
+	if v := internaltest.GetEnv("HUGGINGFACE_API_KEY"); v != "" {
+		return v
+	}
+	apiKey, err := getAPIKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return apiKey
 }

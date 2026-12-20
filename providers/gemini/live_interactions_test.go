@@ -23,25 +23,6 @@ import (
 	"github.com/maruel/genai/providers/gemini"
 )
 
-// interactionPeer answers interaction.create before running script, then the
-// client's close handshake.
-func interactionPeer(t *testing.T, script func(context.Context, *websocket.Conn)) string {
-	u := realtimetest.Peer(t, func(r *http.Request) {
-		if r.Header.Get("X-Goog-Api-Key") != "test-live-key" {
-			t.Error("missing header authentication")
-		}
-	}, func(ctx context.Context, ws *websocket.Conn) {
-		if m := realtimetest.Read(t, ctx, ws); m["event_type"] != "interaction.create" || m["store"] != false || m["model"] != "gemini-live-duplex-1" {
-			t.Errorf("create=%v", m)
-			return
-		}
-		realtimetest.Write(t, ctx, ws, `{"event_type":"interaction.created","interaction_id":"v1_test"}`)
-		script(ctx, ws)
-		_, _, _ = ws.Read(ctx)
-	})
-	return "ws" + strings.TrimPrefix(u, "http")
-}
-
 func TestIsLiveInteractionKeepalive(t *testing.T) {
 	t.Parallel()
 
@@ -202,4 +183,23 @@ func TestLiveInteractionSession(t *testing.T) {
 			t.Fatalf("err=%v", err)
 		}
 	})
+}
+
+// interactionPeer answers interaction.create before running script, then the
+// client's close handshake.
+func interactionPeer(t *testing.T, script func(context.Context, *websocket.Conn)) string {
+	u := realtimetest.Peer(t, func(r *http.Request) {
+		if r.Header.Get("X-Goog-Api-Key") != "test-live-key" {
+			t.Error("missing header authentication")
+		}
+	}, func(ctx context.Context, ws *websocket.Conn) {
+		if m := realtimetest.Read(t, ctx, ws); m["event_type"] != "interaction.create" || m["store"] != false || m["model"] != "gemini-live-duplex-1" {
+			t.Errorf("create=%v", m)
+			return
+		}
+		realtimetest.Write(t, ctx, ws, `{"event_type":"interaction.created","interaction_id":"v1_test"}`)
+		script(ctx, ws)
+		_, _, _ = ws.Read(ctx)
+	})
+	return "ws" + strings.TrimPrefix(u, "http")
 }

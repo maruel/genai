@@ -90,6 +90,8 @@ linters:
         settings: {}
     exhaustive:
       default-signifies-exhaustive: true
+    funcorder:
+      function: true
     gocritic:
       enabled-tags:
         - diagnostic
@@ -104,6 +106,12 @@ linters:
         # Fields and URLs about API keys hold environment variable names and
         # settings pages, not credentials.
         - G101
+        # exec.Command runs no shell, and G204 flags every non-constant argument.
+        # G702 still tracks tainted input into commands.
+        - G204
+    nolintlint:
+      require-explanation: true
+      require-specific: true
     revive:
       rules:
         - name: exported
@@ -126,3 +134,6 @@ formatters:
   enable:
     - gofmt
     - goimports
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

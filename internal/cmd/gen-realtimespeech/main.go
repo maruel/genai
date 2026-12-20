@@ -89,7 +89,7 @@ func generate(ctx context.Context, exe string, p phrase) error {
 	defer func() {
 		_ = os.Remove(tmp)
 	}()
-	cmd := exec.CommandContext(ctx, exe, // #nosec G204 -- exe is the downloaded llama-tts binary.
+	cmd := exec.CommandContext(ctx, exe,
 		"-hf", modelRepo,
 		"-p", p.text,
 		"--output", tmp,

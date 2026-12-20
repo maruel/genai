@@ -72,35 +72,6 @@ const (
 	speechFixtureOrange speechFixture = "orange"
 )
 
-// speech returns the named 24 kHz fixture as mono PCM16LE at rate.
-//
-// It resamples only when the session requests another rate.
-func speech(ctx context.Context, fixture speechFixture, rate int) ([]byte, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	if rate <= 0 {
-		return nil, errors.New("speech rate must be positive")
-	}
-	switch fixture {
-	case speechFixtureCode, speechFixtureFruit, speechFixtureOrange:
-	default:
-		return nil, fmt.Errorf("unknown speech fixture %q", fixture)
-	}
-	raw, err := scoreboard.TestdataFiles.ReadFile(fmt.Sprintf("testdata/speech/%s-24000.flac", fixture))
-	if err != nil {
-		return nil, err
-	}
-	pcm, gotRate, err := DecodePCM16FLAC(raw)
-	if err != nil {
-		return nil, fmt.Errorf("decode %s speech: %w", fixture, err)
-	}
-	if gotRate == rate {
-		return pcm, nil
-	}
-	return ResamplePCM16(pcm, gotRate, rate)
-}
-
 // DecodePCM16WAV returns the data chunk and sample rate of a mono PCM16 WAV.
 func DecodePCM16WAV(raw []byte) (pcm []byte, rate int, err error) {
 	if len(raw) < 12 || string(raw[:4]) != "RIFF" || string(raw[8:12]) != "WAVE" {
@@ -229,4 +200,33 @@ func EncodePCM16WAV(pcm []byte, rate int) ([]byte, error) {
 	binary.LittleEndian.PutUint32(out[40:44], uint32(len(pcm))) //nolint:gosec // Bounded by the size check above.
 	copy(out[headerSize:], pcm)
 	return out, nil
+}
+
+// speech returns the named 24 kHz fixture as mono PCM16LE at rate.
+//
+// It resamples only when the session requests another rate.
+func speech(ctx context.Context, fixture speechFixture, rate int) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if rate <= 0 {
+		return nil, errors.New("speech rate must be positive")
+	}
+	switch fixture {
+	case speechFixtureCode, speechFixtureFruit, speechFixtureOrange:
+	default:
+		return nil, fmt.Errorf("unknown speech fixture %q", fixture)
+	}
+	raw, err := scoreboard.TestdataFiles.ReadFile(fmt.Sprintf("testdata/speech/%s-24000.flac", fixture))
+	if err != nil {
+		return nil, err
+	}
+	pcm, gotRate, err := DecodePCM16FLAC(raw)
+	if err != nil {
+		return nil, fmt.Errorf("decode %s speech: %w", fixture, err)
+	}
+	if gotRate == rate {
+		return pcm, nil
+	}
+	return ResamplePCM16(pcm, gotRate, rate)
 }

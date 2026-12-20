@@ -87,7 +87,7 @@ func New(ctx context.Context, exe string, cfg *Config) (*Server, error) {
 	u := "http://" + net.JoinHostPort(host, strconv.Itoa(port))
 	args := cfg.args(exe, port)
 	log.Printf("Args: %s", args)
-	cmd := exec.CommandContext(ctx, args[0], args[1:]...) // #nosec G204 G702 -- The caller explicitly selects an absolute executable; arguments use no shell.
+	cmd := exec.CommandContext(ctx, args[0], args[1:]...) // #nosec G702 -- The caller explicitly selects an absolute executable; arguments use no shell.
 	hideConsole(cmd)
 	// Make sure dynamic libraries will be found.
 	cmd.Dir = filepath.Dir(exe)
@@ -407,7 +407,7 @@ func downloadRelease(ctx context.Context, hc *http.Client, cache string, version
 	if cachedExecutable(executable) {
 		// Run it to confirm the version and that the file is not corrupted.
 		// If this fails, starts from scratch.
-		cmd := exec.CommandContext(ctx, executable, "--version") // #nosec G204 G702 -- The caller-owned cache selects the runtime; this version probe uses no shell.
+		cmd := exec.CommandContext(ctx, executable, "--version") // #nosec G702 -- The caller-owned cache selects the runtime; this version probe uses no shell.
 		hideConsole(cmd)
 		cmd.Dir = filepath.Dir(executable)
 		cmd.Env = serverEnv(cmd.Dir)

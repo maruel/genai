@@ -31,55 +31,6 @@ import (
 // response.
 var accountPattern = regexp.MustCompile(`"account":\{[^{}]*\}`)
 
-// sanitizeAccount empties the account object, which holds the user's email,
-// organization and subscription type.
-func sanitizeAccount(line []byte) ([]byte, error) {
-	return accountPattern.ReplaceAll(line, []byte(`"account":{}`)), nil
-}
-
-func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
-	rec := internaltest.NewSubprocessRecorder(t, name, "claude", sanitizeAccount)
-	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
-	c, err := New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return c
-}
-
-func newOutputClient(t *testing.T, output string, captureArgs *[]string, opts ...genai.ProviderOption) *Client {
-	opts = append(opts, genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
-		return func(_ context.Context, args []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
-			if captureArgs != nil {
-				*captureArgs = slices.Clone(args)
-			}
-			pr, pw := io.Pipe()
-			go func() { _, _ = io.Copy(io.Discard, pr) }()
-			return pw, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
-		}
-	}))
-	c, err := New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return c
-}
-
-func hasArg(args []string, flag, val string) bool {
-	for i, a := range args {
-		if a == flag && i+1 < len(args) && args[i+1] == val {
-			return true
-		}
-	}
-	return false
-}
-
 func TestClient(t *testing.T) {
 	t.Parallel()
 
@@ -695,6 +646,55 @@ func TestClientContextUsage(t *testing.T) {
 			}
 		})
 	}
+}
+
+// sanitizeAccount empties the account object, which holds the user's email,
+// organization and subscription type.
+func sanitizeAccount(line []byte) ([]byte, error) {
+	return accountPattern.ReplaceAll(line, []byte(`"account":{}`)), nil
+}
+
+func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
+	rec := internaltest.NewSubprocessRecorder(t, name, "claude", sanitizeAccount)
+	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
+	c, err := New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c
+}
+
+func newOutputClient(t *testing.T, output string, captureArgs *[]string, opts ...genai.ProviderOption) *Client {
+	opts = append(opts, genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
+		return func(_ context.Context, args []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
+			if captureArgs != nil {
+				*captureArgs = slices.Clone(args)
+			}
+			pr, pw := io.Pipe()
+			go func() { _, _ = io.Copy(io.Discard, pr) }()
+			return pw, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
+		}
+	}))
+	c, err := New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c
+}
+
+func hasArg(args []string, flag, val string) bool {
+	for i, a := range args {
+		if a == flag && i+1 < len(args) && args[i+1] == val {
+			return true
+		}
+	}
+	return false
 }
 
 // thinkingClient enables the model's reasoning scoreboard scenario.

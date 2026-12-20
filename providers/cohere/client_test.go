@@ -23,31 +23,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
-	hasAPIKey := false
-	for _, opt := range opts {
-		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
-			hasAPIKey = true
-			break
-		}
-	}
-	if !hasAPIKey {
-		key := internaltest.GetEnv("COHERE_API_KEY")
-		if key == "" {
-			key = "<insert_api_key_here>"
-		}
-		opts = append(opts, genai.ProviderOptionAPIKey(key))
-	}
-	if fn != nil {
-		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
-	}
-	c, err := cohere.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 func TestClient(t *testing.T) {
 	t.Parallel()
 
@@ -247,4 +222,29 @@ func TestClient(t *testing.T) {
 		}
 		internaltest.TestClientProviderErrors(t, f, data)
 	})
+}
+
+func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
+	hasAPIKey := false
+	for _, opt := range opts {
+		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
+			hasAPIKey = true
+			break
+		}
+	}
+	if !hasAPIKey {
+		key := internaltest.GetEnv("COHERE_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		opts = append(opts, genai.ProviderOptionAPIKey(key))
+	}
+	if fn != nil {
+		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
+	}
+	c, err := cohere.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
 }

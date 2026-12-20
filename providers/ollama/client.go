@@ -469,33 +469,6 @@ func (c *Client) Validate() error {
 	return nil
 }
 
-// processJSONStream processes a \n separated JSON stream. This is different from other backends which use
-// SSE.
-func processJSONStream(body io.Reader, out chan<- ChatStreamChunkResponse, lenient bool) error {
-	for r := bufio.NewReader(body); ; {
-		line, err := r.ReadBytes('\n')
-		if line = bytes.TrimSpace(line); err == io.EOF {
-			if len(line) == 0 {
-				return nil
-			}
-		} else if err != nil {
-			return &internal.BadError{Err: fmt.Errorf("failed to get server response: %w", err)}
-		}
-		if len(line) == 0 {
-			continue
-		}
-		msg := ChatStreamChunkResponse{}
-		if err := json.Unmarshal(line, &msg, json.RejectUnknownMembers(!lenient)); err != nil {
-			er := ErrorResponse{}
-			if err := json.Unmarshal(line, &er, json.RejectUnknownMembers(!lenient)); err != nil {
-				return &internal.BadError{Err: fmt.Errorf("failed to decode server response %q: %w", string(line), err)}
-			}
-			return &er
-		}
-		out <- msg
-	}
-}
-
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
 func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
@@ -539,6 +512,33 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 		}, func() (genai.Usage, [][]genai.Logprob, error) {
 			return u, l, finalErr
 		}
+}
+
+// processJSONStream processes a \n separated JSON stream. This is different from other backends which use
+// SSE.
+func processJSONStream(body io.Reader, out chan<- ChatStreamChunkResponse, lenient bool) error {
+	for r := bufio.NewReader(body); ; {
+		line, err := r.ReadBytes('\n')
+		if line = bytes.TrimSpace(line); err == io.EOF {
+			if len(line) == 0 {
+				return nil
+			}
+		} else if err != nil {
+			return &internal.BadError{Err: fmt.Errorf("failed to get server response: %w", err)}
+		}
+		if len(line) == 0 {
+			continue
+		}
+		msg := ChatStreamChunkResponse{}
+		if err := json.Unmarshal(line, &msg, json.RejectUnknownMembers(!lenient)); err != nil {
+			er := ErrorResponse{}
+			if err := json.Unmarshal(line, &er, json.RejectUnknownMembers(!lenient)); err != nil {
+				return &internal.BadError{Err: fmt.Errorf("failed to decode server response %q: %w", string(line), err)}
+			}
+			return &er
+		}
+		out <- msg
+	}
 }
 
 func yieldNothing[T any](yield func(T) bool) {

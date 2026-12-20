@@ -1199,34 +1199,6 @@ func TestClient(t *testing.T) {
 	})
 }
 
-func assertStrictRoundTrip[T any](t *testing.T, in string, want T) {
-	strict := json.RejectUnknownMembers(true)
-	var got T
-	if err := internal.DecodeJSON([]byte(in), &got, strict); err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Fatal(diff)
-	}
-	if in == "null" {
-		if z, ok := any(&got).(interface{ IsZero() bool }); ok && !z.IsZero() {
-			t.Fatal("expected IsZero after null")
-		}
-		return
-	}
-	b, err := json.Marshal(&got, internal.JSONMarshalOptions)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var rt T
-	if err := internal.DecodeJSON(b, &rt, strict); err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff(want, rt); diff != "" {
-		t.Fatal(diff)
-	}
-}
-
 func TestToolChoice(t *testing.T) {
 	t.Parallel()
 	strict := json.RejectUnknownMembers(true)
@@ -2079,4 +2051,32 @@ func TestPromptCacheDiagnostics(t *testing.T) {
 			}
 		})
 	})
+}
+
+func assertStrictRoundTrip[T any](t *testing.T, in string, want T) {
+	strict := json.RejectUnknownMembers(true)
+	var got T
+	if err := internal.DecodeJSON([]byte(in), &got, strict); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatal(diff)
+	}
+	if in == "null" {
+		if z, ok := any(&got).(interface{ IsZero() bool }); ok && !z.IsZero() {
+			t.Fatal("expected IsZero after null")
+		}
+		return
+	}
+	b, err := json.Marshal(&got, internal.JSONMarshalOptions)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rt T
+	if err := internal.DecodeJSON(b, &rt, strict); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(want, rt); diff != "" {
+		t.Fatal(diff)
+	}
 }

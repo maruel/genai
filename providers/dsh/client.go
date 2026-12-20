@@ -222,7 +222,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
 	}
-	out, err := exec.CommandContext(ctx, c.bin, "--version").Output() //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
+	out, err := exec.CommandContext(ctx, c.bin, "--version").Output()
 	if err != nil {
 		return fmt.Errorf("dsh --version: %w", err)
 	}

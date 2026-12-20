@@ -212,10 +212,6 @@ func (*scoreboardProvider) GenStream(context.Context, genai.Messages, ...genai.G
 	r := scoreboardResult()
 	return func(yield func(genai.Reply) bool) { yield(r.Replies[0]) }, func() (genai.Result, error) { return r, nil }
 }
-func scoreboardResult() genai.Result {
-	return genai.Result{Replies: []genai.Reply{{Text: "hello"}}, Usage: genai.Usage{InputTokens: 1, OutputTokens: 1, TotalTokens: 2, FinishReason: genai.FinishedStop}}
-}
-
 func TestRun(t *testing.T) {
 	t.Run("Qualify", func(t *testing.T) {
 		old := *updateScoreboard
@@ -567,4 +563,8 @@ func TestUnexpectedRecordings(t *testing.T) {
 	if got, err := unexpectedRecordings(filepath.Join(dir, "missing"), nil); err != nil || got != nil {
 		t.Fatalf("missing directory: got %v, %v", got, err)
 	}
+}
+
+func scoreboardResult() genai.Result {
+	return genai.Result{Replies: []genai.Reply{{Text: "hello"}}, Usage: genai.Usage{InputTokens: 1, OutputTokens: 1, TotalTokens: 2, FinishReason: genai.FinishedStop}}
 }

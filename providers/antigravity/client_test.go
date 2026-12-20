@@ -29,52 +29,9 @@ import (
 // testModel is the cheapest Gemini 4 model, used for the recorded unit tests.
 const testModel = "gemini-4-hydrogen"
 
-func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
-	rec := internaltest.NewSubprocessRecorder(t, name, "agy", nil)
-	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
-	c, err := New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return c
-}
-
-// newCaptureClient returns a client whose subprocess prints output and records
-// its arguments and stdin into args and the returned buffer.
-func newCaptureClient(t *testing.T, output string, args *[]string, opts ...genai.ProviderOption) (*Client, *bytes.Buffer) {
-	var written bytes.Buffer
-	opts = append(opts, genai.ProviderOptionModel(testModel), genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
-		return func(_ context.Context, a []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
-			if args != nil {
-				*args = slices.Clone(a)
-			}
-			return nopWriteCloser{&written}, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
-		}
-	}))
-	c, err := New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	return c, &written
-}
-
 type nopWriteCloser struct{ io.Writer }
 
 func (nopWriteCloser) Close() error { return nil }
-
-func replyText(res *genai.Result) string {
-	var sb strings.Builder
-	for i := range res.Replies {
-		sb.WriteString(res.Replies[i].Text)
-	}
-	return sb.String()
-}
 
 func TestClient(t *testing.T) {
 	t.Parallel()
@@ -439,4 +396,47 @@ func TestParseOpts(t *testing.T) {
 			})
 		}
 	})
+}
+
+func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
+	rec := internaltest.NewSubprocessRecorder(t, name, "agy", nil)
+	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
+	c, err := New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c
+}
+
+// newCaptureClient returns a client whose subprocess prints output and records
+// its arguments and stdin into args and the returned buffer.
+func newCaptureClient(t *testing.T, output string, args *[]string, opts ...genai.ProviderOption) (*Client, *bytes.Buffer) {
+	var written bytes.Buffer
+	opts = append(opts, genai.ProviderOptionModel(testModel), genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
+		return func(_ context.Context, a []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
+			if args != nil {
+				*args = slices.Clone(a)
+			}
+			return nopWriteCloser{&written}, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
+		}
+	}))
+	c, err := New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c, &written
+}
+
+func replyText(res *genai.Result) string {
+	var sb strings.Builder
+	for i := range res.Replies {
+		sb.WriteString(res.Replies[i].Text)
+	}
+	return sb.String()
 }

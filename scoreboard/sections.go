@@ -469,25 +469,6 @@ func (s *Score) RealtimeOutputs(model string) []Modality {
 	return outputs[Realtime](s.Realtime, model)
 }
 
-// outputs returns the union of the output modalities of the rows naming model,
-// sorted.
-func outputs[T any, PT rowPointer[T]](rows []T, model string) []Modality {
-	var out []Modality
-	for i := range rows {
-		r := PT(&rows[i])
-		if !slices.Contains(r.Base().Models, model) {
-			continue
-		}
-		for m := range r.Outputs() {
-			if !slices.Contains(out, m) {
-				out = append(out, m)
-			}
-		}
-	}
-	slices.Sort(out)
-	return out
-}
-
 // Validate returns an error if the Score is not correctly configured.
 func (s *Score) Validate() error {
 	if s.VoiceCatalog < 0 {
@@ -510,6 +491,76 @@ func (s *Score) Validate() error {
 type rowPointer[T any] interface {
 	*T
 	ScoreRow
+}
+
+// SortRows sorts one section: SOTA, then Good, then Cheap, then the rest; measured
+// rows before queue entries; then grouped by model with reasoning first.
+func SortRows[T any, PT interface {
+	*T
+	ScoreRow
+}](rows []T) {
+	slices.SortStableFunc(rows, func(a, b T) int {
+		return compareRows(PT(&a), PT(&b))
+	})
+}
+
+// ConsolidateQueue merges the queue entries of one section that share their notes.
+//
+// Rows with matching Comments are merged, with their models combined and sorted.
+// A row with a preference flag is kept alone.
+func ConsolidateQueue[T any, PT interface {
+	*T
+	ScoreRow
+}](rows []T) []T {
+	// Queue entries carry no payload, so they consolidate by their notes and wire
+	// alone: a queue entry waits for one wire.
+	byKey := map[string]int{}
+	var out []T
+	for i := range rows {
+		r := PT(&rows[i])
+		if !r.Untested() {
+			continue
+		}
+		if r.Base().SOTA || r.Base().Good || r.Base().Cheap {
+			out = append(out, rows[i])
+			continue
+		}
+		key := fmt.Sprintf("%s|%v|%v", r.Base().Comments, r.Reasoning(), r.Base().Wire)
+		if idx, found := byKey[key]; found {
+			existing := PT(&out[idx])
+			set := make(map[string]struct{}, len(existing.Base().Models)+len(r.Base().Models))
+			for _, m := range existing.Base().Models {
+				set[m] = struct{}{}
+			}
+			for _, m := range r.Base().Models {
+				set[m] = struct{}{}
+			}
+			existing.Base().Models = slices.Sorted(maps.Keys(set))
+		} else {
+			out = append(out, rows[i])
+			byKey[key] = len(out) - 1
+		}
+	}
+	return out
+}
+
+// outputs returns the union of the output modalities of the rows naming model,
+// sorted.
+func outputs[T any, PT rowPointer[T]](rows []T, model string) []Modality {
+	var out []Modality
+	for i := range rows {
+		r := PT(&rows[i])
+		if !slices.Contains(r.Base().Models, model) {
+			continue
+		}
+		for m := range r.Outputs() {
+			if !slices.Contains(out, m) {
+				out = append(out, m)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // validateSection checks one section: its rows, their keys and their tiers.
@@ -589,17 +640,6 @@ func validateTiers[T any, PT interface {
 	return nil
 }
 
-// SortRows sorts one section: SOTA, then Good, then Cheap, then the rest; measured
-// rows before queue entries; then grouped by model with reasoning first.
-func SortRows[T any, PT interface {
-	*T
-	ScoreRow
-}](rows []T) {
-	slices.SortStableFunc(rows, func(a, b T) int {
-		return compareRows(PT(&a), PT(&b))
-	})
-}
-
 func compareRows[T ScoreRow](a, b T) int {
 	if c := preference(a.Base()) - preference(b.Base()); c != 0 {
 		return c
@@ -643,44 +683,4 @@ func firstModel(r *Row) string {
 		return r.Models[0]
 	}
 	return ""
-}
-
-// ConsolidateQueue merges the queue entries of one section that share their notes.
-//
-// Rows with matching Comments are merged, with their models combined and sorted.
-// A row with a preference flag is kept alone.
-func ConsolidateQueue[T any, PT interface {
-	*T
-	ScoreRow
-}](rows []T) []T {
-	// Queue entries carry no payload, so they consolidate by their notes and wire
-	// alone: a queue entry waits for one wire.
-	byKey := map[string]int{}
-	var out []T
-	for i := range rows {
-		r := PT(&rows[i])
-		if !r.Untested() {
-			continue
-		}
-		if r.Base().SOTA || r.Base().Good || r.Base().Cheap {
-			out = append(out, rows[i])
-			continue
-		}
-		key := fmt.Sprintf("%s|%v|%v", r.Base().Comments, r.Reasoning(), r.Base().Wire)
-		if idx, found := byKey[key]; found {
-			existing := PT(&out[idx])
-			set := make(map[string]struct{}, len(existing.Base().Models)+len(r.Base().Models))
-			for _, m := range existing.Base().Models {
-				set[m] = struct{}{}
-			}
-			for _, m := range r.Base().Models {
-				set[m] = struct{}{}
-			}
-			existing.Base().Models = slices.Sorted(maps.Keys(set))
-		} else {
-			out = append(out, rows[i])
-			byKey[key] = len(out) - 1
-		}
-	}
-	return out
 }

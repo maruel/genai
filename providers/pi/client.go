@@ -118,89 +118,9 @@ type callOpts struct {
 	systemPrompt string
 }
 
-// parseOpts collects per-call settings.
-//
-// It returns a *base.ErrNotSupported alongside the settings when an option is
-// ignored, so the call can proceed.
-func parseOpts(opts []genai.GenOption) (callOpts, error) {
-	var co callOpts
-	if err := base.CheckDuplicateGenOptions(opts); err != nil {
-		return co, err
-	}
-	var unsupported []string
-	for _, opt := range opts {
-		if err := opt.Validate(); err != nil {
-			return co, err
-		}
-		switch v := opt.(type) {
-		case genai.EffortLevel:
-			switch v {
-			case "":
-			case genai.EffortOff:
-				co.effort = ThinkingOff
-			case genai.EffortMinimal:
-				co.effort = ThinkingMinimal
-			case genai.EffortLow:
-				co.effort = ThinkingLow
-			case genai.EffortMedium:
-				co.effort = ThinkingMedium
-			case genai.EffortHigh:
-				co.effort = ThinkingHigh
-			case genai.EffortXHigh:
-				co.effort = ThinkingXHigh
-			case genai.EffortMax:
-				co.effort = ThinkingMax
-			default:
-				return callOpts{}, &base.ErrNotSupported{Options: []string{"EffortLevel"}}
-			}
-		case genai.ReasoningOutput:
-		case *genai.GenOptionText:
-			co.systemPrompt = v.SystemPrompt
-			if v.Temperature != 0 {
-				unsupported = append(unsupported, "GenOptionText.Temperature")
-			}
-			if v.TopP != 0 {
-				unsupported = append(unsupported, "GenOptionText.TopP")
-			}
-			if v.MaxTokens != 0 {
-				unsupported = append(unsupported, "GenOptionText.MaxTokens")
-			}
-			if v.TopLogprobs != 0 {
-				unsupported = append(unsupported, "GenOptionText.TopLogprobs")
-			}
-			if v.TopK != 0 {
-				unsupported = append(unsupported, "GenOptionText.TopK")
-			}
-			if len(v.Stop) != 0 {
-				unsupported = append(unsupported, "GenOptionText.Stop")
-			}
-			if v.ReplyAsJSON {
-				unsupported = append(unsupported, "GenOptionText.ReplyAsJSON")
-			}
-			if v.DecodeAs != nil {
-				unsupported = append(unsupported, "GenOptionText.DecodeAs")
-			}
-		default:
-			unsupported = append(unsupported, internal.TypeName(opt))
-		}
-	}
-	if len(unsupported) != 0 {
-		return co, &base.ErrNotSupported{Options: unsupported}
-	}
-	return co, nil
-}
-
 // commandDiscriminator is a command without parameters or a correlation ID.
 type commandDiscriminator struct {
 	Type EventType `json:"type"`
-}
-
-// newScanner wraps an io.Reader in a bufio.Scanner sized for large JSONL
-// messages (up to 32 MB).
-func newScanner(r io.Reader) *bufio.Scanner {
-	sc := bufio.NewScanner(r)
-	sc.Buffer(make([]byte, 1<<20), 32<<20) // 1 MB initial, 32 MB max
-	return sc
 }
 
 // Client is a genai provider that delegates to the local `pi` CLI.
@@ -306,7 +226,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, c.bin, "--version") //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
+	cmd := exec.CommandContext(ctx, c.bin, "--version")
 	out, err := cmd.Output()
 	if err != nil {
 		return fmt.Errorf("pi --version: %w", err)
@@ -477,6 +397,86 @@ func (c *Client) setupModel(stdin io.Writer, sc *bufio.Scanner) error {
 	}
 	_, err := readResponseForCommand(sc, CmdSetModel)
 	return err
+}
+
+// parseOpts collects per-call settings.
+//
+// It returns a *base.ErrNotSupported alongside the settings when an option is
+// ignored, so the call can proceed.
+func parseOpts(opts []genai.GenOption) (callOpts, error) {
+	var co callOpts
+	if err := base.CheckDuplicateGenOptions(opts); err != nil {
+		return co, err
+	}
+	var unsupported []string
+	for _, opt := range opts {
+		if err := opt.Validate(); err != nil {
+			return co, err
+		}
+		switch v := opt.(type) {
+		case genai.EffortLevel:
+			switch v {
+			case "":
+			case genai.EffortOff:
+				co.effort = ThinkingOff
+			case genai.EffortMinimal:
+				co.effort = ThinkingMinimal
+			case genai.EffortLow:
+				co.effort = ThinkingLow
+			case genai.EffortMedium:
+				co.effort = ThinkingMedium
+			case genai.EffortHigh:
+				co.effort = ThinkingHigh
+			case genai.EffortXHigh:
+				co.effort = ThinkingXHigh
+			case genai.EffortMax:
+				co.effort = ThinkingMax
+			default:
+				return callOpts{}, &base.ErrNotSupported{Options: []string{"EffortLevel"}}
+			}
+		case genai.ReasoningOutput:
+		case *genai.GenOptionText:
+			co.systemPrompt = v.SystemPrompt
+			if v.Temperature != 0 {
+				unsupported = append(unsupported, "GenOptionText.Temperature")
+			}
+			if v.TopP != 0 {
+				unsupported = append(unsupported, "GenOptionText.TopP")
+			}
+			if v.MaxTokens != 0 {
+				unsupported = append(unsupported, "GenOptionText.MaxTokens")
+			}
+			if v.TopLogprobs != 0 {
+				unsupported = append(unsupported, "GenOptionText.TopLogprobs")
+			}
+			if v.TopK != 0 {
+				unsupported = append(unsupported, "GenOptionText.TopK")
+			}
+			if len(v.Stop) != 0 {
+				unsupported = append(unsupported, "GenOptionText.Stop")
+			}
+			if v.ReplyAsJSON {
+				unsupported = append(unsupported, "GenOptionText.ReplyAsJSON")
+			}
+			if v.DecodeAs != nil {
+				unsupported = append(unsupported, "GenOptionText.DecodeAs")
+			}
+		default:
+			unsupported = append(unsupported, internal.TypeName(opt))
+		}
+	}
+	if len(unsupported) != 0 {
+		return co, &base.ErrNotSupported{Options: unsupported}
+	}
+	return co, nil
+}
+
+// newScanner wraps an io.Reader in a bufio.Scanner sized for large JSONL
+// messages (up to 32 MB).
+func newScanner(r io.Reader) *bufio.Scanner {
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 1<<20), 32<<20) // 1 MB initial, 32 MB max
+	return sc
 }
 
 // setThinking sends set_thinking_level when level is set.

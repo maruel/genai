@@ -397,179 +397,12 @@ func RunRealtime(ctx context.Context, f RealtimeSessionFactory) (report Realtime
 	return report, nil
 }
 
-// realtimeCatalogVoice runs [RealtimeProbeCatalogVoice]. A refusal, before or
-// at connection, skips it; a reply without audio or transcript fails it
-// without failing the run.
-func realtimeCatalogVoice(ctx context.Context, f RealtimeSessionFactory, report *RealtimeReport) (RealtimeProbeResult, error) {
-	probe := RealtimeProbeCatalogVoice
-	res := RealtimeProbeResult{Probe: probe}
-	if report.Info.OutputFormat.SampleRate == 0 {
-		res.Skipped = true
-		res.Reason = "session does not output audio"
-		return res, nil
-	}
-	s, err := f(ctx, probe, nil)
-	if err != nil {
-		return realtimeSetupFailure(probe, err), nil
-	}
-	info := s.Info()
-	err = info.Validate()
-	var ev *realtimeEvents
-	if err == nil {
-		ev = newRealtimeEvents(ctx, s, report)
-		err = realtimeSpeak(ctx, ev, s, &info, probe)
-		ev.release()
-	}
-	if cerr := s.Close(); cerr != nil {
-		return res, errors.Join(err, cerr)
-	}
-	switch {
-	case err != nil:
-		res.Failed = true
-		res.Reason = err.Error()
-	case !ev.outputTranscript:
-		res.Failed = true
-		res.Reason = "no output transcript arrived"
-	default:
-		report.CatalogVoiceSpoke = true
-	}
-	return res, nil
-}
-
 // realtimeOutputRatePrompt asks for the shortest spoken reply.
 const realtimeOutputRatePrompt = "Say hello. Use only one word."
-
-// realtimeOutputRate runs the [RealtimeProbeOutputRate] probe of rate. A
-// session that the provider refuses, before or at connection, skips it; a
-// session that reports another rate or does not speak fails it without failing
-// the run.
-func realtimeOutputRate(ctx context.Context, f RealtimeSessionFactory, report *RealtimeReport, rate int) (RealtimeProbeResult, error) {
-	probe := RealtimeProbeOutputRate(rate)
-	res := RealtimeProbeResult{Probe: probe}
-	if report.Info.OutputFormat.SampleRate == 0 {
-		res.Skipped = true
-		res.Reason = "session does not output audio"
-		return res, nil
-	}
-	s, err := f(ctx, probe, nil)
-	if err != nil {
-		return realtimeSetupFailure(probe, err), nil
-	}
-	info := s.Info()
-	if err = info.Validate(); err == nil && info.OutputFormat.SampleRate != rate {
-		err = fmt.Errorf("probe %s: session reports %d Hz output", probe, info.OutputFormat.SampleRate)
-	}
-	if err == nil {
-		ev := newRealtimeEvents(ctx, s, report)
-		err = realtimeSpeak(ctx, ev, s, &info, probe)
-		ev.release()
-	}
-	if cerr := s.Close(); cerr != nil {
-		return res, errors.Join(err, cerr)
-	}
-	// A failed turn fails the probe, not the run.
-	switch {
-	case err != nil:
-		res.Failed = true
-		res.Reason = err.Error()
-	default:
-		report.OutputSampleRates = append(report.OutputSampleRates, rate)
-	}
-	return res, nil
-}
-
-// realtimeSpeak sends [realtimeOutputRatePrompt], or speaks a one-word request
-// to a session that does not accept text, and requires audio before the turn
-// completes.
-func realtimeSpeak(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession, info *genai.RealtimeSessionInfo, probe RealtimeProbe) error {
-	if slices.Contains(info.InputModalities, genai.ModalityText) {
-		if err := realtimePrompt(ctx, s, &genai.RealtimeInputContent{Text: realtimeOutputRatePrompt, Generate: true}); err != nil {
-			return fmt.Errorf("probe %s: %w", probe, err)
-		}
-	} else if err := realtimeSendSpeech(ctx, s, info, speechFixtureOrange, probe); err != nil {
-		return err
-	}
-	if _, err := ev.await(probe, ev.outputAudio, realtimeAbort("turn completed without audio", genai.RealtimeEventGenerationDone, genai.RealtimeEventTurnDone)); err != nil {
-		return err
-	}
-	return ev.awaitTurnEnd(probe, nil, nil)
-}
 
 // realtimeInputTranscriptWait bounds the wait for a requested transcript, which
 // some providers send after the turn ends.
 const realtimeInputTranscriptWait = 30 * time.Second
-
-// realtimeInputTranscript runs [RealtimeProbeInputTranscript] unless an earlier
-// session already sent an input transcript unrequested.
-func realtimeInputTranscript(ctx context.Context, f RealtimeSessionFactory, report *RealtimeReport) (RealtimeProbeResult, error) {
-	res := RealtimeProbeResult{Probe: RealtimeProbeInputTranscript}
-	if report.InputTranscriptUnrequested {
-		res.Skipped = true
-		res.Reason = "input transcripts arrive unrequested"
-		return res, nil
-	}
-	if !realtimeAudioSupported(&report.Info) {
-		res.Skipped = true
-		res.Reason = "session does not accept audio turns"
-		return res, nil
-	}
-	s, err := f(ctx, RealtimeProbeInputTranscript, nil)
-	if err != nil {
-		if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
-			res.Skipped = true
-			res.Reason = err.Error()
-			return res, nil
-		}
-		return res, fmt.Errorf("probe %s: %w", RealtimeProbeInputTranscript, err)
-	}
-	info := s.Info()
-	if err := info.Validate(); err != nil {
-		return res, errors.Join(fmt.Errorf("probe %s: %w", RealtimeProbeInputTranscript, err), s.Close())
-	}
-	tctx, cancel := context.WithTimeout(ctx, realtimeInputTranscriptWait)
-	defer cancel()
-	ev := newRealtimeEvents(tctx, s, report)
-	ev.requested = true
-	err = realtimeAudioTurn(tctx, ev, s, &info, speechFixtureOrange, RealtimeProbeInputTranscript, false)
-	// A turn without TurnDone consumes the transcript until the stream goes
-	// quiet; a provider that streams only deltas never sends a final one.
-	if err == nil && !ev.inputFinal && ev.quiet == 0 {
-		// A replay delivers the rest of the recording at once, so a transcript
-		// the recorded run waited for in vain is missing after the quiet window.
-		var timer <-chan time.Time
-		if ev.replay {
-			t := time.NewTimer(realtimeReplayQuiet)
-			defer t.Stop()
-			timer = t.C
-		}
-		var timedOut bool
-		_, timedOut, err = ev.awaitUntil(RealtimeProbeInputTranscript, timer, func(e *genai.RealtimeEvent) bool {
-			return e.Kind == genai.RealtimeEventTranscriptInput && e.Content.Final
-		}, nil)
-		// A live wait ends at the deadline of tctx instead. Both mean that the
-		// transcript never came, so a replay reports what the recording did.
-		if timedOut || (err != nil && tctx.Err() != nil && ctx.Err() == nil) {
-			err = fmt.Errorf("probe %s: no final input transcript", RealtimeProbeInputTranscript)
-		}
-	}
-	ev.release()
-	if cerr := s.Close(); cerr != nil {
-		return res, errors.Join(err, cerr)
-	}
-	// A transcript is the measurement even when the turn around it failed.
-	switch {
-	case !report.InputTranscriptRequested:
-		res.Failed = true
-		res.Reason = "no input transcript arrived"
-		if err != nil {
-			res.Reason += ": " + err.Error()
-		}
-	case err != nil:
-		res.Failed = true
-		res.Reason = err.Error()
-	}
-	return res, nil
-}
 
 // RealtimeSupported reports whether the model accepts a realtime session.
 //
@@ -776,6 +609,173 @@ func RunRealtimeScenario(ctx context.Context, c genai.Provider, reason bool, cat
 		sc.Out[genai.ModalityText] = scoreboard.ModalCapability{Inline: true}
 	}
 	return sc, usage, nil
+}
+
+// realtimeCatalogVoice runs [RealtimeProbeCatalogVoice]. A refusal, before or
+// at connection, skips it; a reply without audio or transcript fails it
+// without failing the run.
+func realtimeCatalogVoice(ctx context.Context, f RealtimeSessionFactory, report *RealtimeReport) (RealtimeProbeResult, error) {
+	probe := RealtimeProbeCatalogVoice
+	res := RealtimeProbeResult{Probe: probe}
+	if report.Info.OutputFormat.SampleRate == 0 {
+		res.Skipped = true
+		res.Reason = "session does not output audio"
+		return res, nil
+	}
+	s, err := f(ctx, probe, nil)
+	if err != nil {
+		return realtimeSetupFailure(probe, err), nil
+	}
+	info := s.Info()
+	err = info.Validate()
+	var ev *realtimeEvents
+	if err == nil {
+		ev = newRealtimeEvents(ctx, s, report)
+		err = realtimeSpeak(ctx, ev, s, &info, probe)
+		ev.release()
+	}
+	if cerr := s.Close(); cerr != nil {
+		return res, errors.Join(err, cerr)
+	}
+	switch {
+	case err != nil:
+		res.Failed = true
+		res.Reason = err.Error()
+	case !ev.outputTranscript:
+		res.Failed = true
+		res.Reason = "no output transcript arrived"
+	default:
+		report.CatalogVoiceSpoke = true
+	}
+	return res, nil
+}
+
+// realtimeOutputRate runs the [RealtimeProbeOutputRate] probe of rate. A
+// session that the provider refuses, before or at connection, skips it; a
+// session that reports another rate or does not speak fails it without failing
+// the run.
+func realtimeOutputRate(ctx context.Context, f RealtimeSessionFactory, report *RealtimeReport, rate int) (RealtimeProbeResult, error) {
+	probe := RealtimeProbeOutputRate(rate)
+	res := RealtimeProbeResult{Probe: probe}
+	if report.Info.OutputFormat.SampleRate == 0 {
+		res.Skipped = true
+		res.Reason = "session does not output audio"
+		return res, nil
+	}
+	s, err := f(ctx, probe, nil)
+	if err != nil {
+		return realtimeSetupFailure(probe, err), nil
+	}
+	info := s.Info()
+	if err = info.Validate(); err == nil && info.OutputFormat.SampleRate != rate {
+		err = fmt.Errorf("probe %s: session reports %d Hz output", probe, info.OutputFormat.SampleRate)
+	}
+	if err == nil {
+		ev := newRealtimeEvents(ctx, s, report)
+		err = realtimeSpeak(ctx, ev, s, &info, probe)
+		ev.release()
+	}
+	if cerr := s.Close(); cerr != nil {
+		return res, errors.Join(err, cerr)
+	}
+	// A failed turn fails the probe, not the run.
+	switch {
+	case err != nil:
+		res.Failed = true
+		res.Reason = err.Error()
+	default:
+		report.OutputSampleRates = append(report.OutputSampleRates, rate)
+	}
+	return res, nil
+}
+
+// realtimeSpeak sends [realtimeOutputRatePrompt], or speaks a one-word request
+// to a session that does not accept text, and requires audio before the turn
+// completes.
+func realtimeSpeak(ctx context.Context, ev *realtimeEvents, s genai.RealtimeSession, info *genai.RealtimeSessionInfo, probe RealtimeProbe) error {
+	if slices.Contains(info.InputModalities, genai.ModalityText) {
+		if err := realtimePrompt(ctx, s, &genai.RealtimeInputContent{Text: realtimeOutputRatePrompt, Generate: true}); err != nil {
+			return fmt.Errorf("probe %s: %w", probe, err)
+		}
+	} else if err := realtimeSendSpeech(ctx, s, info, speechFixtureOrange, probe); err != nil {
+		return err
+	}
+	if _, err := ev.await(probe, ev.outputAudio, realtimeAbort("turn completed without audio", genai.RealtimeEventGenerationDone, genai.RealtimeEventTurnDone)); err != nil {
+		return err
+	}
+	return ev.awaitTurnEnd(probe, nil, nil)
+}
+
+// realtimeInputTranscript runs [RealtimeProbeInputTranscript] unless an earlier
+// session already sent an input transcript unrequested.
+func realtimeInputTranscript(ctx context.Context, f RealtimeSessionFactory, report *RealtimeReport) (RealtimeProbeResult, error) {
+	res := RealtimeProbeResult{Probe: RealtimeProbeInputTranscript}
+	if report.InputTranscriptUnrequested {
+		res.Skipped = true
+		res.Reason = "input transcripts arrive unrequested"
+		return res, nil
+	}
+	if !realtimeAudioSupported(&report.Info) {
+		res.Skipped = true
+		res.Reason = "session does not accept audio turns"
+		return res, nil
+	}
+	s, err := f(ctx, RealtimeProbeInputTranscript, nil)
+	if err != nil {
+		if _, ok := errors.AsType[*base.ErrNotSupported](err); ok {
+			res.Skipped = true
+			res.Reason = err.Error()
+			return res, nil
+		}
+		return res, fmt.Errorf("probe %s: %w", RealtimeProbeInputTranscript, err)
+	}
+	info := s.Info()
+	if err := info.Validate(); err != nil {
+		return res, errors.Join(fmt.Errorf("probe %s: %w", RealtimeProbeInputTranscript, err), s.Close())
+	}
+	tctx, cancel := context.WithTimeout(ctx, realtimeInputTranscriptWait)
+	defer cancel()
+	ev := newRealtimeEvents(tctx, s, report)
+	ev.requested = true
+	err = realtimeAudioTurn(tctx, ev, s, &info, speechFixtureOrange, RealtimeProbeInputTranscript, false)
+	// A turn without TurnDone consumes the transcript until the stream goes
+	// quiet; a provider that streams only deltas never sends a final one.
+	if err == nil && !ev.inputFinal && ev.quiet == 0 {
+		// A replay delivers the rest of the recording at once, so a transcript
+		// the recorded run waited for in vain is missing after the quiet window.
+		var timer <-chan time.Time
+		if ev.replay {
+			t := time.NewTimer(realtimeReplayQuiet)
+			defer t.Stop()
+			timer = t.C
+		}
+		var timedOut bool
+		_, timedOut, err = ev.awaitUntil(RealtimeProbeInputTranscript, timer, func(e *genai.RealtimeEvent) bool {
+			return e.Kind == genai.RealtimeEventTranscriptInput && e.Content.Final
+		}, nil)
+		// A live wait ends at the deadline of tctx instead. Both mean that the
+		// transcript never came, so a replay reports what the recording did.
+		if timedOut || (err != nil && tctx.Err() != nil && ctx.Err() == nil) {
+			err = fmt.Errorf("probe %s: no final input transcript", RealtimeProbeInputTranscript)
+		}
+	}
+	ev.release()
+	if cerr := s.Close(); cerr != nil {
+		return res, errors.Join(err, cerr)
+	}
+	// A transcript is the measurement even when the turn around it failed.
+	switch {
+	case !report.InputTranscriptRequested:
+		res.Failed = true
+		res.Reason = "no input transcript arrived"
+		if err != nil {
+			res.Reason += ": " + err.Error()
+		}
+	case err != nil:
+		res.Failed = true
+		res.Reason = err.Error()
+	}
+	return res, nil
 }
 
 // realtimeProbePassed reports whether the named probe ran and passed.

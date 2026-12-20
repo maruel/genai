@@ -744,6 +744,11 @@ func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...gen
 	}
 }
 
+// ProcessStream is the default stream processor (no audio format).
+func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
+	return makeProcessStream("")(chunks)
+}
+
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
 func makeProcessStream(audioFormat string) func(iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	return func(chunks iter.Seq[ChatStreamChunkResponse]) (iter.Seq[genai.Reply], func() (genai.Usage, [][]genai.Logprob, error)) {
@@ -917,11 +922,6 @@ func makeProcessStream(audioFormat string) func(iter.Seq[ChatStreamChunkResponse
 				return u, l, finalErr
 			}
 	}
-}
-
-// ProcessStream is the default stream processor (no audio format).
-func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
-	return makeProcessStream("")(chunks)
 }
 
 var _ genai.Provider = (*Client)(nil)

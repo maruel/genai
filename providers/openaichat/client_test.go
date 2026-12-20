@@ -41,32 +41,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
-	// Check if API key was provided in opts; if not and env var is empty, add a dummy key
-	hasAPIKey := false
-	for _, opt := range opts {
-		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
-			hasAPIKey = true
-			break
-		}
-	}
-	if !hasAPIKey {
-		key := internaltest.GetEnv("OPENAI_API_KEY")
-		if key == "" {
-			key = "<insert_api_key_here>"
-		}
-		opts = append(opts, genai.ProviderOptionAPIKey(key))
-	}
-	if fn != nil {
-		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
-	}
-	c, err := openaichat.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 func TestClient(t *testing.T) {
 	t.Parallel()
 
@@ -1926,6 +1900,32 @@ func TestProcessStream(t *testing.T) {
 			t.Fatalf("got = %#v, want %#v", got, want)
 		}
 	})
+}
+
+func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
+	// Check if API key was provided in opts; if not and env var is empty, add a dummy key
+	hasAPIKey := false
+	for _, opt := range opts {
+		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
+			hasAPIKey = true
+			break
+		}
+	}
+	if !hasAPIKey {
+		key := internaltest.GetEnv("OPENAI_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		opts = append(opts, genai.ProviderOptionAPIKey(key))
+	}
+	if fn != nil {
+		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
+	}
+	c, err := openaichat.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
 }
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

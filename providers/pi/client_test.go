@@ -28,27 +28,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-// testProcessOption prevents recordings from including ambient user context or tool output.
-func testProcessOption() *ProviderOption {
-	return &ProviderOption{ExtraArgs: []string{
-		"--no-context-files", "--no-extensions", "--no-tools",
-		"--system-prompt", "You are a helpful assistant.",
-	}}
-}
-
-func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
-	rec := internaltest.NewSubprocessRecorder(t, name, "pi", nil)
-	opts = append(opts, testProcessOption(), genai.ProviderOptionStarterWrapper(rec.Wrap))
-	c, err := New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return c
-}
-
 func TestClient(t *testing.T) {
 	t.Parallel()
 
@@ -563,4 +542,25 @@ func TestGenOption(t *testing.T) {
 			t.Fatalf("empty GenOptionText: %v", err)
 		}
 	})
+}
+
+// testProcessOption prevents recordings from including ambient user context or tool output.
+func testProcessOption() *ProviderOption {
+	return &ProviderOption{ExtraArgs: []string{
+		"--no-context-files", "--no-extensions", "--no-tools",
+		"--system-prompt", "You are a helpful assistant.",
+	}}
+}
+
+func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
+	rec := internaltest.NewSubprocessRecorder(t, name, "pi", nil)
+	opts = append(opts, testProcessOption(), genai.ProviderOptionStarterWrapper(rec.Wrap))
+	c, err := New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c
 }

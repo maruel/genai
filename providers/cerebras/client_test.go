@@ -21,32 +21,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
-	hasAPIKey := false
-	for _, opt := range opts {
-		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
-			hasAPIKey = true
-			break
-		}
-	}
-	if !hasAPIKey {
-		key := internaltest.GetEnv("CEREBRAS_API_KEY")
-		if key == "" {
-			key = "<insert_api_key_here>"
-		}
-		opts = append(opts, genai.ProviderOptionAPIKey(key))
-	}
-	// Use internaltest.Log(t) and roundtrippers.Log{} for debug logging.
-	if fn != nil {
-		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
-	}
-	c, err := cerebras.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -245,4 +219,30 @@ func TestClient(t *testing.T) {
 		}
 		internaltest.TestClientProviderErrors(t, f, data)
 	})
+}
+
+func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
+	hasAPIKey := false
+	for _, opt := range opts {
+		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
+			hasAPIKey = true
+			break
+		}
+	}
+	if !hasAPIKey {
+		key := internaltest.GetEnv("CEREBRAS_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		opts = append(opts, genai.ProviderOptionAPIKey(key))
+	}
+	// Use internaltest.Log(t) and roundtrippers.Log{} for debug logging.
+	if fn != nil {
+		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
+	}
+	c, err := cerebras.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
 }

@@ -1,55 +1,47 @@
 # Test, lint, and format the repository.
 
 .DEFAULT_GOAL := help
-.PHONY: help test fix verify git-hooks custom-gcl
+.DELETE_ON_ERROR:
 
-# The custom-gcl binary is not byte-reproducible (golangci-lint custom builds
-# in a random temp directory and stamps VCS metadata), so staleness is tracked
-# by hashing the build inputs instead of comparing mtimes: the plugin config
-# plus the pinned golangci-lint version and the Go toolchain. A branch switch
-# that recreates .custom-gcl.yml with a fresh timestamp must not trigger a
-# rebuild; a version or config change must.
-.PHONY: custom-gcl
-custom-gcl:
-	@version=$$(go list -m -f '{{.Version}}' github.com/golangci/golangci-lint/v2) || exit 1; \
-	want=$$({ sha256sum .custom-gcl.yml | cut -d" " -f1; echo "$$version"; go env GOVERSION; } | sha256sum | cut -d" " -f1); \
-	if [ -x custom-gcl ] && [ "$$want" = "$$(cat .custom-gcl.sha 2>/dev/null)" ]; then exit 0; fi; \
-	echo 'Building custom-gcl with the shared project linter plugins (one-off; runs when the config, golangci-lint version, or Go toolchain changes)...'; \
-	go tool golangci-lint custom --version "$$version" && echo "$$want" > .custom-gcl.sha
+GCL := custom-gcl$(if $(filter Windows_NT,$(OS)),.exe)
 
-# The one static gate. The gofmt and goimports formatters are checked by
-# custom-gcl run itself (formatters section of .golangci.yml) with its warm
-# analysis cache; a separate `go tool golangci-lint fmt --diff` pass would re-typecheck
-# the whole tree without that cache. Caveat: when another linter fails on the
-# same file, run reports the lint error only, so a formatting problem there
-# surfaces on the next verify after the lint fix. fix applies the formatters
-# through `go tool golangci-lint fmt`.
-verify: custom-gcl
+.PHONY: help test fix verify git-hooks
+
+# Build the linter with its plugins.
+$(GCL): .custom-gcl.yml Makefile go.mod
+	@version=$$(go list -m -f '{{.Version}}' github.com/golangci/golangci-lint/v2) && \
+		go tool golangci-lint custom --version "$$version"
+
+# custom-gcl run also checks the gofmt and goimports formatters configured in
+# .golangci.yml.
+verify: $(GCL)
 	@go tool release check
 	@go mod tidy -diff
 	@go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-	@./custom-gcl run --show-stats=false ./...
-	@uv run --locked ruff format --check --quiet .
-	@uv run --locked ruff check --quiet .
-	@files=$$(git ls-files '*.sh' 'scripts/hooks/*'); [ -z "$$files" ] || go tool shfmt -d $$files
+	@./$(GCL) config verify
+	@./$(GCL) run --show-stats=false ./...
 	@go tool addlicense -ignore '.venv/**' -ignore '.ruff_cache/**' -ignore 'examples/**' -ignore '**/testdata/**' -check .
-	@uv run --locked python scripts/lint_binaries.py
-	@uv run --locked python scripts/lint_recordings.py
-	@uv run --locked python scripts/update_agents_file_index.py --check
-	@uv run --locked python -m unittest discover -s providers/claudecode -p 'test_*.py'
+	@uv run --locked ruff check --quiet .
+	@uv run --locked ruff format --check --quiet .
+	@go tool shfmt -d $$(git ls-files '*.sh' 'scripts/hooks/*')
+	@python3 scripts/lint_binaries.py
+	@python3 scripts/lint_recordings.py
+	@python3 scripts/update_agents_file_index.py --check
+	@python3 -m unittest discover -s providers/claudecode -p 'test_*.py'
 
-# Order matters: the index refresh runs last so it matches the fixed tree.
-fix: custom-gcl
+fix: $(GCL)
 	@go mod tidy
-	@./custom-gcl run --show-stats=false ./... --fix
-	@go tool golangci-lint fmt
+	@# The standalone fixer can move methods across files.
+	@go run github.com/maruel/methodfilecheck/cmd/methodfilecheck@$$(awk '/maruel\/methodfilecheck$$/ {getline; print $$2}' .custom-gcl.yml) -fix ./...
+	@./$(GCL) run --show-stats=false --fix ./...
+	@./$(GCL) fmt
 	@uv run --locked ruff check --quiet --fix .
 	@uv run --locked ruff format . >/dev/null
-	@files=$$(git ls-files '*.sh' 'scripts/hooks/*'); [ -z "$$files" ] || go tool shfmt -w $$files
-	@uv run --locked python scripts/update_agents_file_index.py
+	@go tool shfmt -w $$(git ls-files '*.sh' 'scripts/hooks/*')
+	@python3 scripts/update_agents_file_index.py
 
 test:
-	@go test -timeout=600s -covermode=count -coverprofile coverage.txt -bench=. -benchtime=1x ./...
+	@go test -covermode=count -coverprofile coverage.txt -bench=. -benchtime=1x ./...
 
 git-hooks:
 	@./scripts/install-git-hooks.sh

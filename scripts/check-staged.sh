@@ -19,11 +19,11 @@ if ! git diff --quiet || [[ -n "$(git ls-files --others --exclude-standard)" ]];
   exit 1
 fi
 
-uv run --locked python scripts/lint_binaries.py
+python3 scripts/lint_binaries.py
 
-uv run --locked python scripts/lint_recordings.py
+python3 scripts/lint_recordings.py
 
-uv run --locked python scripts/update_agents_file_index.py --check
+python3 scripts/update_agents_file_index.py --check
 
 declare -a unformatted=()
 while IFS= read -r -d '' file; do

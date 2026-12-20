@@ -27,31 +27,6 @@ import (
 	"github.com/maruel/genai/websocketrecord"
 )
 
-func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
-	hasAPIKey := false
-	for _, opt := range opts {
-		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
-			hasAPIKey = true
-			break
-		}
-	}
-	if !hasAPIKey {
-		key := internaltest.GetEnv("OPENAI_API_KEY")
-		if key == "" {
-			key = "<insert_api_key_here>"
-		}
-		opts = append(opts, genai.ProviderOptionAPIKey(key))
-	}
-	if fn != nil {
-		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
-	}
-	c, err := openairesponses.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 //nolint:paralleltest,tparallel // A helper calls t.Setenv, which forbids t.Parallel in this test chain.
 func TestClient(t *testing.T) {
 	t.Run("New", func(t *testing.T) {
@@ -615,6 +590,31 @@ func TestWebSearchActions(t *testing.T) {
 			t.Fatalf("ProcessStream() error = %v, want implement action type", err)
 		}
 	})
+}
+
+func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
+	hasAPIKey := false
+	for _, opt := range opts {
+		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
+			hasAPIKey = true
+			break
+		}
+	}
+	if !hasAPIKey {
+		key := internaltest.GetEnv("OPENAI_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		opts = append(opts, genai.ProviderOptionAPIKey(key))
+	}
+	if fn != nil {
+		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
+	}
+	c, err := openairesponses.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
 }
 
 func assertCitationSources(t *testing.T, got, want []genai.CitationSource) {

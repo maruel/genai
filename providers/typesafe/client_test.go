@@ -26,27 +26,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func apiKey() string {
-	if key := internaltest.GetEnv("TYPESAFE_API_KEY"); key != "" {
-		return key
-	}
-	return "<insert_api_key_here>"
-}
-
-func getClientInner(t *testing.T, opts []genai.ProviderOption, fn func(http.RoundTripper) http.RoundTripper) (*typesafe.Client, error) {
-	if !slices.ContainsFunc(opts, func(o genai.ProviderOption) bool { _, ok := o.(genai.ProviderOptionAPIKey); return ok }) {
-		opts = append(opts, genai.ProviderOptionAPIKey(apiKey()))
-	}
-	if fn != nil {
-		opts = append(opts, genai.ProviderOptionTransportWrapper(fn))
-	}
-	c, err := typesafe.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 func TestClient(t *testing.T) {
 	t.Parallel()
 
@@ -918,58 +897,6 @@ func TestNewErrors(t *testing.T) {
 	})
 }
 
-func testClientSystemOneInvalidResponse(t *testing.T) {
-	t.Parallel()
-
-	data := []struct {
-		name    string
-		body    string
-		wantErr string
-	}{
-		{
-			name:    "no answers",
-			body:    `{"model":"jev-1.13.0","usage":{"input_tokens":1,"output_tokens":1}}`,
-			wantErr: "no answer returned",
-		},
-		{
-			name:    "missing answer",
-			body:    `{"model":"jev-1.13.0","answers":{"b":{"type":"noul","noul":0.5}},"usage":{"input_tokens":1,"output_tokens":1}}`,
-			wantErr: `no answer returned for question "a"`,
-		},
-	}
-	q := genai.Questions{
-		"a": {Type: genai.QuestionNoul, Instructions: genai.Text("x")},
-	}
-
-	for _, line := range data {
-		t.Run(line.name, func(t *testing.T) {
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				w.Header().Set("Content-Type", "application/json")
-				_, _ = w.Write([]byte(line.body))
-			}))
-			t.Cleanup(srv.Close)
-			c, err := typesafe.New(t.Context(),
-				genai.ProviderOptionAPIKey("x"),
-				genai.ProviderOptionModel("jev-latest"),
-				genai.ProviderOptionRemote(srv.URL),
-			)
-			if c != nil {
-				internaltest.CleanupCloser(t, c)
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			_, err = c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("test"), Questions: q})
-			if err == nil {
-				t.Fatal("expected error")
-			}
-			if !strings.Contains(err.Error(), line.wantErr) {
-				t.Fatalf("want %q, got %q", line.wantErr, err)
-			}
-		})
-	}
-}
-
 // bogusOption is an invalid genai.ProviderOption.
 type bogusOption struct{}
 
@@ -1036,5 +963,78 @@ func TestModel(t *testing.T) {
 	m = &typesafe.Model{Name: "jev-latest", ReleaseDate: "yesterday"}
 	if got := m.String(); got != "jev-latest" {
 		t.Errorf("unexpected string %q", got)
+	}
+}
+
+func apiKey() string {
+	if key := internaltest.GetEnv("TYPESAFE_API_KEY"); key != "" {
+		return key
+	}
+	return "<insert_api_key_here>"
+}
+
+func getClientInner(t *testing.T, opts []genai.ProviderOption, fn func(http.RoundTripper) http.RoundTripper) (*typesafe.Client, error) {
+	if !slices.ContainsFunc(opts, func(o genai.ProviderOption) bool { _, ok := o.(genai.ProviderOptionAPIKey); return ok }) {
+		opts = append(opts, genai.ProviderOptionAPIKey(apiKey()))
+	}
+	if fn != nil {
+		opts = append(opts, genai.ProviderOptionTransportWrapper(fn))
+	}
+	c, err := typesafe.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
+}
+
+func testClientSystemOneInvalidResponse(t *testing.T) {
+	t.Parallel()
+
+	data := []struct {
+		name    string
+		body    string
+		wantErr string
+	}{
+		{
+			name:    "no answers",
+			body:    `{"model":"jev-1.13.0","usage":{"input_tokens":1,"output_tokens":1}}`,
+			wantErr: "no answer returned",
+		},
+		{
+			name:    "missing answer",
+			body:    `{"model":"jev-1.13.0","answers":{"b":{"type":"noul","noul":0.5}},"usage":{"input_tokens":1,"output_tokens":1}}`,
+			wantErr: `no answer returned for question "a"`,
+		},
+	}
+	q := genai.Questions{
+		"a": {Type: genai.QuestionNoul, Instructions: genai.Text("x")},
+	}
+
+	for _, line := range data {
+		t.Run(line.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(line.body))
+			}))
+			t.Cleanup(srv.Close)
+			c, err := typesafe.New(t.Context(),
+				genai.ProviderOptionAPIKey("x"),
+				genai.ProviderOptionModel("jev-latest"),
+				genai.ProviderOptionRemote(srv.URL),
+			)
+			if c != nil {
+				internaltest.CleanupCloser(t, c)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("test"), Questions: q})
+			if err == nil {
+				t.Fatal("expected error")
+			}
+			if !strings.Contains(err.Error(), line.wantErr) {
+				t.Fatalf("want %q, got %q", line.wantErr, err)
+			}
+		})
 	}
 }

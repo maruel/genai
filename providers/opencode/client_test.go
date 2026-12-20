@@ -26,37 +26,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
-	rec := internaltest.NewSubprocessRecorder(t, name, "opencode", nil)
-	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
-	c, err := New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return c
-}
-
-func newOutputClient(t *testing.T, output string, opts ...genai.ProviderOption) *Client {
-	opts = append(opts, genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
-		return func(_ context.Context, _ []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
-			pr, pw := io.Pipe()
-			go func() { _, _ = io.Copy(io.Discard, pr) }()
-			return pw, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
-		}
-	}))
-	c, err := New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return c
-}
-
 //nolint:tparallel // t.Setenv in this test forbids t.Parallel at the top level.
 func TestClient(t *testing.T) {
 	testRecorder := internaltest.NewRecords()
@@ -573,4 +542,35 @@ func TestGenOption(t *testing.T) {
 			t.Fatalf("empty GenOptionText: %v", err)
 		}
 	})
+}
+
+func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
+	rec := internaltest.NewSubprocessRecorder(t, name, "opencode", nil)
+	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
+	c, err := New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c
+}
+
+func newOutputClient(t *testing.T, output string, opts ...genai.ProviderOption) *Client {
+	opts = append(opts, genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
+		return func(_ context.Context, _ []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
+			pr, pw := io.Pipe()
+			go func() { _, _ = io.Copy(io.Discard, pr) }()
+			return pw, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
+		}
+	}))
+	c, err := New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c
 }

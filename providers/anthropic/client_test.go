@@ -36,31 +36,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
-	hasAPIKey := false
-	for _, opt := range opts {
-		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
-			hasAPIKey = true
-			break
-		}
-	}
-	if !hasAPIKey {
-		key := internaltest.GetEnv("ANTHROPIC_API_KEY")
-		if key == "" {
-			key = "<insert_api_key_here>"
-		}
-		opts = append(opts, genai.ProviderOptionAPIKey(key))
-	}
-	if fn != nil {
-		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
-	}
-	c, err := anthropic.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 // modelsMeta is the same as in client.go.
 type modelsData struct {
 	Models map[string]modelData `json:"models"`
@@ -975,71 +950,9 @@ func (f anthropicRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, erro
 	return f(r)
 }
 
-func streamErrorClient(t *testing.T) *anthropic.Client {
-	const body = "event: message_start\n" +
-		"data: {\"type\":\"message_start\",\"message\":{\"role\":\"assistant\"}}\n\n" +
-		"event: content_block_start\n" +
-		"data: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"partial\"}}\n\n" +
-		"data: {\"type\":\"error\",\n" +
-		"data: \"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"},\"request_id\":\"req_stream\"}\n" +
-		"event: error\n\n" +
-		"event: content_block_delta\n" +
-		"data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"unexpected\"}}\n\n"
-	c, err := anthropic.New(t.Context(), genai.ProviderOptionAPIKey("test"),
-		genai.ProviderOptionModel("claude-haiku-4-5-20251001"),
-		genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
-			return anthropicRoundTripFunc(func(r *http.Request) (*http.Response, error) {
-				if r.Method != http.MethodPost || r.URL.Path != "/v1/messages" {
-					return nil, fmt.Errorf("unexpected request: %s %s", r.Method, r.URL)
-				}
-				return &http.Response{
-					StatusCode: http.StatusOK,
-					Header:     http.Header{"Content-Type": {"text/event-stream"}},
-					Body:       io.NopCloser(strings.NewReader(body)),
-				}, nil
-			})
-		}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	internaltest.CleanupCloser(t, c)
-	return c
-}
-
 type pageExchange struct {
 	query string
 	body  string
-}
-
-func paginationClient(t *testing.T, path string, pages []pageExchange) *anthropic.Client {
-	c, err := anthropic.New(t.Context(), genai.ProviderOptionAPIKey("test"),
-		genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
-			return anthropicRoundTripFunc(func(r *http.Request) (*http.Response, error) {
-				if len(pages) == 0 {
-					return nil, fmt.Errorf("unexpected request: %s", r.URL)
-				}
-				p := pages[0]
-				pages = pages[1:]
-				if r.Method != http.MethodGet || r.URL.Path != path || r.URL.RawQuery != p.query {
-					return nil, fmt.Errorf("request = %s %s, want GET %s?%s", r.Method, r.URL, path, p.query)
-				}
-				return &http.Response{
-					StatusCode: http.StatusOK,
-					Header:     http.Header{"Content-Type": {"application/json"}},
-					Body:       io.NopCloser(strings.NewReader(p.body)),
-				}, nil
-			})
-		}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	internaltest.CleanupCloser(t, c)
-	t.Cleanup(func() {
-		if len(pages) != 0 {
-			t.Errorf("%d page requests were skipped", len(pages))
-		}
-	})
-	return c
 }
 
 func TestThinking(t *testing.T) {
@@ -1080,6 +993,93 @@ func TestThinking(t *testing.T) {
 			t.Fatal("accepted insufficient output budget")
 		}
 	})
+}
+
+func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
+	hasAPIKey := false
+	for _, opt := range opts {
+		if _, ok := opt.(genai.ProviderOptionAPIKey); ok {
+			hasAPIKey = true
+			break
+		}
+	}
+	if !hasAPIKey {
+		key := internaltest.GetEnv("ANTHROPIC_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		opts = append(opts, genai.ProviderOptionAPIKey(key))
+	}
+	if fn != nil {
+		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
+	}
+	c, err := anthropic.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
+}
+
+func streamErrorClient(t *testing.T) *anthropic.Client {
+	const body = "event: message_start\n" +
+		"data: {\"type\":\"message_start\",\"message\":{\"role\":\"assistant\"}}\n\n" +
+		"event: content_block_start\n" +
+		"data: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"partial\"}}\n\n" +
+		"data: {\"type\":\"error\",\n" +
+		"data: \"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"},\"request_id\":\"req_stream\"}\n" +
+		"event: error\n\n" +
+		"event: content_block_delta\n" +
+		"data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"unexpected\"}}\n\n"
+	c, err := anthropic.New(t.Context(), genai.ProviderOptionAPIKey("test"),
+		genai.ProviderOptionModel("claude-haiku-4-5-20251001"),
+		genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+			return anthropicRoundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if r.Method != http.MethodPost || r.URL.Path != "/v1/messages" {
+					return nil, fmt.Errorf("unexpected request: %s %s", r.Method, r.URL)
+				}
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": {"text/event-stream"}},
+					Body:       io.NopCloser(strings.NewReader(body)),
+				}, nil
+			})
+		}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	internaltest.CleanupCloser(t, c)
+	return c
+}
+
+func paginationClient(t *testing.T, path string, pages []pageExchange) *anthropic.Client {
+	c, err := anthropic.New(t.Context(), genai.ProviderOptionAPIKey("test"),
+		genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+			return anthropicRoundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if len(pages) == 0 {
+					return nil, fmt.Errorf("unexpected request: %s", r.URL)
+				}
+				p := pages[0]
+				pages = pages[1:]
+				if r.Method != http.MethodGet || r.URL.Path != path || r.URL.RawQuery != p.query {
+					return nil, fmt.Errorf("request = %s %s, want GET %s?%s", r.Method, r.URL, path, p.query)
+				}
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": {"application/json"}},
+					Body:       io.NopCloser(strings.NewReader(p.body)),
+				}, nil
+			})
+		}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	internaltest.CleanupCloser(t, c)
+	t.Cleanup(func() {
+		if len(pages) != 0 {
+			t.Errorf("%d page requests were skipped", len(pages))
+		}
+	})
+	return c
 }
 
 // getSmitheryServiceToken exchanges a Smithery API key for a scoped service

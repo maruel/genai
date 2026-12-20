@@ -219,7 +219,7 @@ func DownloadRelease(ctx context.Context, hc *http.Client, cache, version string
 		ollamaexe = filepath.Join(cache, "bin", "ollama"+execSuffix)
 	}
 	if _, err := os.Stat(ollamaexe); err == nil {
-		cmd := exec.CommandContext(ctx, ollamaexe, "--version") //nolint:gosec // Version probe of the executable in the caller-owned cache.
+		cmd := exec.CommandContext(ctx, ollamaexe, "--version")
 		cmd.Env = append(os.Environ(), "OLLAMA_HOST=http://127.0.0.1:0")
 		if out, err2 := cmd.CombinedOutput(); err2 == nil {
 			re := regexp.MustCompile(`client version is (\d+\.\d+.\d+)`)

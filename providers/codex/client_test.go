@@ -27,117 +27,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
-	rec := internaltest.NewSubprocessRecorder(t, name, "codex", sanitizeCodexFixtureLine)
-	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
-	c, err := New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return c
-}
-
-func newOutputClient(t *testing.T, lines ...string) *Client {
-	starter := genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
-		return func(_ context.Context, _ []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
-			pr, pw := io.Pipe()
-			go func() { _, _ = io.Copy(io.Discard, pr) }()
-			return pw, io.NopCloser(strings.NewReader(strings.Join(lines, "\n"))), func() error { return nil }, nil
-		}
-	})
-	c, err := New(t.Context(), starter)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return c
-}
-
-func sanitizeCodexFixtureLine(line []byte) ([]byte, error) {
-	var value any
-	if err := json.Unmarshal(line, &value, internal.RawNumbers); err != nil {
-		return nil, err
-	}
-	sanitizeCodexFixtureValue(value)
-	return json.Marshal(value)
-}
-
-func sanitizeCodexFixtureValue(value any) {
-	switch value := value.(type) {
-	case map[string]any:
-		delete(value, "installationId")
-		delete(value, "serverName")
-		for key, child := range value {
-			if path, ok := child.(string); ok {
-				value[key] = sanitizeHostHome(path)
-				continue
-			}
-			sanitizeCodexFixtureValue(child)
-		}
-	case []any:
-		for i, child := range value {
-			if path, ok := child.(string); ok {
-				value[i] = sanitizeHostHome(path)
-				continue
-			}
-			sanitizeCodexFixtureValue(child)
-		}
-	}
-}
-
-func sanitizeHostHome(value string) string {
-	for _, prefix := range []string{"/home/", "/Users/"} {
-		if !strings.HasPrefix(value, prefix) {
-			continue
-		}
-		rest := strings.TrimPrefix(value, prefix)
-		if i := strings.IndexByte(rest, '/'); i >= 0 {
-			return "$HOME" + rest[i:]
-		}
-	}
-	return value
-}
-
-func setupCodexSmokeHome(t testing.TB) (home, codexHome string) {
-	src := os.Getenv("CODEX_HOME")
-	if src == "" {
-		h, err := os.UserHomeDir()
-		if err != nil {
-			t.Fatalf("find user home: %v", err)
-		}
-		src = filepath.Join(h, ".codex")
-	}
-	home = t.TempDir()
-	codexHome = filepath.Join(home, ".codex")
-	if err := os.MkdirAll(codexHome, 0o700); err != nil {
-		t.Fatalf("create temp CODEX_HOME: %v", err)
-	}
-	for _, name := range []string{"auth.json", ".credentials.json", "config.toml"} {
-		copyCodexSmokeFile(t, src, codexHome, name)
-	}
-	t.Setenv("HOME", home)
-	t.Setenv("CODEX_HOME", codexHome)
-	return home, codexHome
-}
-
-func copyCodexSmokeFile(t testing.TB, src, dst, name string) {
-	data, err := os.ReadFile(filepath.Join(src, name)) //nolint:gosec // Test-owned path.
-	if os.IsNotExist(err) {
-		return
-	}
-	if err != nil {
-		t.Fatalf("read Codex %s: %v", name, err)
-	}
-	if err := os.WriteFile(filepath.Join(dst, name), data, 0o600); err != nil { //nolint:gosec // Test-owned path.
-		t.Fatalf("write temp Codex %s: %v", name, err)
-	}
-}
-
 func TestSanitizeCodexFixtureLine(t *testing.T) {
 	t.Parallel()
 
@@ -531,5 +420,116 @@ func TestAccumulateUsageContext(t *testing.T) {
 	})
 	if u.ContextTokens != 15255 || u.ContextWindow != 475000 {
 		t.Errorf("context usage: got %d/%d, want 15255/475000", u.ContextTokens, u.ContextWindow)
+	}
+}
+
+func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
+	rec := internaltest.NewSubprocessRecorder(t, name, "codex", sanitizeCodexFixtureLine)
+	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
+	c, err := New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c
+}
+
+func newOutputClient(t *testing.T, lines ...string) *Client {
+	starter := genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
+		return func(_ context.Context, _ []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
+			pr, pw := io.Pipe()
+			go func() { _, _ = io.Copy(io.Discard, pr) }()
+			return pw, io.NopCloser(strings.NewReader(strings.Join(lines, "\n"))), func() error { return nil }, nil
+		}
+	})
+	c, err := New(t.Context(), starter)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c
+}
+
+func sanitizeCodexFixtureLine(line []byte) ([]byte, error) {
+	var value any
+	if err := json.Unmarshal(line, &value, internal.RawNumbers); err != nil {
+		return nil, err
+	}
+	sanitizeCodexFixtureValue(value)
+	return json.Marshal(value)
+}
+
+func sanitizeCodexFixtureValue(value any) {
+	switch value := value.(type) {
+	case map[string]any:
+		delete(value, "installationId")
+		delete(value, "serverName")
+		for key, child := range value {
+			if path, ok := child.(string); ok {
+				value[key] = sanitizeHostHome(path)
+				continue
+			}
+			sanitizeCodexFixtureValue(child)
+		}
+	case []any:
+		for i, child := range value {
+			if path, ok := child.(string); ok {
+				value[i] = sanitizeHostHome(path)
+				continue
+			}
+			sanitizeCodexFixtureValue(child)
+		}
+	}
+}
+
+func sanitizeHostHome(value string) string {
+	for _, prefix := range []string{"/home/", "/Users/"} {
+		if !strings.HasPrefix(value, prefix) {
+			continue
+		}
+		rest := strings.TrimPrefix(value, prefix)
+		if i := strings.IndexByte(rest, '/'); i >= 0 {
+			return "$HOME" + rest[i:]
+		}
+	}
+	return value
+}
+
+func setupCodexSmokeHome(t testing.TB) (home, codexHome string) {
+	src := os.Getenv("CODEX_HOME")
+	if src == "" {
+		h, err := os.UserHomeDir()
+		if err != nil {
+			t.Fatalf("find user home: %v", err)
+		}
+		src = filepath.Join(h, ".codex")
+	}
+	home = t.TempDir()
+	codexHome = filepath.Join(home, ".codex")
+	if err := os.MkdirAll(codexHome, 0o700); err != nil {
+		t.Fatalf("create temp CODEX_HOME: %v", err)
+	}
+	for _, name := range []string{"auth.json", ".credentials.json", "config.toml"} {
+		copyCodexSmokeFile(t, src, codexHome, name)
+	}
+	t.Setenv("HOME", home)
+	t.Setenv("CODEX_HOME", codexHome)
+	return home, codexHome
+}
+
+func copyCodexSmokeFile(t testing.TB, src, dst, name string) {
+	data, err := os.ReadFile(filepath.Join(src, name)) //nolint:gosec // Test-owned path.
+	if os.IsNotExist(err) {
+		return
+	}
+	if err != nil {
+		t.Fatalf("read Codex %s: %v", name, err)
+	}
+	if err := os.WriteFile(filepath.Join(dst, name), data, 0o600); err != nil { //nolint:gosec // Test-owned path.
+		t.Fatalf("write temp Codex %s: %v", name, err)
 	}
 }

@@ -365,49 +365,6 @@ func (i *InjectInputTranscriptionOptions) Unwrap() genai.Provider {
 	return i.Provider
 }
 
-// mergeGenOptions returns base with injected merged in.
-//
-// Injected options of a type absent from base are appended. For a type already in base, injected fills only
-// the fields left unset in base so caller-supplied values win. base is not mutated.
-func mergeGenOptions(base, injected []genai.GenOption) []genai.GenOption {
-	if len(injected) == 0 {
-		return base
-	}
-	out := slices.Clone(base)
-	for _, inj := range injected {
-		t := reflect.TypeOf(inj)
-		idx := slices.IndexFunc(out, func(o genai.GenOption) bool { return reflect.TypeOf(o) == t })
-		if idx == -1 {
-			out = append(out, inj)
-			continue
-		}
-		if merged := fillUnset(out[idx], inj); merged != nil {
-			out[idx] = merged
-		}
-	}
-	return out
-}
-
-// fillUnset returns a copy of dst with src's non-zero fields filling dst's zero fields.
-//
-// It returns nil when the options are not pointers to the same struct type, in which case dst is kept as-is.
-func fillUnset(dst, src genai.GenOption) genai.GenOption {
-	dv, sv := reflect.ValueOf(dst), reflect.ValueOf(src)
-	if dv.Kind() != reflect.Pointer || sv.Kind() != reflect.Pointer || dv.IsNil() || sv.IsNil() ||
-		dv.Elem().Kind() != reflect.Struct || dv.Elem().Type() != sv.Elem().Type() {
-		return nil
-	}
-	out := reflect.New(dv.Elem().Type())
-	out.Elem().Set(dv.Elem())
-	ov, svElem := out.Elem(), sv.Elem()
-	for i := range ov.NumField() {
-		if ov.Field(i).CanSet() && ov.Field(i).IsZero() && !svElem.Field(i).IsZero() {
-			ov.Field(i).Set(svElem.Field(i))
-		}
-	}
-	return out.Interface().(genai.GenOption) //nolint:forcetypeassert // The value was constructed by this test helper.
-}
-
 // RetryOnRateLimit wraps a provider to retry without FallbackOpts when a rate
 // limit error is encountered. This is useful for flex-tier processing where
 // rate limits can be worked around by falling back to default tier.
@@ -444,16 +401,6 @@ func (r *RetryOnRateLimit) GenStream(ctx context.Context, msgs genai.Messages, o
 // Unwrap returns the wrapped provider.
 func (r *RetryOnRateLimit) Unwrap() genai.Provider {
 	return r.Provider
-}
-
-func isRateLimited(err error) bool {
-	if herr, ok := errors.AsType[*httpjson.Error](err); ok {
-		if herr.StatusCode == http.StatusTooManyRequests || herr.StatusCode == http.StatusInternalServerError {
-			return true
-		}
-	}
-	// OpenAI sometimes returns rate limits as 400 with code "rate_limit_exceeded".
-	return strings.Contains(err.Error(), "rate_limit_exceeded")
 }
 
 // HideHTTPCode hides specific HTTP error codes from the reply.
@@ -584,6 +531,59 @@ func ChatErrors(t testing.TB, p genai.Provider) iter.Seq2[string, error] {
 		_, err := finish()
 		yield("GenStream", err)
 	}
+}
+
+// mergeGenOptions returns base with injected merged in.
+//
+// Injected options of a type absent from base are appended. For a type already in base, injected fills only
+// the fields left unset in base so caller-supplied values win. base is not mutated.
+func mergeGenOptions(base, injected []genai.GenOption) []genai.GenOption {
+	if len(injected) == 0 {
+		return base
+	}
+	out := slices.Clone(base)
+	for _, inj := range injected {
+		t := reflect.TypeOf(inj)
+		idx := slices.IndexFunc(out, func(o genai.GenOption) bool { return reflect.TypeOf(o) == t })
+		if idx == -1 {
+			out = append(out, inj)
+			continue
+		}
+		if merged := fillUnset(out[idx], inj); merged != nil {
+			out[idx] = merged
+		}
+	}
+	return out
+}
+
+// fillUnset returns a copy of dst with src's non-zero fields filling dst's zero fields.
+//
+// It returns nil when the options are not pointers to the same struct type, in which case dst is kept as-is.
+func fillUnset(dst, src genai.GenOption) genai.GenOption {
+	dv, sv := reflect.ValueOf(dst), reflect.ValueOf(src)
+	if dv.Kind() != reflect.Pointer || sv.Kind() != reflect.Pointer || dv.IsNil() || sv.IsNil() ||
+		dv.Elem().Kind() != reflect.Struct || dv.Elem().Type() != sv.Elem().Type() {
+		return nil
+	}
+	out := reflect.New(dv.Elem().Type())
+	out.Elem().Set(dv.Elem())
+	ov, svElem := out.Elem(), sv.Elem()
+	for i := range ov.NumField() {
+		if ov.Field(i).CanSet() && ov.Field(i).IsZero() && !svElem.Field(i).IsZero() {
+			ov.Field(i).Set(svElem.Field(i))
+		}
+	}
+	return out.Interface().(genai.GenOption) //nolint:forcetypeassert // The value was constructed by this test helper.
+}
+
+func isRateLimited(err error) bool {
+	if herr, ok := errors.AsType[*httpjson.Error](err); ok {
+		if herr.StatusCode == http.StatusTooManyRequests || herr.StatusCode == http.StatusInternalServerError {
+			return true
+		}
+	}
+	// OpenAI sometimes returns rate limits as 400 with code "rate_limit_exceeded".
+	return strings.Contains(err.Error(), "rate_limit_exceeded")
 }
 
 // envMode parses the RECORD environment variable.

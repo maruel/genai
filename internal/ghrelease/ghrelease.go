@@ -46,43 +46,6 @@ func DownloadFile(ctx context.Context, hc *http.Client, url, dst string) error {
 	return err
 }
 
-// doGet performs an HTTP GET with optional GITHUB_TOKEN auth and validates
-// the response status.
-func doGet(ctx context.Context, hc *http.Client, url string) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := doGitHub(hc, req)
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode != http.StatusOK {
-		_ = resp.Body.Close()
-		return nil, fmt.Errorf("unexpected http status code %d", resp.StatusCode)
-	}
-	return resp, nil
-}
-
-// doGitHub sends req with GITHUB_TOKEN authentication when configured. A
-// rejected token is retried without authentication, so a stale local token
-// does not block downloads of public GitHub releases.
-func doGitHub(hc *http.Client, req *http.Request) (*http.Response, error) {
-	token := os.Getenv("GITHUB_TOKEN")
-	if token == "" {
-		return hc.Do(req)
-	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := hc.Do(req)
-	if err != nil || resp.StatusCode != http.StatusUnauthorized {
-		return resp, err
-	}
-	_ = resp.Body.Close()
-	retry := req.Clone(req.Context())
-	retry.Header.Del("Authorization")
-	return hc.Do(retry)
-}
-
 // apiBaseURL is the GitHub API base URL.
 const apiBaseURL = "https://api.github.com"
 
@@ -118,36 +81,6 @@ func GetRelease(ctx context.Context, hc *http.Client, owner, repo, tag string) (
 func GetLatestRelease(ctx context.Context, hc *http.Client, owner, repo string) (*Release, error) {
 	u := apiBaseURL + "/repos/" + owner + "/" + repo + "/releases/latest"
 	return getRelease(ctx, hc, u, owner, repo, "latest")
-}
-
-func getRelease(ctx context.Context, hc *http.Client, u, owner, repo, label string) (*Release, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Accept", "application/json")
-	resp, err := doGitHub(hc, req)
-	if err != nil {
-		return nil, err
-	}
-	b, err := io.ReadAll(resp.Body)
-	if err2 := resp.Body.Close(); err == nil {
-		err = err2
-	}
-	if err != nil {
-		return nil, fmt.Errorf("failed to get %s %s/%s release: %w", label, owner, repo, err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("failed to get %s %s/%s release: http %d: %s", label, owner, repo, resp.StatusCode, string(b))
-	}
-	var release Release
-	if err := json.Unmarshal(b, &release); err != nil {
-		return nil, fmt.Errorf("failed to get %s %s/%s release: %w", label, owner, repo, err)
-	}
-	if release.TagName == "" {
-		return nil, fmt.Errorf("failed to get %s %s/%s release: got %s", label, owner, repo, string(b))
-	}
-	return &release, nil
 }
 
 // ExtractArchive extracts files from archivePath into dstDir.
@@ -248,6 +181,73 @@ func DownloadAndExtract(ctx context.Context, hc *http.Client, url, dstDir string
 	default:
 		return fmt.Errorf("unsupported archive format in url: %s", url)
 	}
+}
+
+// doGet performs an HTTP GET with optional GITHUB_TOKEN auth and validates
+// the response status.
+func doGet(ctx context.Context, hc *http.Client, url string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := doGitHub(hc, req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		_ = resp.Body.Close()
+		return nil, fmt.Errorf("unexpected http status code %d", resp.StatusCode)
+	}
+	return resp, nil
+}
+
+// doGitHub sends req with GITHUB_TOKEN authentication when configured. A
+// rejected token is retried without authentication, so a stale local token
+// does not block downloads of public GitHub releases.
+func doGitHub(hc *http.Client, req *http.Request) (*http.Response, error) {
+	token := os.Getenv("GITHUB_TOKEN")
+	if token == "" {
+		return hc.Do(req)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := hc.Do(req)
+	if err != nil || resp.StatusCode != http.StatusUnauthorized {
+		return resp, err
+	}
+	_ = resp.Body.Close()
+	retry := req.Clone(req.Context())
+	retry.Header.Del("Authorization")
+	return hc.Do(retry)
+}
+
+func getRelease(ctx context.Context, hc *http.Client, u, owner, repo, label string) (*Release, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	resp, err := doGitHub(hc, req)
+	if err != nil {
+		return nil, err
+	}
+	b, err := io.ReadAll(resp.Body)
+	if err2 := resp.Body.Close(); err == nil {
+		err = err2
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to get %s %s/%s release: %w", label, owner, repo, err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("failed to get %s %s/%s release: http %d: %s", label, owner, repo, resp.StatusCode, string(b))
+	}
+	var release Release
+	if err := json.Unmarshal(b, &release); err != nil {
+		return nil, fmt.Errorf("failed to get %s %s/%s release: %w", label, owner, repo, err)
+	}
+	if release.TagName == "" {
+		return nil, fmt.Errorf("failed to get %s %s/%s release: got %s", label, owner, repo, string(b))
+	}
+	return &release, nil
 }
 
 func extractZip(archivePath, dstDir string, wantedFiles []string, preserveDir bool) error {

@@ -248,22 +248,6 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return resp.ToModels(), nil
 }
 
-// flux2Rank returns a quality rank for FLUX.2 image models, or 0 for non-FLUX.2 models.
-//
-// max=3, pro=2, flex/dev=1.
-func flux2Rank(id string) int {
-	if !strings.HasPrefix(id, "black-forest-labs/FLUX.2") {
-		return 0
-	}
-	if strings.Contains(id, "-max") {
-		return 3
-	}
-	if strings.Contains(id, "-pro") {
-		return 2
-	}
-	return 1
-}
-
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
 func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
@@ -397,6 +381,22 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 			}
 			return u, l, finalErr
 		}
+}
+
+// flux2Rank returns a quality rank for FLUX.2 image models, or 0 for non-FLUX.2 models.
+//
+// max=3, pro=2, flex/dev=1.
+func flux2Rank(id string) int {
+	if !strings.HasPrefix(id, "black-forest-labs/FLUX.2") {
+		return 0
+	}
+	if strings.Contains(id, "-max") {
+		return 3
+	}
+	if strings.Contains(id, "-pro") {
+		return 2
+	}
+	return 1
 }
 
 func processHeaders(h http.Header) []genai.RateLimit {

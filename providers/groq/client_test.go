@@ -34,24 +34,6 @@ import (
 	"github.com/maruel/roundtrippers"
 )
 
-func getClientInner(t *testing.T, opts []genai.ProviderOption, fn func(http.RoundTripper) http.RoundTripper) (genai.Provider, error) {
-	if !slices.ContainsFunc(opts, func(o genai.ProviderOption) bool { _, ok := o.(genai.ProviderOptionAPIKey); return ok }) {
-		key := internaltest.GetEnv("GROQ_API_KEY")
-		if key == "" {
-			key = "<insert_api_key_here>"
-		}
-		opts = append(opts, genai.ProviderOptionAPIKey(key))
-	}
-	if fn != nil {
-		opts = append(opts, genai.ProviderOptionTransportWrapper(fn))
-	}
-	c, err := groq.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -322,6 +304,120 @@ func TestClient(t *testing.T) {
 	})
 }
 
+type groqRoundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f groqRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+type blockedAudioSource struct {
+	reader                     *strings.Reader
+	started, release, readDone chan struct{}
+	maxRead                    int
+	reads                      atomic.Int32
+}
+
+func (s *blockedAudioSource) Read(b []byte) (int, error) {
+	first := s.reads.Add(1) == 1
+	if first {
+		close(s.started)
+		<-s.release
+	}
+	if s.maxRead != 0 && len(b) > s.maxRead {
+		b = b[:s.maxRead]
+	}
+	n, err := s.reader.Read(b)
+	if first {
+		close(s.readDone)
+	}
+	return n, err
+}
+
+func (s *blockedAudioSource) Seek(offset int64, whence int) (int64, error) {
+	return s.reader.Seek(offset, whence)
+}
+
+type transcriptionTransport struct {
+	target    string
+	transport http.RoundTripper
+}
+
+func (t transcriptionTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	u, err := url.Parse(t.target)
+	if err != nil {
+		return nil, err
+	}
+	r = r.Clone(r.Context())
+	r.URL.Scheme, r.URL.Host = u.Scheme, u.Host
+	return t.transport.RoundTrip(r)
+}
+
+type handleGroqReasoning struct {
+	genai.Provider
+
+	opt genai.EffortLevel
+}
+
+func (h *handleGroqReasoning) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
+	opts = append(opts, h.opt)
+	return h.Provider.GenSync(ctx, msgs, opts...)
+}
+
+func (h *handleGroqReasoning) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
+	opts = append(opts, h.opt)
+	return h.Provider.GenStream(ctx, msgs, opts...)
+}
+
+func (h *handleGroqReasoning) Unwrap() genai.Provider {
+	return h.Provider
+}
+
+func TestChatRequest(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Init", func(t *testing.T) {
+		t.Parallel()
+
+		for _, tc := range []struct {
+			model string
+			level genai.EffortLevel
+			want  groq.ReasoningEffort
+		}{
+			{"qwen/qwen3.8-27b", genai.EffortOff, groq.ReasoningEffortNone},
+			{"meta-llama/muse-spark-open", genai.EffortMax, groq.ReasoningEffortXHigh},
+			{"qwen/qwen3-32b", genai.EffortHigh, groq.ReasoningEffortDefault},
+		} {
+			t.Run(tc.model, func(t *testing.T) {
+				t.Parallel()
+
+				var r groq.ChatRequest
+				if err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, tc.model, tc.level, genai.IncludeReasoning); err != nil {
+					t.Fatal(err)
+				}
+				if r.ReasoningEffort != tc.want || r.ReasoningFormat != groq.ReasoningFormatParsed {
+					t.Fatalf("thinking: %q, %q", r.ReasoningEffort, r.ReasoningFormat)
+				}
+			})
+		}
+	})
+}
+
+func getClientInner(t *testing.T, opts []genai.ProviderOption, fn func(http.RoundTripper) http.RoundTripper) (genai.Provider, error) {
+	if !slices.ContainsFunc(opts, func(o genai.ProviderOption) bool { _, ok := o.(genai.ProviderOptionAPIKey); return ok }) {
+		key := internaltest.GetEnv("GROQ_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		opts = append(opts, genai.ProviderOptionAPIKey(key))
+	}
+	if fn != nil {
+		opts = append(opts, genai.ProviderOptionTransportWrapper(fn))
+	}
+	c, err := groq.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
+}
+
 func testClientTranscriptionUpload(t *testing.T) {
 	t.Parallel()
 	t.Run("valid", func(t *testing.T) {
@@ -550,102 +646,6 @@ func testTranscriptionCancelUpload(t *testing.T) {
 		}
 		if _, err := reopen(); !errors.Is(err, io.ErrClosedPipe) {
 			t.Errorf("reopened finished source: %v", err)
-		}
-	})
-}
-
-type groqRoundTripFunc func(*http.Request) (*http.Response, error)
-
-func (f groqRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
-
-type blockedAudioSource struct {
-	reader                     *strings.Reader
-	started, release, readDone chan struct{}
-	maxRead                    int
-	reads                      atomic.Int32
-}
-
-func (s *blockedAudioSource) Read(b []byte) (int, error) {
-	first := s.reads.Add(1) == 1
-	if first {
-		close(s.started)
-		<-s.release
-	}
-	if s.maxRead != 0 && len(b) > s.maxRead {
-		b = b[:s.maxRead]
-	}
-	n, err := s.reader.Read(b)
-	if first {
-		close(s.readDone)
-	}
-	return n, err
-}
-
-func (s *blockedAudioSource) Seek(offset int64, whence int) (int64, error) {
-	return s.reader.Seek(offset, whence)
-}
-
-type transcriptionTransport struct {
-	target    string
-	transport http.RoundTripper
-}
-
-func (t transcriptionTransport) RoundTrip(r *http.Request) (*http.Response, error) {
-	u, err := url.Parse(t.target)
-	if err != nil {
-		return nil, err
-	}
-	r = r.Clone(r.Context())
-	r.URL.Scheme, r.URL.Host = u.Scheme, u.Host
-	return t.transport.RoundTrip(r)
-}
-
-type handleGroqReasoning struct {
-	genai.Provider
-
-	opt genai.EffortLevel
-}
-
-func (h *handleGroqReasoning) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
-	opts = append(opts, h.opt)
-	return h.Provider.GenSync(ctx, msgs, opts...)
-}
-
-func (h *handleGroqReasoning) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
-	opts = append(opts, h.opt)
-	return h.Provider.GenStream(ctx, msgs, opts...)
-}
-
-func (h *handleGroqReasoning) Unwrap() genai.Provider {
-	return h.Provider
-}
-
-func TestChatRequest(t *testing.T) {
-	t.Parallel()
-
-	t.Run("Init", func(t *testing.T) {
-		t.Parallel()
-
-		for _, tc := range []struct {
-			model string
-			level genai.EffortLevel
-			want  groq.ReasoningEffort
-		}{
-			{"qwen/qwen3.8-27b", genai.EffortOff, groq.ReasoningEffortNone},
-			{"meta-llama/muse-spark-open", genai.EffortMax, groq.ReasoningEffortXHigh},
-			{"qwen/qwen3-32b", genai.EffortHigh, groq.ReasoningEffortDefault},
-		} {
-			t.Run(tc.model, func(t *testing.T) {
-				t.Parallel()
-
-				var r groq.ChatRequest
-				if err := r.Init(genai.Messages{genai.NewTextMessage("hello")}, tc.model, tc.level, genai.IncludeReasoning); err != nil {
-					t.Fatal(err)
-				}
-				if r.ReasoningEffort != tc.want || r.ReasoningFormat != groq.ReasoningFormatParsed {
-					t.Fatalf("thinking: %q, %q", r.ReasoningEffort, r.ReasoningFormat)
-				}
-			})
 		}
 	})
 }

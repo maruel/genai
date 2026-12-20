@@ -167,97 +167,6 @@ type callOpts struct {
 	extraArgs          []string
 }
 
-// parseOpts collects the call options from the process settings p and the
-// generic genai options.
-func parseOpts(p *ProviderOption, opts []genai.GenOption) (callOpts, error) {
-	co := callOpts{
-		tools:              slices.Clone(p.Tools),
-		skills:             p.Skills,
-		projSettings:       p.ProjectSettings,
-		maxBudgetUSD:       p.MaxBudgetUSD,
-		permissionMode:     p.PermissionMode,
-		controlHandler:     p.ControlHandler,
-		sessionPersistence: p.SessionPersistence,
-		extraArgs:          p.ExtraArgs,
-	}
-	if p.DangerouslySkipPermissions {
-		co.permissionMode = PermissionModeBypassPermissions
-	}
-	var unsupported []string
-	var webTools []string
-	for _, opt := range opts {
-		if err := opt.Validate(); err != nil {
-			return callOpts{}, err
-		}
-		switch v := opt.(type) {
-		case genai.EffortLevel:
-			switch v {
-			case "":
-			case genai.EffortOff, genai.EffortMinimal, genai.EffortLow:
-				co.effort = EffortLow
-			case genai.EffortMedium:
-				co.effort = EffortMedium
-			case genai.EffortHigh:
-				co.effort = EffortHigh
-			case genai.EffortXHigh:
-				co.effort = EffortXHigh
-			case genai.EffortMax:
-				co.effort = EffortMax
-			default:
-				return callOpts{}, &base.ErrNotSupported{Options: []string{"EffortLevel"}}
-			}
-		case genai.ReasoningOutput:
-			co.progressSummaries = true
-		case *genai.GenOptionText:
-			co.systemPrompt = v.SystemPrompt
-			if v.Temperature != 0 {
-				unsupported = append(unsupported, "GenOptionText.Temperature")
-			}
-			if v.TopP != 0 {
-				unsupported = append(unsupported, "GenOptionText.TopP")
-			}
-			if v.MaxTokens != 0 {
-				unsupported = append(unsupported, "GenOptionText.MaxTokens")
-			}
-			if v.TopLogprobs != 0 {
-				unsupported = append(unsupported, "GenOptionText.TopLogprobs")
-			}
-			if v.TopK != 0 {
-				unsupported = append(unsupported, "GenOptionText.TopK")
-			}
-			if len(v.Stop) != 0 {
-				unsupported = append(unsupported, "GenOptionText.Stop")
-			}
-			if v.ReplyAsJSON {
-				unsupported = append(unsupported, "GenOptionText.ReplyAsJSON")
-			}
-			if v.DecodeAs != nil {
-				unsupported = append(unsupported, "GenOptionText.DecodeAs")
-			}
-		case genai.GenOptionSeed:
-			unsupported = append(unsupported, "GenOptionSeed")
-		case *genai.GenOptionTools:
-			unsupported = append(unsupported, "GenOptionTools")
-		case *genai.GenOptionWeb:
-			if v.Search {
-				webTools = append(webTools, "WebSearch")
-			}
-			if v.Search || v.Fetch {
-				webTools = append(webTools, "WebFetch")
-			}
-		default:
-			return callOpts{}, fmt.Errorf("unsupported option %T", opt)
-		}
-	}
-	if len(webTools) > 0 {
-		co.tools = append(co.tools, webTools...)
-	}
-	if len(unsupported) != 0 {
-		return co, &base.ErrNotSupported{Options: unsupported}
-	}
-	return co, nil
-}
-
 // sessionIDKey is the key used in Reply.Opaque to carry session IDs.
 const sessionIDKey = "session_id"
 
@@ -274,7 +183,7 @@ func (e *cmdExecutor) start(ctx context.Context, args []string) (io.WriteCloser,
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("create temp dir: %w", err)
 	}
-	cmd := exec.CommandContext(ctx, e.bin, args...) //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
+	cmd := exec.CommandContext(ctx, e.bin, args...)
 	cmd.Dir = dir
 	// Unset CLAUDECODE so that claude can be launched even when the caller is
 	// itself running inside a Claude Code session (nested session guard).
@@ -309,14 +218,6 @@ func (e *cmdExecutor) start(ctx context.Context, args []string) (io.WriteCloser,
 	return stdin, stdout, func() error {
 		return errors.Join(cmd.Wait(), os.RemoveAll(dir))
 	}, nil
-}
-
-// newScanner wraps an io.ReadCloser in a bufio.Scanner sized for the
-// stream-json protocol (lines up to 32 MB for base64-encoded images).
-func newScanner(r io.Reader) *bufio.Scanner {
-	sc := bufio.NewScanner(r)
-	sc.Buffer(make([]byte, 1<<20), 32<<20) // 1 MB initial, 32 MB max
-	return sc
 }
 
 // Client is a genai provider that delegates to the local `claude` CLI.
@@ -416,7 +317,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, c.bin, "--version") //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
+	cmd := exec.CommandContext(ctx, c.bin, "--version")
 	out, err := cmd.Output()
 	if err != nil {
 		return fmt.Errorf("claude --version: %w", err)
@@ -826,6 +727,105 @@ func (c *Client) ensureBin() error {
 		c.exec = s
 	})
 	return c.binErr
+}
+
+// parseOpts collects the call options from the process settings p and the
+// generic genai options.
+func parseOpts(p *ProviderOption, opts []genai.GenOption) (callOpts, error) {
+	co := callOpts{
+		tools:              slices.Clone(p.Tools),
+		skills:             p.Skills,
+		projSettings:       p.ProjectSettings,
+		maxBudgetUSD:       p.MaxBudgetUSD,
+		permissionMode:     p.PermissionMode,
+		controlHandler:     p.ControlHandler,
+		sessionPersistence: p.SessionPersistence,
+		extraArgs:          p.ExtraArgs,
+	}
+	if p.DangerouslySkipPermissions {
+		co.permissionMode = PermissionModeBypassPermissions
+	}
+	var unsupported []string
+	var webTools []string
+	for _, opt := range opts {
+		if err := opt.Validate(); err != nil {
+			return callOpts{}, err
+		}
+		switch v := opt.(type) {
+		case genai.EffortLevel:
+			switch v {
+			case "":
+			case genai.EffortOff, genai.EffortMinimal, genai.EffortLow:
+				co.effort = EffortLow
+			case genai.EffortMedium:
+				co.effort = EffortMedium
+			case genai.EffortHigh:
+				co.effort = EffortHigh
+			case genai.EffortXHigh:
+				co.effort = EffortXHigh
+			case genai.EffortMax:
+				co.effort = EffortMax
+			default:
+				return callOpts{}, &base.ErrNotSupported{Options: []string{"EffortLevel"}}
+			}
+		case genai.ReasoningOutput:
+			co.progressSummaries = true
+		case *genai.GenOptionText:
+			co.systemPrompt = v.SystemPrompt
+			if v.Temperature != 0 {
+				unsupported = append(unsupported, "GenOptionText.Temperature")
+			}
+			if v.TopP != 0 {
+				unsupported = append(unsupported, "GenOptionText.TopP")
+			}
+			if v.MaxTokens != 0 {
+				unsupported = append(unsupported, "GenOptionText.MaxTokens")
+			}
+			if v.TopLogprobs != 0 {
+				unsupported = append(unsupported, "GenOptionText.TopLogprobs")
+			}
+			if v.TopK != 0 {
+				unsupported = append(unsupported, "GenOptionText.TopK")
+			}
+			if len(v.Stop) != 0 {
+				unsupported = append(unsupported, "GenOptionText.Stop")
+			}
+			if v.ReplyAsJSON {
+				unsupported = append(unsupported, "GenOptionText.ReplyAsJSON")
+			}
+			if v.DecodeAs != nil {
+				unsupported = append(unsupported, "GenOptionText.DecodeAs")
+			}
+		case genai.GenOptionSeed:
+			unsupported = append(unsupported, "GenOptionSeed")
+		case *genai.GenOptionTools:
+			unsupported = append(unsupported, "GenOptionTools")
+		case *genai.GenOptionWeb:
+			if v.Search {
+				webTools = append(webTools, "WebSearch")
+			}
+			if v.Search || v.Fetch {
+				webTools = append(webTools, "WebFetch")
+			}
+		default:
+			return callOpts{}, fmt.Errorf("unsupported option %T", opt)
+		}
+	}
+	if len(webTools) > 0 {
+		co.tools = append(co.tools, webTools...)
+	}
+	if len(unsupported) != 0 {
+		return co, &base.ErrNotSupported{Options: unsupported}
+	}
+	return co, nil
+}
+
+// newScanner wraps an io.ReadCloser in a bufio.Scanner sized for the
+// stream-json protocol (lines up to 32 MB for base64-encoded images).
+func newScanner(r io.Reader) *bufio.Scanner {
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 1<<20), 32<<20) // 1 MB initial, 32 MB max
+	return sc
 }
 
 func handleControlRequest(ctx context.Context, w io.Writer, h ControlHandler, line []byte) error {

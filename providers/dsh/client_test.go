@@ -30,41 +30,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
-	rec := internaltest.NewSubprocessRecorder(t, name, "dsh", nil)
-	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
-	c, err := New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return c
-}
-
-func newOutputClient(t *testing.T, output string) *Client {
-	c, _ := newCaptureClient(t, output)
-	return c
-}
-
-func newCaptureClient(t *testing.T, output string, opts ...genai.ProviderOption) (*Client, *bytes.Buffer) {
-	var written bytes.Buffer
-	opts = append(opts, genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
-		return func(_ context.Context, _ []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
-			return nopWriteCloser{&written}, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
-		}
-	}))
-	c, err := New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return c, &written
-}
-
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -762,23 +727,6 @@ func TestGenOption(t *testing.T) {
 	})
 }
 
-func responseOutcome(t *testing.T, b *bytes.Buffer, id string) (outcome, optionID string) {
-	for line := range strings.SplitSeq(strings.TrimSpace(b.String()), "\n") {
-		var got struct {
-			ID     jsontext.Value               `json:"id"`
-			Result acp.PermissionResponseResult `json:"result"`
-		}
-		if err := json.Unmarshal([]byte(line), &got); err != nil {
-			t.Fatalf("unmarshal response: %v", err)
-		}
-		if string(got.ID) == id {
-			return string(got.Result.Outcome.Outcome), got.Result.Outcome.OptionID
-		}
-	}
-	t.Fatalf("response %s not found in %q", id, b.String())
-	return "", ""
-}
-
 type nopWriteCloser struct {
 	io.Writer
 }
@@ -812,4 +760,56 @@ func TestParseOpts(t *testing.T) {
 			})
 		}
 	})
+}
+
+func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {
+	rec := internaltest.NewSubprocessRecorder(t, name, "dsh", nil)
+	opts = append(opts, genai.ProviderOptionStarterWrapper(rec.Wrap))
+	c, err := New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c
+}
+
+func newOutputClient(t *testing.T, output string) *Client {
+	c, _ := newCaptureClient(t, output)
+	return c
+}
+
+func newCaptureClient(t *testing.T, output string, opts ...genai.ProviderOption) (*Client, *bytes.Buffer) {
+	var written bytes.Buffer
+	opts = append(opts, genai.ProviderOptionStarterWrapper(func(genai.Starter) genai.Starter {
+		return func(_ context.Context, _ []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
+			return nopWriteCloser{&written}, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
+		}
+	}))
+	c, err := New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return c, &written
+}
+
+func responseOutcome(t *testing.T, b *bytes.Buffer, id string) (outcome, optionID string) {
+	for line := range strings.SplitSeq(strings.TrimSpace(b.String()), "\n") {
+		var got struct {
+			ID     jsontext.Value               `json:"id"`
+			Result acp.PermissionResponseResult `json:"result"`
+		}
+		if err := json.Unmarshal([]byte(line), &got); err != nil {
+			t.Fatalf("unmarshal response: %v", err)
+		}
+		if string(got.ID) == id {
+			return string(got.Result.Outcome.Outcome), got.Result.Outcome.OptionID
+		}
+	}
+	t.Fatalf("response %s not found in %q", id, b.String())
+	return "", ""
 }

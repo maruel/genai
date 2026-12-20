@@ -268,17 +268,6 @@ func (c *Client) SystemOneRaw(ctx context.Context, in *SystemOneRequest, out *Sy
 	return nil
 }
 
-// systemOneURL escapes route components without encoding a configured model's separators.
-func systemOneURL(accountID string, parts ...string) string {
-	for i, p := range parts {
-		parts[i] = url.PathEscape(p)
-		if p == "." || p == ".." {
-			parts[i] = strings.Repeat("%2E", len(p))
-		}
-	}
-	return "https://api.cloudflare.com/client/v4/accounts/" + url.PathEscape(accountID) + "/ai/run/" + strings.Join(parts, "/")
-}
-
 // Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
 	return genai.ProviderCapabilities{SystemOne: true}
@@ -368,6 +357,17 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 		}, func() (genai.Usage, [][]genai.Logprob, error) {
 			return u, nil, finalErr
 		}
+}
+
+// systemOneURL escapes route components without encoding a configured model's separators.
+func systemOneURL(accountID string, parts ...string) string {
+	for i, p := range parts {
+		parts[i] = url.PathEscape(p)
+		if p == "." || p == ".." {
+			parts[i] = strings.Repeat("%2E", len(p))
+		}
+	}
+	return "https://api.cloudflare.com/client/v4/accounts/" + url.PathEscape(accountID) + "/ai/run/" + strings.Join(parts, "/")
 }
 
 var _ genai.Provider = &Client{}

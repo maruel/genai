@@ -379,6 +379,43 @@ func (r releaseRoundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
 	return r.fn(req)
 }
 
+func TestDownloadTTSVersion(t *testing.T) {
+	t.Parallel()
+
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
+		cache := t.TempDir()
+		archive := testReleaseArchive(t, toolServer, toolTTS)
+		hc := installTestRelease(t, archive)
+		got, err := downloadVersion(t.Context(), hc, cache, "b1234", toolTTS, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := filepath.Join(cache, "b1234", "llama-tts")
+		if runtime.GOOS == "windows" {
+			want += ".exe"
+		}
+		if got != want {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	})
+
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("missing", func(t *testing.T) {
+			t.Parallel()
+
+			cache := t.TempDir()
+			hc := installTestRelease(t, testReleaseArchive(t, toolServer))
+			if _, err := downloadVersion(t.Context(), hc, cache, "b1234", toolTTS, false); err == nil || !strings.Contains(err.Error(), "did not contain llama-tts") {
+				t.Fatalf("err=%v", err)
+			}
+		})
+	})
+}
+
 func testDownloadReleaseExtraction(t *testing.T) {
 	t.Parallel()
 
@@ -480,43 +517,6 @@ func testDownloadReleaseExtraction(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestDownloadTTSVersion(t *testing.T) {
-	t.Parallel()
-
-	t.Run("valid", func(t *testing.T) {
-		t.Parallel()
-
-		cache := t.TempDir()
-		archive := testReleaseArchive(t, toolServer, toolTTS)
-		hc := installTestRelease(t, archive)
-		got, err := downloadVersion(t.Context(), hc, cache, "b1234", toolTTS, false)
-		if err != nil {
-			t.Fatal(err)
-		}
-		want := filepath.Join(cache, "b1234", "llama-tts")
-		if runtime.GOOS == "windows" {
-			want += ".exe"
-		}
-		if got != want {
-			t.Fatalf("got %q, want %q", got, want)
-		}
-	})
-
-	t.Run("error", func(t *testing.T) {
-		t.Parallel()
-
-		t.Run("missing", func(t *testing.T) {
-			t.Parallel()
-
-			cache := t.TempDir()
-			hc := installTestRelease(t, testReleaseArchive(t, toolServer))
-			if _, err := downloadVersion(t.Context(), hc, cache, "b1234", toolTTS, false); err == nil || !strings.Contains(err.Error(), "did not contain llama-tts") {
-				t.Fatalf("err=%v", err)
-			}
-		})
-	})
 }
 
 // installTestRelease returns a client that serves a b1234 release whose

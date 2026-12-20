@@ -79,8 +79,8 @@
 
       # The uv workspace is system-independent; the overlay only needs the
       # locked wheel set. Every package then comes from a fixed-output
-      # derivation, so `uv run --locked ruff` and the Python unittest step in
-      # `make verify` do not reach the network.
+      # derivation, so `uv run --locked ruff` in `make verify` does not reach
+      # the network.
       workspace = uv2nix.lib.workspace.loadWorkspace { workspaceRoot = ./.; };
       pythonOverlay = workspace.mkPyprojectOverlay { sourcePreference = "wheel"; };
 
@@ -111,12 +111,12 @@
         {
           default = pkgs.mkShell {
             packages = [
-              # go.mod pins 1.27.3, and GOTOOLCHAIN below refuses to fetch a
-              # different one.
+              # Must be at least the version in go.mod: GOTOOLCHAIN below refuses to
+              # fetch another one.
               pkgs.go_1_27
               pkgs.gopls
 
-              # The ruff environment and the `uv run` that make verify calls.
+              # The python3, ruff and uv that make verify calls.
               virtualenv
               pkgs.uv
 
@@ -138,8 +138,7 @@
 
             shellHook = ''
               # Nixpkgs' Python builders leak PYTHONPATH into unrelated
-              # environments; drop it so uv and the unittest step use the
-              # virtualenv.
+              # environments; drop it so python3 and uv use the virtualenv.
               unset PYTHONPATH
             '';
           };

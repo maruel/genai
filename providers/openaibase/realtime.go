@@ -120,12 +120,6 @@ type Session struct {
 	audioOutput   bool
 }
 
-// newSession wraps an accepted OpenAI-wire connection. info must describe the
-// negotiated session.
-func newSession(ws *realtime.Conn, info *genai.RealtimeSessionInfo, names []string) *Session {
-	return &Session{ws: ws, info: *info, sendMu: make(chan struct{}, 1), calls: realtime.NewToolCalls(names, maxTools, maxToolHistory), suppressed: map[string]struct{}{}}
-}
-
 // ConnectRealtime opens an OpenAI-wire session, sends setup and waits for the
 // provider acknowledgement. The caller owns endpoint and keepalive selection.
 func ConnectRealtime(ctx context.Context, hc *http.Client, endpoint string, pingInterval, pingTimeout time.Duration, setup *SessionConfig) (*Session, error) {
@@ -181,6 +175,12 @@ func ConnectRealtime(ctx context.Context, hc *http.Client, endpoint string, ping
 		}
 	}
 	return nil, errors.Join(errors.New("realtime setup exceeded event limit"), ws.Close())
+}
+
+// newSession wraps an accepted OpenAI-wire connection. info must describe the
+// negotiated session.
+func newSession(ws *realtime.Conn, info *genai.RealtimeSessionInfo, names []string) *Session {
+	return &Session{ws: ws, info: *info, sendMu: make(chan struct{}, 1), calls: realtime.NewToolCalls(names, maxTools, maxToolHistory), suppressed: map[string]struct{}{}}
 }
 
 // Info implements [genai.RealtimeSession].

@@ -30,41 +30,6 @@ import (
 	"github.com/maruel/genai/smoke/smoketest"
 )
 
-func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
-	hasAPIKey := false
-	hasAccountID := false
-	for _, opt := range opts {
-		switch opt.(type) {
-		case genai.ProviderOptionAPIKey:
-			hasAPIKey = true
-		case cloudflare.AccountID:
-			hasAccountID = true
-		}
-	}
-	if !hasAPIKey {
-		key := internaltest.GetEnv("CLOUDFLARE_API_KEY")
-		if key == "" {
-			key = "<insert_api_key_here>"
-		}
-		opts = append(opts, genai.ProviderOptionAPIKey(key))
-	}
-	if !hasAccountID {
-		id := internaltest.GetEnv("CLOUDFLARE_ACCOUNT_ID")
-		if id == "" {
-			id = "ACCOUNT_ID"
-		}
-		opts = append(opts, cloudflare.AccountID(id))
-	}
-	if fn != nil {
-		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
-	}
-	c, err := cloudflare.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 func TestClient(t *testing.T) {
 	t.Parallel()
 
@@ -245,6 +210,103 @@ func (c clefTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	return c.transport.RoundTrip(req)
 }
 
+const clefResponse = `{"success":true,"errors":[],"messages":[],"result":{"model":"clef","answers":{"billing":{"type":"noul","noul":0.9},"route":{"type":"choice","choice":"billing","confidence":0.8,"probabilities":{"billing":0.9,"support":0.1}},"urgency":{"type":"score","score":0.75,"confidence":0.5,"legend":{"0":"low","1":{"level":"high"}},"probabilities":{"0":0.25,"1":0.75}}},"usage":{"input_tokens":42,"output_tokens":0}}}`
+
+func TestNew(t *testing.T) {
+	t.Parallel()
+
+	t.Run("decision capability", func(t *testing.T) {
+		t.Parallel()
+
+		c, err := cloudflare.New(t.Context(), genai.ProviderOptionAPIKey("test"), cloudflare.AccountID("test"), genai.ProviderOptionModalities{genai.ModalityDecision})
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		if !slices.Equal(c.OutputModalities(), genai.Modalities{genai.ModalityDecision}) {
+			t.Fatalf("unexpected output modalities: %v", c.OutputModalities())
+		}
+	})
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
+		for _, model := range []string{"@hf/future/decision-v2", "future-v2", "@cf/chat", "cheap"} {
+			t.Run(model, func(t *testing.T) {
+				t.Parallel()
+
+				c := clefClient(t, model, func(http.ResponseWriter, *http.Request) { t.Error("unexpected model discovery request") })
+				if c.ModelID() != model {
+					t.Errorf("model changed: %q", c.ModelID())
+				}
+			})
+		}
+	})
+}
+
+func TestEffortLevel(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		level       genai.EffortLevel
+		model, want string
+	}{
+		{genai.EffortLow, "@cf/qwen/qwen3", "low"},
+		{genai.EffortMedium, "@cf/qwen/qwen3", "medium"},
+		{genai.EffortHigh, "@cf/qwen/qwen3", "high"},
+		{genai.EffortXHigh, "@cf/qwen/qwen3", "high"},
+		{genai.EffortMax, "@cf/qwen/qwen3", "high"},
+		{genai.EffortOff, "@cf/openai/gpt-oss-120b", "low"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.model+"/"+string(tc.level), func(t *testing.T) {
+			t.Parallel()
+
+			var req cloudflare.ChatRequest
+			if err := req.Init(genai.Messages{genai.NewTextMessage("test")}, tc.model, tc.level); err != nil {
+				t.Fatal(err)
+			}
+			if got := string(req.ReasoningEffort); got != tc.want {
+				t.Fatalf("reasoning_effort=%q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {
+	hasAPIKey := false
+	hasAccountID := false
+	for _, opt := range opts {
+		switch opt.(type) {
+		case genai.ProviderOptionAPIKey:
+			hasAPIKey = true
+		case cloudflare.AccountID:
+			hasAccountID = true
+		}
+	}
+	if !hasAPIKey {
+		key := internaltest.GetEnv("CLOUDFLARE_API_KEY")
+		if key == "" {
+			key = "<insert_api_key_here>"
+		}
+		opts = append(opts, genai.ProviderOptionAPIKey(key))
+	}
+	if !hasAccountID {
+		id := internaltest.GetEnv("CLOUDFLARE_ACCOUNT_ID")
+		if id == "" {
+			id = "ACCOUNT_ID"
+		}
+		opts = append(opts, cloudflare.AccountID(id))
+	}
+	if fn != nil {
+		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
+	}
+	c, err := cloudflare.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
+}
+
 func clefClient(t *testing.T, model string, h http.HandlerFunc) *cloudflare.Client {
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
@@ -266,8 +328,6 @@ func clefClient(t *testing.T, model string, h http.HandlerFunc) *cloudflare.Clie
 	})
 	return c
 }
-
-const clefResponse = `{"success":true,"errors":[],"messages":[],"result":{"model":"clef","answers":{"billing":{"type":"noul","noul":0.9},"route":{"type":"choice","choice":"billing","confidence":0.8,"probabilities":{"billing":0.9,"support":0.1}},"urgency":{"type":"score","score":0.75,"confidence":0.5,"legend":{"0":"low","1":{"level":"high"}},"probabilities":{"0":0.25,"1":0.75}}},"usage":{"input_tokens":42,"output_tokens":0}}}`
 
 func clefQuestions() genai.Questions {
 	return genai.Questions{
@@ -550,64 +610,4 @@ func testClientDecisionErrors(t *testing.T) {
 			})
 		}
 	})
-}
-
-func TestNew(t *testing.T) {
-	t.Parallel()
-
-	t.Run("decision capability", func(t *testing.T) {
-		t.Parallel()
-
-		c, err := cloudflare.New(t.Context(), genai.ProviderOptionAPIKey("test"), cloudflare.AccountID("test"), genai.ProviderOptionModalities{genai.ModalityDecision})
-		if err != nil {
-			t.Fatal(err)
-		}
-		internaltest.CleanupCloser(t, c)
-		if !slices.Equal(c.OutputModalities(), genai.Modalities{genai.ModalityDecision}) {
-			t.Fatalf("unexpected output modalities: %v", c.OutputModalities())
-		}
-	})
-	t.Run("valid", func(t *testing.T) {
-		t.Parallel()
-
-		for _, model := range []string{"@hf/future/decision-v2", "future-v2", "@cf/chat", "cheap"} {
-			t.Run(model, func(t *testing.T) {
-				t.Parallel()
-
-				c := clefClient(t, model, func(http.ResponseWriter, *http.Request) { t.Error("unexpected model discovery request") })
-				if c.ModelID() != model {
-					t.Errorf("model changed: %q", c.ModelID())
-				}
-			})
-		}
-	})
-}
-
-func TestEffortLevel(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		level       genai.EffortLevel
-		model, want string
-	}{
-		{genai.EffortLow, "@cf/qwen/qwen3", "low"},
-		{genai.EffortMedium, "@cf/qwen/qwen3", "medium"},
-		{genai.EffortHigh, "@cf/qwen/qwen3", "high"},
-		{genai.EffortXHigh, "@cf/qwen/qwen3", "high"},
-		{genai.EffortMax, "@cf/qwen/qwen3", "high"},
-		{genai.EffortOff, "@cf/openai/gpt-oss-120b", "low"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.model+"/"+string(tc.level), func(t *testing.T) {
-			t.Parallel()
-
-			var req cloudflare.ChatRequest
-			if err := req.Init(genai.Messages{genai.NewTextMessage("test")}, tc.model, tc.level); err != nil {
-				t.Fatal(err)
-			}
-			if got := string(req.ReasoningEffort); got != tc.want {
-				t.Fatalf("reasoning_effort=%q, want %q", got, tc.want)
-			}
-		})
-	}
 }

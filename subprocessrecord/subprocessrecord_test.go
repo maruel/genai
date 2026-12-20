@@ -19,14 +19,6 @@ import (
 	"github.com/maruel/genai"
 )
 
-// fakeStarter returns a Starter that produces output without launching a real
-// subprocess.
-func fakeStarter(output string) genai.Starter {
-	return func(_ context.Context, _ []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
-		return &discardWriteCloser{}, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
-	}
-}
-
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -221,4 +213,12 @@ func TestRecorder(t *testing.T) {
 			}
 		})
 	})
+}
+
+// fakeStarter returns a Starter that produces output without launching a real
+// subprocess.
+func fakeStarter(output string) genai.Starter {
+	return func(_ context.Context, _ []string) (io.WriteCloser, io.ReadCloser, func() error, error) {
+		return &discardWriteCloser{}, io.NopCloser(strings.NewReader(output)), func() error { return nil }, nil
+	}
 }

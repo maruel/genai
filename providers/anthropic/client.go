@@ -760,26 +760,6 @@ func WithBeta(ctx context.Context, betas ...string) context.Context {
 	return context.WithValue(ctx, ctxBetaKey{}, slices.Concat(prev, betas))
 }
 
-// ctxWithWebFetchBeta enables the web-fetch beta when the built-in fetch tool is requested.
-func ctxWithWebFetchBeta(ctx context.Context, opts []genai.GenOption) context.Context {
-	for _, o := range opts {
-		if v, ok := o.(*genai.GenOptionWeb); ok && v.Fetch {
-			return WithBeta(ctx, "web-fetch-2025-09-10")
-		}
-	}
-	return ctx
-}
-
-func streamChunks(chunks iter.Seq[streamChunk]) iter.Seq[ChatStreamChunkResponse] {
-	return func(yield func(ChatStreamChunkResponse) bool) {
-		for c := range chunks {
-			if !yield(ChatStreamChunkResponse(c)) {
-				return
-			}
-		}
-	}
-}
-
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
 func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
@@ -978,6 +958,26 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 		}, func() (genai.Usage, [][]genai.Logprob, error) {
 			return u, nil, finalErr
 		}
+}
+
+// ctxWithWebFetchBeta enables the web-fetch beta when the built-in fetch tool is requested.
+func ctxWithWebFetchBeta(ctx context.Context, opts []genai.GenOption) context.Context {
+	for _, o := range opts {
+		if v, ok := o.(*genai.GenOptionWeb); ok && v.Fetch {
+			return WithBeta(ctx, "web-fetch-2025-09-10")
+		}
+	}
+	return ctx
+}
+
+func streamChunks(chunks iter.Seq[streamChunk]) iter.Seq[ChatStreamChunkResponse] {
+	return func(yield func(ChatStreamChunkResponse) bool) {
+		for c := range chunks {
+			if !yield(ChatStreamChunkResponse(c)) {
+				return
+			}
+		}
+	}
 }
 
 type ctxBetaKey struct{}

@@ -63,29 +63,6 @@ func ExampleClient_GenSync() {
 	// // Output: Response: hello
 }
 
-// startServer starts a server using llama-server's built-in HuggingFace download.
-// mmproj is auto-detected by llama-server when using -hf.
-func startServer(ctx context.Context, author, repo, modelfile string) (*llamacppsrv.Server, error) {
-	cache, err := filepath.Abs("testdata/tmp")
-	if err != nil {
-		return nil, err
-	}
-	if err := os.MkdirAll(cache, 0o750); err != nil {
-		return nil, err
-	}
-	exe, err := llamacppsrv.DownloadVersion(ctx, http.DefaultClient, cache, llamacppsrv.Version)
-	if err != nil {
-		return nil, err
-	}
-	extraArgs := []string{"-hf", author + "/" + repo, "-hff", modelfile, "--no-warmup", "--jinja", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cors-origins", "", "--no-cors-credentials", "--no-ui", "--no-slots", "--parallel", "4", "--kv-unified"}
-	l, err := os.Create(filepath.Join(cache, "llama-server.log")) //nolint:gosec // Example-owned path.
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = l.Close() }()
-	return llamacppsrv.New(ctx, exe, &llamacppsrv.Config{Args: extraArgs, LogOutput: l})
-}
-
 // ExampleClient_SystemOne evaluates typed questions using a decision model.
 // Start the server first: go run ./cmd/llama-serve -model ggml-org/Kev-4B-GGUF.
 func ExampleClient_SystemOne() {
@@ -153,4 +130,27 @@ func ExampleClient_SpeechRaw() {
 		return
 	}
 	log.Printf("Generated %d WAV bytes", audio.Len())
+}
+
+// startServer starts a server using llama-server's built-in HuggingFace download.
+// mmproj is auto-detected by llama-server when using -hf.
+func startServer(ctx context.Context, author, repo, modelfile string) (*llamacppsrv.Server, error) {
+	cache, err := filepath.Abs("testdata/tmp")
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(cache, 0o750); err != nil {
+		return nil, err
+	}
+	exe, err := llamacppsrv.DownloadVersion(ctx, http.DefaultClient, cache, llamacppsrv.Version)
+	if err != nil {
+		return nil, err
+	}
+	extraArgs := []string{"-hf", author + "/" + repo, "-hff", modelfile, "--no-warmup", "--jinja", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cors-origins", "", "--no-cors-credentials", "--no-ui", "--no-slots", "--parallel", "4", "--kv-unified"}
+	l, err := os.Create(filepath.Join(cache, "llama-server.log")) //nolint:gosec // Example-owned path.
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = l.Close() }()
+	return llamacppsrv.New(ctx, exe, &llamacppsrv.Config{Args: extraArgs, LogOutput: l})
 }

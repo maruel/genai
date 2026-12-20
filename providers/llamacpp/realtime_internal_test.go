@@ -24,63 +24,6 @@ import (
 	"github.com/maruel/genai/internal/realtimetest"
 )
 
-func newRealtimeTestSession(t *testing.T, names []string, script func(context.Context, *websocket.Conn)) *RealtimeSession {
-	u := realtimetest.Peer(t, nil, script)
-	ws, err := realtime.Dial(t.Context(), "ws"+strings.TrimPrefix(u, "http"), http.DefaultClient, maxMessageBytes, time.Hour, time.Second)
-	if err != nil {
-		t.Fatal(err)
-	}
-	info := genai.RealtimeSessionInfo{
-		InputFormat:   genai.AudioFormat{SampleRate: 16000},
-		OutputFormat:  genai.AudioFormat{SampleRate: 24000},
-		TurnDetection: genai.RealtimeTurnManual,
-		Capabilities: genai.RealtimeCapabilities{
-			AudioCommit:    true,
-			CancelResponse: true,
-			ToolResults:    len(names) != 0,
-			TurnEvents:     true,
-			Update: genai.RealtimeUpdateCapabilities{
-				Instructions:       true,
-				Tools:              true,
-				ToolChoice:         true,
-				ToolChoiceRequired: true,
-				MaxOutputTokens:    true,
-				OutputModalities:   true,
-			},
-		},
-	}
-	s := newRealtimeSession(ws, &info, names)
-	t.Cleanup(func() {
-		if err := s.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-	return s
-}
-
-func expectRealtimeFrame(t *testing.T, ctx context.Context, ws *websocket.Conn, want string) map[string]any {
-	m := realtimetest.Read(t, ctx, ws)
-	if m["type"] != want {
-		t.Errorf("frame %#v, want %s", m, want)
-	}
-	return m
-}
-
-func waitRealtimeSignal(t *testing.T, ch <-chan struct{}, what string) {
-	select {
-	case <-ch:
-	case <-time.After(5 * time.Second):
-		t.Fatalf("timeout waiting for %s", what)
-	}
-}
-
-func sendRealtimeError(t *testing.T, s genai.RealtimeSession, in genai.RealtimeInput, want string) {
-	err := s.Send(t.Context(), in)
-	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Fatalf("Send(%T) = %v, want %q", in, err, want)
-	}
-}
-
 func TestRealtimeSession(t *testing.T) {
 	t.Parallel()
 
@@ -425,5 +368,62 @@ func TestRealtimeSendRaw(t *testing.T) {
 	case <-sent:
 	case <-time.After(5 * time.Second):
 		t.Fatal("timeout waiting for raw message")
+	}
+}
+
+func newRealtimeTestSession(t *testing.T, names []string, script func(context.Context, *websocket.Conn)) *RealtimeSession {
+	u := realtimetest.Peer(t, nil, script)
+	ws, err := realtime.Dial(t.Context(), "ws"+strings.TrimPrefix(u, "http"), http.DefaultClient, maxMessageBytes, time.Hour, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info := genai.RealtimeSessionInfo{
+		InputFormat:   genai.AudioFormat{SampleRate: 16000},
+		OutputFormat:  genai.AudioFormat{SampleRate: 24000},
+		TurnDetection: genai.RealtimeTurnManual,
+		Capabilities: genai.RealtimeCapabilities{
+			AudioCommit:    true,
+			CancelResponse: true,
+			ToolResults:    len(names) != 0,
+			TurnEvents:     true,
+			Update: genai.RealtimeUpdateCapabilities{
+				Instructions:       true,
+				Tools:              true,
+				ToolChoice:         true,
+				ToolChoiceRequired: true,
+				MaxOutputTokens:    true,
+				OutputModalities:   true,
+			},
+		},
+	}
+	s := newRealtimeSession(ws, &info, names)
+	t.Cleanup(func() {
+		if err := s.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return s
+}
+
+func expectRealtimeFrame(t *testing.T, ctx context.Context, ws *websocket.Conn, want string) map[string]any {
+	m := realtimetest.Read(t, ctx, ws)
+	if m["type"] != want {
+		t.Errorf("frame %#v, want %s", m, want)
+	}
+	return m
+}
+
+func waitRealtimeSignal(t *testing.T, ch <-chan struct{}, what string) {
+	select {
+	case <-ch:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("timeout waiting for %s", what)
+	}
+}
+
+func sendRealtimeError(t *testing.T, s genai.RealtimeSession, in genai.RealtimeInput, want string) {
+	err := s.Send(t.Context(), in)
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("Send(%T) = %v, want %q", in, err, want)
 	}
 }

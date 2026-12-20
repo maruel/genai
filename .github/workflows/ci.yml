@@ -2,15 +2,9 @@
 # Use of this source code is governed under the Apache License, Version 2.0
 # that can be found in the LICENSE file.
 
-# Run shared checks on branch pushes, pull requests, and automation requests.
-
-on:
-  push:
-    branches: ["**"]
-  pull_request:
-    branches: [main, "v*"]
-  workflow_dispatch:
+# Run shared checks on pushes, pull requests, and automation requests.
 name: CI
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -53,15 +47,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: "Check: go test -cover (full)"
-        # Only run costly tests on linux.
-        if: matrix.os == 'ubuntu-latest'
-        env:
-          # Make sure we don't get throttled calling github apis.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: make test
-      - name: "Check: go test -cover (light)"
-        if: matrix.os == 'windows-latest' || matrix.os == 'macos-latest'
+      - name: "Check: make test"
         env:
           # Make sure we don't get throttled calling github apis.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -102,12 +88,7 @@ jobs:
   codeql:
     needs: reporting
     if: needs.reporting.outputs.enabled == 'true'
-    name: "codeql: ${{matrix.os}}"
-    runs-on: "${{matrix.os}}"
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest]
+    runs-on: ubuntu-latest
     permissions:
       security-events: write
     steps:

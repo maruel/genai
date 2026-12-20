@@ -55,31 +55,6 @@ type speechTransport func(*http.Request) (*http.Response, error)
 
 func (f speechTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
-func speechClient(t *testing.T, model string, fn speechTransport) *gemini.Client {
-	c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("speech-test-key"), genai.ProviderOptionModel(model), genai.ProviderOptionModalities{genai.ModalityText}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
-		return &roundtrippers.Retry{Transport: speechTransport(func(r *http.Request) (*http.Response, error) {
-			defer func() { _ = r.Body.Close() }()
-			if r.URL.String() != "https://generativelanguage.googleapis.com/v1beta/interactions" || r.Header.Get("X-Goog-Api-Key") != "speech-test-key" {
-				t.Fatalf("speech endpoint/authentication: %s", r.URL)
-			}
-			return fn(r)
-		}), TimeAfter: func(time.Duration) <-chan time.Time {
-			ch := make(chan time.Time)
-			close(ch)
-			return ch
-		}}
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	internaltest.CleanupCloser(t, c)
-	return c
-}
-
-func speechResponse(r *http.Request, status int, contentType, body string) *http.Response {
-	return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {contentType}}, Body: io.NopCloser(strings.NewReader(body)), Request: r}
-}
-
 type speechCloseBody struct {
 	io.ReadCloser
 
@@ -114,80 +89,11 @@ const liveEndpoint = "wss://generativelanguage.googleapis.com/ws/google.ai.gener
 // liveInteractionsEndpoint serves the full-duplex models.
 const liveInteractionsEndpoint = "wss://generativelanguage.googleapis.com/v1beta/interactions/live"
 
-// liveRecorder records or replays the Live sessions of c under
-// testdata/<test name>.
-func liveRecorder(t testing.TB, c *gemini.Client) *internaltest.RealtimeRecorder {
-	target := liveEndpoint
-	var skip websocketrecord.SkipFunc
-	if strings.HasPrefix(c.ModelID(), "gemini-live-duplex") {
-		target = liveInteractionsEndpoint
-		skip = isLiveInteractionKeepalive
-	}
-	return &internaltest.RealtimeRecorder{
-		Skip:     skip,
-		Provider: c,
-		T:        t,
-		Target:   target,
-		Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
-		Mode:     internaltest.RecordMode(t),
-		Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
-			out := slices.Clone(opts)
-			for i, opt := range out {
-				if o, ok := opt.(*gemini.RealtimeOption); ok {
-					clone := *o
-					clone.Endpoint = endpoint
-					out[i] = &clone
-					return out
-				}
-			}
-			return append(out, &gemini.RealtimeOption{Endpoint: endpoint})
-		},
-	}
-}
-
-// isLiveInteractionKeepalive reports whether a client message is silent input
-// audio. A LiveInteractionSession sends it at wall-clock pace while the caller
-// is idle, so the count between two recorded messages varies. Silence the
-// caller sends looks the same and is left out too.
-func isLiveInteractionKeepalive(_ websocket.MessageType, data []byte) bool {
-	var e gemini.LiveInteractionClientEvent
-	if json.Unmarshal(data, &e) != nil || e.EventType != gemini.LiveInteractionAudioAppend || len(e.Data) == 0 {
-		return false
-	}
-	return !slices.ContainsFunc(e.Data, func(b byte) bool { return b != 0 })
-}
-
 var thinkingModels = []string{
 	"gemini-3.8-flash",
 	"gemini-4-hydrogen",
 	"gemini-4-neon",
 	"gemini-flash-lite-latest",
-}
-
-func getClientInner(t *testing.T, model string, modalities genai.Modalities, preloadedModels []genai.Model, fn func(http.RoundTripper) http.RoundTripper) (genai.Provider, error) {
-	var opts []genai.ProviderOption
-	if model != "" {
-		opts = append(opts, genai.ProviderOptionModel(model))
-	}
-	key := internaltest.GetEnv("GEMINI_API_KEY")
-	if key == "" {
-		key = "<insert_api_key_here>"
-	}
-	opts = append(opts, genai.ProviderOptionAPIKey(key))
-	if len(modalities) > 0 {
-		opts = append(opts, genai.ProviderOptionModalities(modalities))
-	}
-	if len(preloadedModels) > 0 {
-		opts = append(opts, genai.ProviderOptionPreloadedModels(preloadedModels))
-	}
-	if fn != nil {
-		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
-	}
-	c, err := gemini.New(t.Context(), opts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
 }
 
 func TestClient(t *testing.T) {
@@ -3685,6 +3591,100 @@ func TestClient(t *testing.T) {
 			t.Fatalf("Expected ErrorResponse, got %T", err)
 		}
 	})
+}
+
+func speechClient(t *testing.T, model string, fn speechTransport) *gemini.Client {
+	c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("speech-test-key"), genai.ProviderOptionModel(model), genai.ProviderOptionModalities{genai.ModalityText}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+		return &roundtrippers.Retry{Transport: speechTransport(func(r *http.Request) (*http.Response, error) {
+			defer func() { _ = r.Body.Close() }()
+			if r.URL.String() != "https://generativelanguage.googleapis.com/v1beta/interactions" || r.Header.Get("X-Goog-Api-Key") != "speech-test-key" {
+				t.Fatalf("speech endpoint/authentication: %s", r.URL)
+			}
+			return fn(r)
+		}), TimeAfter: func(time.Duration) <-chan time.Time {
+			ch := make(chan time.Time)
+			close(ch)
+			return ch
+		}}
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	internaltest.CleanupCloser(t, c)
+	return c
+}
+
+func speechResponse(r *http.Request, status int, contentType, body string) *http.Response {
+	return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {contentType}}, Body: io.NopCloser(strings.NewReader(body)), Request: r}
+}
+
+// liveRecorder records or replays the Live sessions of c under
+// testdata/<test name>.
+func liveRecorder(t testing.TB, c *gemini.Client) *internaltest.RealtimeRecorder {
+	target := liveEndpoint
+	var skip websocketrecord.SkipFunc
+	if strings.HasPrefix(c.ModelID(), "gemini-live-duplex") {
+		target = liveInteractionsEndpoint
+		skip = isLiveInteractionKeepalive
+	}
+	return &internaltest.RealtimeRecorder{
+		Skip:     skip,
+		Provider: c,
+		T:        t,
+		Target:   target,
+		Dir:      filepath.Join("testdata", filepath.FromSlash(t.Name())),
+		Mode:     internaltest.RecordMode(t),
+		Mutation: func(opts []genai.RealtimeOption, endpoint string) []genai.RealtimeOption {
+			out := slices.Clone(opts)
+			for i, opt := range out {
+				if o, ok := opt.(*gemini.RealtimeOption); ok {
+					clone := *o
+					clone.Endpoint = endpoint
+					out[i] = &clone
+					return out
+				}
+			}
+			return append(out, &gemini.RealtimeOption{Endpoint: endpoint})
+		},
+	}
+}
+
+// isLiveInteractionKeepalive reports whether a client message is silent input
+// audio. A LiveInteractionSession sends it at wall-clock pace while the caller
+// is idle, so the count between two recorded messages varies. Silence the
+// caller sends looks the same and is left out too.
+func isLiveInteractionKeepalive(_ websocket.MessageType, data []byte) bool {
+	var e gemini.LiveInteractionClientEvent
+	if json.Unmarshal(data, &e) != nil || e.EventType != gemini.LiveInteractionAudioAppend || len(e.Data) == 0 {
+		return false
+	}
+	return !slices.ContainsFunc(e.Data, func(b byte) bool { return b != 0 })
+}
+
+func getClientInner(t *testing.T, model string, modalities genai.Modalities, preloadedModels []genai.Model, fn func(http.RoundTripper) http.RoundTripper) (genai.Provider, error) {
+	var opts []genai.ProviderOption
+	if model != "" {
+		opts = append(opts, genai.ProviderOptionModel(model))
+	}
+	key := internaltest.GetEnv("GEMINI_API_KEY")
+	if key == "" {
+		key = "<insert_api_key_here>"
+	}
+	opts = append(opts, genai.ProviderOptionAPIKey(key))
+	if len(modalities) > 0 {
+		opts = append(opts, genai.ProviderOptionModalities(modalities))
+	}
+	if len(preloadedModels) > 0 {
+		opts = append(opts, genai.ProviderOptionPreloadedModels(preloadedModels))
+	}
+	if fn != nil {
+		opts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, opts...)
+	}
+	c, err := gemini.New(t.Context(), opts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
 }
 
 //

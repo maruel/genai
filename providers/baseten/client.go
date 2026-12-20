@@ -209,35 +209,6 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	return mdls, nil
 }
 
-// modelFamilyPrefix extracts the model family prefix by stripping the trailing version number.
-//
-// E.g., "zai-org/GLM-5" -> "zai-org/GLM-", "MiniMaxAI/MiniMax-M2.5" -> "MiniMaxAI/MiniMax-M".
-func modelFamilyPrefix(id string) string {
-	i := len(id)
-	// Skip trailing non-digit suffix (e.g., 'b' in "120b").
-	for i > 0 && id[i-1] != '.' && (id[i-1] < '0' || id[i-1] > '9') {
-		i--
-	}
-	// Skip trailing digits and dots (the version number).
-	for i > 0 && (id[i-1] >= '0' && id[i-1] <= '9' || id[i-1] == '.') {
-		i--
-	}
-	if i == 0 {
-		return id
-	}
-	return id[:i]
-}
-
-// parseLeadingFloat parses a leading float from the string (e.g., "5" -> 5, "4.7" -> 4.7, "120b" -> 120).
-func parseLeadingFloat(s string) float64 {
-	end := 0
-	for end < len(s) && (s[end] >= '0' && s[end] <= '9' || s[end] == '.') {
-		end++
-	}
-	v, _ := strconv.ParseFloat(s[:end], 64)
-	return v
-}
-
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
 func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
@@ -315,6 +286,35 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 		}, func() (genai.Usage, [][]genai.Logprob, error) {
 			return u, l, finalErr
 		}
+}
+
+// modelFamilyPrefix extracts the model family prefix by stripping the trailing version number.
+//
+// E.g., "zai-org/GLM-5" -> "zai-org/GLM-", "MiniMaxAI/MiniMax-M2.5" -> "MiniMaxAI/MiniMax-M".
+func modelFamilyPrefix(id string) string {
+	i := len(id)
+	// Skip trailing non-digit suffix (e.g., 'b' in "120b").
+	for i > 0 && id[i-1] != '.' && (id[i-1] < '0' || id[i-1] > '9') {
+		i--
+	}
+	// Skip trailing digits and dots (the version number).
+	for i > 0 && (id[i-1] >= '0' && id[i-1] <= '9' || id[i-1] == '.') {
+		i--
+	}
+	if i == 0 {
+		return id
+	}
+	return id[:i]
+}
+
+// parseLeadingFloat parses a leading float from the string (e.g., "5" -> 5, "4.7" -> 4.7, "120b" -> 120).
+func parseLeadingFloat(s string) float64 {
+	end := 0
+	for end < len(s) && (s[end] >= '0' && s[end] <= '9' || s[end] == '.') {
+		end++
+	}
+	v, _ := strconv.ParseFloat(s[:end], 64)
+	return v
 }
 
 func processHeaders(h http.Header) []genai.RateLimit {

@@ -14,11 +14,6 @@ import (
 	"github.com/maruel/genai"
 )
 
-// decodeLiveStrict mirrors the strict decoding the session applies to server frames.
-func decodeLiveStrict(data string, out any) error {
-	return json.Unmarshal([]byte(data), out, json.RejectUnknownMembers(true))
-}
-
 func TestLiveServerMessage(t *testing.T) {
 	t.Parallel()
 	// Every field of every modeled server message, as the Live endpoint sends them.
@@ -281,4 +276,9 @@ func TestLiveTools(t *testing.T) {
 			t.Fatalf("declarations (-want +got):\n%s", diff)
 		}
 	})
+}
+
+// decodeLiveStrict mirrors the strict decoding the session applies to server frames.
+func decodeLiveStrict(data string, out any) error {
+	return json.Unmarshal([]byte(data), out, json.RejectUnknownMembers(true))
 }

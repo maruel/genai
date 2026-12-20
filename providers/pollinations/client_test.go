@@ -50,20 +50,6 @@ func (o *providerOptions) toOptions() []genai.ProviderOption {
 	return opts
 }
 
-func getClientInner(t *testing.T, opts *providerOptions, fn func(http.RoundTripper) http.RoundTripper) (genai.Provider, error) {
-	// Pollinations API rejects invalid keys but works without auth.
-	// Don't use a placeholder key for playback - leave empty to skip auth header.
-	provOpts := opts.toOptions()
-	if fn != nil {
-		provOpts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, provOpts...)
-	}
-	c, err := pollinations.New(t.Context(), provOpts...)
-	if c != nil {
-		internaltest.CleanupCloser(t, c)
-	}
-	return c, err
-}
-
 func TestImageModelsResponse(t *testing.T) {
 	t.Parallel()
 
@@ -280,13 +266,6 @@ func (h *smallImage) GenSync(ctx context.Context, msgs genai.Messages, opts ...g
 	return h.Provider.GenSync(ctx, msgs, opts...)
 }
 
-func hasModalities(opts []genai.ProviderOption) bool {
-	return slices.ContainsFunc(opts, func(o genai.ProviderOption) bool {
-		_, ok := o.(genai.ProviderOptionModalities)
-		return ok
-	})
-}
-
 func TestEffortLevel(t *testing.T) {
 	t.Parallel()
 
@@ -314,4 +293,25 @@ func TestEffortLevel(t *testing.T) {
 			}
 		})
 	}
+}
+
+func getClientInner(t *testing.T, opts *providerOptions, fn func(http.RoundTripper) http.RoundTripper) (genai.Provider, error) {
+	// Pollinations API rejects invalid keys but works without auth.
+	// Don't use a placeholder key for playback - leave empty to skip auth header.
+	provOpts := opts.toOptions()
+	if fn != nil {
+		provOpts = append([]genai.ProviderOption{genai.ProviderOptionTransportWrapper(fn)}, provOpts...)
+	}
+	c, err := pollinations.New(t.Context(), provOpts...)
+	if c != nil {
+		internaltest.CleanupCloser(t, c)
+	}
+	return c, err
+}
+
+func hasModalities(opts []genai.ProviderOption) bool {
+	return slices.ContainsFunc(opts, func(o genai.ProviderOption) bool {
+		_, ok := o.(genai.ProviderOptionModalities)
+		return ok
+	})
 }

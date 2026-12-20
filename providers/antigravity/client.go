@@ -272,7 +272,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err := c.ensureBin(); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, c.bin, "--version") //nolint:gosec // The provider option selects the CLI executable; arguments use no shell.
+	cmd := exec.CommandContext(ctx, c.bin, "--version")
 	cmd.Env = append(os.Environ(), c.env...)
 	out, err := cmd.Output()
 	if err != nil {

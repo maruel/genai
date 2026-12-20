@@ -14,10 +14,6 @@ import (
 	"github.com/maruel/genai"
 )
 
-func decodeRealtimeStrict(data string, out any) error {
-	return json.Unmarshal([]byte(data), out, json.RejectUnknownMembers(true))
-}
-
 func TestServerMessage(t *testing.T) {
 	t.Parallel()
 	// Shapes emitted by server-realtime.cpp in llama.cpp v1.0.0.
@@ -156,4 +152,8 @@ func TestToolList(t *testing.T) {
 			t.Fatalf("%s != %s", b, want)
 		}
 	})
+}
+
+func decodeRealtimeStrict(data string, out any) error {
+	return json.Unmarshal([]byte(data), out, json.RejectUnknownMembers(true))
 }

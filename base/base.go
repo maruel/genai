@@ -825,9 +825,6 @@ func MimeByExt(ext string) string {
 	return internal.MimeByExt(ext)
 }
 
-func yieldNothing[T any](yield func(T) bool) {
-}
-
 // ServerExit applies the [genai.Server] exit rule to a process that exec.Cmd.Wait returned err for. requested reports
 // whether Close or the context requested the stop, and stop is the signal the implementation sends for it.
 //
@@ -851,6 +848,9 @@ func ServerExit(err error, ps *os.ProcessState, requested bool, stop os.Signal) 
 		return nil
 	}
 	return err
+}
+
+func yieldNothing[T any](yield func(T) bool) {
 }
 
 // Nullable is an optional JSON value that can also be explicitly null. The

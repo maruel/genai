@@ -22,58 +22,6 @@ import (
 	"github.com/maruel/genai/providers/gemini"
 )
 
-func liveClient(t *testing.T) *gemini.Client {
-	return liveClientForModel(t, "gemini-3.8-live")
-}
-
-func liveClientForModel(t *testing.T, model string) *gemini.Client {
-	c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test-live-key"), genai.ProviderOptionModel(model), genai.ProviderOptionModalities{genai.ModalityAudio})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return c
-}
-
-// livePeer performs the real upgrade and setup handshake before running a script.
-func livePeer(t *testing.T, script func(context.Context, *websocket.Conn, map[string]any)) string {
-	u := realtimetest.Peer(t, func(r *http.Request) {
-		if r.Header.Get("X-Goog-Api-Key") != "test-live-key" || r.URL.RawQuery != "" {
-			t.Error("missing header authentication or unexpected query")
-		}
-	}, func(ctx context.Context, ws *websocket.Conn) {
-		_, data, err := ws.Read(ctx)
-		if err != nil {
-			t.Error(err)
-			return
-		}
-		var setup map[string]any
-		if err := json.Unmarshal(data, &setup); err != nil {
-			t.Error(err)
-			return
-		}
-		realtimetest.Write(t, ctx, ws, `{"setupComplete":{"sessionId":"live-test"}}`)
-		script(ctx, ws, setup)
-	})
-	return "ws" + strings.TrimPrefix(u, "http")
-}
-
-// firstDeclaration returns tools[0].functionDeclarations[0] of a Live setup
-// message, or nil when the message lacks it.
-func firstDeclaration(setup map[string]any) map[string]any {
-	s, _ := setup["setup"].(map[string]any)
-	tools, _ := s["tools"].([]any)
-	if len(tools) == 0 {
-		return nil
-	}
-	tool, _ := tools[0].(map[string]any)
-	decls, _ := tool["functionDeclarations"].([]any)
-	if len(decls) == 0 {
-		return nil
-	}
-	d, _ := decls[0].(map[string]any)
-	return d
-}
-
 func TestRealtimeVoiceActivity(t *testing.T) {
 	t.Parallel()
 	endpoint := livePeer(t, func(ctx context.Context, ws *websocket.Conn, _ map[string]any) {
@@ -246,4 +194,56 @@ func TestRealtimeResumeToolCalls(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("timeout waiting for the tool response")
 	}
+}
+
+func liveClient(t *testing.T) *gemini.Client {
+	return liveClientForModel(t, "gemini-3.8-live")
+}
+
+func liveClientForModel(t *testing.T, model string) *gemini.Client {
+	c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test-live-key"), genai.ProviderOptionModel(model), genai.ProviderOptionModalities{genai.ModalityAudio})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// livePeer performs the real upgrade and setup handshake before running a script.
+func livePeer(t *testing.T, script func(context.Context, *websocket.Conn, map[string]any)) string {
+	u := realtimetest.Peer(t, func(r *http.Request) {
+		if r.Header.Get("X-Goog-Api-Key") != "test-live-key" || r.URL.RawQuery != "" {
+			t.Error("missing header authentication or unexpected query")
+		}
+	}, func(ctx context.Context, ws *websocket.Conn) {
+		_, data, err := ws.Read(ctx)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		var setup map[string]any
+		if err := json.Unmarshal(data, &setup); err != nil {
+			t.Error(err)
+			return
+		}
+		realtimetest.Write(t, ctx, ws, `{"setupComplete":{"sessionId":"live-test"}}`)
+		script(ctx, ws, setup)
+	})
+	return "ws" + strings.TrimPrefix(u, "http")
+}
+
+// firstDeclaration returns tools[0].functionDeclarations[0] of a Live setup
+// message, or nil when the message lacks it.
+func firstDeclaration(setup map[string]any) map[string]any {
+	s, _ := setup["setup"].(map[string]any)
+	tools, _ := s["tools"].([]any)
+	if len(tools) == 0 {
+		return nil
+	}
+	tool, _ := tools[0].(map[string]any)
+	decls, _ := tool["functionDeclarations"].([]any)
+	if len(decls) == 0 {
+		return nil
+	}
+	d, _ := decls[0].(map[string]any)
+	return d
 }

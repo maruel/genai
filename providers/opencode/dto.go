@@ -148,6 +148,13 @@ type TaskToolInput struct {
 	// Background is advertised only when
 	// OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS is set.
 	Background bool `json:"background,omitzero"`
+
+	// Model and ReasoningEffort are not task parameters: OpenCode 1.19.6
+	// ignores them and runs the subagent on the parent's model. Models send
+	// them when asked to choose the subagent's model, as in "opencode/claude-sonnet-4-5"
+	// and "high".
+	Model           string `json:"model,omitzero"`
+	ReasoningEffort string `json:"reasoning_effort,omitzero"`
 }
 
 // ApplyPatchToolInput is the apply_patch tool input.

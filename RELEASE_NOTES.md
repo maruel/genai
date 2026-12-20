@@ -1,5 +1,8 @@
 # Pending genai release notes
 
+- opencode `TaskToolInput` gains `Model` and `ReasoningEffort`. OpenCode
+  ignores them, but models send them when asked to choose a subagent's model,
+  so strict decoding of recorded task calls accepts them.
 - antigravity, dsh and opencode export `NewToolInput(name)`, which returns the
   typed ACP rawInput of a tool or nil. opencode types the apply_patch, edit,
   execute, glob, grep, invalid, lsp, plan_exit, question, skill, todowrite,

@@ -52,8 +52,8 @@ const liveDataChannel = "events"
 //     interaction.requires_reconnection as
 //     [genai.RealtimeEventPeerRenegotiate] instead of [*GoAway]; and Info
 //     reports [genai.RealtimeSessionInfo.PeerMedia] and image input only.
-//     Close sends interaction.complete, which ends the interaction for the
-//     client too.
+//     Close ends the interaction for the client too, which must keep relaying
+//     until then for the final usage to arrive.
 //   - Gemini rejects cancelling a live interaction with HTTP 400, so nothing
 //     but the session ends it: [LivePeer.Close] after [LivePeer.Answer] and
 //     before [LivePeer.Session] leaves the interaction to end when the client

@@ -1,5 +1,5 @@
 {"dir":">","msg":"{\"action\":\"attach_session\",\"session_id\":null}"}
-{"dir":"<","msg":"{\"action\":\"session_attached\",\"data\":{\"actual_model_id\":\"moss-live-1.1-2026-12-03\",\"delegation\":\"none\",\"memory_scope\":\"session\",\"session_id\":\"899362bc-2400-46a2-b65e-1648eccbb039\"}}"}
+{"dir":"<","msg":"{\"action\":\"session_attached\",\"data\":{\"actual_model_id\":\"moss-live-1.1-2026-12-03\",\"delegation\":\"none\",\"memory_scope\":\"session\",\"session_id\":\"7d73951d-f4f8-4fa9-9068-238a8cc27cda\"}}"}
 {"dir":">","msg":"{\"action\":\"session.update\",\"session\":{\"instructions\":\"Follow the user's request exactly.\"}}"}
 {"dir":"<","msg":"{\"action\":\"session.updated\",\"data\":{\"error\":\"\",\"tools\":[]}}"}
 {"dir":">","msg":"{\"action\":\"media.configure\",\"output_audio\":{\"format\":\"pcm16\",\"sample_rate\":16000},\"playback\":\"server\"}"}
@@ -7,23 +7,25 @@
 {"dir":">","msg":"{\"action\":\"mic_state\",\"enabled\":true}"}
 {"dir":">","msg":"{\"action\":\"conversation.item.create\",\"item\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"Say hello. Use only one word.\"}}"}
 {"dir":">","msg":"{\"action\":\"response.create\",\"response\":{\"instructions\":\"Respond to the latest message in the conversation.\"}}"}
-{"dir":"<","msg":"{\"action\":\"conversation.item.created\",\"data\":{\"item\":{\"id\":\"item_fd65f478f801d4e17dfabcca\",\"role\":\"user\",\"type\":\"message\"},\"type\":\"conversation.item.created\"}}"}
-{"dir":"<","msg":"{\"action\":\"response.created\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"response.audio.started\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"1\",\"duration_ms\":100,\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"conversation.item.created\",\"data\":{\"item\":{\"id\":\"item_5be2aba625e19ac270f09c9e\",\"role\":\"user\",\"type\":\"message\"},\"type\":\"conversation.item.created\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.created\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.started\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"1\",\"duration_ms\":100,\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"2\",\"duration_ms\":100,\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"2\",\"duration_ms\":100,\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"3\",\"duration_ms\":100,\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"3\",\"duration_ms\":100,\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"4\",\"duration_ms\":100,\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"4\",\"duration_ms\":100,\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"5\",\"duration_ms\":100,\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"5\",\"duration_ms\":100,\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"6\",\"duration_ms\":60,\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"6\",\"duration_ms\":60,\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.done\",\"data\":{\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"text\":\"你好。\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"text\":\"你好。\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"output.transcript.done\",\"data\":{\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"text\":\"你好。\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"response.ended\",\"data\":{\"item_id\":\"item_27d5ee3c2fb38a9391f71d8a\",\"run_id\":\"run-96e5e587-26f5-4b56-a32a-f6d2b5dbdefb\",\"status\":\"completed\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.done\",\"data\":{\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"text\":\"你\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"text\":\"你好。\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"text\":\"你好。\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.done\",\"data\":{\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"text\":\"你好。\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.ended\",\"data\":{\"item_id\":\"item_5d4681f885b01706701f1cb0\",\"run_id\":\"run-7b67055a-ed7b-41c0-a698-a4a67c2e0638\",\"status\":\"completed\",\"turn_id\":\"1\"}}"}
+{"dir":">","msg":"{\"action\":\"session.close\"}"}

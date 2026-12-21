@@ -163,6 +163,57 @@ func TestRealtimePeer(t *testing.T) {
 				}
 			})
 		})
+		t.Run("final usage", func(t *testing.T) {
+			t.Parallel()
+			// MOSS reports the usage on the control channel after it accepted
+			// the end of the session. A lost client delays Close, but no more.
+			for name, lost := range map[string]bool{"reported": false, "lost": true} {
+				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+					synctest.Test(t, func(t *testing.T) {
+						srv := &rtcServer{t: t, replies: []rtcReply{{200, grantBody}, {200, answerBody}, {200, closedBody}}}
+						p := srv.prepare()
+						if _, err := p.Plan(t.Context()); err != nil {
+							t.Fatal(err)
+						}
+						if _, err := p.Answer(t.Context(), "v=0 offer"); err != nil {
+							t.Fatal(err)
+						}
+						c := newPeerClient(t)
+						s := c.open(p, [2]string{`control {"action":"session.update","session":{}}`, `{"action":"session.updated","data":{"error":""}}`})
+						c.receive(s)
+						synctest.Wait()
+						closed := make(chan error, 1)
+						go func() { closed <- s.Close() }()
+						synctest.Wait()
+						select {
+						case err := <-closed:
+							t.Fatalf("Close did not wait: %v", err)
+						default:
+						}
+						var want []string
+						if !lost {
+							c.moss("control", `{"action":"session.closed","data":{"usage":{"audio_duration_ms":1500,"video_duration_ms":0,"web_search_count":0}}}`)
+							want = []string{"usage:", "provider:"}
+						}
+						start := time.Now()
+						if err := <-closed; err != nil {
+							t.Fatal(err)
+						}
+						if d := time.Since(start); lost != (d > 0) || d > 10*time.Second {
+							t.Fatalf("Close waited %s", d)
+						}
+						c.events(want...)
+						if !errors.Is(c.err, io.EOF) {
+							t.Fatalf("receive ended with %v", c.err)
+						}
+						if err := p.Close(); err != nil {
+							t.Fatal(err)
+						}
+					})
+				})
+			}
+		})
 		t.Run("ended during setup", func(t *testing.T) {
 			t.Parallel()
 			synctest.Test(t, func(t *testing.T) {
@@ -319,7 +370,7 @@ func testPeerSession(t *testing.T) {
 	// MOSS offers a resume at the limit of a connection.
 	c.moss("control", `{"action":"session.closing","data":{"reason":"max_connection_duration","reconnect":true}}`)
 	c.moss("control", `{"action":"session.closed","data":{"usage":{"audio_duration_ms":1000,"video_duration_ms":0,"web_search_count":0}}}`)
-	c.events("provider:", "provider:")
+	c.events("provider:", "usage:", "provider:")
 	if !errors.Is(c.err, io.EOF) {
 		t.Fatalf("receive ended with %v", c.err)
 	}

@@ -100,8 +100,12 @@ func isLiveInteractionModel(model string) bool {
 //   - interaction.requires_reconnection is a [*GoAway] provider event, after
 //     which the server closes the connection. The session does not reconnect.
 //   - Close sends interaction.complete, which ends the interaction and its
-//     billing, before closing. A resumable session detaches instead; call
-//     [LiveInteractionSession.Complete] to end it.
+//     billing. While a Receive is running, Close waits up to the ping timeout
+//     for it to yield the usage of the interaction.completed that answers. A
+//     resumable session detaches instead; call
+//     [LiveInteractionSession.Complete] before Close to end it.
+//   - After interaction.completed or interaction.cancelled, Receive ends with
+//     [io.EOF].
 //
 // [LivePeer.Session] returns one that runs over a relayed WebRTC data channel
 // instead; [LivePeer] lists the differences.
@@ -111,8 +115,12 @@ type LiveInteractionSession struct {
 	pingTimeout time.Duration
 	wg          sync.WaitGroup
 
+	receivers realtime.Receivers
+
 	// Receiver-owned state, bounded by the frame limit and maxOpenTranscripts.
-	pending        []genai.RealtimeEvent
+	pending []genai.RealtimeEvent
+	// finished reports that the interaction ended.
+	finished       bool
 	transcripts    map[string]*liveTranscript
 	responseID     string
 	nextResponseID uint64
@@ -140,20 +148,22 @@ type LiveInteractionSession struct {
 // Info implements [genai.RealtimeSession].
 func (s *LiveInteractionSession) Info() genai.RealtimeSessionInfo { return s.info }
 
-// Close implements [io.Closer]. It first sends interaction.complete, or
-// interaction.disconnect for a resumable session; a connection that already
-// failed or completed skips it. It then performs the WebSocket close handshake,
-// which waits up to 5 seconds for the server's close, or stops using a peer's
-// relay.
+// Close implements [io.Closer]. It first completes the interaction and waits
+// for a running Receive to yield its final usage, or sends
+// interaction.disconnect for a resumable session that Complete did not end. A
+// connection that already failed skips it. It then performs the WebSocket close
+// handshake, which waits up to 5 seconds for the server's close, or stops using
+// a peer's relay.
 func (s *LiveInteractionSession) Close() error {
-	if s.conn.Err() == nil && !s.completed.Load() {
-		ev := LiveInteractionComplete
-		if s.resumable {
-			ev = LiveInteractionDisconnect
-		}
+	if s.conn.Err() == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), s.pingTimeout)
 		// Best effort: the server may already be gone, and the session ends anyway.
-		_ = s.conn.Write(ctx, []byte(`{"event_type":"`+string(ev)+`"}`))
+		switch {
+		case s.completed.Load() || !s.resumable && s.Complete(ctx) == nil:
+			s.receivers.Wait(ctx)
+		case s.resumable:
+			_ = s.conn.Write(ctx, []byte(`{"event_type":"`+string(LiveInteractionDisconnect)+`"}`))
+		}
 		cancel()
 	}
 	// The handshake makes the server read the event above before the close.
@@ -162,8 +172,8 @@ func (s *LiveInteractionSession) Close() error {
 	return err
 }
 
-// Complete ends the interaction and its billing. The server then closes the
-// connection; call Close afterwards. A resumable session needs it, since its
+// Complete ends the interaction and its billing. The server answers with the
+// final usage; call Close afterwards. A resumable session needs it, since its
 // Close only detaches.
 func (s *LiveInteractionSession) Complete(ctx context.Context) error {
 	if err := realtime.WriteRaw(ctx, s.conn, s.sendMu, []byte(`{"event_type":"`+string(LiveInteractionComplete)+`"}`)); err != nil {
@@ -283,16 +293,14 @@ func (s *LiveInteractionSession) Send(ctx context.Context, in genai.RealtimeInpu
 // Receive implements [genai.RealtimeSession].
 func (s *LiveInteractionSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
+		defer s.receivers.Start()()
 		for {
-			if err := s.conn.Err(); err != nil {
-				yield(genai.RealtimeEvent{}, err)
-				return
-			}
 			if err := ctx.Err(); err != nil {
 				s.conn.Abort(err)
-				yield(genai.RealtimeEvent{}, err)
+				yield(genai.RealtimeEvent{}, s.conn.Err())
 				return
 			}
+			// The server may drop the connection after the last events.
 			if len(s.pending) != 0 {
 				e := s.pending[0]
 				s.pending[0] = genai.RealtimeEvent{}
@@ -301,6 +309,13 @@ func (s *LiveInteractionSession) Receive(ctx context.Context) iter.Seq2[genai.Re
 					return
 				}
 				continue
+			}
+			if s.finished {
+				// A relay outlives the interaction.
+				if err := s.conn.Shutdown(); err != nil {
+					yield(genai.RealtimeEvent{}, err)
+					return
+				}
 			}
 			data, err := s.conn.Read(ctx)
 			if err != nil {
@@ -317,8 +332,8 @@ func (s *LiveInteractionSession) Receive(ctx context.Context) iter.Seq2[genai.Re
 	}
 }
 
-// keepalive streams silence while the caller sends no audio, until the
-// connection ends. A keepalive write failure terminates the connection.
+// keepalive streams silence while the caller sends no audio, until Complete or
+// the connection ends. A keepalive write failure terminates the connection.
 func (s *LiveInteractionSession) keepalive(ctx context.Context, frame []byte) {
 	t := time.NewTicker(keepaliveTick)
 	defer t.Stop()
@@ -327,6 +342,9 @@ func (s *LiveInteractionSession) keepalive(ctx context.Context, frame []byte) {
 		case <-s.conn.Done():
 			return
 		case <-t.C:
+			if s.completed.Load() {
+				return
+			}
 		}
 		select {
 		case s.sendMu <- struct{}{}:
@@ -386,6 +404,7 @@ func (s *LiveInteractionSession) event(typ LiveInteractionEventType, raw []byte)
 		if err := internal.UnmarshalJSON(raw, &e); err != nil {
 			return fmt.Errorf("decode Gemini Live interaction %s: %w", typ, err)
 		}
+		s.finished = true
 		return s.addUsage(e.Usage)
 	case LiveInteractionStepStart, LiveInteractionStepDelta, LiveInteractionStepStop, LiveInteractionMediaActive, LiveInteractionMediaStandby:
 		// Duplex sessions may emit empty or echoed step events; output audio and

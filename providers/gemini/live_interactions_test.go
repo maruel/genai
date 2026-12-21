@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -97,7 +98,7 @@ func TestLiveInteractionSession(t *testing.T) {
 				`{"event_type":"step.start","index":0,"step":{"type":"model_output"}},`+
 				`{"event_type":"interaction.status_update","interaction_id":"v1_test","status":"idle","usage":{"total_input_tokens":3,"total_tokens":3,"total_audio_seconds":2}},`+
 				`{"event_type":"interaction.requires_reconnection"}]}`)
-			realtimetest.Write(t, ctx, ws, `{"event_type":"interaction.completed","status":{"code":0},"usage":{"total_input_tokens":5,"total_tokens":5,"total_audio_seconds":2}}`)
+			realtimetest.Write(t, ctx, ws, `{"event_type":"interaction.status_update","interaction_id":"v1_test","status":"idle","usage":{"total_input_tokens":5,"total_tokens":5,"total_audio_seconds":2}}`)
 			realtimetest.Write(t, ctx, ws, `{"event_type":"error","error":{"code":"invalid_request","message":"turn is malformed"}}`)
 		})
 		s, err := liveClientForModel(t, "gemini-live-duplex-1").ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint})
@@ -127,6 +128,75 @@ func TestLiveInteractionSession(t *testing.T) {
 		want := "input_transcript:hi input_transcript:hi(final) usage: generation_done: turn_done: provider: usage:"
 		if s := strings.Join(got, " "); s != want || len(usage) != 2 || usage[0] != 3 || usage[1] != 2 {
 			t.Fatalf("events=%q usage=%v, want %q", s, usage, want)
+		}
+	})
+	t.Run("final usage", func(t *testing.T) {
+		t.Parallel()
+
+		// Ending the interaction yields its last usage before Close returns.
+		for name, resumable := range map[string]bool{"close": false, "complete": true} {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				endpoint := interactionPeer(t, func(ctx context.Context, ws *websocket.Conn) {
+					realtimetest.Write(t, ctx, ws, `{"event_type":"interaction.requires_reconnection"}`)
+					for {
+						m := realtimetest.Read(t, ctx, ws)
+						if m["event_type"] == "input.audio.append" {
+							continue
+						}
+						if m["event_type"] != "interaction.complete" {
+							t.Errorf("sent %v", m)
+						}
+						break
+					}
+					realtimetest.Write(t, ctx, ws, `{"event_type":"interaction.completed","usage":{"total_audio_seconds":3}}`)
+				})
+				rt, err := liveClientForModel(t, "gemini-live-duplex-1").ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint, SessionResumption: resumable})
+				if err != nil {
+					t.Fatal(err)
+				}
+				receiving := make(chan struct{})
+				usage := make(chan float64, 1)
+				ended := make(chan error, 1)
+				go func() {
+					for e, err := range rt.Receive(t.Context()) {
+						if err != nil {
+							ended <- err
+							return
+						}
+						if _, ok := e.ProviderEvent.(*gemini.GoAway); ok {
+							close(receiving)
+						}
+						if e.Usage != nil {
+							usage <- e.Usage.InputAudioSeconds
+						}
+					}
+				}()
+				<-receiving
+				if resumable {
+					s, ok := rt.(*gemini.LiveInteractionSession)
+					if !ok {
+						t.Fatalf("session is %T", rt)
+					}
+					if err := s.Complete(t.Context()); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if err := rt.Close(); err != nil {
+					t.Fatal(err)
+				}
+				select {
+				case u := <-usage:
+					if u != 3 {
+						t.Errorf("usage %v", u)
+					}
+				default:
+					t.Error("Close returned before the final usage")
+				}
+				if err := <-ended; !errors.Is(err, io.EOF) {
+					t.Errorf("receive ended with %v", err)
+				}
+			})
 		}
 	})
 	t.Run("frame", func(t *testing.T) {

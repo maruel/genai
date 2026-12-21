@@ -216,10 +216,10 @@ func liveToolInstructions(instructions string, tools []genai.RealtimeTool) strin
 //   - After session.closed, Receive ends with [io.EOF] and Send fails with
 //     [io.EOF].
 //   - Close sends session.close, which ends the session and its billing. While
-//     a Receive is running, Close waits up to the ping timeout for it to read
-//     the session.closed that answers; Receive then yields the usage billed
-//     since the last update and session.closed. Close then
-//     performs the WebSocket close handshake, which discards later messages.
+//     a Receive is running, Close waits up to the ping timeout for it to yield
+//     the usage billed since the last update and the session.closed that
+//     answers. Close then performs the WebSocket close handshake, which
+//     discards later messages.
 //     Cancelling the Receive context closes the connection first, so Close
 //     then sends nothing: call Close before cancelling it.
 type LiveSession struct {
@@ -230,12 +230,9 @@ type LiveSession struct {
 	sendMu      chan struct{}
 	// lastAudio is the last input audio write, owned under sendMu.
 	lastAudio time.Time
-	// closed is set by Receive once session.closed arrives; ended is closed
-	// then.
-	closed atomic.Bool
-	ended  chan struct{}
-	// receiving counts the running Receive iterations.
-	receiving atomic.Int32
+	// closed is set by Receive once session.closed arrives.
+	closed    atomic.Bool
+	receivers realtime.Receivers
 
 	// peer marks a sideband session, whose media the WebRTC client carries.
 	peer bool
@@ -255,7 +252,7 @@ type LiveSession struct {
 // newLiveSession returns a session over ws whose backend may call the tools
 // in names.
 func newLiveSession(ws *realtime.Conn, pingTimeout time.Duration, names []string) *LiveSession {
-	return &LiveSession{ws: ws, pingTimeout: pingTimeout, sendMu: make(chan struct{}, 1), ended: make(chan struct{}), batches: map[string][]genai.ToolCall{}, calls: realtime.NewToolCalls(names, maxTools, maxToolHistory)}
+	return &LiveSession{ws: ws, pingTimeout: pingTimeout, sendMu: make(chan struct{}, 1), batches: map[string][]genai.ToolCall{}, calls: realtime.NewToolCalls(names, maxTools, maxToolHistory)}
 }
 
 // Info implements [genai.RealtimeSession].
@@ -266,12 +263,8 @@ func (s *LiveSession) Close() error {
 	if s.ws.Err() == nil && !s.closed.Load() {
 		ctx, cancel := context.WithTimeout(context.Background(), s.pingTimeout)
 		// Best effort: the server may already be gone, and the session ends anyway.
-		if s.ws.Write(ctx, []byte(`{"type":"`+string(LiveEventSessionClose)+`"}`)) == nil && s.receiving.Load() != 0 {
-			select {
-			case <-s.ended:
-			case <-s.ws.Done():
-			case <-ctx.Done():
-			}
+		if s.ws.Write(ctx, []byte(`{"type":"`+string(LiveEventSessionClose)+`"}`)) == nil {
+			s.receivers.Wait(ctx)
 		}
 		cancel()
 	}
@@ -384,8 +377,7 @@ func liveTextCut(text string) int {
 // Receive implements [genai.RealtimeSession].
 func (s *LiveSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
-		s.receiving.Add(1)
-		defer s.receiving.Add(-1)
+		defer s.receivers.Start()()
 		for {
 			if s.closed.Load() {
 				yield(genai.RealtimeEvent{}, io.EOF)
@@ -578,9 +570,7 @@ func (s *LiveSession) translate(b []byte) (genai.RealtimeEvent, bool, error) {
 		if err := internal.UnmarshalJSON(b, m); err != nil {
 			return e, false, fmt.Errorf("invalid OpenAI Live session closure: %w", err)
 		}
-		if s.closed.CompareAndSwap(false, true) {
-			close(s.ended)
-		}
+		s.closed.Store(true)
 		e.Kind = genai.RealtimeEventProvider
 		e.ProviderEvent = m
 	case LiveEventInfo:

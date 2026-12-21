@@ -51,6 +51,9 @@ const (
 	maxChunks = 256
 	// maxStopped bounds the interrupted runs remembered to drop their late audio.
 	maxStopped = 16
+	// closeTimeout bounds the wait for the session.closed that answers the end of
+	// a session. Observed 2026-12-20: it arrives within 0.7 s.
+	closeTimeout = 5 * time.Second
 	// generateInstructions requests a reply through response.create, which
 	// requires a speech text, instructions or tool call IDs; it has no plain
 	// "respond" form.
@@ -141,8 +144,9 @@ type RealtimeSession struct {
 	stopped []stoppedRun
 	outRun  string // Run of outText.
 	outText string // Output transcript delivered for outRun.
-	// finished reports that MOSS closed a session over WebRTC.
-	finished bool
+	// finished reports that MOSS closed the session.
+	finished  bool
+	receivers realtime.Receivers
 
 	mu        sync.Mutex
 	toolModes map[string]ExecutionMode    // Declared tool name → mode, never empty.
@@ -159,14 +163,24 @@ type RealtimeSession struct {
 // Info implements [genai.RealtimeSession].
 func (s *RealtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
 
-// Close implements [io.Closer]. Over WebRTC, it asks MOSS to end the session,
-// for the client too.
+// Close implements [io.Closer]. It asks MOSS to end the session, for the client
+// too over WebRTC. While a Receive is running, Close then waits up to 5 seconds
+// for it to yield the final usage.
 func (s *RealtimeSession) Close() error {
+	var err error
 	if s.rtc != nil {
 		s.limit.Stop()
-		return errors.Join(s.rtc.End(context.Background(), s.info.ID), s.conn.Shutdown())
+		err = s.rtc.End(context.Background(), s.info.ID)
 	}
-	return s.ws.Close()
+	if err == nil && s.conn.Err() == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), closeTimeout)
+		// Best effort: closing the WebSocket ends the session too.
+		if s.rtc != nil || s.SendRaw(ctx, []byte(`{"action":"`+string(ClientSessionClose)+`"}`)) == nil {
+			s.receivers.Wait(ctx)
+		}
+		cancel()
+	}
+	return errors.Join(err, s.conn.Shutdown())
 }
 
 // SendRaw writes one complete client message verbatim. It bypasses portable
@@ -223,6 +237,7 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 // Receive implements [genai.RealtimeSession].
 func (s *RealtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
+		defer s.receivers.Start()()
 		for {
 			if err := ctx.Err(); err != nil {
 				s.conn.Abort(err)
@@ -731,9 +746,12 @@ func (s *RealtimeSession) translate(ctx context.Context, data []byte) error {
 		if d.Usage == nil {
 			return errors.New("moss realtime session.closed omitted usage")
 		}
+		if ms := d.Usage.AudioDurationMS; ms > 0 {
+			s.events = append(s.events, genai.RealtimeEvent{Kind: genai.RealtimeEventUsage, Usage: &genai.Usage{SessionSeconds: float64(ms) / 1000}})
+		}
 		e.Kind = genai.RealtimeEventProvider
 		e.ProviderEvent = &SessionClosed{Usage: *d.Usage}
-		s.finished = s.rtc != nil
+		s.finished = true
 	default:
 		// Informational events such as response.audio.started, input.completed
 		// and pong carry nothing the portable contract uses.

@@ -145,7 +145,7 @@ func (l *liveSetup) init(backend ProviderOptionBackend, opts []genai.RealtimeOpt
 //     the previous one. A last one precedes [*LiveSessionClosed], after which
 //     Receive ends with [io.EOF].
 //   - Close sends session.close, which ends the session and its billing for the
-//     client too. While a Receive runs, Close waits for it to read the final
+//     client too. While a Receive runs, Close waits for it to yield the final
 //     usage. Call Close before cancelling the Receive context, which drops the
 //     connection; Alibaba then ends the session without a final report.
 type LiveSession struct {
@@ -155,10 +155,9 @@ type LiveSession struct {
 	// [LivePeer.Session]; nil before.
 	release func() bool
 	sendMu  chan struct{}
-	// ended is closed once Receive read session.closed.
-	ended chan struct{}
-	// receiving counts the running Receive iterations.
-	receiving atomic.Int32
+	// closed is set by Receive once session.closed arrives.
+	closed    atomic.Bool
+	receivers realtime.Receivers
 
 	mu    sync.Mutex
 	calls realtime.ToolCalls
@@ -175,7 +174,6 @@ func newLiveSession(ws *realtime.Conn, tools []LiveTool) *LiveSession {
 	return &LiveSession{
 		ws:     ws,
 		sendMu: make(chan struct{}, 1),
-		ended:  make(chan struct{}),
 		calls:  realtime.NewToolCalls(names, maxRealtimeTools, maxRealtimeToolHistory),
 		info: genai.RealtimeSessionInfo{
 			InputModalities: []genai.Modality{genai.ModalityText},
@@ -194,15 +192,11 @@ func (s *LiveSession) Close() error {
 	if s.release != nil {
 		s.release()
 	}
-	if s.ws.Err() == nil && !s.hasEnded() {
+	if s.ws.Err() == nil && !s.closed.Load() {
 		ctx, cancel := context.WithTimeout(context.Background(), liveCloseTimeout)
 		// Best effort: closing the connection ends the session too.
-		if s.write(ctx, &LiveClientMessage{Type: LiveClientSessionClose, EventID: "genai_close"}) == nil && s.receiving.Load() != 0 {
-			select {
-			case <-s.ended:
-			case <-s.ws.Done():
-			case <-ctx.Done():
-			}
+		if s.write(ctx, &LiveClientMessage{Type: LiveClientSessionClose, EventID: "genai_close"}) == nil {
+			s.receivers.Wait(ctx)
 		}
 		cancel()
 	}
@@ -243,7 +237,7 @@ func (s *LiveSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	if unsupported != "" {
 		return fmt.Errorf("alibaba live: %w", &base.ErrNotSupported{Options: []string{unsupported}})
 	}
-	if s.hasEnded() {
+	if s.closed.Load() {
 		return io.EOF
 	}
 	if v.ToolResults != nil {
@@ -260,10 +254,9 @@ func (s *LiveSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 // Receive implements [genai.RealtimeSession].
 func (s *LiveSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent, error] {
 	return func(yield func(genai.RealtimeEvent, error) bool) {
-		s.receiving.Add(1)
-		defer s.receiving.Add(-1)
+		defer s.receivers.Start()()
 		for {
-			if s.hasEnded() {
+			if s.closed.Load() {
 				yield(genai.RealtimeEvent{}, io.EOF)
 				return
 			}
@@ -370,15 +363,6 @@ func (s *LiveSession) sendToolResults(ctx context.Context, results []genai.ToolC
 	return nil
 }
 
-func (s *LiveSession) hasEnded() bool {
-	select {
-	case <-s.ended:
-		return true
-	default:
-		return false
-	}
-}
-
 // translate maps one server event, and declines a delegated task.
 func (s *LiveSession) translate(ctx context.Context, m *LiveServerMessage) ([]genai.RealtimeEvent, error) {
 	switch m.Type {
@@ -395,7 +379,7 @@ func (s *LiveSession) translate(ctx context.Context, m *LiveServerMessage) ([]ge
 	case LiveServerUsageUpdated:
 		return s.billed(m.Usage.Seconds), nil
 	case LiveServerSessionClosed:
-		close(s.ended)
+		s.closed.Store(true)
 		return append(s.billed(m.Usage.Seconds), genai.RealtimeEvent{Kind: genai.RealtimeEventProvider, ProviderEvent: &LiveSessionClosed{Reason: m.Reason, Usage: m.Usage}}), nil
 	case LiveServerError:
 		return []genai.RealtimeEvent{{Kind: genai.RealtimeEventError, Error: m.Error.portable()}}, nil

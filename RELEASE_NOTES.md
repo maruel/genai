@@ -94,6 +94,13 @@
   renegotiate, and a second `Plan` or `Answer` returns `base.ErrNotSupported`.
   `moss.RTCError` is a refused request; it names the account's limit of
   concurrent connections.
+- `Close` of a gemini Live Interactions or moss session waits, while a `Receive`
+  runs, until it yielded the final usage: gemini up to the ping timeout, moss up
+  to 5 seconds. A gemini session ended with `LiveInteractionSession.Complete`
+  waits in `Close` too. Both dropped it before. `Receive` then ends with `io.EOF`,
+  and a moss WebSocket session now sends `session.close`. When a client relays
+  the provider's data channels, keep relaying until `Close` returns. Call
+  `Close` outside the `Receive` loop, which it otherwise waits for in vain.
 - A rejected realtime WebSocket handshake reports its HTTP status, e.g.
   `realtime WebSocket handshake failed: HTTP 503`.
 - alibaba realtime sessions reject a function call whose ID an earlier call
@@ -104,7 +111,8 @@
   session reports `session.usage.updated` as `genai.RealtimeEventUsage` with
   the seconds billed since the previous update, instead of a provider event.
   A usage event for the seconds billed after the last update precedes
-  `session.closed`, so the usage events add up to the session total.
+  `session.closed`, so the usage events add up to the session total. moss
+  sessions report the active voice time of `session.closed` the same way.
   The scoreboard Usage column counts billed duration, so `gpt-live-1.2` now
   shows usage.
 - Realtime errors carry the provider's error text. `genai.RealtimeError.Message`

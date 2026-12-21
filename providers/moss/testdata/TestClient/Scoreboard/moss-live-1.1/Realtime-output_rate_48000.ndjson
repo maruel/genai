@@ -1,5 +1,5 @@
 {"dir":">","msg":"{\"action\":\"attach_session\",\"session_id\":null}"}
-{"dir":"<","msg":"{\"action\":\"session_attached\",\"data\":{\"actual_model_id\":\"moss-live-1.1-2026-12-03\",\"delegation\":\"none\",\"memory_scope\":\"session\",\"session_id\":\"ad4f0482-59a1-4e26-bb02-72f477e8b1ba\"}}"}
+{"dir":"<","msg":"{\"action\":\"session_attached\",\"data\":{\"actual_model_id\":\"moss-live-1.1-2026-12-03\",\"delegation\":\"none\",\"memory_scope\":\"session\",\"session_id\":\"c99816a6-fdab-4dab-9f78-9275bf172f03\"}}"}
 {"dir":">","msg":"{\"action\":\"session.update\",\"session\":{\"instructions\":\"Follow the user's request exactly.\"}}"}
 {"dir":"<","msg":"{\"action\":\"session.updated\",\"data\":{\"error\":\"\",\"tools\":[]}}"}
 {"dir":">","msg":"{\"action\":\"media.configure\",\"output_audio\":{\"format\":\"pcm16\",\"sample_rate\":48000},\"playback\":\"server\"}"}
@@ -7,23 +7,25 @@
 {"dir":">","msg":"{\"action\":\"mic_state\",\"enabled\":true}"}
 {"dir":">","msg":"{\"action\":\"conversation.item.create\",\"item\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"Say hello. Use only one word.\"}}"}
 {"dir":">","msg":"{\"action\":\"response.create\",\"response\":{\"instructions\":\"Respond to the latest message in the conversation.\"}}"}
-{"dir":"<","msg":"{\"action\":\"conversation.item.created\",\"data\":{\"item\":{\"id\":\"item_f67288020e2cd2ecff08d054\",\"role\":\"user\",\"type\":\"message\"},\"type\":\"conversation.item.created\"}}"}
-{"dir":"<","msg":"{\"action\":\"response.created\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"response.audio.started\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"1\",\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"conversation.item.created\",\"data\":{\"item\":{\"id\":\"item_d38151997cc8a2765b81b734\",\"role\":\"user\",\"type\":\"message\"},\"type\":\"conversation.item.created\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.created\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.started\",\"data\":{\"kind\":\"speech\",\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"1\",\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"2\",\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"2\",\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"3\",\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"3\",\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"4\",\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"4\",\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"5\",\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"5\",\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"6\",\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.context\",\"data\":{\"chunk_id\":\"6\",\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"turn_id\":\"1\"}}"}
 {"dir":"<","type":"binary","data":"AAA="}
-{"dir":"<","msg":"{\"action\":\"response.audio.done\",\"data\":{\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"text\":\"你好\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"text\":\"你好\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"output.transcript.done\",\"data\":{\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"text\":\"你好\",\"turn_id\":\"1\"}}"}
-{"dir":"<","msg":"{\"action\":\"response.ended\",\"data\":{\"item_id\":\"item_cc0db119159b94b9c57d0ceb\",\"run_id\":\"run-73d60a53-7f9d-4fce-880b-f3a0c532df1e\",\"status\":\"completed\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.audio.done\",\"data\":{\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"text\":\"你\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"text\":\"你好。\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.updated\",\"data\":{\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"text\":\"你好。\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"output.transcript.done\",\"data\":{\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"text\":\"你好。\",\"turn_id\":\"1\"}}"}
+{"dir":"<","msg":"{\"action\":\"response.ended\",\"data\":{\"item_id\":\"item_a37c4e911ae87f70600dd798\",\"run_id\":\"run-426b99ae-f4c0-476a-84da-4b72ee664fc7\",\"status\":\"completed\",\"turn_id\":\"1\"}}"}
+{"dir":">","msg":"{\"action\":\"session.close\"}"}

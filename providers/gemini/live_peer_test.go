@@ -131,11 +131,18 @@ func TestLivePeer(t *testing.T) {
 		if g := strings.Join(got, " "); g != want {
 			t.Fatalf("events\ngot  %s\nwant %s", g, want)
 		}
-		if err := s.Close(); err != nil {
-			t.Fatal(err)
-		}
+		// The final usage arrives before Close returns.
+		closed := make(chan error, 1)
+		go func() { closed <- s.Close() }()
 		if m := relay.sent(t); m != `{"event_type":"interaction.complete"}` {
 			t.Fatalf("close sent %s", m)
+		}
+		relay.receive(`{"event_type":"interaction.completed","usage":{"total_audio_seconds":9}}`)
+		if err := <-closed; err != nil {
+			t.Fatal(err)
+		}
+		if e, ok := <-events; !ok || e.Usage == nil || e.Usage.InputAudioSeconds != 2 {
+			t.Fatalf("final usage %+v", e)
 		}
 		if err := <-done; !errors.Is(err, io.EOF) {
 			t.Fatalf("receive ended with %v", err)

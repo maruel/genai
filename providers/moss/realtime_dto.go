@@ -785,8 +785,11 @@ type DelegationMetrics struct {
 	TablesCreated  float64 `json:"tables_created,omitzero"`
 }
 
-// SessionUsage is the billing receipt of session.closed.
+// SessionUsage is the billing receipt of session.closed for one connection.
 type SessionUsage struct {
+	// AudioDurationMS is the active voice time. Observed 2026-12-21 over WebRTC:
+	// it equals the time from session_attached to session.closed within 10 ms,
+	// silence included.
 	AudioDurationMS int64 `json:"audio_duration_ms"`
 	VideoDurationMS int64 `json:"video_duration_ms"`
 	WebSearchCount  int64 `json:"web_search_count"`

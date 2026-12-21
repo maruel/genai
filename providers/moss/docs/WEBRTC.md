@@ -264,7 +264,8 @@ genai does not implement a resume; these facts are for a future one.
   OBSERVED: a Pion client works.
 - `session.closed` carries one connection's usage (`audio_duration_ms`,
   `video_duration_ms`, `web_search_count`); sum receipts across resumes. No
-  API queries usage.
+  API queries usage. OBSERVED: `audio_duration_ms` is the time from
+  `session_attached` to `session.closed` within 10 ms, silence included.
 
 ## Not found
 

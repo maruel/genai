@@ -8,7 +8,6 @@ package gemini_test
 
 import (
 	"compress/gzip"
-	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -20,6 +19,7 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/internal/realtimetest"
 	"github.com/maruel/genai/providers/gemini"
 )
 
@@ -44,8 +44,9 @@ func TestLivePeer(t *testing.T) {
 				t.Error(err)
 			}
 		})
-		if plan, want := p.Plan(), (genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: "events", Relay: true}}}); !reflect.DeepEqual(plan, want) {
-			t.Fatalf("plan %+v", plan)
+		wantPlan := genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: "events", Relay: true}}}
+		if plan, err := p.Plan(t.Context()); err != nil || !reflect.DeepEqual(plan, wantPlan) {
+			t.Fatalf("plan %+v, %v", plan, err)
 		}
 		relay := newFakeRelay()
 		if _, err := p.Session(t.Context(), relay); err == nil {
@@ -198,7 +199,7 @@ func TestLivePeer(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		relay.in <- genai.RealtimeRelayMessage{Label: "other", Data: []byte(`{}`)}
+		relay.In <- genai.RealtimeRelayMessage{Label: "other", Data: []byte(`{}`)}
 		for _, err := range s.Receive(t.Context()) {
 			if err == nil || !strings.Contains(err.Error(), `"other"`) {
 				t.Fatalf("err=%v", err)
@@ -236,48 +237,25 @@ func TestLivePeer(t *testing.T) {
 	})
 }
 
-// fakeRelay is the client side of a relay: in holds what the client read on
-// the provider's channel, out what the server asked it to write.
+// fakeRelay is the client side of a relay of Gemini's events channel.
 type fakeRelay struct {
-	in  chan genai.RealtimeRelayMessage
-	out chan genai.RealtimeRelayMessage
+	*realtimetest.FakeRelay
 }
 
 func newFakeRelay() *fakeRelay {
-	return &fakeRelay{in: make(chan genai.RealtimeRelayMessage, 16), out: make(chan genai.RealtimeRelayMessage, 16)}
-}
-
-func (r *fakeRelay) Send(ctx context.Context, m genai.RealtimeRelayMessage) error {
-	select {
-	case r.out <- m:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-}
-
-func (r *fakeRelay) Read(ctx context.Context) (genai.RealtimeRelayMessage, error) {
-	select {
-	case m, ok := <-r.in:
-		if !ok {
-			return genai.RealtimeRelayMessage{}, io.EOF
-		}
-		return m, nil
-	case <-ctx.Done():
-		return genai.RealtimeRelayMessage{}, ctx.Err()
-	}
+	return &fakeRelay{realtimetest.NewFakeRelay()}
 }
 
 // receive pushes a server event through the relay, as Gemini sends it: binary
 // JSON on its events channel.
 func (r *fakeRelay) receive(data string) {
-	r.in <- genai.RealtimeRelayMessage{Label: "events", Data: []byte(data)}
+	r.In <- genai.RealtimeRelayMessage{Label: "events", Data: []byte(data)}
 }
 
 // sent returns the next event the session wrote through the relay.
 func (r *fakeRelay) sent(t *testing.T) string {
 	select {
-	case m := <-r.out:
+	case m := <-r.Out:
 		if m.Label != "events" {
 			t.Errorf("label %q", m.Label)
 		}

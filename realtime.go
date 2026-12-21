@@ -307,8 +307,13 @@ func validateRealtimeTools(tools []RealtimeTool) error {
 type RealtimeCapabilities struct {
 	AudioCommit    bool
 	CancelResponse bool
-	ToolResults    bool
-	Truncate       bool
+	// PlaybackReports reports that the provider paces and cuts its speech by
+	// what the remote client played. Such a [RealtimeSessionInfo.PeerMedia]
+	// session needs a [RealtimePlayback] every 100 ms while the client receives
+	// audio; without them, the provider goes silent and ends its reply.
+	PlaybackReports bool
+	ToolResults     bool
+	Truncate        bool
 	// TurnEvents reports that the session ends each turn with
 	// [RealtimeEventTurnDone], preceded by [RealtimeEventGenerationDone] for
 	// each response the turn generated. Every [RealtimeTurnManual] and
@@ -563,6 +568,35 @@ func (i RealtimeTruncate) Validate() error {
 }
 
 func (RealtimeTruncate) realtimeInput() {}
+
+// RealtimePlayback reports the audio that the remote client of a
+// [RealtimeSessionInfo.PeerMedia] session played. It requires
+// Capabilities.PlaybackReports.
+//
+// The fields are the cumulative RTCInboundRtpStreamStats counters of the
+// provider's audio track, in samples at 48 kHz
+// (https://www.w3.org/TR/webrtc-stats/#inboundrtpstats-dict*). They count audio
+// that the client received and muted as played.
+//
+// [RealtimeSession.Send] delivers a report without waiting for other inputs in
+// progress.
+type RealtimePlayback struct {
+	JitterBufferEmittedCount       int64
+	RemovedSamplesForAcceleration  int64
+	InsertedSamplesForDeceleration int64
+	ConcealedSamples               int64
+	TotalSamplesReceived           int64
+}
+
+// Validate rejects negative counters.
+func (i RealtimePlayback) Validate() error {
+	if min(i.JitterBufferEmittedCount, i.RemovedSamplesForAcceleration, i.InsertedSamplesForDeceleration, i.ConcealedSamples, i.TotalSamplesReceived) < 0 {
+		return errors.New("playback counters must be nonnegative")
+	}
+	return nil
+}
+
+func (RealtimePlayback) realtimeInput() {}
 
 // RealtimeUpdate changes live session settings. A nil field is unchanged.
 // Tools replaces every declaration and may be an empty list to clear them.
@@ -854,7 +888,10 @@ type RealtimePeer interface {
 	// open while the session runs to renegotiate. Call it once.
 	io.Closer
 	// Plan returns what the remote client needs before it creates an offer.
-	Plan() RealtimePeerPlan
+	// It may request credentials from the provider, which then serve one
+	// connection and expire within minutes. Such a provider returns
+	// [github.com/maruel/genai/base.ErrNotSupported] for a second plan.
+	Plan(ctx context.Context) (RealtimePeerPlan, error)
 	// Answer exchanges the remote client's SDP offer for the provider's SDP
 	// answer. The offer must contain the gathered ICE candidates: no provider
 	// supports trickle ICE. The first call starts the provider session.
@@ -876,17 +913,42 @@ type RealtimePeer interface {
 
 // RealtimePeerPlan describes the peer connection the remote client creates.
 // The client adds its microphone track, creates the listed data channels,
-// gathers ICE candidates with its default ICE servers, then sends its offer.
+// gathers ICE candidates, then sends its offer.
 type RealtimePeerPlan struct {
+	// ICEServers lists the ICE servers the provider requires. When empty, the
+	// client uses its default ones. They may hold credentials: pass them to
+	// the client only, and never log them.
+	ICEServers []RealtimeICEServer
+	// RelayOnly restricts the client to the candidates of its TURN servers, the
+	// "relay" iceTransportPolicy: the provider accepts no other.
+	RelayOnly bool
 	// DataChannels lists the data channels the client creates.
 	DataChannels []RealtimeDataChannel
 }
 
-// RealtimeDataChannel describes one data channel the client creates with
-// default, ordered and reliable, parameters.
+// RealtimeICEServer is one RTCIceServer.
+type RealtimeICEServer struct {
+	// URLs lists stun:, stuns:, turn: or turns: URLs.
+	URLs []string
+	// Username and Credential authenticate to a TURN server. Both are secret.
+	Username   string
+	Credential string
+}
+
+// RealtimeDataChannel describes one data channel the client creates. The zero
+// delivery fields select the WebRTC defaults: ordered and reliable.
 type RealtimeDataChannel struct {
 	// Label is the channel label.
 	Label string
+	// NegotiatedID, when not nil, makes the client create the channel as
+	// negotiated by the application with this stream ID: the provider creates
+	// its end by itself and no in-band message opens it.
+	NegotiatedID *uint16
+	// Unordered lets messages arrive out of order.
+	Unordered bool
+	// MaxRetransmits, when not nil, bounds the retransmissions of a message,
+	// after which it is lost.
+	MaxRetransmits *uint16
 	// Relay makes the client relay the channel through the server's
 	// [RealtimeRelay]: it forwards each message it receives on a channel with
 	// this label, including one the provider opens with the same label, and

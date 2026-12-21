@@ -2,8 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// Package realtimetest provides scripted WebSocket peers, session checks and a
-// fake session.
+// Package realtimetest provides scripted WebSocket peers, session checks, a
+// fake session and a fake relay.
 //
 // It supports realtime provider tests.
 package realtimetest
@@ -233,3 +233,36 @@ func (s *FakeSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 }
 
 var _ genai.RealtimeSession = (*FakeSession)(nil)
+
+// FakeRelay is a [genai.RealtimeRelay] whose remote client is the test: In
+// holds what the client read on the provider's channels, and Out what the
+// session asked it to write.
+type FakeRelay struct {
+	In  chan genai.RealtimeRelayMessage
+	Out chan genai.RealtimeRelayMessage
+}
+
+// NewFakeRelay returns a relay that buffers 64 messages each way.
+func NewFakeRelay() *FakeRelay {
+	return &FakeRelay{In: make(chan genai.RealtimeRelayMessage, 64), Out: make(chan genai.RealtimeRelayMessage, 64)}
+}
+
+// Send implements [genai.RealtimeRelay].
+func (r *FakeRelay) Send(ctx context.Context, m genai.RealtimeRelayMessage) error {
+	select {
+	case r.Out <- m:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// Read implements [genai.RealtimeRelay].
+func (r *FakeRelay) Read(ctx context.Context) (genai.RealtimeRelayMessage, error) {
+	select {
+	case m := <-r.In:
+		return m, nil
+	case <-ctx.Done():
+		return genai.RealtimeRelayMessage{}, ctx.Err()
+	}
+}

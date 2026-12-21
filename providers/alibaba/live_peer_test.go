@@ -73,8 +73,9 @@ func TestLivePeer(t *testing.T) {
 			}
 		})
 		p := prepareLivePeer(t, endpoint, genai.RealtimeOptionInstructions("Be brief."), &genai.RealtimeOptionAudio{Voice: "zhixia", OutputTranscription: true}, tool, genai.Modalities{genai.ModalityAudio}, genai.RealtimeTurnDetection(""))
-		if plan, want := p.Plan(), (genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: "oai-events"}}}); !reflect.DeepEqual(plan, want) {
-			t.Fatalf("plan %+v", plan)
+		wantPlan := genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: "oai-events"}}}
+		if plan, err := p.Plan(t.Context()); err != nil || !reflect.DeepEqual(plan, wantPlan) {
+			t.Fatalf("plan %+v, %v", plan, err)
 		}
 		// The connection outlives the context of Answer.
 		ctx, cancel := context.WithCancel(t.Context())

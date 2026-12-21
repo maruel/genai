@@ -5,15 +5,17 @@
 - **Integration guide**: https://platform.moss.cn/en/docs/scenarios/moss-live
 - **Error codes**: https://platform.moss.cn/en/docs/errors-and-limits/error-codes
 - **Official SDK**: npm `@mossai/mosslive`. Its browser demo under `examples/browser-demo/` shows the
-  event flow; the SDK itself only covers task delegation. Inspect it with `npm pack @mossai/mosslive`.
+  event flow; the SDK covers task delegation and WebRTC playback. Inspect it with
+  `npm pack @mossai/mosslive`.
 
 API key env var: `MOSS_API_KEY`.
 
 ## Implementation notes
 
-- Only the MOSS-Live realtime WebSocket is implemented. `moss-live-1.0` maps to `moss-live-1.1` on the
-  server.
-- The session uses untagged binary frames: raw 16 kHz PCM16 up, PCM16 down after each
+- Only the MOSS-Live realtime conversation is implemented, over a WebSocket or for a WebRTC client. Read
+  [docs/WEBRTC.md](docs/WEBRTC.md) before changing `realtime_peer.go` or `playback.go`.
+- `moss-live-1.0` maps to `moss-live-1.1` on the server.
+- The WebSocket session uses untagged binary frames: raw 16 kHz PCM16 up, PCM16 down after each
   `response.audio.context`. `media.mode` `tagged-v1` is only needed for video and screen audio.
 - Server playback mode acknowledges playback chunks, so the session never sends `playback.*` events.
 - Tool results follow the documented flow: `conversation.item.create`, wait for

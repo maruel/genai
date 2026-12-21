@@ -841,3 +841,175 @@ type InputTranscriptRevised struct {
 func (*InputTranscriptRevised) RealtimeEventName() string {
 	return string(ServerInputTranscriptRevised)
 }
+
+// Data channels of a WebRTC session, whose stream IDs are their order here.
+const (
+	// channelControl carries [ClientMessage] and [ServerMessage].
+	channelControl = "control"
+	// channelRTC carries [PlaybackMarker], and [PlaybackMessage] that must
+	// arrive.
+	channelRTC = "rtc-ctl"
+	// channelTelemetry carries [PlaybackMessage] positions, each of which
+	// replaces the previous one.
+	channelTelemetry = "telemetry"
+)
+
+// rtcProtocolVersion is the WebRTC signaling version genai implements.
+const rtcProtocolVersion = "moss-live-rtc-v1"
+
+// RTCGrantRequest is the body of POST /v1/realtime/rtc/grants.
+//
+// Source of the RTC types: https://platform.moss.cn/docs/reference/moss-live-webrtc,
+// see docs/WEBRTC.md.
+type RTCGrantRequest struct {
+	Model string `json:"model"`
+}
+
+// RTCGrant lets one peer connection make one offer. Its credentials are
+// secret.
+type RTCGrant struct {
+	ConnectCredential string `json:"connect_credential"`
+	// ExpiresIn is the life of ConnectCredential in seconds.
+	ExpiresIn        int64            `json:"expires_in"`
+	RTCConfiguration RTCConfiguration `json:"rtc_configuration"`
+	Protocol         RTCProtocol      `json:"protocol"`
+}
+
+// RTCConfiguration is the peer connection's W3C RTCConfiguration.
+type RTCConfiguration struct {
+	ICEServers         []RTCICEServer     `json:"iceServers"`
+	ICETransportPolicy ICETransportPolicy `json:"iceTransportPolicy"`
+	BundlePolicy       string             `json:"bundlePolicy"`
+}
+
+// ICETransportPolicy is a W3C RTCIceTransportPolicy.
+type ICETransportPolicy string
+
+// ICETransportRelay allows TURN relay candidates only.
+const ICETransportRelay ICETransportPolicy = "relay"
+
+// RTCICEServer is a W3C RTCIceServer.
+type RTCICEServer struct {
+	URLs       []string `json:"urls"`
+	Username   string   `json:"username,omitzero"`
+	Credential string   `json:"credential,omitzero"`
+}
+
+// RTCProtocol describes the transport of an [RTCGrant].
+type RTCProtocol struct {
+	Version              string `json:"version"`
+	Audio                string `json:"audio"`
+	DataChannelProfile   string `json:"data_channel_profile"`
+	TrickleICE           bool   `json:"trickle_ice"`
+	MaxConnectionSeconds int64  `json:"max_connection_seconds"`
+}
+
+// RTCOffer is the body of POST /v1/realtime/rtc/offers.
+type RTCOffer struct {
+	Type            string `json:"type"` // offer
+	SDP             string `json:"sdp"`
+	ProtocolVersion string `json:"protocol_version"`
+}
+
+// RTCAnswer is MOSS's answer to an [RTCOffer].
+type RTCAnswer struct {
+	Type      string `json:"type"` // answer
+	SDP       string `json:"sdp"`
+	SessionID string `json:"session_id"`
+	// ControlCredential closes the session. It is secret.
+	ControlCredential    string `json:"control_credential"`
+	MaxConnectionSeconds int64  `json:"max_connection_seconds"`
+	// ResumeWindowSeconds bounds a resume, which genai does not implement.
+	ResumeWindowSeconds int64 `json:"resume_window_seconds"`
+}
+
+// RTCErrorResponse is the body of a failed RTC request.
+type RTCErrorResponse struct {
+	Error RTCErrorDetail `json:"error"`
+}
+
+// RTCErrorDetail says why MOSS refused an RTC request.
+type RTCErrorDetail struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Type    string `json:"type"`
+}
+
+// PlaybackAction is the action of a message on the rtc-ctl or telemetry
+// channel. MOSS documents neither format; these come from its browser SDK.
+type PlaybackAction string
+
+const (
+	// PlaybackTiming is from the client and opens the playback protocol.
+	PlaybackTiming PlaybackAction = "rtc.timing"
+	// PlaybackPosition is from the client and counts the samples played so far.
+	PlaybackPosition PlaybackAction = "rtc.pos"
+	// PlaybackSettle is from the client and holds the final count of a run.
+	PlaybackSettle PlaybackAction = "rtc.settle"
+	// PlaybackScopeStart is from the server and holds the first sample of a run.
+	PlaybackScopeStart PlaybackAction = "rtc.scope_start"
+	// PlaybackScopeEnd is from the server and holds the end of a run.
+	PlaybackScopeEnd PlaybackAction = "rtc.scope_end"
+)
+
+// PlaybackKind is how a run's playback ended.
+type PlaybackKind string
+
+// Playback ends.
+const (
+	PlaybackFinished PlaybackKind = "finished"
+	PlaybackStopped  PlaybackKind = "stopped"
+)
+
+// PlaybackMarker is a server message on rtc-ctl.
+type PlaybackMarker struct {
+	Action PlaybackAction     `json:"action"`
+	Data   PlaybackMarkerData `json:"data"`
+}
+
+// PlaybackMarkerData is the payload of a [PlaybackMarker].
+type PlaybackMarkerData struct {
+	RunID       string `json:"run_id"`
+	TurnID      string `json:"turn_id"`
+	StartSample *int64 `json:"start_sample"`
+	EndSample   *int64 `json:"end_sample"`
+}
+
+// PlaybackMessage is a client message on rtc-ctl or telemetry.
+type PlaybackMessage struct {
+	Action PlaybackAction `json:"action"`
+	Data   PlaybackData   `json:"data"`
+}
+
+// PlaybackData is the payload of a [PlaybackMessage].
+type PlaybackData struct {
+	*PlaybackCounters
+
+	// Enabled is set on [PlaybackTiming].
+	Enabled bool `json:"enabled,omitzero"`
+
+	RunID  string `json:"run_id,omitzero"`
+	TurnID string `json:"turn_id,omitzero"`
+	// Scoped and Seq are set on [PlaybackPosition].
+	Scoped bool  `json:"scoped,omitzero"`
+	Seq    int64 `json:"seq,omitzero"`
+	// Kind and Stopped are set on [PlaybackSettle]. ConfirmedOnly replaces the
+	// counters when the client reported none.
+	Kind          PlaybackKind `json:"kind,omitzero"`
+	Stopped       *bool        `json:"stopped,omitzero"`
+	ConfirmedOnly bool         `json:"confirmed_only,omitzero"`
+}
+
+// PlaybackCounters are the receiver counters of [genai.RealtimePlayback].
+type PlaybackCounters struct {
+	JitterBufferEmittedCount       int64 `json:"jitterBufferEmittedCount"`
+	RemovedSamplesForAcceleration  int64 `json:"removedSamplesForAcceleration"`
+	InsertedSamplesForDeceleration int64 `json:"insertedSamplesForDeceleration"`
+	ConcealedSamples               int64 `json:"concealedSamples"`
+	TotalSamplesReceived           int64 `json:"totalSamplesReceived"`
+}
+
+// played returns the sample on the RTP clock that playback reached.
+func (c *PlaybackCounters) played() int64 {
+	return c.JitterBufferEmittedCount + c.RemovedSamplesForAcceleration - c.InsertedSamplesForDeceleration
+}

@@ -466,7 +466,7 @@ func (c *Client) PrepareRealtimePeer(_ context.Context, opts ...genai.RealtimeOp
 	if err := p.cfg.init(c.backend, opts); err != nil {
 		return nil, err
 	}
-	return &LivePeer{peer: realtime.NewPeer("alibaba live", p)}, nil
+	return &LivePeer{peer: realtime.NewPeer("alibaba live", p, false)}, nil
 }
 
 // selectBestTextModel selects the most appropriate text model based on the preference (cheap, good, or SOTA).

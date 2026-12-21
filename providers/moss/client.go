@@ -16,20 +16,29 @@
 // output transcripts are always sent. The server acknowledges playback on the
 // caller's behalf at realtime speed.
 //
+// [Client.PrepareRealtimePeer] serves the same conversation to a WebRTC client,
+// which exchanges the audio with MOSS directly while this package controls the
+// session and reports what the client played.
+//
 // Text and request-oriented generation are not supported.
 package moss
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"reflect"
+	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/maruel/roundtrippers"
@@ -113,22 +122,27 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		}
 	}
 	t := base.DefaultTransport
+	if r, ok := t.(*roundtrippers.Retry); ok {
+		c := *r
+		c.Policy = &retryPolicy{r.Policy}
+		t = &c
+	}
 	if wrapper != nil {
 		t = wrapper(t)
 	}
 	c := &Client{
 		model: model,
 		client: http.Client{
-			Transport: &roundtrippers.Header{
+			Transport: &apiKeyHeader{roundtrippers.Header{
 				Header:    http.Header{"Authorization": {"Bearer " + apiKey}},
 				Transport: &roundtrippers.RequestID{Transport: t},
-			},
+			}},
 		},
 	}
 	return c, err
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
@@ -160,7 +174,7 @@ func (c *Client) HTTPClient() *http.Client {
 
 // Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
-	return genai.ProviderCapabilities{Realtime: true}
+	return genai.ProviderCapabilities{Realtime: true, RealtimePeer: true}
 }
 
 // ConnectRealtime opens a MOSS-Live conversation and waits until the server
@@ -192,11 +206,46 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 // [RealtimeSession.SendRaw].
 // See https://platform.moss.cn/en/docs/reference/moss-live.
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
+	cfg, err := c.realtimeConfig(opts)
+	if err != nil {
+		return nil, err
+	}
+	ws, err := realtime.Dial(ctx, cfg.endpoint+"?"+url.Values{"model": {c.model}}.Encode(), &c.client, maxMessageBytes, 0, 0)
+	if err != nil {
+		return nil, err
+	}
+	s := &RealtimeSession{conn: ws, ws: ws, sendMu: make(chan struct{}, 1), info: cfg.info(), toolModes: cfg.toolModes}
+	if err := s.setup(ctx, cfg); err != nil {
+		return nil, errors.Join(err, ws.Close())
+	}
+	return s, nil
+}
+
+// PrepareRealtimePeer implements [genai.Provider]. It makes no request:
+// credential errors surface in [RealtimePeer.Plan], and the limit of concurrent
+// connections in [RealtimePeer.Answer].
+//
+// It accepts the options of [Client.ConnectRealtime] except PCM formats, which
+// the SDP negotiates instead.
+func (c *Client) PrepareRealtimePeer(_ context.Context, opts ...genai.RealtimeOption) (genai.RealtimePeer, error) {
+	cfg, err := c.realtimeConfig(opts)
+	if err != nil {
+		return nil, err
+	}
+	for _, opt := range opts {
+		if o, ok := opt.(*genai.RealtimeOptionAudio); ok && (o.InputFormat != genai.AudioFormat{} || o.OutputFormat != genai.AudioFormat{}) {
+			return nil, fmt.Errorf("moss WebRTC peer: the SDP negotiates the audio format: %w", &base.ErrNotSupported{Options: []string{"RealtimeOptionAudio.InputFormat", "RealtimeOptionAudio.OutputFormat"}})
+		}
+	}
+	return newRealtimePeer(c, cfg), nil
+}
+
+// realtimeConfig validates the options of a session.
+func (c *Client) realtimeConfig(opts []genai.RealtimeOption) (*realtimeConfig, error) {
 	if !strings.HasPrefix(c.model, "moss-live-") {
 		return nil, fmt.Errorf("moss realtime model %q: %w", c.model, &base.ErrNotSupported{})
 	}
-	cfg := realtimeConfig{outputRate: defaultOutputRate}
-	endpoint := realtimeEndpoint
+	cfg := &realtimeConfig{endpoint: realtimeEndpoint, outputRate: defaultOutputRate}
 	seen := make(map[reflect.Type]struct{}, len(opts))
 	for _, opt := range opts {
 		if opt == nil || (reflect.ValueOf(opt).Kind() == reflect.Pointer && reflect.ValueOf(opt).IsNil()) {
@@ -213,7 +262,7 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		switch o := opt.(type) {
 		case *RealtimeOption:
 			if o.Endpoint != "" {
-				endpoint = o.Endpoint
+				cfg.endpoint = o.Endpoint
 			}
 		case genai.RealtimeOptionInstructions:
 			s := string(o)
@@ -272,29 +321,75 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 			return nil, fmt.Errorf("moss realtime: %w", &base.ErrNotSupported{Options: []string{internal.TypeName(opt)}})
 		}
 	}
-	ws, err := realtime.Dial(ctx, endpoint+"?"+url.Values{"model": {c.model}}.Encode(), &c.client, maxMessageBytes, 0, 0)
+	return cfg, nil
+}
+
+// postRTC posts in to an RTC endpoint and decodes the response into out,
+// unless nil. Its errors never hold a response that succeeded, which has
+// credentials.
+func (c *Client) postRTC(ctx context.Context, u string, header http.Header, in, out any) (err error) {
+	body, err := json.Marshal(in)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	s := &RealtimeSession{
-		ws:     ws,
-		sendMu: make(chan struct{}, 1),
-		info: genai.RealtimeSessionInfo{
-			InputFormat:     genai.AudioFormat{SampleRate: realtimeInputRate},
-			OutputFormat:    genai.AudioFormat{SampleRate: cfg.outputRate},
-			InputModalities: []genai.Modality{genai.ModalityAudio, genai.ModalityText},
-			TurnDetection:   genai.RealtimeTurnServer,
-			Capabilities: genai.RealtimeCapabilities{
-				CancelResponse: true,
-				ToolResults:    true,
-				TurnEvents:     true,
-				Update:         genai.RealtimeUpdateCapabilities{Instructions: true, Tools: true},
-			},
-		},
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, bytes.NewReader(body))
+	if err != nil {
+		return err
 	}
-	s.toolModes = cfg.toolModes
-	if err := s.setup(ctx, &cfg); err != nil {
-		return nil, errors.Join(err, ws.Close())
+	maps.Copy(req.Header, header)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("moss WebRTC peer: %w", err)
 	}
-	return s, nil
+	defer func() { err = errors.Join(err, resp.Body.Close()) }()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxRTCResponse))
+	if err != nil {
+		return fmt.Errorf("moss WebRTC peer: %w", err)
+	}
+	if resp.StatusCode/100 != 2 {
+		e := &RTCError{StatusCode: resp.StatusCode}
+		var r RTCErrorResponse
+		// A proxy may answer with another format.
+		if json.Unmarshal(data, &r) == nil {
+			e.Code, e.Message = r.Error.Code, r.Error.Message
+		}
+		if s, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil {
+			e.retryAfter = time.Duration(s) * time.Second
+		}
+		return e
+	}
+	if out != nil && json.Unmarshal(data, out) != nil {
+		return errors.New("moss WebRTC peer: invalid response")
+	}
+	return nil
+}
+
+// retryPolicy does not retry a WebRTC offer above the account's concurrent
+// connections: that limit lasts minutes, and the client that waits for the
+// answer needs to know.
+type retryPolicy struct {
+	roundtrippers.RetryPolicy
+}
+
+// ShouldRetry implements [roundtrippers.RetryPolicy].
+func (p *retryPolicy) ShouldRetry(req *http.Request, start time.Time, try int, err error, resp *http.Response) bool {
+	if resp != nil && resp.StatusCode == http.StatusTooManyRequests && strings.HasSuffix(req.URL.Path, rtcOffers) {
+		return false
+	}
+	return p.RetryPolicy.ShouldRetry(req, start, try, err, resp)
+}
+
+// apiKeyHeader adds the API key to the requests that carry no credential of
+// their own, as those that a WebRTC grant authorizes do.
+type apiKeyHeader struct {
+	roundtrippers.Header
+}
+
+// RoundTrip implements [http.RoundTripper].
+func (h *apiKeyHeader) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Header.Get("Authorization") != "" {
+		return h.Transport.RoundTrip(req)
+	}
+	return h.Header.RoundTrip(req)
 }

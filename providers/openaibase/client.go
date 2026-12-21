@@ -815,7 +815,7 @@ func (c *Client) PrepareRealtimePeer(opts ...genai.RealtimeOption) (*RealtimePee
 		return nil, fmt.Errorf("OpenAI Realtime over WebRTC: %w", &base.ErrNotSupported{Options: unsupported})
 	}
 	setup.session.Model = c.Impl.Model
-	return &RealtimePeer{peer: realtime.NewPeer("OpenAI Realtime", &realtimeCalls{c: c, setup: setup})}, nil
+	return &RealtimePeer{peer: realtime.NewPeer("OpenAI Realtime", &realtimeCalls{c: c, setup: setup}, false)}, nil
 }
 
 func (c *Client) doImageEditRequest(ctx context.Context, u string, req *ImageRequest, images []genai.Doc) (*http.Response, error) {

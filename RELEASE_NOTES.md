@@ -22,15 +22,19 @@
 - WebRTC peers: a remote client such as a browser can exchange a realtime
   session's audio with the provider directly while the server keeps the API
   key, setup, tools and context. `genai.Provider.PrepareRealtimePeer`
-  returns a `genai.RealtimePeer`: `Plan` lists the data channels the client
-  creates, `Answer` exchanges its SDP offer for the provider's answer, and
-  `Session(ctx, relay)` opens a media-less `genai.RealtimeSession`, whose
-  `Info().PeerMedia` is true and whose `Send` rejects audio. The session runs
+  returns a `genai.RealtimePeer`: `Plan(ctx)` lists the ICE servers and data
+  channels the client creates, `Answer` exchanges its SDP offer for the
+  provider's answer, and `Session(ctx, relay)` opens a media-less
+  `genai.RealtimeSession`, whose `Info().PeerMedia` is true and whose `Send` rejects audio. The session runs
   over the provider's server control connection, or over the channels the
   plan marks `Relay`, which the client relays through the server's
-  `genai.RealtimeRelay` of `genai.RealtimeRelayMessage`s. A later `Answer`
-  renegotiates media where the provider supports it; the session emits
-  `genai.RealtimeEventPeerRenegotiate` when the provider requires it.
+  `genai.RealtimeRelay` of `genai.RealtimeRelayMessage`s. A plan may hold TURN
+  credentials for one connection: pass it to the client only and never log it.
+  A later `Answer` renegotiates media where the provider supports it; the
+  session emits `genai.RealtimeEventPeerRenegotiate` when the provider requires
+  it.
+  A session with `RealtimeCapabilities.PlaybackReports` needs the client's
+  receiver counters as a `genai.RealtimePlayback` every 100 ms.
   `RealtimeSessionInfo.Validate` accepts zero audio formats only with
   `PeerMedia`. Preparing and closing a peer leaves no provider session, so it
   checks that a model serves peers.
@@ -74,6 +78,16 @@
   it. The model may ignore user text, without an error. A client can answer a
   pending function call on its data channel, and the server's own result then
   fails with a `genai.RealtimeEventError`.
+- moss implements it for `moss-live-1.1`: `Plan` requests a grant with TURN
+  servers, since MOSS accepts relay candidates only, `Answer` posts the offer,
+  and the `moss.RealtimeSession` runs over three relayed data channels. It
+  answers MOSS's playback protocol from the `genai.RealtimePlayback` reports, so
+  clients need no MOSS code; without reports, MOSS interrupts the reply after
+  about 15 s. MOSS counts speech that the client received and muted as heard. A
+  session ends after 60 minutes, MOSS's limit for one connection; media cannot
+  renegotiate, and a second `Plan` or `Answer` returns `base.ErrNotSupported`.
+  `moss.RTCError` is a refused request; it names the account's limit of
+  concurrent connections.
 - A rejected realtime WebSocket handshake reports its HTTP status, e.g.
   `realtime WebSocket handshake failed: HTTP 503`.
 - alibaba realtime sessions reject a function call whose ID an earlier call

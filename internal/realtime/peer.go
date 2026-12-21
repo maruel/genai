@@ -2,7 +2,7 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// WebRTC peers whose provider answers one offer and has a server control connection.
+// WebRTC peers whose provider answers one offer.
 
 package realtime
 
@@ -25,19 +25,22 @@ type PeerCalls interface {
 	// [Peer] ends the session.
 	Create(ctx context.Context, offerSDP string) (id, answerSDP string, err error)
 	// Attach opens the control session of session id. Closing it ends the
-	// provider session.
-	Attach(ctx context.Context, id string) (genai.RealtimeSession, error)
+	// provider session. relay carries the data channels that the plan relays,
+	// nil when it relays none.
+	Attach(ctx context.Context, id string, relay genai.RealtimeRelay) (genai.RealtimeSession, error)
 	// End ends session id, which has no control session. It bounds its own
 	// duration.
 	End(ctx context.Context, id string) error
 }
 
 // Peer implements the lifecycle of a [genai.RealtimePeer] whose provider
-// answers a single offer, cannot renegotiate its media, and relays no data
-// channel. It ends the provider session unless a control session owns it.
+// answers a single offer and cannot renegotiate its media. It ends the provider
+// session unless a control session owns it.
 type Peer struct {
 	name  string
 	calls PeerCalls
+	// relayed reports that the plan relays data channels.
+	relayed bool
 
 	mu sync.Mutex
 	// id is the session ID once Answer succeeded.
@@ -48,9 +51,10 @@ type Peer struct {
 	closed    bool
 }
 
-// NewPeer returns a peer over calls whose errors start with name.
-func NewPeer(name string, calls PeerCalls) *Peer {
-	return &Peer{name: name, calls: calls}
+// NewPeer returns a peer over calls whose errors start with name. relayed
+// reports that its plan relays data channels.
+func NewPeer(name string, calls PeerCalls, relayed bool) *Peer {
+	return &Peer{name: name, calls: calls, relayed: relayed}
 }
 
 // Answer implements [genai.RealtimePeer].
@@ -88,10 +92,14 @@ func (p *Peer) Answer(ctx context.Context, offerSDP string) (string, error) {
 	return answer, nil
 }
 
-// Session implements [genai.RealtimePeer]. relay must be nil.
+// Session implements [genai.RealtimePeer]. relay must be nil unless the plan
+// relays data channels.
 func (p *Peer) Session(ctx context.Context, relay genai.RealtimeRelay) (genai.RealtimeSession, error) {
-	if relay != nil {
+	if relay != nil && !p.relayed {
 		return nil, p.error("the plan relays no data channel")
+	}
+	if relay == nil && p.relayed {
+		return nil, p.error("Session requires a relay")
 	}
 	p.mu.Lock()
 	switch {
@@ -108,7 +116,7 @@ func (p *Peer) Session(ctx context.Context, relay genai.RealtimeRelay) (genai.Re
 	p.attached = true
 	id := p.id
 	p.mu.Unlock()
-	s, err := p.calls.Attach(ctx, id)
+	s, err := p.calls.Attach(ctx, id, relay)
 	if err != nil {
 		p.mu.Lock()
 		p.attached = false

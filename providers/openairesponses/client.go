@@ -1157,7 +1157,7 @@ func (c *Client) PrepareRealtimePeer(_ context.Context, opts ...genai.RealtimeOp
 	// Lock the untrusted client's data channel: the sideband carries all
 	// control, so the client can neither send commands nor read events.
 	cfg.session.Client = &LiveClientConfig{DataChannel: LiveDataChannelConfig{AllowedClientEvents: []LiveEventType{}, AllowedServerEvents: []LiveServerEventSelector{}}}
-	return &LivePeer{peer: realtime.NewPeer("OpenAI Live", &liveCalls{c: c, cfg: cfg})}, nil
+	return &LivePeer{peer: realtime.NewPeer("OpenAI Live", &liveCalls{c: c, cfg: cfg}, false)}, nil
 }
 
 // RealtimeClientSecretCreate creates an ephemeral client secret for Realtime

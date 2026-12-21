@@ -66,8 +66,8 @@ type RealtimePeer struct {
 }
 
 // Plan implements [genai.RealtimePeer].
-func (*RealtimePeer) Plan() genai.RealtimePeerPlan {
-	return genai.RealtimePeerPlan{}
+func (*RealtimePeer) Plan(context.Context) (genai.RealtimePeerPlan, error) {
+	return genai.RealtimePeerPlan{}, nil
 }
 
 // Answer implements [genai.RealtimePeer].
@@ -163,7 +163,7 @@ func callID(location string) (string, error) {
 }
 
 // Attach implements [realtime.PeerCalls].
-func (p *realtimeCalls) Attach(ctx context.Context, id string) (genai.RealtimeSession, error) {
+func (p *realtimeCalls) Attach(ctx context.Context, id string, _ genai.RealtimeRelay) (genai.RealtimeSession, error) {
 	o := &p.setup.opt
 	ws, err := realtime.Dial(ctx, o.Endpoint+"?call_id="+url.QueryEscape(id), &p.c.Impl.Client, maxMessageBytes, o.PingInterval, o.PingTimeout)
 	if err != nil {

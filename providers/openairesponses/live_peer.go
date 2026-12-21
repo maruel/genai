@@ -66,8 +66,8 @@ type LivePeer struct {
 }
 
 // Plan implements [genai.RealtimePeer].
-func (p *LivePeer) Plan() genai.RealtimePeerPlan {
-	return genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: liveDataChannel}}}
+func (p *LivePeer) Plan(context.Context) (genai.RealtimePeerPlan, error) {
+	return genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: liveDataChannel}}}, nil
 }
 
 // Answer implements [genai.RealtimePeer].
@@ -128,7 +128,7 @@ func (p *liveCalls) Create(ctx context.Context, offerSDP string) (string, string
 }
 
 // Attach implements [realtime.PeerCalls].
-func (p *liveCalls) Attach(ctx context.Context, id string) (genai.RealtimeSession, error) {
+func (p *liveCalls) Attach(ctx context.Context, id string, _ genai.RealtimeRelay) (genai.RealtimeSession, error) {
 	ws, err := p.dial(ctx, id)
 	if err != nil {
 		return nil, err

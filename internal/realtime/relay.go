@@ -11,12 +11,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 
 	"github.com/maruel/genai"
 )
 
 // Transport is the message connection a session runs over: a provider
-// WebSocket ([Conn]) or a data channel the remote client relays ([Relay]).
+// WebSocket ([Conn]) or data channels the remote client relays ([Relay]).
 type Transport interface {
 	// Err returns the terminal cause, if any.
 	Err() error
@@ -33,21 +34,23 @@ type Transport interface {
 	Shutdown() error
 }
 
-// Relay carries one relayed data channel, identified by its label, over a
-// [genai.RealtimeRelay]. The caller of [genai.RealtimePeer.Session] owns the
-// relay; Shutdown only stops using it. Cancelling a per-call I/O context
-// terminates the connection, as on [Conn].
+// Relay carries relayed data channels, identified by their labels, over a
+// [genai.RealtimeRelay]. Its [Transport] methods use the first channel. The
+// caller of [genai.RealtimePeer.Session] owns the relay; Shutdown only stops
+// using it. Cancelling a per-call I/O context terminates the connection, as on
+// [Conn].
 type Relay struct {
 	r      genai.RealtimeRelay
-	label  string
+	labels []string
 	ctx    context.Context
 	cancel context.CancelCauseFunc
 }
 
-// NewRelay returns the connection of the channel labelled label over r.
-func NewRelay(r genai.RealtimeRelay, label string) *Relay {
+// NewRelay returns the connection of the channels labelled labels, at least
+// one, over r.
+func NewRelay(r genai.RealtimeRelay, labels ...string) *Relay {
 	ctx, cancel := context.WithCancelCause(context.Background())
-	return &Relay{r: r, label: label, ctx: ctx, cancel: cancel}
+	return &Relay{r: r, labels: labels, ctx: ctx, cancel: cancel}
 }
 
 // Err implements [Transport].
@@ -60,33 +63,45 @@ func (c *Relay) Done() <-chan struct{} {
 	return c.ctx.Done()
 }
 
-// Read implements [Transport]. A message on another channel terminates the
-// connection.
+// Read implements [Transport]. It returns the next message of any channel.
 func (c *Relay) Read(ctx context.Context) ([]byte, error) {
+	m, err := c.ReadMessage(ctx)
+	return m.Data, err
+}
+
+// ReadMessage returns the next message of any channel. A message on a channel
+// without one of the connection's labels terminates the connection.
+func (c *Relay) ReadMessage(ctx context.Context) (genai.RealtimeRelayMessage, error) {
 	if err := c.Err(); err != nil {
-		return nil, err
+		return genai.RealtimeRelayMessage{}, err
 	}
 	ctx, stop := c.bind(ctx)
 	defer stop()
 	m, err := c.r.Read(ctx)
 	if err != nil {
-		return nil, c.fail(ctx, err)
+		return genai.RealtimeRelayMessage{}, c.fail(ctx, err)
 	}
-	if m.Label != c.label {
+	if !slices.Contains(c.labels, m.Label) {
 		c.cancel(fmt.Errorf("relayed message on unexpected data channel %q", m.Label))
-		return nil, c.Err()
+		return genai.RealtimeRelayMessage{}, c.Err()
 	}
-	return m.Data, nil
+	return m, nil
 }
 
 // Write implements [Transport].
 func (c *Relay) Write(ctx context.Context, data []byte) error {
+	return c.WriteTo(ctx, c.labels[0], data)
+}
+
+// WriteTo writes one text message on the channel labelled label. An error
+// terminates the connection.
+func (c *Relay) WriteTo(ctx context.Context, label string, data []byte) error {
 	if err := c.Err(); err != nil {
 		return err
 	}
 	ctx, stop := c.bind(ctx)
 	defer stop()
-	if err := c.r.Send(ctx, genai.RealtimeRelayMessage{Label: c.label, Data: data}); err != nil {
+	if err := c.r.Send(ctx, genai.RealtimeRelayMessage{Label: label, Data: data}); err != nil {
 		return c.fail(ctx, err)
 	}
 	return nil

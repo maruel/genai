@@ -96,8 +96,9 @@ func TestLivePeer(t *testing.T) {
 				t.Error(err)
 			}
 		})
-		if plan, want := p.Plan(), (genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: "oai-events"}}}); !reflect.DeepEqual(plan, want) {
-			t.Fatalf("plan %+v", plan)
+		wantPlan := genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: "oai-events"}}}
+		if plan, err := p.Plan(t.Context()); err != nil || !reflect.DeepEqual(plan, wantPlan) {
+			t.Fatalf("plan %+v, %v", plan, err)
 		}
 		if _, err := p.Session(t.Context(), nil); err == nil {
 			t.Fatal("session before answer")

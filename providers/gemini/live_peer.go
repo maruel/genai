@@ -77,8 +77,8 @@ type LivePeer struct {
 }
 
 // Plan implements [genai.RealtimePeer].
-func (p *LivePeer) Plan() genai.RealtimePeerPlan {
-	return genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: liveDataChannel, Relay: true}}}
+func (p *LivePeer) Plan(context.Context) (genai.RealtimePeerPlan, error) {
+	return genai.RealtimePeerPlan{DataChannels: []genai.RealtimeDataChannel{{Label: liveDataChannel, Relay: true}}}, nil
 }
 
 // Answer implements [genai.RealtimePeer].

@@ -87,8 +87,8 @@ func TestRealtimePeer(t *testing.T) {
 			realtimetest.Write(t, ctx, ws, `{"type":"input_audio_buffer.speech_stopped","event_id":"e11","item_id":"i4","audio_end_ms":2}`)
 			_, _, _ = ws.Read(ctx)
 		}, genai.RealtimeOptionInstructions("Be brief."), &genai.RealtimeOptionAudio{Voice: "marin", OutputTranscription: true}, tool)
-		if plan := p.Plan(); !reflect.DeepEqual(plan, genai.RealtimePeerPlan{}) {
-			t.Fatalf("plan %+v, want no data channel", plan)
+		if plan, err := p.Plan(t.Context()); err != nil || !reflect.DeepEqual(plan, genai.RealtimePeerPlan{}) {
+			t.Fatalf("plan %+v, %v, want no data channel", plan, err)
 		}
 		if _, err := p.Session(t.Context(), nil); err == nil {
 			t.Fatal("session before answer")

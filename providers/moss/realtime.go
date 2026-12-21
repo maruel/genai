@@ -2,7 +2,7 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// MOSS-Live full-duplex conversation sessions over WebSocket.
+// MOSS-Live full-duplex conversation sessions over a WebSocket or a WebRTC client's relayed data channels.
 
 package moss
 
@@ -18,6 +18,7 @@ import (
 	"reflect"
 	"slices"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"github.com/maruel/genai"
@@ -60,7 +61,8 @@ const (
 type RealtimeOption struct {
 	// Endpoint replaces wss://api.mosi.cn/v1/realtime with a trusted endpoint
 	// that receives the client's authorization. ConnectRealtime adds the model
-	// query parameter.
+	// query parameter. PrepareRealtimePeer uses the http or https form, under
+	// which it appends /rtc.
 	Endpoint string
 }
 
@@ -83,8 +85,9 @@ type stoppedRun struct {
 	ended bool
 }
 
-// realtimeConfig is the validated setup ConnectRealtime sends.
+// realtimeConfig is the validated setup of a session.
 type realtimeConfig struct {
+	endpoint     string
 	voice        string
 	instructions *string
 	tools        *[]Tool
@@ -93,17 +96,39 @@ type realtimeConfig struct {
 	reply        base.Nullable[ReplyLanguage]
 }
 
+// info describes a session over a WebSocket.
+func (c *realtimeConfig) info() genai.RealtimeSessionInfo {
+	return genai.RealtimeSessionInfo{
+		InputFormat:     genai.AudioFormat{SampleRate: realtimeInputRate},
+		OutputFormat:    genai.AudioFormat{SampleRate: c.outputRate},
+		InputModalities: []genai.Modality{genai.ModalityAudio, genai.ModalityText},
+		TurnDetection:   genai.RealtimeTurnServer,
+		Capabilities: genai.RealtimeCapabilities{
+			CancelResponse: true,
+			ToolResults:    true,
+			TurnEvents:     true,
+			Update:         genai.RealtimeUpdateCapabilities{Instructions: true, Tools: true},
+		},
+	}
+}
+
 // RealtimeSession is the concrete MOSS-Live session returned by
-// [Client.ConnectRealtime].
+// [Client.ConnectRealtime] and [RealtimePeer.Session].
 //
-// It implements the portable session contract over the MOSS-Live WebSocket.
+// It implements the portable session contract over the MOSS-Live WebSocket or
+// over the data channels a WebRTC client relays.
 //
-//   - Audio travels in binary frames, commands and events in JSON text frames.
+//   - Commands and events are JSON text messages. Over a WebSocket, audio
+//     travels in binary frames; over WebRTC, the session carries none.
 //   - [RealtimeSession.SendRaw] bypasses portable validation and state tracking.
 //
 // See [Client.ConnectRealtime] for setup options and the protocol source.
 type RealtimeSession struct {
-	ws     *realtime.Conn
+	conn   realtime.Transport
+	ws     *realtime.Conn            // conn when it is a WebSocket, which also carries audio.
+	rtc    *rtcCalls                 // Ends the provider session over WebRTC, or nil.
+	limit  *time.Timer               // Ends a session over WebRTC past MOSS's limit, or nil.
+	play   *playback                 // The client's playback over WebRTC, or nil.
 	info   genai.RealtimeSessionInfo // Immutable after setup.
 	sendMu chan struct{}
 
@@ -116,6 +141,8 @@ type RealtimeSession struct {
 	stopped []stoppedRun
 	outRun  string // Run of outText.
 	outText string // Output transcript delivered for outRun.
+	// finished reports that MOSS closed a session over WebRTC.
+	finished bool
 
 	mu        sync.Mutex
 	toolModes map[string]ExecutionMode    // Declared tool name → mode, never empty.
@@ -132,17 +159,25 @@ type RealtimeSession struct {
 // Info implements [genai.RealtimeSession].
 func (s *RealtimeSession) Info() genai.RealtimeSessionInfo { return s.info }
 
-// Close implements [io.Closer].
-func (s *RealtimeSession) Close() error { return s.ws.Close() }
+// Close implements [io.Closer]. Over WebRTC, it asks MOSS to end the session,
+// for the client too.
+func (s *RealtimeSession) Close() error {
+	if s.rtc != nil {
+		s.limit.Stop()
+		return errors.Join(s.rtc.End(context.Background(), s.info.ID), s.conn.Shutdown())
+	}
+	return s.ws.Close()
+}
 
 // SendRaw writes one complete client message verbatim. It bypasses portable
 // validation and session state tracking. The caller owns the message and any
 // resulting state changes. Use [RealtimeSession.Send] for portable commands.
 //
-// The message is one JSON text frame. Send audio, which MOSS-Live takes as
-// binary PCM frames, through [RealtimeSession.Send].
+// The message is one JSON text frame, or one text message on the control data
+// channel. Send audio, which MOSS-Live takes as binary PCM frames, through
+// [RealtimeSession.Send].
 func (s *RealtimeSession) SendRaw(ctx context.Context, message []byte) error {
-	return realtime.WriteRaw(ctx, s.ws, s.sendMu, message)
+	return realtime.WriteRaw(ctx, s.conn, s.sendMu, message)
 }
 
 // Send implements [genai.RealtimeSession].
@@ -152,6 +187,16 @@ func (s *RealtimeSession) Send(ctx context.Context, in genai.RealtimeInput) erro
 	}
 	if err := in.Validate(); err != nil {
 		return err
+	}
+	if s.play != nil {
+		// Playback never waits for a command that holds sendMu.
+		switch v := in.(type) {
+		case genai.RealtimePlayback:
+			return s.play.report(ctx, &v)
+		case *genai.RealtimePlayback:
+			return s.play.report(ctx, v)
+		default:
+		}
 	}
 	if err := s.lock(ctx); err != nil {
 		return err
@@ -180,9 +225,9 @@ func (s *RealtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeE
 	return func(yield func(genai.RealtimeEvent, error) bool) {
 		for {
 			if err := ctx.Err(); err != nil {
-				s.ws.Abort(err)
+				s.conn.Abort(err)
 			}
-			if err := s.ws.Err(); err != nil {
+			if err := s.conn.Err(); err != nil {
 				yield(genai.RealtimeEvent{}, err)
 				return
 			}
@@ -195,7 +240,15 @@ func (s *RealtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeE
 				}
 				continue
 			}
-			bin, data, err := s.ws.ReadMessage(ctx)
+			if s.finished {
+				// The relay outlives the session.
+				if err := s.conn.Shutdown(); err != nil {
+					yield(genai.RealtimeEvent{}, err)
+					return
+				}
+				continue
+			}
+			bin, data, err := s.read(ctx)
 			if err == nil {
 				if bin {
 					err = s.audio(data)
@@ -204,7 +257,7 @@ func (s *RealtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeE
 				}
 			}
 			if err != nil {
-				s.ws.Abort(err)
+				s.conn.Abort(err)
 				yield(genai.RealtimeEvent{}, err)
 				return
 			}
@@ -214,8 +267,28 @@ func (s *RealtimeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeE
 
 var _ genai.RealtimeSession = (*RealtimeSession)(nil)
 
-// setup attaches a new session, then applies each setting and waits for its
-// acknowledgement, as the protocol requires before audio.
+// read returns the next message for the session. It handles the playback
+// markers of a WebRTC connection itself.
+func (s *RealtimeSession) read(ctx context.Context) (binary bool, data []byte, err error) {
+	if s.play == nil {
+		return s.ws.ReadMessage(ctx)
+	}
+	for {
+		m, err := s.play.relay.ReadMessage(ctx)
+		if err != nil {
+			return false, nil, err
+		}
+		if m.Label == channelControl {
+			return false, m.Data, nil
+		}
+		if err := s.play.marker(ctx, m.Data); err != nil {
+			return false, nil, err
+		}
+	}
+}
+
+// setup attaches a new WebSocket session, then applies each setting and waits
+// for its acknowledgement, as the protocol requires before audio.
 //
 // TODO: Resume a session on a new connection. MOSS ends each connection after
 // 60 minutes, warning with session.closing (reconnect=true), and documents
@@ -224,7 +297,8 @@ var _ genai.RealtimeSession = (*RealtimeSession)(nil)
 // (https://platform.moss.cn/en/docs/reference/moss-live, "Reconnect"). Expose
 // the session ID as a resume handle in RealtimeOption, as gemini.RealtimeOption
 // does, then let Go Mode's realtime bridge (voicegateway/voicertc/provider.go
-// resume) use it.
+// resume) use it. A WebRTC session needs a resume grant and a new offer too:
+// see "Resume" in docs/WEBRTC.md.
 func (s *RealtimeSession) setup(ctx context.Context, cfg *realtimeConfig) error {
 	if err := s.write(ctx, &AttachSession{Action: ClientAttachSession}); err != nil {
 		return err
@@ -233,33 +307,9 @@ func (s *RealtimeSession) setup(ctx context.Context, cfg *realtimeConfig) error 
 	if err != nil {
 		return err
 	}
-	if m.Data.SessionID == "" {
-		return errors.New("moss realtime session_attached omitted the session ID")
-	}
 	s.info.ID = m.Data.SessionID
-	if cfg.voice != "" {
-		if err := s.write(ctx, &ClientMessage{Action: ClientChangeVoice, VoiceName: cfg.voice}); err != nil {
-			return err
-		}
-		if m, err = s.await(ctx, ServerVoiceChanged); err != nil {
-			return err
-		}
-		if m.Data.Name != cfg.voice {
-			return errors.New("moss realtime server did not accept the requested voice")
-		}
-	}
-	if cfg.instructions != nil || cfg.tools != nil || cfg.reply.Set {
-		if err := s.write(ctx, &ClientMessage{Action: ClientSessionUpdate, Session: &SessionConfig{Instructions: cfg.instructions, Tools: cfg.tools, ReplyLanguage: cfg.reply}}); err != nil {
-			return err
-		}
-		if m, err = s.await(ctx, ServerSessionUpdated); err != nil {
-			return err
-		}
-		if msg, err := m.Data.stringError(); err != nil {
-			return err
-		} else if msg != "" {
-			return fmt.Errorf("moss realtime rejected the session settings: %q", msg)
-		}
+	if err := s.configure(ctx, &m, cfg); err != nil {
+		return err
 	}
 	// Server playback acknowledges each chunk at realtime speed. The caller
 	// owns playback and genai reports no playback position.
@@ -284,11 +334,63 @@ func (s *RealtimeSession) setup(ctx context.Context, cfg *realtimeConfig) error 
 	return s.write(ctx, &ClientMessage{Action: ClientMicState, Enabled: &enabled})
 }
 
+// configure applies cfg to a connection that attached acknowledged.
+func (s *RealtimeSession) configure(ctx context.Context, attached *ServerMessage, cfg *realtimeConfig) error {
+	if attached.Data.SessionID == "" || attached.Data.SessionID != s.info.ID {
+		return errors.New("moss realtime session_attached has no matching session ID")
+	}
+	if cfg.voice != "" {
+		if err := s.write(ctx, &ClientMessage{Action: ClientChangeVoice, VoiceName: cfg.voice}); err != nil {
+			return err
+		}
+		m, err := s.await(ctx, ServerVoiceChanged)
+		if err != nil {
+			return err
+		}
+		if m.Data.Name != cfg.voice {
+			return errors.New("moss realtime server did not accept the requested voice")
+		}
+	}
+	// MOSS takes WebRTC audio only after a session.update, even an empty one.
+	if s.rtc == nil && cfg.instructions == nil && cfg.tools == nil && !cfg.reply.Set {
+		return nil
+	}
+	if err := s.write(ctx, &ClientMessage{Action: ClientSessionUpdate, Session: &SessionConfig{Instructions: cfg.instructions, Tools: cfg.tools, ReplyLanguage: cfg.reply}}); err != nil {
+		return err
+	}
+	m, err := s.await(ctx, ServerSessionUpdated)
+	if err != nil {
+		return err
+	}
+	if msg, err := m.Data.stringError(); err != nil {
+		return err
+	} else if msg != "" {
+		return fmt.Errorf("moss realtime rejected the session settings: %q", msg)
+	}
+	return nil
+}
+
+// setupPeer opens the session over the data channels of its WebRTC client,
+// which writes the first two messages once the channels open.
+func (s *RealtimeSession) setupPeer(ctx context.Context, cfg *realtimeConfig) error {
+	if err := s.play.send(ctx, channelRTC, &PlaybackMessage{Action: PlaybackTiming, Data: PlaybackData{Enabled: true}}); err != nil {
+		return err
+	}
+	if err := s.write(ctx, &AttachSession{Action: ClientAttachSession, SessionID: &s.info.ID}); err != nil {
+		return err
+	}
+	m, err := s.await(ctx, ServerSessionAttached)
+	if err != nil {
+		return err
+	}
+	return s.configure(ctx, &m, cfg)
+}
+
 // await reads until the acknowledgement action. It skips unrelated events and
 // fails on an error event.
 func (s *RealtimeSession) await(ctx context.Context, action ServerAction) (ServerMessage, error) {
 	for range 32 {
-		bin, data, err := s.ws.ReadMessage(ctx)
+		bin, data, err := s.read(ctx)
 		if err != nil {
 			return ServerMessage{}, err
 		}
@@ -308,6 +410,9 @@ func (s *RealtimeSession) await(ctx context.Context, action ServerAction) (Serve
 				return m, err
 			}
 			return m, e
+		case ServerSessionClosed:
+			// The relay outlives the session.
+			return m, errors.New("moss realtime session closed during setup")
 		default:
 			// Unrelated events carry nothing setup needs.
 		}
@@ -367,6 +472,8 @@ func (s *RealtimeSession) sendContent(ctx context.Context, v *genai.RealtimeInpu
 		return s.sendToolResults(ctx, v.ToolResults)
 	case v.Commit:
 		return fmt.Errorf("moss realtime detects turns on the server: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Commit"}})
+	case v.Audio != nil && s.ws == nil:
+		return fmt.Errorf("moss realtime: the WebRTC client sends the audio: %w", &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Audio"}})
 	case v.Audio != nil:
 		// The server detects turns and replies on its own; Generate is ignored.
 		return s.ws.WriteBinary(ctx, v.Audio)
@@ -527,6 +634,10 @@ func (s *RealtimeSession) translate(ctx context.Context, data []byte) error {
 	case ServerOutputTranscriptUpdated, ServerOutputTranscriptDone:
 		return s.outputTranscript(m.Action == ServerOutputTranscriptDone, d)
 	case ServerResponseAudioContext:
+		if s.ws == nil {
+			// The audio went to the WebRTC client.
+			return nil
+		}
 		if d.RunID == "" {
 			return errors.New("moss realtime audio context omitted its run ID")
 		}
@@ -536,8 +647,21 @@ func (s *RealtimeSession) translate(ctx context.Context, data []byte) error {
 		s.chunks = append(s.chunks, d.RunID)
 		return nil
 	case ServerResponseAudioStop, ServerResponseInterrupted:
+		if s.play != nil {
+			// Settle before anything that can wait.
+			if m.Action == ServerResponseAudioStop {
+				if err := s.play.stop(ctx, d.RunID, d.TurnID); err != nil {
+					return err
+				}
+			} else {
+				s.play.end(d.RunID, d.TurnID)
+			}
+		}
 		return s.interrupt(m.Action == ServerResponseInterrupted, d)
 	case ServerResponseEnded:
+		if s.play != nil {
+			s.play.end(d.RunID, d.TurnID)
+		}
 		return s.endRun(d)
 	case ServerResponseFunctionCallArgumentsDone:
 		mode := d.ExecutionMode
@@ -609,6 +733,7 @@ func (s *RealtimeSession) translate(ctx context.Context, data []byte) error {
 		}
 		e.Kind = genai.RealtimeEventProvider
 		e.ProviderEvent = &SessionClosed{Usage: *d.Usage}
+		s.finished = s.rtc != nil
 	default:
 		// Informational events such as response.audio.started, input.completed
 		// and pong carry nothing the portable contract uses.
@@ -799,8 +924,8 @@ func (s *RealtimeSession) lock(ctx context.Context) error {
 	case s.sendMu <- struct{}{}:
 	case <-ctx.Done():
 		return ctx.Err()
-	case <-s.ws.Done():
-		return s.ws.Err()
+	case <-s.conn.Done():
+		return s.conn.Err()
 	}
 	if err := ctx.Err(); err != nil {
 		<-s.sendMu
@@ -814,10 +939,10 @@ func (s *RealtimeSession) write(ctx context.Context, m any) error {
 	if err != nil {
 		// Some commands span multiple frames. A failure leaves the peer's state
 		// uncertain even when the failing frame was never written.
-		s.ws.Abort(err)
+		s.conn.Abort(err)
 		return fmt.Errorf("encode moss realtime command: %w", err)
 	}
-	return s.ws.Write(ctx, data)
+	return s.conn.Write(ctx, data)
 }
 
 func decode(data []byte) (ServerMessage, error) {

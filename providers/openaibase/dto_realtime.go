@@ -817,6 +817,39 @@ type SessionConfig struct {
 	ParallelToolCalls *bool            `json:"parallel_tool_calls,omitzero"`
 }
 
+// info describes the session named id that accepted the configuration.
+func (c *SessionConfig) info(id string) genai.RealtimeSessionInfo {
+	turns := genai.RealtimeTurnServer
+	if c.Audio.Input.TurnDetection == nil {
+		turns = genai.RealtimeTurnManual
+	}
+	f := genai.AudioFormat{SampleRate: 24000}
+	return genai.RealtimeSessionInfo{
+		ID:              id,
+		InputFormat:     f,
+		OutputFormat:    f,
+		InputModalities: []genai.Modality{genai.ModalityAudio, genai.ModalityImage, genai.ModalityText},
+		TurnDetection:   turns,
+		Capabilities: genai.RealtimeCapabilities{
+			AudioCommit:    turns == genai.RealtimeTurnManual,
+			CancelResponse: true,
+			ToolResults:    len(c.Tools.Names()) != 0,
+			Truncate:       c.OutputModalities[0] == genai.ModalityAudio,
+			TurnEvents:     true,
+			Update: genai.RealtimeUpdateCapabilities{
+				Instructions:       true,
+				Tools:              true,
+				ToolChoice:         true,
+				ToolChoiceRequired: true,
+				MaxOutputTokens:    true,
+				OutputModalities:   true,
+				TurnDetection:      true,
+				VoiceBeforeOutput:  true,
+			},
+		},
+	}
+}
+
 // ReasoningConfig configures session reasoning effort.
 type ReasoningConfig struct {
 	Effort ReasoningEffort `json:"effort,omitzero"`

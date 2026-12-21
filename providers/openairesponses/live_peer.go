@@ -13,12 +13,9 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/maruel/genai"
-	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/realtime"
 )
@@ -65,16 +62,7 @@ const liveDataChannel = "oai-events"
 //   - Closing the sideband session sends session.close, which ends the
 //     session for the client too.
 type LivePeer struct {
-	c   *Client
-	cfg *liveSetup
-
-	mu sync.Mutex
-	// id is the session ID once Answer succeeded.
-	id string
-	// answering, attached and closed track the lifecycle.
-	answering bool
-	attached  bool
-	closed    bool
+	peer *realtime.Peer
 }
 
 // Plan implements [genai.RealtimePeer].
@@ -84,99 +72,30 @@ func (p *LivePeer) Plan() genai.RealtimePeerPlan {
 
 // Answer implements [genai.RealtimePeer].
 func (p *LivePeer) Answer(ctx context.Context, offerSDP string) (string, error) {
-	if offerSDP == "" {
-		return "", errors.New("OpenAI Live: offer SDP is required")
-	}
-	p.mu.Lock()
-	switch {
-	case p.closed:
-		p.mu.Unlock()
-		return "", errors.New("OpenAI Live: peer closed")
-	case p.answering || p.id != "":
-		p.mu.Unlock()
-		return "", fmt.Errorf("OpenAI Live: renegotiation: %w", &base.ErrNotSupported{Options: []string{"RealtimePeer.Answer"}})
-	}
-	p.answering = true
-	p.mu.Unlock()
-	id, answer, err := p.create(ctx, offerSDP)
-	p.mu.Lock()
-	p.answering = false
-	closed := p.closed
-	if err == nil && !closed {
-		p.id = id
-	}
-	p.mu.Unlock()
-	if err != nil {
-		return "", err
-	}
-	if closed {
-		return "", errors.Join(errors.New("OpenAI Live: peer closed"), p.end(context.WithoutCancel(ctx), id))
-	}
-	return answer, nil
+	return p.peer.Answer(ctx, offerSDP)
 }
 
 // Session implements [genai.RealtimePeer]. The plan relays no channel, so relay
 // must be nil.
 func (p *LivePeer) Session(ctx context.Context, relay genai.RealtimeRelay) (genai.RealtimeSession, error) {
-	if relay != nil {
-		return nil, errors.New("OpenAI Live: the plan relays no data channel")
-	}
-	p.mu.Lock()
-	switch {
-	case p.closed:
-		p.mu.Unlock()
-		return nil, errors.New("OpenAI Live: peer closed")
-	case p.id == "":
-		p.mu.Unlock()
-		return nil, errors.New("OpenAI Live: Session requires an answered offer")
-	case p.attached:
-		p.mu.Unlock()
-		return nil, errors.New("OpenAI Live: Session called twice")
-	}
-	p.attached = true
-	id := p.id
-	p.mu.Unlock()
-	ws, err := p.attach(ctx, id)
-	if err != nil {
-		p.mu.Lock()
-		p.attached = false
-		closed := p.closed
-		p.mu.Unlock()
-		if closed {
-			// Close ran meanwhile and left the session to this call.
-			err = errors.Join(err, p.end(context.WithoutCancel(ctx), id))
-		}
-		return nil, err
-	}
-	s := newLiveSession(ws, p.cfg.opt.PingTimeout, p.cfg.names)
-	s.peer = true
-	s.seen = newEventIDs(liveReplayIDs)
-	s.info = genai.RealtimeSessionInfo{
-		ID:              id,
-		InputModalities: []genai.Modality{genai.ModalityText},
-		TurnDetection:   genai.RealtimeTurnDuplex,
-		Capabilities:    genai.RealtimeCapabilities{ToolResults: p.cfg.tools},
-		PeerMedia:       true,
-	}
-	return s, nil
+	return p.peer.Session(ctx, relay)
 }
 
 // Close implements [genai.RealtimePeer]. Before Session, it ends an answered
 // session over a short-lived sideband, within the ping timeout.
 func (p *LivePeer) Close() error {
-	p.mu.Lock()
-	p.closed = true
-	id, attached := p.id, p.attached
-	p.mu.Unlock()
-	if id == "" || attached {
-		return nil
-	}
-	return p.end(context.Background(), id)
+	return p.peer.Close()
 }
 
-// create posts the offer and returns the session ID and the answer.
-func (p *LivePeer) create(ctx context.Context, offerSDP string) (string, string, error) {
-	u := p.httpURL()
+// liveCalls implements [realtime.PeerCalls] over /v1/live/sessions.
+type liveCalls struct {
+	c   *Client
+	cfg *liveSetup
+}
+
+// Create implements [realtime.PeerCalls].
+func (p *liveCalls) Create(ctx context.Context, offerSDP string) (string, string, error) {
+	u := realtime.HTTPURL(p.cfg.opt.Endpoint)
 	req := LiveCreateRequest{Session: p.cfg.session, Transport: LiveTransport{Type: LiveTransportWebRTC, SDP: offerSDP}}
 	resp, err := p.c.impl.JSONRequest(ctx, http.MethodPost, u, &req)
 	if err != nil {
@@ -203,13 +122,45 @@ func (p *LivePeer) create(ctx context.Context, offerSDP string) (string, string,
 		return "", "", errors.New("OpenAI Live returned no session ID")
 	}
 	if out.Transport.Type != LiveTransportWebRTC || out.Transport.SDP == "" {
-		return "", "", errors.New("OpenAI Live returned no WebRTC answer")
+		return out.Session.ID, "", errors.New("OpenAI Live returned no WebRTC answer")
 	}
 	return out.Session.ID, out.Transport.SDP, nil
 }
 
-// attach opens the sideband of session id.
-func (p *LivePeer) attach(ctx context.Context, id string) (*realtime.Conn, error) {
+// Attach implements [realtime.PeerCalls].
+func (p *liveCalls) Attach(ctx context.Context, id string) (genai.RealtimeSession, error) {
+	ws, err := p.dial(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	s := newLiveSession(ws, p.cfg.opt.PingTimeout, p.cfg.names)
+	s.peer = true
+	s.seen = newEventIDs(liveReplayIDs)
+	s.info = genai.RealtimeSessionInfo{
+		ID:              id,
+		InputModalities: []genai.Modality{genai.ModalityText},
+		TurnDetection:   genai.RealtimeTurnDuplex,
+		Capabilities:    genai.RealtimeCapabilities{ToolResults: p.cfg.tools},
+		PeerMedia:       true,
+	}
+	return s, nil
+}
+
+// End implements [realtime.PeerCalls]. It closes session id over a short-lived
+// sideband, within the ping timeout.
+func (p *liveCalls) End(ctx context.Context, id string) error {
+	ctx, cancel := context.WithTimeout(ctx, p.cfg.opt.PingTimeout)
+	defer cancel()
+	ws, err := p.dial(ctx, id)
+	if err != nil {
+		return err
+	}
+	// The handshake makes the server read session.close before the close.
+	return errors.Join(ws.Write(ctx, []byte(`{"type":"`+string(LiveEventSessionClose)+`"}`)), ws.Shutdown())
+}
+
+// dial opens the sideband of session id.
+func (p *liveCalls) dial(ctx context.Context, id string) (*realtime.Conn, error) {
 	o := &p.cfg.opt
 	u := o.Endpoint + "/" + url.PathEscape(id) + "/attach?graceful_close=false"
 	for i := 1; ; i++ {
@@ -228,25 +179,7 @@ func (p *LivePeer) attach(ctx context.Context, id string) (*realtime.Conn, error
 	}
 }
 
-// end closes session id over a short-lived sideband, within the ping timeout.
-func (p *LivePeer) end(ctx context.Context, id string) error {
-	ctx, cancel := context.WithTimeout(ctx, p.cfg.opt.PingTimeout)
-	defer cancel()
-	ws, err := p.attach(ctx, id)
-	if err != nil {
-		return err
-	}
-	// The handshake makes the server read session.close before the close.
-	return errors.Join(ws.Write(ctx, []byte(`{"type":"`+string(LiveEventSessionClose)+`"}`)), ws.Shutdown())
-}
-
-// httpURL returns the session creation URL, the http form of the endpoint.
-func (p *LivePeer) httpURL() string {
-	e := p.cfg.opt.Endpoint
-	if s, ok := strings.CutPrefix(e, "wss://"); ok {
-		return "https://" + s
-	}
-	return "http://" + strings.TrimPrefix(e, "ws://")
-}
-
-var _ genai.RealtimePeer = (*LivePeer)(nil)
+var (
+	_ genai.RealtimePeer = (*LivePeer)(nil)
+	_ realtime.PeerCalls = (*liveCalls)(nil)
+)

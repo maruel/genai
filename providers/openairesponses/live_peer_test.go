@@ -253,12 +253,12 @@ func TestLivePeer(t *testing.T) {
 		t.Parallel()
 		t.Run("not supported", func(t *testing.T) {
 			t.Parallel()
-			c, err := New(t.Context(), genai.ProviderOptionModel("gpt-realtime-2"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return noDial{t} }))
+			c, err := New(t.Context(), genai.ProviderOptionModel("gpt-live-transcribe"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return noDial{t} }))
 			if err != nil {
 				t.Fatal(err)
 			}
 			if _, err := c.PrepareRealtimePeer(t.Context()); !isNotSupported(err) {
-				t.Fatalf("non-Live model: %v", err)
+				t.Fatalf("transcription model: %v", err)
 			}
 			// The SDP negotiates the codec.
 			if _, err := newLiveClient(t, noDial{t}).PrepareRealtimePeer(t.Context(), &genai.RealtimeOptionAudio{InputFormat: genai.AudioFormat{SampleRate: 24000}}); !isNotSupported(err, "RealtimeOptionAudio.InputFormat") {
@@ -272,17 +272,27 @@ func TestLivePeer(t *testing.T) {
 				status int
 				body   string
 				want   string
+				ends   int
 			}{
-				{"rejected", http.StatusBadRequest, `{"error":{"message":"Invalid SDP","type":"invalid_request_error","code":"invalid_sdp"}}`, "Invalid SDP"},
-				{"no answer", http.StatusCreated, `{"session":{"id":"live_1"},"transport":{"type":"webrtc","sdp":""}}`, "no WebRTC answer"},
-				{"no session ID", http.StatusCreated, `{"session":{"id":""},"transport":{"type":"webrtc","sdp":"a"}}`, "no session ID"},
+				{"rejected", http.StatusBadRequest, `{"error":{"message":"Invalid SDP","type":"invalid_request_error","code":"invalid_sdp"}}`, "Invalid SDP", 0},
+				// The session runs: a failure to use its answer ends it.
+				{"no answer", http.StatusCreated, `{"session":{"id":"live_1"},"transport":{"type":"webrtc","sdp":""}}`, "no WebRTC answer", 1},
+				{"no session ID", http.StatusCreated, `{"session":{"id":""},"transport":{"type":"webrtc","sdp":"a"}}`, "no session ID", 0},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					t.Parallel()
+					ends := make(chan string, 2)
 					endpoint, _ := livePeerServer(t, func(w http.ResponseWriter, r *http.Request) {
 						w.WriteHeader(tc.status)
 						_, _ = io.WriteString(w, tc.body)
-					}, 0, nil)
+					}, 0, func(ctx context.Context, _ *http.Request, ws *websocket.Conn) {
+						_, b, err := ws.Read(ctx)
+						if err != nil {
+							t.Error(err)
+						}
+						ends <- string(b)
+						_, _, _ = ws.Read(ctx)
+					})
 					p, err := newLivePeerClient(t).PrepareRealtimePeer(t.Context(), &RealtimeOption{Endpoint: endpoint})
 					if err != nil {
 						t.Fatal(err)
@@ -290,9 +300,17 @@ func TestLivePeer(t *testing.T) {
 					if _, err := p.Answer(t.Context(), offer); err == nil || !strings.Contains(err.Error(), tc.want) {
 						t.Fatalf("got %v, want %q", err, tc.want)
 					}
-					// A failed offer started no session, so Close sends nothing.
+					// Close has nothing left to end.
 					if err := p.Close(); err != nil {
 						t.Fatal(err)
+					}
+					if len(ends) != tc.ends {
+						t.Fatalf("ended %d sessions, want %d", len(ends), tc.ends)
+					}
+					if tc.ends != 0 {
+						if got := <-ends; got != `{"type":"session.close"}` {
+							t.Errorf("sideband sent %s", got)
+						}
 					}
 				})
 			}

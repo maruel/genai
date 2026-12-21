@@ -533,7 +533,10 @@ func (i RealtimeInputContent) Validate() error { //nolint:gocritic // hugeParam:
 func (RealtimeInputContent) realtimeInput() {}
 
 // RealtimeCancel stops generation, optionally targeting ResponseID. It does not
-// remove conversation history or queued playback.
+// remove conversation history or queued playback, except that a
+// [RealtimeSessionInfo.PeerMedia] session also drops the reply's audio that the
+// provider buffers for the client, with the history the client then never hears,
+// where the provider can.
 type RealtimeCancel struct {
 	ResponseID string
 }
@@ -677,6 +680,12 @@ const (
 	// RealtimeEventInterrupted reports that the provider stopped the active
 	// response before normal completion. Stop and discard queued playback. The
 	// session remains usable.
+	//
+	// A [RealtimeSessionInfo.PeerMedia] session also emits it when the provider
+	// drops audio that it buffers for the client, once for each response with
+	// dropped audio. Such a response may have completed generation: the event
+	// then follows its GenerationDone, and its TurnDone if any, and neither
+	// repeats.
 	RealtimeEventInterrupted RealtimeEventKind = "interrupted"
 	// RealtimeEventPeerRenegotiate reports that the provider is about to end
 	// the media connection of a [RealtimeSessionInfo.PeerMedia] session. Have

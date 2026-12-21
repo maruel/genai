@@ -1130,15 +1130,25 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 	return s, nil
 }
 
-// PrepareRealtimePeer implements [genai.Provider] for a GPT-Live
-// model. It accepts the options of [Client.ConnectRealtime] except PCM formats
-// in [genai.RealtimeOptionAudio], which the SDP negotiates, and validates them
-// without a request. The result is a [*LivePeer].
+// PrepareRealtimePeer implements [genai.Provider]. A gpt-realtime model uses the
+// shared OpenAI implementation and returns a [*openaibase.RealtimePeer]; see
+// [openaibase.Client.PrepareRealtimePeer].
+//
+// A GPT-Live model returns a [*LivePeer]. It accepts the options of
+// [Client.ConnectRealtime] except PCM formats in [genai.RealtimeOptionAudio],
+// which the SDP negotiates, and validates them without a request.
 //
 // Other models return [base.ErrNotSupported].
 func (c *Client) PrepareRealtimePeer(_ context.Context, opts ...genai.RealtimeOption) (genai.RealtimePeer, error) {
-	if c.auth == AuthCodex || !isLiveModel(c.ModelID()) {
+	if c.auth == AuthCodex {
 		return nil, &base.ErrNotSupported{}
+	}
+	if !isLiveModel(c.ModelID()) {
+		p, err := c.shared.PrepareRealtimePeer(opts...)
+		if err != nil {
+			return nil, err
+		}
+		return p, nil
 	}
 	cfg, err := c.liveConfig(opts, true)
 	if err != nil {
@@ -1147,7 +1157,7 @@ func (c *Client) PrepareRealtimePeer(_ context.Context, opts ...genai.RealtimeOp
 	// Lock the untrusted client's data channel: the sideband carries all
 	// control, so the client can neither send commands nor read events.
 	cfg.session.Client = &LiveClientConfig{DataChannel: LiveDataChannelConfig{AllowedClientEvents: []LiveEventType{}, AllowedServerEvents: []LiveServerEventSelector{}}}
-	return &LivePeer{c: c, cfg: cfg}, nil
+	return &LivePeer{peer: realtime.NewPeer("OpenAI Live", &liveCalls{c: c, cfg: cfg})}, nil
 }
 
 // RealtimeClientSecretCreate creates an ephemeral client secret for Realtime

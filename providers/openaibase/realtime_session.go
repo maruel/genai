@@ -34,9 +34,10 @@ type RealtimeOption struct {
 	// [github.com/maruel/genai/providers/openairesponses.Client.ConnectRealtime]
 	// uses it verbatim for a GPT-Live model and sends the model in
 	// session.start.
+	// [Client.PrepareRealtimePeer] and
 	// [github.com/maruel/genai/providers/openairesponses.Client.PrepareRealtimePeer]
-	// posts WebRTC offers to the http or https form of this URL and attaches
-	// sidebands below it.
+	// post WebRTC offers to the http or https form of this URL, or below it, and
+	// attach sidebands to it or below it.
 	Endpoint string
 	// InputTranscriptionModel is required when InputTranscription is requested.
 	// It is explicit because transcription model availability changes separately
@@ -253,6 +254,35 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 	if slices.ContainsFunc(opts, func(o genai.RealtimeOption) bool { _, ok := o.(genai.RealtimeOptionTranscription); return ok }) {
 		return connectTranscriptionSession(ctx, hc, model, opts...)
 	}
+	setup, err := newRealtimeSetup(model, opts)
+	if err != nil {
+		return nil, err
+	}
+	u, err := url.Parse(setup.opt.Endpoint)
+	if err != nil {
+		return nil, errors.New("invalid OpenAI realtime endpoint")
+	}
+	q := u.Query()
+	q.Set("model", model)
+	u.RawQuery = q.Encode()
+	rs, err := ConnectRealtime(ctx, hc, u.String(), setup.opt.PingInterval, setup.opt.PingTimeout, setup.session)
+	if err != nil {
+		return nil, err
+	}
+	rs.imageDetail = setup.opt.ImageDetail
+	return rs, nil
+}
+
+// realtimeSetup is a validated conversation configuration.
+type realtimeSetup struct {
+	session *SessionConfig
+	// opt holds the provider option with defaults applied.
+	opt RealtimeOption
+}
+
+// newRealtimeSetup validates opts for a conversation with model. It leaves
+// [SessionConfig.Model] unset.
+func newRealtimeSetup(model string, opts []genai.RealtimeOption) (*realtimeSetup, error) {
 	parallelToolCalls := true
 	setup := &SessionConfig{
 		Type:              SessionRealtime,
@@ -365,13 +395,6 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 	if o.PingTimeout == 0 {
 		o.PingTimeout = 10 * time.Second
 	}
-	u, err := url.Parse(o.Endpoint)
-	if err != nil {
-		return nil, errors.New("invalid OpenAI realtime endpoint")
-	}
-	q := u.Query()
-	q.Set("model", model)
-	u.RawQuery = q.Encode()
 	if len(setup.OutputModalities) == 0 {
 		setup.OutputModalities = Modalities{genai.ModalityAudio}
 	}
@@ -465,12 +488,7 @@ func ConnectRealtimeSession(ctx context.Context, hc *http.Client, model string, 
 			setup.Include = []IncludeKind{IncludeLogprobs}
 		}
 	}
-	rs, err := ConnectRealtime(ctx, hc, u.String(), o.PingInterval, o.PingTimeout, setup)
-	if err != nil {
-		return nil, err
-	}
-	rs.imageDetail = o.ImageDetail
-	return rs, nil
+	return &realtimeSetup{session: setup, opt: o}, nil
 }
 
 func defaultServerVAD() *TurnDetection {

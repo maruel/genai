@@ -577,7 +577,7 @@ func (c *Client) FilesList(ctx context.Context, opts *FilesListOptions) (*FileLi
 
 // Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
-	return genai.ProviderCapabilities{Realtime: true, Embed: true,
+	return genai.ProviderCapabilities{Realtime: true, RealtimePeer: true, Embed: true,
 		GenAsync: true,
 		Caching:  true,
 	}
@@ -620,6 +620,19 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		return nil, err
 	}
 	return s, nil
+}
+
+// PrepareRealtimePeer implements [genai.Provider] for a gpt-realtime model. It
+// uses the shared OpenAI implementation and returns a
+// [*openaibase.RealtimePeer]; see [openaibase.Client.PrepareRealtimePeer].
+//
+// Other models return [base.ErrNotSupported].
+func (c *Client) PrepareRealtimePeer(_ context.Context, opts ...genai.RealtimeOption) (genai.RealtimePeer, error) {
+	p, err := c.shared.PrepareRealtimePeer(opts...)
+	if err != nil {
+		return nil, err
+	}
+	return p, nil
 }
 
 // RealtimeClientSecretCreate creates an ephemeral client secret for Realtime

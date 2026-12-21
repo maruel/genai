@@ -7,7 +7,8 @@ project API key signals and controls the session.
 a locked `oai-events` channel, the offer posted with the session
 configuration, and a media-less session over the sideband. It does not
 implement video, standby (`wake_policy`), Instant Connect or recovery by fork.
-The older Realtime API is covered by the openaibase package.
+The older Realtime API is covered in
+[openaibase/docs/WEBRTC.md](../../openaibase/docs/WEBRTC.md).
 
 Researched 2026-12-19. `UNVERIFIED` marks an inference or a missing source.
 

@@ -26,6 +26,7 @@ import (
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/bb"
+	"github.com/maruel/genai/internal/realtime"
 	"github.com/maruel/genai/internal/sse"
 )
 
@@ -775,6 +776,46 @@ func (c *Client) EmbedRaw(ctx context.Context, in *EmbeddingRequest, out *Embedd
 		return err
 	}
 	return nil
+}
+
+// PrepareRealtimePeer prepares a WebRTC peer for the client's gpt-realtime
+// model. It accepts the options of [ConnectRealtimeSession] except PCM formats
+// in [genai.RealtimeOptionAudio], which the SDP negotiates,
+// [genai.RealtimeTurnManual], since a [genai.RealtimeSessionInfo.PeerMedia]
+// session takes no [genai.RealtimeInputContent.Commit], and
+// [genai.RealtimeOptionTranscription]. It validates them without a
+// request.
+//
+// Other models return [base.ErrNotSupported].
+func (c *Client) PrepareRealtimePeer(opts ...genai.RealtimeOption) (*RealtimePeer, error) {
+	if m := c.Impl.Model; !strings.HasPrefix(m, "gpt-realtime") || strings.Contains(m, "translate") || strings.Contains(m, "whisper") {
+		return nil, &base.ErrNotSupported{}
+	}
+	setup, err := newRealtimeSetup(c.Impl.Model, opts)
+	if err != nil {
+		return nil, err
+	}
+	var unsupported []string
+	for _, opt := range opts {
+		switch o := opt.(type) {
+		case *genai.RealtimeOptionAudio:
+			if o.InputFormat != (genai.AudioFormat{}) {
+				unsupported = append(unsupported, "RealtimeOptionAudio.InputFormat")
+			}
+			if o.OutputFormat != (genai.AudioFormat{}) {
+				unsupported = append(unsupported, "RealtimeOptionAudio.OutputFormat")
+			}
+		case genai.RealtimeTurnDetection:
+			if o == genai.RealtimeTurnManual {
+				unsupported = append(unsupported, internal.TypeName(o))
+			}
+		}
+	}
+	if len(unsupported) != 0 {
+		return nil, fmt.Errorf("OpenAI Realtime over WebRTC: %w", &base.ErrNotSupported{Options: unsupported})
+	}
+	setup.session.Model = c.Impl.Model
+	return &RealtimePeer{peer: realtime.NewPeer("OpenAI Realtime", &realtimeCalls{c: c, setup: setup})}, nil
 }
 
 func (c *Client) doImageEditRequest(ctx context.Context, u string, req *ImageRequest, images []genai.Doc) (*http.Response, error) {

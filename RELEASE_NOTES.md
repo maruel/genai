@@ -51,6 +51,19 @@
   reject PCM formats in `genai.RealtimeOptionAudio`. Sideband sessions report
   `session.paused` and `session.resumed`, which the WebSocket session also
   passes through now, as provider events.
+- openaichat and openairesponses implement it for `gpt-realtime` models as
+  `openaibase.RealtimePeer`: `Answer` posts the offer and session configuration
+  to `POST /v1/realtime/calls`, `Session` attaches the `call_id` sideband, and
+  closing it hangs up the call. The plan has no data channel, and `Answer`
+  rejects an offer that negotiates one, because OpenAI cannot restrict what a
+  client sends on it. Media cannot renegotiate; a second `Answer` returns
+  `base.ErrNotSupported`. WebRTC sessions also reject PCM formats,
+  `genai.RealtimeTurnManual`, `genai.RealtimeTruncate` and transcription
+  sessions. `genai.RealtimeCancel` also drops the reply's audio that OpenAI
+  still buffers for the client, and accepts the ID of a response that finished
+  generating but still plays. The session emits one
+  `genai.RealtimeEventInterrupted` for each response that lost audio, queued
+  ones included, which may follow that response's `TurnDone`.
 - A rejected realtime WebSocket handshake reports its HTTP status, e.g.
   `realtime WebSocket handshake failed: HTTP 503`.
 - alibaba realtime sessions reject a function call whose ID an earlier call

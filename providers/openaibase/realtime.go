@@ -56,7 +56,7 @@ const maxMessageBytes = 16 << 20
 // TODO: Plan and implement missing OpenAI Realtime v4.3.0 capabilities (openai-go/realtime/):
 //   - Realtime Translations API (/realtime/translations, session kind "translation", drain lifecycle,
 //     and POST /realtime/translations/client_secrets).
-//   - WebRTC/SIP Calls REST API (POST /realtime/calls and /accept, /hangup, /refer, /reject).
+//   - SIP Calls REST API (POST /realtime/calls/{id}/accept, /refer and /reject).
 //   - Conversation item management & out-of-band responses: expose EventItemDelete, EventItemRetrieve,
 //     EventAudioClear, EventOutputAudioBufferClear, item_reference, and per-response overrides
 //     (conversation: "none") through Session.
@@ -66,6 +66,8 @@ const maxMessageBytes = 16 << 20
 // It implements the portable session contract for the OpenAI /v1/realtime
 // protocol. Provider adapters own the endpoint, authentication, model selection
 // and setup; use [ConnectRealtime] instead of constructing a session.
+// [RealtimePeer.Session] opens one over the sideband of a WebRTC call; see
+// [RealtimePeer] for how it differs.
 //
 // OpenAI-specific behavior:
 //   - Server VAD is the default and automatically generates and interrupts
@@ -92,7 +94,7 @@ const maxMessageBytes = 16 << 20
 //     IDs.
 //   - Cancel stops the current response and suppresses its late audio and
 //     transcripts. An explicit ResponseID must match the current observed
-//     response.
+//     response; [RealtimePeer] sessions accept more.
 //   - Recoverable provider errors are events; malformed recognized events
 //     terminate the session. Frames, input transactions and pending events are
 //     bounded.
@@ -109,6 +111,9 @@ type Session struct {
 	// pending is receiver-owned and holds only events from one bounded frame.
 	pending []genai.RealtimeEvent
 	sendMu  chan struct{}
+	// peer is the WebRTC call of a sideband session, whose media the client
+	// carries; nil otherwise.
+	peer *realtimeCalls
 
 	mu            sync.Mutex
 	calls         realtime.ToolCalls
@@ -118,6 +123,12 @@ type Session struct {
 	cancelEventID string
 	nextID        uint64
 	audioOutput   bool
+	// buffered lists the responses of a sideband session whose audio OpenAI may
+	// not have played to the client yet, in playback order.
+	buffered []string
+	// interrupted is the last response reported interrupted: a sideband sees
+	// both its audio cleared and its cancelled response.done, in either order.
+	interrupted string
 }
 
 // ConnectRealtime opens an OpenAI-wire session, sends setup and waits for the
@@ -187,7 +198,13 @@ func newSession(ws *realtime.Conn, info *genai.RealtimeSessionInfo, names []stri
 func (s *Session) Info() genai.RealtimeSessionInfo { return s.info }
 
 // Close implements [io.Closer].
-func (s *Session) Close() error { return s.ws.Close() }
+func (s *Session) Close() error {
+	if s.peer == nil {
+		return s.ws.Close()
+	}
+	// The call outlives its sideband.
+	return errors.Join(s.peer.End(context.Background(), s.info.ID), s.ws.Close())
+}
 
 // SendRaw writes one complete client message verbatim. It bypasses portable
 // validation and session state tracking. The caller owns the message and any
@@ -283,7 +300,7 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 			s.info.Capabilities.ToolResults = len(names) != 0 || s.calls.Pending() != 0
 		}
 		if u.OutputModalities != nil {
-			s.info.Capabilities.Truncate = (*u.OutputModalities)[0] == genai.ModalityAudio
+			s.info.Capabilities.Truncate = s.peer == nil && (*u.OutputModalities)[0] == genai.ModalityAudio
 		}
 		if u.TurnDetection != nil {
 			s.info.TurnDetection = *u.TurnDetection
@@ -297,6 +314,8 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 	switch v := in.(type) {
 	case genai.RealtimeInputContent:
 		switch {
+		case v.Audio != nil && s.peer != nil:
+			return &base.ErrNotSupported{Options: []string{"RealtimeInputContent.Audio"}}
 		case v.Audio != nil || v.Commit:
 			if len(v.Audio) != 0 {
 				msgs = append(msgs, ClientMessage{Type: EventAudioAppend, Audio: v.Audio})
@@ -341,14 +360,23 @@ func (s *Session) Send(ctx context.Context, in genai.RealtimeInput) error {
 		if !s.info.Capabilities.CancelResponse {
 			return &base.ErrNotSupported{Options: []string{"RealtimeCancel"}}
 		}
-		if v.ResponseID != "" && v.ResponseID != s.current {
-			return errors.New("realtime cancel target must be the current observed response")
-		}
 		msg := ClientMessage{Type: EventCancel, ResponseID: v.ResponseID}
+		if v.ResponseID != "" && v.ResponseID != s.current {
+			if !slices.Contains(s.buffered, v.ResponseID) {
+				return errors.New("realtime cancel target must be the current observed response, or one whose audio still plays")
+			}
+			// The target finished generating; dropping the buffer also cuts the
+			// response being generated, if any, so stop that one.
+			msg.ResponseID = s.current
+		}
 		if s.current == "" {
 			msg.EventID = "genai_cancel_" + strconv.FormatUint(s.nextID, 10)
 		}
 		msgs = append(msgs, msg)
+		if s.peer != nil {
+			// Cancelling leaves the audio OpenAI already generated playing.
+			msgs = append(msgs, ClientMessage{Type: EventOutputAudioBufferClear})
+		}
 	case genai.RealtimeTruncate:
 		if !s.info.Capabilities.Truncate {
 			return &base.ErrNotSupported{Options: []string{"RealtimeTruncate"}}
@@ -487,7 +515,7 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 		}
 	case EventOutputAudioDelta:
 		s.audioOutput = true
-		if suppressed {
+		if suppressed || s.peer != nil {
 			return nil
 		}
 		b, err := base64.StdEncoding.DecodeString(m.Delta)
@@ -498,6 +526,11 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 		e.Content.Audio = b
 		s.pending = append(s.pending, e)
 	case EventOutputTextDelta, EventOutputTextDone, EventOutputTranscriptDelta, EventOutputTranscriptDone, EventInputTranscriptDelta, EventInputTranscriptDone:
+		if s.peer != nil && (m.Type == EventOutputTranscriptDelta || m.Type == EventOutputTranscriptDone) && m.ResponseID != s.interrupted && !slices.Contains(s.buffered, m.ResponseID) {
+			// The sideband gets no audio delta: the transcript shows that the
+			// response has audio.
+			s.buffered = append(s.buffered, m.ResponseID)
+		}
 		if m.Type != EventInputTranscriptDelta && m.Type != EventInputTranscriptDone && m.ResponseID == "" {
 			return errors.New("realtime output transcript omitted response identity")
 		}
@@ -604,8 +637,11 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 				}
 			}
 		case StatusCancelled:
-			e.Kind = genai.RealtimeEventInterrupted
-			s.pending = append(s.pending, e)
+			if s.interrupted != r.ID {
+				e.Kind = genai.RealtimeEventInterrupted
+				s.pending = append(s.pending, e)
+			}
+			s.interrupted = r.ID
 		case StatusFailed, StatusIncomplete:
 			e.Kind = genai.RealtimeEventError
 			e.Error = &genai.RealtimeError{Code: string(r.Status), Message: "Realtime response did not complete"}
@@ -686,6 +722,10 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 		e.Kind = genai.RealtimeEventProvider
 		e.ProviderEvent = &OutputAudioBufferEvent{Type: m.Type, ResponseID: m.ResponseID}
 		s.pending = append(s.pending, e)
+		if s.peer == nil {
+			return nil
+		}
+		s.playbackLocked(m)
 	case EventMcpListToolsInProgress, EventMcpListToolsCompleted, EventMcpListToolsFailed:
 		if m.ItemID == "" {
 			return errors.New("invalid realtime MCP list tools event")
@@ -761,18 +801,51 @@ func (s *Session) translateLocked(m *ServerMessage) error {
 		if len(m.Error.Code) > 128 || len(m.Error.EventID) > 256 {
 			return errors.New("realtime error correlation exceeds limit")
 		}
-		e.Kind = genai.RealtimeEventError
-		e.Error = &genai.RealtimeError{Code: m.Error.Code, EventID: m.Error.EventID, Message: cmp.Or(m.Error.Message, "Realtime provider rejected an operation")}
-		s.pending = append(s.pending, e)
 		if s.cancelEventID != "" && m.Error.EventID == s.cancelEventID {
 			s.cancelNext = false
 			s.cancelEventID = ""
+			if s.peer != nil && m.Error.Code == "response_cancel_not_active" {
+				// The cancel only had to clear audio that was still playing.
+				return nil
+			}
 		}
+		e.Kind = genai.RealtimeEventError
+		e.Error = &genai.RealtimeError{Code: m.Error.Code, EventID: m.Error.EventID, Message: cmp.Or(m.Error.Message, "Realtime provider rejected an operation")}
+		s.pending = append(s.pending, e)
 	default:
 		// Unknown events do not authorize execution. Only response.done commits a
 		// complete tool batch.
 	}
 	return nil
+}
+
+// playbackLocked applies an output_audio_buffer event of a sideband session,
+// which names the response whose audio is playing: the ones before it played in
+// full.
+func (s *Session) playbackLocked(m *ServerMessage) {
+	if i := slices.Index(s.buffered, m.ResponseID); i >= 0 {
+		s.buffered = s.buffered[i+1:]
+	} else if m.Type == EventOutputAudioBufferStarted {
+		s.buffered = nil
+	}
+	switch m.Type {
+	case EventOutputAudioBufferStarted:
+		s.audioOutput = true
+		s.buffered = append([]string{m.ResponseID}, s.buffered...)
+	case EventOutputAudioBufferCleared:
+		// OpenAI dropped the rest of the audio that was playing and all the audio
+		// queued behind it. A response may have finished generating, or its
+		// response.done may follow.
+		reported := s.interrupted
+		for _, id := range append([]string{m.ResponseID}, s.buffered...) {
+			if id != reported {
+				s.pending = append(s.pending, genai.RealtimeEvent{Kind: genai.RealtimeEventInterrupted, ResponseID: id})
+			}
+			s.interrupted = id
+		}
+		s.buffered = nil
+	default:
+	}
 }
 
 func (s *Session) toolsLocked(r *Response) error {
@@ -809,12 +882,8 @@ func acceptSetup(want, got *SessionConfig, info *genai.RealtimeSessionInfo) erro
 		if got.Audio.Input.TurnDetection != nil {
 			return errors.New("realtime provider did not disable turn detection")
 		}
-		info.TurnDetection = genai.RealtimeTurnManual
-	} else {
-		if err := want.Audio.Input.TurnDetection.accept(got.Audio.Input.TurnDetection); err != nil {
-			return err
-		}
-		info.TurnDetection = genai.RealtimeTurnServer
+	} else if err := want.Audio.Input.TurnDetection.accept(got.Audio.Input.TurnDetection); err != nil {
+		return err
 	}
 	if want.Audio.Input.NoiseReduction != nil {
 		if err := want.Audio.Input.NoiseReduction.accept(got.Audio.Input.NoiseReduction); err != nil {
@@ -857,27 +926,7 @@ func acceptSetup(want, got *SessionConfig, info *genai.RealtimeSessionInfo) erro
 	if err := acceptTools(want.Tools, got.Tools); err != nil {
 		return err
 	}
-	f := genai.AudioFormat{SampleRate: 24000}
-	info.InputFormat = f
-	info.OutputFormat = f
-	info.InputModalities = []genai.Modality{genai.ModalityAudio, genai.ModalityImage, genai.ModalityText}
-	info.Capabilities = genai.RealtimeCapabilities{
-		AudioCommit:    info.TurnDetection == genai.RealtimeTurnManual,
-		CancelResponse: true,
-		ToolResults:    len(want.Tools.Names()) != 0,
-		Truncate:       got.OutputModalities[0] == genai.ModalityAudio,
-		TurnEvents:     true,
-		Update: genai.RealtimeUpdateCapabilities{
-			Instructions:       true,
-			Tools:              true,
-			ToolChoice:         true,
-			ToolChoiceRequired: true,
-			MaxOutputTokens:    true,
-			OutputModalities:   true,
-			TurnDetection:      true,
-			VoiceBeforeOutput:  true,
-		},
-	}
+	*info = want.info(info.ID)
 	return nil
 }
 

@@ -30,7 +30,7 @@ func TestLivePeer(t *testing.T) {
 		srv := newPeerServer(t, `{"model":"gemini-live-duplex-1","store":false,"system_instruction":"Be brief.","tools":[{"type":"function","name":"a","description":"d","parameters":{"type":"object"}}],"generation_config":{"speech_config":{"speakers":[{"voice":"Fola"}]}}}`)
 		tools := &genai.RealtimeOptionTools{Tools: []genai.RealtimeTool{{Name: "a", Description: "d", InputSchemaOverride: []byte(`{"type":"object"}`)}}}
 		p, err := liveClientForModel(t, "gemini-live-duplex-1").PrepareRealtimePeer(t.Context(), &gemini.RealtimeOption{Endpoint: srv.endpoint},
-			genai.RealtimeOptionInstructions("Be brief."), &genai.RealtimeOptionAudio{Voice: "Fola"}, tools)
+			genai.RealtimeOptionInstructions("Be brief."), &genai.RealtimeOptionAudio{Voice: "Fola"}, genai.IncludeReasoning, tools)
 		if err != nil {
 			t.Fatal(err)
 		}

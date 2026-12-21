@@ -240,7 +240,8 @@
   interaction status marks turn ends, so it emits `RealtimeEventTurnDone`, and
   a requested turn mode is rejected. It streams silence while
   the caller sends no audio, because the model paces its output on continuous
-  input. Tool calls are non-blocking, and `Close` ends the interaction.
+  input. It accepts `genai.IncludeReasoning` and reports no reasoning. Tool
+  calls are non-blocking, and `Close` ends the interaction.
   With `gemini.RealtimeOption.SessionResumption`, the session emits a
   `*gemini.Resumption` whose handle is the interaction ID and `Close` only
   detaches; reconnect with `ResumeHandle` and `ResumeToolCalls`, as with

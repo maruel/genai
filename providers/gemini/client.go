@@ -410,9 +410,9 @@ func (c *Client) HTTPClient() *http.Client {
 // accepts speech and image frames, instructions, tools, EffortLevel low, medium
 // or high, and RealtimeOptionAudio Voice and OutputLanguage. Send rejects text.
 // Connecting rejects other input or output formats, an input language, text
-// output, a turn mode, ReasoningOutput, transcription sessions and
-// compression. Resumption reattaches to the interaction; see
-// [LiveInteractionSession].
+// output, a turn mode, transcription sessions and compression. The session
+// reports no reasoning, whatever ReasoningOutput requests. Resumption
+// reattaches to the interaction; see [LiveInteractionSession].
 //
 // Protocol source:
 // https://github.com/googleapis/go-genai/blob/27375d075c00f610108cf372a47ad59d26f155c5/live.go
@@ -2582,6 +2582,9 @@ func (c *Client) newLiveInteractionSetup(opts []genai.RealtimeOption, peer bool)
 			if v != "" {
 				unsupported = append(unsupported, "RealtimeTurnDetection")
 			}
+		case genai.ReasoningOutput:
+			// The session decodes no reasoning event, and IncludeReasoning
+			// only requests reasoning where available.
 		case *RealtimeOption:
 			l.opt = *v
 			if l.opt.Compression != (RealtimeCompression{}) {

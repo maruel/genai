@@ -238,10 +238,12 @@ const (
 	ToolReadImage = "read_image"
 	ToolSkill     = "skill"
 	ToolSubagent  = "subagent"
-	ToolWaitAgent = "wait_agent"
-	ToolWebFetch  = "web_fetch"
-	ToolWebSearch = "web_search"
-	ToolWrite     = "write"
+	// ToolSubagentFork starts its child from the parent's completed turns.
+	ToolSubagentFork = "subagent_fork"
+	ToolWaitAgent    = "wait_agent"
+	ToolWebFetch     = "web_fetch"
+	ToolWebSearch    = "web_search"
+	ToolWrite        = "write"
 )
 
 // NewToolInput returns a pointer to the zero input of the named tool, or nil
@@ -268,7 +270,7 @@ func NewToolInput(name string) any {
 		return &ReadImageToolInput{}
 	case ToolSkill:
 		return &SkillToolInput{}
-	case ToolSubagent:
+	case ToolSubagent, ToolSubagentFork:
 		return &SubagentToolInput{}
 	case ToolWaitAgent:
 		return &WaitAgentToolInput{}
@@ -384,8 +386,8 @@ type JobKillToolInput struct {
 	Reason string `json:"reason,omitzero"`
 }
 
-// SubagentToolInput is the subagent tool input. The call starts the child and
-// returns its name as "started subagent <name>".
+// SubagentToolInput is the subagent and subagent_fork tool input. The call
+// starts the child and returns its name as "started subagent <name>".
 type SubagentToolInput struct {
 	// Description is a 3-5 word display label.
 	Description string `json:"description"`
@@ -396,7 +398,7 @@ type SubagentToolInput struct {
 	// AgentPreset is advertised only when presets are configured.
 	AgentPreset string `json:"agent_preset,omitzero"`
 	// Provider, Model and ReasoningEffort are advertised only when model
-	// selection is enabled.
+	// selection is enabled; the shipped subagent_fork does not enable it.
 	Provider        string `json:"provider,omitzero"`
 	Model           string `json:"model,omitzero"`
 	ReasoningEffort string `json:"reasoning_effort,omitzero"`

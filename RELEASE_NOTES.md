@@ -1,5 +1,7 @@
 # Pending genai release notes
 
+- dsh `NewToolInput` types `subagent_fork`, named by `ToolSubagentFork`, as
+  `SubagentToolInput`.
 - claudecode `AgentOutput` types the Agent tool's `tool_use_result`,
   including `ResolvedModel`, the model ID that an agent ran. antigravity
   documents that `InvokeSubagentInput.Model` can hold a model display name.

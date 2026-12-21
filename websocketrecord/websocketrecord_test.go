@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/coder/websocket"
@@ -281,6 +282,8 @@ func TestRecorder(t *testing.T) {
 				if _, data, err := c.Read(t.Context()); err != nil || string(data) != "hello" {
 					t.Fatalf("Read() = %q, %v", data, err)
 				}
+				// Close waits for clients that stay connected.
+				_ = c.CloseNow()
 			}
 			path := filepath.Join(t.TempDir(), "test")
 			rec, err := New(path)
@@ -468,21 +471,56 @@ func TestRecorder(t *testing.T) {
 			t.Parallel()
 
 			path := filepath.Join(t.TempDir(), "test")
-			rec := newRecorder(t, path, echoServer(t))
+			if err := os.WriteFile(path+".ndjson", []byte(`{"dir":"<","msg":"hello"}`+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			// The in-memory network lets Close wait in virtual time.
+			synctest.Test(t, func(t *testing.T) {
+				rec, err := New(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				rec.srv = httptest.NewTestServer(t, http.HandlerFunc(rec.handle))
+				hc := rec.srv.Client()
+				c, _, err := websocket.Dial(t.Context(), rec.WSURL(), &websocket.DialOptions{HTTPClient: hc}) //nolint:bodyclose // coder/websocket owns the response body.
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = c.CloseNow() })
+				if _, got, err := c.Read(t.Context()); err != nil || string(got) != "hello" {
+					t.Fatalf("Read() = %q, %v", got, err)
+				}
+				start := time.Now()
+				if err := rec.Close(); err != nil {
+					t.Fatal(err)
+				}
+				if d := time.Since(start); d != drainTimeout {
+					t.Fatalf("Close took %s", d)
+				}
+				if _, _, err := c.Read(t.Context()); err == nil {
+					t.Fatal("connection still open after Close")
+				}
+			})
+		})
+		t.Run("discard_open_peer", func(t *testing.T) {
+			t.Parallel()
+
+			// Discard cancels a recording whose peers are still connected.
+			rec := newRecorder(t, filepath.Join(t.TempDir(), "test"), echoServer(t))
 			c, _, err := websocket.Dial(t.Context(), rec.WSURL(), nil) //nolint:bodyclose // coder/websocket owns the response body.
 			if err != nil {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = c.CloseNow() })
 			start := time.Now()
-			if err := rec.Close(); err != nil {
+			if err := rec.Discard(); err != nil {
 				t.Fatal(err)
 			}
-			if d := time.Since(start); d > 2*drainTimeout {
-				t.Fatalf("Close took %s", d)
+			if d := time.Since(start); d >= drainTimeout {
+				t.Fatalf("Discard took %s", d)
 			}
 			if _, _, err := c.Read(t.Context()); err == nil {
-				t.Fatal("connection still open after Close")
+				t.Fatal("connection still open after Discard")
 			}
 		})
 	})

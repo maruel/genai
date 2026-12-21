@@ -746,16 +746,14 @@ func realtimeInputTranscript(ctx context.Context, f RealtimeSessionFactory, repo
 	// A turn without TurnDone consumes the transcript until the stream goes
 	// quiet; a provider that streams only deltas never sends a final one.
 	if err == nil && !ev.inputFinal && ev.quiet == 0 {
-		// A replay delivers the rest of the recording at once, so a transcript
-		// the recorded run waited for in vain is missing after the quiet window.
-		var timer <-chan time.Time
+		// A transcript the recorded run waited for in vain is missing once the
+		// replay drained.
+		var drained <-chan struct{}
 		if ev.replay != nil {
-			t := time.NewTimer(realtimeReplayQuiet)
-			defer t.Stop()
-			timer = t.C
+			drained = ev.replay.Drained()
 		}
 		var timedOut bool
-		_, timedOut, err = ev.awaitUntil(RealtimeProbeInputTranscript, timer, nil, func(e *genai.RealtimeEvent) bool {
+		_, timedOut, err = ev.awaitUntil(RealtimeProbeInputTranscript, nil, drained, func(e *genai.RealtimeEvent) bool {
 			return e.Kind == genai.RealtimeEventTranscriptInput && e.Content.Final
 		}, nil)
 		// A live wait ends at the deadline of tctx instead. Both mean that the
@@ -863,14 +861,9 @@ var (
 )
 
 // realtimeQuiet ends a turn of a session without TurnEvents once no output
-// arrived for that long after its first output. A replayed recording delivers
-// every event that preceded the next command at once, then waits for that
-// command, so the stream goes quiet as soon as the recorded turn is consumed
-// and realtimeReplayQuiet only needs to exceed local delivery jitter.
-var (
-	realtimeQuiet       = 3 * time.Second
-	realtimeReplayQuiet = 200 * time.Millisecond
-)
+// arrived for that long after its first output. A replayed turn ends when
+// [RealtimeReplay] drains instead.
+const realtimeQuiet = 3 * time.Second
 
 // realtimeDuplexTail is the silence streamed after each prompt to a duplex
 // session. GPT-Live advances its timeline only as input audio arrives: a prompt
@@ -1174,15 +1167,7 @@ func realtimeToolResults(ctx context.Context, ev *realtimeEvents, s genai.Realti
 	// The tool is async: a provider that honors it ends the turn before the
 	// result, and the result starts the answer. One that does not holds the turn
 	// open until the result.
-	var timer <-chan time.Time
-	var drained <-chan struct{}
-	if ev.replay != nil {
-		drained = ev.replay.Drained()
-	} else {
-		t := time.NewTimer(realtimeAsyncToolWait)
-		defer t.Stop()
-		timer = t.C
-	}
+	timer, drained := ev.bound(realtimeAsyncToolWait)
 	_, held, err := ev.awaitUntil(probe, timer, drained, realtimeTurnDone, nil)
 	if err != nil {
 		return err
@@ -1362,7 +1347,7 @@ type realtimeEvents struct {
 	// continuous reports a [genai.RealtimeTurnDuplex] session, whose output
 	// audio streams silence while the model does not speak.
 	continuous bool
-	// quiet is the window without output that ends a turn of a session
+	// quiet is the window without output that ends a live turn of a session
 	// without [genai.RealtimeCapabilities.TurnEvents]. It is zero for sessions
 	// that emit TurnDone.
 	quiet time.Duration
@@ -1381,9 +1366,6 @@ func newRealtimeEvents(ctx context.Context, s genai.RealtimeSession, report *Rea
 	}
 	if !info.Capabilities.TurnEvents {
 		e.quiet = realtimeQuiet
-		if e.replay != nil {
-			e.quiet = realtimeReplayQuiet
-		}
 	}
 	return e
 }
@@ -1413,6 +1395,16 @@ func (e *realtimeEvents) toolWait() time.Duration {
 		return realtimeAsyncToolReplayWait
 	}
 	return realtimeAsyncToolWait
+}
+
+// bound returns the bounds of a wait for an event that may never come: d for a
+// live session, and the end of the recorded events for a replayed one. Call it
+// after an event that answers the last input, as [RealtimeReplay] requires.
+func (e *realtimeEvents) bound(d time.Duration) (timer <-chan time.Time, drained <-chan struct{}) {
+	if e.replay != nil {
+		return nil, e.replay.Drained()
+	}
+	return time.After(d), nil
 }
 
 // release stops consuming events. It cancels a pull left by a bounded wait.
@@ -1463,7 +1455,7 @@ func (e *realtimeEvents) await(probe RealtimeProbe, match func(*genai.RealtimeEv
 
 // awaitTurnEnd consumes the rest of the current turn, through TurnDone. A
 // session without TurnEvents has no TurnDone: its turn ends once no output
-// arrives for the quiet window, so trailing output never reaches the next
+// arrives for the quiet window, or once a replay drains, so trailing output never reaches the next
 // probe, or when the session ends. Call it after the turn's first output.
 // visit, when set, sees every consumed event; abort works as in await.
 func (e *realtimeEvents) awaitTurnEnd(probe RealtimeProbe, visit func(*genai.RealtimeEvent), abort func(*genai.RealtimeEvent) error) error {
@@ -1476,10 +1468,9 @@ func (e *realtimeEvents) awaitTurnEnd(probe RealtimeProbe, visit func(*genai.Rea
 		}, abort)
 		return err
 	}
-	timer := time.NewTimer(e.quiet)
-	defer timer.Stop()
 	for range realtimeEventBudget {
-		_, quiet, err := e.awaitUntil(probe, timer.C, nil, func(ev *genai.RealtimeEvent) bool {
+		timer, drained := e.bound(e.quiet)
+		_, quiet, err := e.awaitUntil(probe, timer, drained, func(ev *genai.RealtimeEvent) bool {
 			if visit != nil {
 				visit(ev)
 			}
@@ -1491,7 +1482,6 @@ func (e *realtimeEvents) awaitTurnEnd(probe RealtimeProbe, visit func(*genai.Rea
 		if err != nil {
 			return err
 		}
-		timer.Reset(e.quiet)
 	}
 	return fmt.Errorf("probe %s: %d events without a quiet window", probe, realtimeEventBudget)
 }

@@ -731,7 +731,8 @@ func TestWebSocketConn(t *testing.T) {
 		}))
 		t.Cleanup(srv.Close)
 
-		c, err := makeTestClient(t, "gpt-6-luna")
+		// The default transport would retry the 503 itself and hide it from Recover.
+		c, err := makeTestClient(t, "gpt-6-luna", genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return http.DefaultTransport }))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -827,7 +828,7 @@ func TestWebSocketSendRaw(t *testing.T) {
 	}
 }
 
-func makeTestClient(t *testing.T, model string) (*Client, error) {
+func makeTestClient(t *testing.T, model string, extra ...genai.ProviderOption) (*Client, error) {
 	apiKey := os.Getenv("OPENAI_API_KEY")
 	if apiKey == "" {
 		apiKey = "<insert_api_key_here>"
@@ -836,7 +837,7 @@ func makeTestClient(t *testing.T, model string) (*Client, error) {
 		genai.ProviderOptionAPIKey(apiKey),
 		genai.ProviderOptionModel(model),
 	}
-	c, err := New(t.Context(), opts...)
+	c, err := New(t.Context(), append(opts, extra...)...)
 	if c != nil {
 		internaltest.CleanupCloser(t, c)
 	}

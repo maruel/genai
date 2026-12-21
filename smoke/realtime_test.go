@@ -924,7 +924,7 @@ func TestRunRealtime(t *testing.T) {
 			t.Parallel()
 
 			// A live and a replayed run measure the same; only the live one paces
-			// its audio. The duplex windows are not shortened: synctest runs them in
+			// its audio. The quiet windows are not shortened: synctest runs them in
 			// virtual time.
 			run := func(replay bool) (smoke.RealtimeReport, *fakeRealtimeFactory, time.Duration) {
 				var report smoke.RealtimeReport
@@ -983,9 +983,10 @@ func TestRunRealtime(t *testing.T) {
 				}
 			}
 			paced := time.Duration(n-sends) * 100 * time.Millisecond
-			// Both runs wait out one quiet window per turn: 200 ms in replay, 3 s live.
-			turns := int64(replayElapsed / (200 * time.Millisecond))
-			if turns == 0 || replayElapsed%(200*time.Millisecond) != 0 || liveElapsed != paced+time.Duration(3*turns)*time.Second {
+			// The live run also waits out one 3 s quiet window per turn; a replay
+			// waits for nothing.
+			quiet := liveElapsed - paced
+			if replayElapsed != 0 || quiet <= 0 || quiet%(3*time.Second) != 0 {
 				t.Fatalf("live %v, replay %v, paced audio %v", liveElapsed, replayElapsed, paced)
 			}
 		})

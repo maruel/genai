@@ -2,19 +2,43 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// Tests for the input and tool declaration checks.
+// Tests for the option, input and tool declaration checks.
 
 package realtime_test
 
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal/realtime"
 )
+
+func TestCheckOptions(t *testing.T) {
+	t.Parallel()
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+		for _, tc := range []struct {
+			name string
+			opts []genai.RealtimeOption
+			want string
+		}{
+			{"nil", []genai.RealtimeOption{nil}, "must not be nil"},
+			{"duplicate", []genai.RealtimeOption{genai.RealtimeOptionInstructions("a"), genai.RealtimeOptionInstructions("b")}, "duplicate realtime option type genai.RealtimeOptionInstructions"},
+			{"invalid", []genai.RealtimeOption{genai.RealtimeTurnDetection("a")}, "unknown turn detection"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+				if err := realtime.CheckOptions(tc.opts); err == nil || !strings.Contains(err.Error(), tc.want) {
+					t.Fatalf("got %v, want %q", err, tc.want)
+				}
+			})
+		}
+	})
+}
 
 func TestTranscriptionInput(t *testing.T) {
 	t.Parallel()

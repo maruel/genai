@@ -7,12 +7,34 @@
 package realtime
 
 import (
+	"errors"
 	"fmt"
+	"reflect"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 )
+
+// CheckOptions rejects a nil option, a second option of the same type, and an
+// invalid option.
+func CheckOptions(opts []genai.RealtimeOption) error {
+	seen := make(map[reflect.Type]struct{}, len(opts))
+	for _, opt := range opts {
+		if opt == nil || (reflect.ValueOf(opt).Kind() == reflect.Pointer && reflect.ValueOf(opt).IsNil()) {
+			return errors.New("realtime option must not be nil")
+		}
+		t := reflect.TypeOf(opt)
+		if _, ok := seen[t]; ok {
+			return fmt.Errorf("duplicate realtime option type %s", t)
+		}
+		seen[t] = struct{}{}
+		if err := opt.Validate(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // TranscriptionInput returns the valid input in when a transcription session
 // accepts it: audio or a commit, without generation. Otherwise it returns

@@ -64,6 +64,16 @@
   generating but still plays. The session emits one
   `genai.RealtimeEventInterrupted` for each response that lost audio, queued
   ones included, which may follow that response's `TurnDone`.
+- alibaba implements it for `qwen-audio-3.1-live` in Singapore and Beijing:
+  `Answer` opens the control WebSocket and sends the offer with the whole
+  configuration, `Session` returns an `alibaba.LiveSession` over it, and every
+  failure closes it, since Alibaba bills from the offer until then. Instructions
+  and tools are fixed by the offer, `genai.RealtimeCancel` is not supported, and
+  media cannot renegotiate. Text without `Generate` is best effort: Alibaba has
+  no passive context, so the session's instructions tell the model not to answer
+  it. The model may ignore user text, without an error. A client can answer a
+  pending function call on its data channel, and the server's own result then
+  fails with a `genai.RealtimeEventError`.
 - A rejected realtime WebSocket handshake reports its HTTP status, e.g.
   `realtime WebSocket handshake failed: HTTP 503`.
 - alibaba realtime sessions reject a function call whose ID an earlier call

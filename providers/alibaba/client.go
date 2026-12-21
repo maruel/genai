@@ -15,6 +15,9 @@
 // Select qwen-audio-3.1-realtime-flash with [genai.ProviderOptionModel] to open a
 // Qwen-Audio-Realtime conversation through [Client.ConnectRealtime]. Realtime
 // uses native WebSocket endpoints in Singapore and Beijing.
+//
+// Select qwen-audio-3.1-live to control a conversation whose audio a WebRTC
+// client carries, through [Client.PrepareRealtimePeer].
 package alibaba
 
 import (
@@ -27,7 +30,6 @@ import (
 	"math"
 	"net/http"
 	"os"
-	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -216,7 +218,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	return c, err
 }
 
-// Close implements io.Closer. It currently does nothing.
+// Close implements [io.Closer]. It currently does nothing.
 func (c *Client) Close() error {
 	return nil
 }
@@ -243,7 +245,7 @@ func (c *Client) Scoreboard() scoreboard.Score {
 
 // Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
-	return genai.ProviderCapabilities{Realtime: c.backend != BackendUS}
+	return genai.ProviderCapabilities{Realtime: c.backend != BackendUS, RealtimePeer: c.backend != BackendUS}
 }
 
 // ScoreboardVariants implements [genai.ProviderScoreboardVariants].
@@ -289,20 +291,11 @@ func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOpti
 		Modalities:    genai.Modalities{genai.ModalityText, genai.ModalityAudio},
 		TurnDetection: &RealtimeTurnDetection{Type: RealtimeTurnServerVAD},
 	}
-	seen := make(map[reflect.Type]struct{}, len(opts))
+	if err := realtime.CheckOptions(opts); err != nil {
+		return nil, err
+	}
 	var outputTranscript bool
 	for _, opt := range opts {
-		if opt == nil || (reflect.ValueOf(opt).Kind() == reflect.Pointer && reflect.ValueOf(opt).IsNil()) {
-			return nil, errors.New("realtime option must not be nil")
-		}
-		t := reflect.TypeOf(opt)
-		if _, ok := seen[t]; ok {
-			return nil, fmt.Errorf("duplicate realtime option type %s", t)
-		}
-		seen[t] = struct{}{}
-		if err := opt.Validate(); err != nil {
-			return nil, err
-		}
 		switch o := opt.(type) {
 		case *RealtimeOption:
 			if o.Endpoint != "" {
@@ -452,6 +445,28 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 		return nil, err
 	}
 	return resp.ToModels(), nil
+}
+
+// PrepareRealtimePeer implements [genai.Provider] for qwen-audio-3.1-live,
+// served in Singapore and Beijing. It opens no connection: credential and model
+// errors surface in [LivePeer.Answer]. The Beijing endpoint is untested.
+//
+// Instructions, tools and voice are supported. [genai.RealtimeTurnManual],
+// [genai.RealtimeTurnServer], languages and PCM formats are
+// [base.ErrNotSupported]: the model is full duplex and the SDP negotiates the
+// codec.
+func (c *Client) PrepareRealtimePeer(_ context.Context, opts ...genai.RealtimeOption) (genai.RealtimePeer, error) {
+	if !c.Capabilities().RealtimePeer {
+		return nil, fmt.Errorf("alibaba realtime is unavailable in US (Virginia): %w", &base.ErrNotSupported{})
+	}
+	if c.impl.Model != liveModel {
+		return nil, fmt.Errorf("alibaba WebRTC peer for model %q: %w", c.impl.Model, &base.ErrNotSupported{})
+	}
+	p := &liveCalls{c: c}
+	if err := p.cfg.init(c.backend, opts); err != nil {
+		return nil, err
+	}
+	return &LivePeer{peer: realtime.NewPeer("alibaba live", p)}, nil
 }
 
 // selectBestTextModel selects the most appropriate text model based on the preference (cheap, good, or SOTA).

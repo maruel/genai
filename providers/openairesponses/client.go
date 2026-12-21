@@ -1795,11 +1795,11 @@ func (c *Client) liveConfig(opts []genai.RealtimeOption, webrtc bool) (*liveSetu
 	var tools []genai.RealtimeTool
 	rate := 0
 	var unsupported []string
-	// TODO: Move the nil, duplicate type and Validate checks of this loop into
-	// one helper in internal/realtime and call it from every realtime
-	// constructor that copies them: openaibase realtime_session.go and
-	// realtime_transcription.go, alibaba, gemini, llamacpp, mistral and moss
-	// client.go. Done when no constructor builds its own seen map.
+	// TODO: Replace the nil, duplicate type and Validate checks of this loop
+	// with realtime.CheckOptions, and those of the other realtime constructors
+	// that copy them: openaibase realtime_session.go and
+	// realtime_transcription.go, gemini, llamacpp, mistral and moss client.go.
+	// Done when no constructor builds its own seen map.
 	seen := make(map[reflect.Type]struct{}, len(opts))
 	for _, opt := range opts {
 		if opt == nil || (reflect.ValueOf(opt).Kind() == reflect.Pointer && reflect.ValueOf(opt).IsNil()) {

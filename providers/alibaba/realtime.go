@@ -39,8 +39,8 @@ const (
 // RealtimeOption configures an Alibaba realtime session.
 type RealtimeOption struct {
 	// Endpoint replaces the regional WebSocket URL with a trusted endpoint
-	// that receives the client's authorization. ConnectRealtime adds the model
-	// query parameter.
+	// that receives the client's authorization. The client adds the model query
+	// parameter.
 	Endpoint string
 }
 

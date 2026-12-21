@@ -21,3 +21,6 @@ API key env var: `DASHSCOPE_API_KEY` (keys are region-specific).
 The OpenAI-compatible Chat Completions endpoint enables web search with `enable_search: true` and optionally
 `search_options.search_strategy`. It does not return sources or citations; use a different Qwen API when those
 are required.
+
+Realtime: [realtime.go](realtime.go) for `qwen-audio-3.1-realtime-flash` over a WebSocket, and
+[live_peer.go](live_peer.go) with [docs/WEBRTC.md](docs/WEBRTC.md) for `qwen-audio-3.1-live` over WebRTC.

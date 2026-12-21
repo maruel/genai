@@ -28,6 +28,13 @@ import (
 	"github.com/maruel/genai/internal/realtime"
 )
 
+// llama-server serves /v1/realtime over WebSocket only. Its --connect flag
+// starts llama-connect, which tunnels plain HTTP requests over WebRTC
+// DataChannels with WebTorrent tracker signaling; it carries no media tracks
+// and no WebSocket, so it cannot reach /v1/realtime. Sources: llama.cpp
+// tools/server/server.cpp and server-connect.h;
+// https://github.com/ggml-org/llama-connect src/tunnel.rs.
+
 // ErrNoActiveResponse means a cancel was rejected locally because no response is
 // active or reserved for generation. No wire effects occurred. A terminal event
 // may still be queued; observe completion before starting a dependent

@@ -28,6 +28,13 @@ const (
 	maxRealtimeMessageBytes = 4 << 20
 )
 
+// Mistral documents no WebRTC transport: realtime transcription and speech
+// use WebSockets, and browsers authenticate with an rt_* token from POST
+// /v1/client/sessions sent in Sec-WebSocket-Protocol. The voice agent SDK
+// (mistralai.voice.agents) does not state its transport. Sources:
+// https://docs.mistral.ai/studio/audio/speech-to-text/transcribe-in-realtime
+// and https://docs.mistral.ai/studio/audio/text-to-speech/speak-in-realtime.
+
 // RealtimeOption configures a Mistral realtime session beyond the portable
 // contract.
 type RealtimeOption struct {

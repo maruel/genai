@@ -131,15 +131,19 @@ type FakeSession struct {
 	mu     sync.Mutex
 	sendMu sync.Mutex
 	queue  []genai.RealtimeEvent
-	notify chan struct{}
-	closed chan struct{}
-	ended  chan struct{}
+	// drained is closed while Receive waits with an empty queue.
+	drained chan struct{}
+	idle    bool
+	notify  chan struct{}
+	closed  chan struct{}
+	ended   chan struct{}
 }
 
 // NewFakeSession returns a [FakeSession] that reports info and queues no event.
 func NewFakeSession(info genai.RealtimeSessionInfo) *FakeSession { //nolint:gocritic // hugeParam: callers build the info value they assert on.
 	return &FakeSession{
 		SessionInfo: info,
+		drained:     make(chan struct{}),
 		notify:      make(chan struct{}, 1),
 		closed:      make(chan struct{}),
 		ended:       make(chan struct{}),
@@ -148,6 +152,14 @@ func NewFakeSession(info genai.RealtimeSessionInfo) *FakeSession { //nolint:gocr
 
 // IsReplay reports whether the session replays a recording.
 func (s *FakeSession) IsReplay() bool { return s.Replay }
+
+// Drained returns a channel that is closed once Receive has yielded every
+// queued event and waits for the next accepted input.
+func (s *FakeSession) Drained() <-chan struct{} {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.drained
+}
 
 // Close implements [genai.RealtimeSession].
 func (s *FakeSession) Close() error {
@@ -175,6 +187,9 @@ func (s *FakeSession) Receive(ctx context.Context) iter.Seq2[genai.RealtimeEvent
 			if queued {
 				e = s.queue[0]
 				s.queue = s.queue[1:]
+			} else if !s.idle {
+				close(s.drained)
+				s.idle = true
 			}
 			s.mu.Unlock()
 			if queued {
@@ -224,6 +239,10 @@ func (s *FakeSession) Send(ctx context.Context, in genai.RealtimeInput) error {
 	}
 	s.mu.Lock()
 	s.queue = append(s.queue, s.Reply(len(s.Sent), in)...)
+	if s.idle {
+		s.drained = make(chan struct{})
+		s.idle = false
+	}
 	s.mu.Unlock()
 	select {
 	case s.notify <- struct{}{}:

@@ -1,5 +1,9 @@
 # Pending genai release notes
 
+- websocketrecord `Recorder.Drained` signals that a client has read every
+  replayed message and that nothing more arrives until it sends.
+  `smoke.RealtimeReplay` gains `Drained`: a session that implements it must
+  add the method, or smoke treats the session as live.
 - dsh `NewToolInput` types `subagent_fork`, named by `ToolSubagentFork`, as
   `SubagentToolInput`.
 - claudecode `AgentOutput` types the Agent tool's `tool_use_result`,

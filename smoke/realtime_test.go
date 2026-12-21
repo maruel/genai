@@ -488,6 +488,27 @@ func TestRunRealtime(t *testing.T) {
 				}
 			})
 		})
+		t.Run("replayed sync tool turn needs no wait", func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				f := newFakeRealtimeFactory(t)
+				f.info.Capabilities.AudioCommit = true
+				f.audioTool = fakeToolCalls
+				f.replay = true
+				start := time.Now()
+				report, err := smoke.RunRealtime(t.Context(), f.open)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if report.AsyncToolTurnEnded || !report.AsyncToolTurnHeld {
+					t.Fatalf("report %+v", report)
+				}
+				if d := time.Since(start); d != 0 {
+					t.Fatalf("replay waited %s", d)
+				}
+			})
+		})
 		t.Run("output rates", func(t *testing.T) {
 			t.Parallel()
 

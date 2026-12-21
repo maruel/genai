@@ -185,7 +185,7 @@ func (r *RealtimeRecorder) ConnectRealtime(ctx context.Context, opts ...genai.Re
 		r.T.Errorf("realtime session info: %v", err)
 	}
 	if rec.IsReplay() {
-		return &replaySession{RealtimeSession: s}, nil
+		return &replaySession{RealtimeSession: s, rec: rec}, nil
 	}
 	return s, nil
 }
@@ -305,13 +305,20 @@ func BackgroundToolTurn(t *testing.T, s genai.RealtimeSession, prompt, tool, res
 // playback-speed pacing that only a live server needs.
 type replaySession struct {
 	genai.RealtimeSession
+
+	rec *websocketrecord.Recorder
 }
 
 // IsReplay reports that the session replays a recording.
 func (r *replaySession) IsReplay() bool { return true }
 
+// Drained implements [smoke.RealtimeReplay].
+func (r *replaySession) Drained() <-chan struct{} { return r.rec.Drained() }
+
 // Unwrap returns the provider session, for its provider-specific methods.
 func (r *replaySession) Unwrap() genai.RealtimeSession { return r.RealtimeSession }
+
+var _ smoke.RealtimeReplay = (*replaySession)(nil)
 
 // realtimeAudioMarker is base64 for two zero PCM16 bytes.
 const realtimeAudioMarker = "AAA="

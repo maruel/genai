@@ -141,7 +141,8 @@ type RealtimeReport struct {
 	// result then started the answer.
 	AsyncToolTurnEnded bool
 	// AsyncToolTurnHeld reports that a tool probe's turn did not end within the
-	// wait after the call of its async tool, and that the result then completed
+	// wait after the call of its async tool, or in the recording before the
+	// result, and that the result then completed
 	// the turn with the answer.
 	AsyncToolTurnHeld bool
 	// Usage accumulates non-cumulative usage snapshots and keeps the latest rate
@@ -155,6 +156,10 @@ type RealtimeReport struct {
 type RealtimeReplay interface {
 	// IsReplay reports whether the session replays a recording.
 	IsReplay() bool
+	// Drained returns a channel that is closed once Receive has yielded every
+	// event recorded before the next input and waits for more. Call it after an
+	// event that answers the last input.
+	Drained() <-chan struct{}
 }
 
 // RealtimeProbeChecker is implemented by a provider that checks the probe
@@ -744,13 +749,13 @@ func realtimeInputTranscript(ctx context.Context, f RealtimeSessionFactory, repo
 		// A replay delivers the rest of the recording at once, so a transcript
 		// the recorded run waited for in vain is missing after the quiet window.
 		var timer <-chan time.Time
-		if ev.replay {
+		if ev.replay != nil {
 			t := time.NewTimer(realtimeReplayQuiet)
 			defer t.Stop()
 			timer = t.C
 		}
 		var timedOut bool
-		_, timedOut, err = ev.awaitUntil(RealtimeProbeInputTranscript, timer, func(e *genai.RealtimeEvent) bool {
+		_, timedOut, err = ev.awaitUntil(RealtimeProbeInputTranscript, timer, nil, func(e *genai.RealtimeEvent) bool {
 			return e.Kind == genai.RealtimeEventTranscriptInput && e.Content.Final
 		}, nil)
 		// A live wait ends at the deadline of tctx instead. Both mean that the
@@ -847,10 +852,11 @@ func realtimeToolDefs() []genai.RealtimeTool {
 }
 
 // realtimeAsyncToolWait bounds the wait for the call's turn to end before the
-// tool probes send the result. In a session without TurnEvents, which ends no
-// turn, it bounds the wait for the call and for the answer instead. A replayed
-// recording delivers every event that preceded the next command at once, so it
-// needs only realtimeAsyncToolReplayWait.
+// tool probes send the result; a replay waits for [RealtimeReplay] to drain
+// instead. In a session without TurnEvents, which ends no turn, it bounds the
+// wait for the call and for the answer. A replayed recording delivers every
+// event that preceded the next command at once, so there it needs only
+// realtimeAsyncToolReplayWait.
 var (
 	realtimeAsyncToolWait       = 15 * time.Second
 	realtimeAsyncToolReplayWait = 3 * time.Second
@@ -1168,9 +1174,16 @@ func realtimeToolResults(ctx context.Context, ev *realtimeEvents, s genai.Realti
 	// The tool is async: a provider that honors it ends the turn before the
 	// result, and the result starts the answer. One that does not holds the turn
 	// open until the result.
-	timer := time.NewTimer(ev.toolWait())
-	_, held, err := ev.awaitUntil(probe, timer.C, realtimeTurnDone, nil)
-	timer.Stop()
+	var timer <-chan time.Time
+	var drained <-chan struct{}
+	if ev.replay != nil {
+		drained = ev.replay.Drained()
+	} else {
+		t := time.NewTimer(realtimeAsyncToolWait)
+		defer t.Stop()
+		timer = t.C
+	}
+	_, held, err := ev.awaitUntil(probe, timer, drained, realtimeTurnDone, nil)
 	if err != nil {
 		return err
 	}
@@ -1226,7 +1239,7 @@ func realtimeToolAnswer(probe RealtimeProbe, ev *realtimeEvents, calls *genai.Re
 		// no turn: wait for the answer in the transcript, then for quiet.
 		timer := time.NewTimer(ev.toolWait())
 		defer timer.Stop()
-		_, timedOut, err := ev.awaitUntil(probe, timer.C, func(e *genai.RealtimeEvent) bool {
+		_, timedOut, err := ev.awaitUntil(probe, timer.C, nil, func(e *genai.RealtimeEvent) bool {
 			collect(e)
 			return realtimeHasToolAnswer(transcript.String() + text.String())
 		}, nil)
@@ -1353,8 +1366,8 @@ type realtimeEvents struct {
 	// without [genai.RealtimeCapabilities.TurnEvents]. It is zero for sessions
 	// that emit TurnDone.
 	quiet time.Duration
-	// replay reports that the session replays a recording.
-	replay bool
+	// replay is set when the session replays a recording.
+	replay RealtimeReplay
 }
 
 // newRealtimeEvents starts consuming the session's events.
@@ -1363,12 +1376,12 @@ func newRealtimeEvents(ctx context.Context, s genai.RealtimeSession, report *Rea
 	next, stop := iter.Pull2(s.Receive(ctx))
 	info := s.Info()
 	e := &realtimeEvents{next: next, stop: stop, cancel: cancel, report: report, usageIDs: make(map[string]struct{}), continuous: info.TurnDetection == genai.RealtimeTurnDuplex}
-	if r, ok := s.(RealtimeReplay); ok {
-		e.replay = r.IsReplay()
+	if r, ok := s.(RealtimeReplay); ok && r.IsReplay() {
+		e.replay = r
 	}
 	if !info.Capabilities.TurnEvents {
 		e.quiet = realtimeQuiet
-		if e.replay {
+		if e.replay != nil {
 			e.quiet = realtimeReplayQuiet
 		}
 	}
@@ -1385,17 +1398,18 @@ func (e *realtimeEvents) awaitToolCalls(probe RealtimeProbe) (genai.RealtimeEven
 	}
 	timer := time.NewTimer(e.toolWait())
 	defer timer.Stop()
-	calls, timedOut, err := e.awaitUntil(probe, timer.C, realtimeToolCalls, nil)
+	calls, timedOut, err := e.awaitUntil(probe, timer.C, nil, realtimeToolCalls, nil)
 	if timedOut {
 		return calls, fmt.Errorf("probe %s: no tool call before the tool wait ended", probe)
 	}
 	return calls, err
 }
 
-// toolWait is realtimeAsyncToolWait, or realtimeAsyncToolReplayWait for a
-// replayed recording.
+// toolWait bounds the tool waits of a session without TurnEvents. It is
+// realtimeAsyncToolWait, or realtimeAsyncToolReplayWait for a replayed
+// recording.
 func (e *realtimeEvents) toolWait() time.Duration {
-	if e.replay {
+	if e.replay != nil {
 		return realtimeAsyncToolReplayWait
 	}
 	return realtimeAsyncToolWait
@@ -1411,12 +1425,12 @@ func (e *realtimeEvents) release() {
 	e.stop()
 }
 
-// pull returns the next event, or timedOut when timer fires first. A nil timer
-// waits for the event. The pull that outlives a timeout stays in flight for the
+// pull returns the next event, or timedOut when timer fires or drained closes
+// first. A nil channel sets no such bound. The pull that outlives a timeout stays in flight for the
 // next call.
-func (e *realtimeEvents) pull(timer <-chan time.Time) (p realtimePulled, timedOut bool) {
+func (e *realtimeEvents) pull(timer <-chan time.Time, drained <-chan struct{}) (p realtimePulled, timedOut bool) {
 	if e.inflight == nil {
-		if timer == nil {
+		if timer == nil && drained == nil {
 			ev, err, ok := e.next()
 			return realtimePulled{ev: ev, err: err, ok: ok}, false
 		}
@@ -1433,13 +1447,17 @@ func (e *realtimeEvents) pull(timer <-chan time.Time) (p realtimePulled, timedOu
 		return p, false
 	case <-timer:
 		return p, true
+	case <-drained:
+		// The session asked for more after every recorded event was consumed, so
+		// no event is ready at the same time.
+		return p, true
 	}
 }
 
 // await returns the first event matching match. abort rejects an event that ends
 // the wait early; it runs before match, so it wins over a matching event.
 func (e *realtimeEvents) await(probe RealtimeProbe, match func(*genai.RealtimeEvent) bool, abort func(*genai.RealtimeEvent) error) (genai.RealtimeEvent, error) {
-	ev, _, err := e.awaitUntil(probe, nil, match, abort)
+	ev, _, err := e.awaitUntil(probe, nil, nil, match, abort)
 	return ev, err
 }
 
@@ -1461,7 +1479,7 @@ func (e *realtimeEvents) awaitTurnEnd(probe RealtimeProbe, visit func(*genai.Rea
 	timer := time.NewTimer(e.quiet)
 	defer timer.Stop()
 	for range realtimeEventBudget {
-		_, quiet, err := e.awaitUntil(probe, timer.C, func(ev *genai.RealtimeEvent) bool {
+		_, quiet, err := e.awaitUntil(probe, timer.C, nil, func(ev *genai.RealtimeEvent) bool {
 			if visit != nil {
 				visit(ev)
 			}
@@ -1478,12 +1496,12 @@ func (e *realtimeEvents) awaitTurnEnd(probe RealtimeProbe, visit func(*genai.Rea
 	return fmt.Errorf("probe %s: %d events without a quiet window", probe, realtimeEventBudget)
 }
 
-// awaitUntil is await bounded by timer; timedOut reports that timer fired before
-// a matching event. A nil timer never fires.
-func (e *realtimeEvents) awaitUntil(probe RealtimeProbe, timer <-chan time.Time, match func(*genai.RealtimeEvent) bool, abort func(*genai.RealtimeEvent) error) (_ genai.RealtimeEvent, timedOut bool, _ error) {
+// awaitUntil is await bounded by timer and drained; timedOut reports that one of
+// them fired before a matching event. A nil channel never fires.
+func (e *realtimeEvents) awaitUntil(probe RealtimeProbe, timer <-chan time.Time, drained <-chan struct{}, match func(*genai.RealtimeEvent) bool, abort func(*genai.RealtimeEvent) error) (_ genai.RealtimeEvent, timedOut bool, _ error) {
 	var zero genai.RealtimeEvent
 	for range realtimeEventBudget {
-		p, timedOut := e.pull(timer)
+		p, timedOut := e.pull(timer, drained)
 		if timedOut {
 			return zero, true, nil
 		}

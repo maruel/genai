@@ -398,6 +398,72 @@ func TestRecorder(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+		t.Run("Drained", func(t *testing.T) {
+			t.Parallel()
+
+			path := filepath.Join(t.TempDir(), "test")
+			fixture := `{"dir":">","msg":"one"}` + "\n" + `{"dir":"<","msg":"a"}` + "\n" + `{"dir":"<","msg":"b"}` + "\n" +
+				`{"dir":">","msg":"two"}` + "\n" + `{"dir":">","msg":"three"}` + "\n" + `{"dir":"<","msg":"c"}` + "\n"
+			if err := os.WriteFile(path+".ndjson", []byte(fixture), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			rec := newRecorder(t, path, "")
+			c, _, err := websocket.Dial(t.Context(), rec.WSURL(), nil) //nolint:bodyclose // coder/websocket owns the response body.
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = c.CloseNow() })
+			write := func(want string) {
+				if err := c.Write(t.Context(), websocket.MessageText, []byte(want)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			// The client has read want but asked for nothing more.
+			read := func(want string) {
+				if _, got, err := c.Read(t.Context()); err != nil || string(got) != want {
+					t.Fatalf("Read() = %q, %v; want %q", got, err, want)
+				}
+				select {
+				case <-rec.Drained():
+					t.Fatalf("drained before the client read past %q", want)
+				default:
+				}
+			}
+			write("one")
+			read("a")
+			read("b")
+			drained := rec.Drained()
+			next := make(chan string, 1)
+			go func() {
+				_, got, err := c.Read(t.Context())
+				if err != nil {
+					t.Error(err)
+				}
+				next <- string(got)
+			}()
+			<-drained
+			select {
+			case got := <-next:
+				t.Fatalf("drained with %q left", got)
+			default:
+			}
+			write("two")
+			write("three")
+			if got := <-next; got != "c" {
+				t.Fatalf("got %q", got)
+			}
+			select {
+			case <-rec.Drained():
+				t.Fatal("the previous pause still reports drained")
+			default:
+			}
+			if err := c.CloseNow(); err != nil {
+				t.Fatal(err)
+			}
+			if err := rec.Close(); err != nil {
+				t.Fatal(err)
+			}
+		})
 		t.Run("peer_never_closes", func(t *testing.T) {
 			t.Parallel()
 

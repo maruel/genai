@@ -135,6 +135,75 @@ func (m *message) validate() error {
 	return nil
 }
 
+// drain tracks whether the client read every server line that replay wrote
+// before the client message it waits for. The counts span connections.
+type drain struct {
+	mu sync.Mutex
+	// ch is closed while replay is drained. A channel that is not closed yet
+	// stays in place across pauses, so its holder sees the next drained one.
+	ch      chan struct{}
+	drained bool
+	// paused reports that replay waits for a client message.
+	paused bool
+	// wrote counts the server lines written, pinged those a ping followed, and
+	// read those the client is known to have read.
+	wrote  int
+	pinged int
+	read   int
+}
+
+// wait returns the channel that is closed once replay is drained.
+func (d *drain) wait() <-chan struct{} {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.ch
+}
+
+// write counts a server line.
+func (d *drain) write() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.wrote++
+}
+
+// pause marks replay as waiting for a client message. It returns the number of
+// lines written, and whether a ping must follow them.
+func (d *drain) pause() (n int, ping bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.paused = true
+	ping = d.pinged != d.wrote
+	d.pinged = d.wrote
+	d.signalLocked()
+	return d.wrote, ping
+}
+
+// resume marks the end of the pause.
+func (d *drain) resume() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.paused = false
+	if d.drained {
+		d.ch = make(chan struct{})
+		d.drained = false
+	}
+}
+
+// ack records that the client read the first n server lines.
+func (d *drain) ack(n int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.read = max(d.read, n)
+	d.signalLocked()
+}
+
+func (d *drain) signalLocked() {
+	if d.paused && !d.drained && d.read == d.wrote {
+		close(d.ch)
+		d.drained = true
+	}
+}
+
 // Recorder records or replays WebSocket messages through a local proxy.
 //
 // Call Start to start the proxy, then point the client at URL or WSURL. Call
@@ -152,7 +221,8 @@ type Recorder struct {
 	cancel context.CancelFunc
 	// wg tracks handlers, so Close lets a recording record what its client sent
 	// before it went away, and a replay reach its verdict.
-	wg sync.WaitGroup
+	wg    sync.WaitGroup
+	drain drain
 
 	mu     sync.Mutex
 	closed bool
@@ -175,7 +245,7 @@ type Recorder struct {
 func New(path string) (*Recorder, error) {
 	fixture := path + ".ndjson"
 	ctx, cancel := context.WithCancel(context.Background())
-	r := &Recorder{fixture: fixture, ctx: ctx, cancel: cancel}
+	r := &Recorder{fixture: fixture, ctx: ctx, cancel: cancel, drain: drain{ch: make(chan struct{})}}
 	_, err := os.Stat(fixture)
 	switch {
 	case err == nil:
@@ -253,6 +323,23 @@ func (r *Recorder) WSURL() string {
 // IsReplay reports whether the recorder is in replay mode.
 func (r *Recorder) IsReplay() bool {
 	return r.replay
+}
+
+// Drained returns a channel that is closed once the client has read every
+// server message that the fixture holds before the next client message, and
+// asks for more: nothing else arrives until the client sends. Replay then
+// waits for that message, or for the client to close after the last line.
+//
+// Call it after the client received a message that answers its last one, and
+// again for each wait. An earlier call can report the pause that the client's
+// message in transit is about to end. The channel follows one connection at a
+// time and is never closed while recording.
+//
+// It relies on a WebSocket ping, which a client answers only while it reads. A
+// client that reads ahead of its consumer reports what it read, not what the
+// consumer handled.
+func (r *Recorder) Drained() <-chan struct{} {
+	return r.drain.wait()
 }
 
 // Close stops the proxy and closes the fixture file. It first waits up to 2
@@ -368,8 +455,11 @@ func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 			r.wg.Done()
 			return
 		}
+		// CloseNow, which runs first, ends the pings.
+		var pings sync.WaitGroup
+		defer pings.Wait()
 		defer func() { _ = c.CloseNow() }()
-		code, reason, err := r.replayConn(ctx, c)
+		code, reason, err := r.replayConn(ctx, c, &pings)
 		r.mu.Lock()
 		r.conns++
 		if err != nil {
@@ -468,8 +558,8 @@ func (r *Recorder) relay(ctx context.Context, src, dst *websocket.Conn, dir stri
 
 // replayConn plays the fixture on c. It returns the status the handler closes
 // c with, zero when c already ended, and the client's first deviation from the
-// fixture.
-func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn) (websocket.StatusCode, string, error) {
+// fixture. pings tracks the pings it leaves waiting for the client.
+func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn, pings *sync.WaitGroup) (websocket.StatusCode, string, error) {
 	r.mu.Lock()
 	lines := slices.Clone(r.lines)
 	r.mu.Unlock()
@@ -477,7 +567,7 @@ func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn) (websocket
 		m := &lines[i]
 		switch m.Dir {
 		case ">":
-			typ, data, err := r.readClient(ctx, c)
+			typ, data, err := r.readClient(ctx, c, pings)
 			if err != nil {
 				return 0, "", r.stopped(lines[i:], err)
 			}
@@ -502,12 +592,13 @@ func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn) (websocket
 			if err := c.Write(ctx, m.messageType(), payload); err != nil {
 				return 0, "", r.stopped(lines[i+1:], err)
 			}
+			r.drain.write()
 		}
 	}
 	// The recording holds every client message up to the close, so one past the
 	// last line is a deviation. Read until the client closes or Close cancels:
 	// the close handshake would drop a later data message unseen.
-	typ, data, err := r.readClient(ctx, c)
+	typ, data, err := r.readClient(ctx, c, pings)
 	if err == nil {
 		last := 0
 		if len(lines) != 0 {
@@ -522,8 +613,19 @@ func (r *Recorder) replayConn(ctx context.Context, c *websocket.Conn) (websocket
 	return 0, "", nil
 }
 
-// readClient returns the next client message that Skip does not drop.
-func (r *Recorder) readClient(ctx context.Context, c *websocket.Conn) (websocket.MessageType, []byte, error) {
+// readClient returns the next client message that Skip does not drop. Its ping
+// follows the server lines written so far, so the pong acknowledges them.
+func (r *Recorder) readClient(ctx context.Context, c *websocket.Conn, pings *sync.WaitGroup) (websocket.MessageType, []byte, error) {
+	n, ping := r.drain.pause()
+	defer r.drain.resume()
+	if ping {
+		pings.Go(func() {
+			// A failed ping means that the connection ended, which Read reports.
+			if c.Ping(ctx) == nil {
+				r.drain.ack(n)
+			}
+		})
+	}
 	for {
 		typ, data, err := c.Read(ctx)
 		if err != nil || r.Skip == nil || !r.Skip(typ, data) {

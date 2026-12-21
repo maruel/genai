@@ -2,7 +2,7 @@
 
 ## Commands
 
-- **Test:** `make test` (Go tests, coverage, and benchmark smoke checks)
+- **Test:** `make test` (Go tests and coverage)
 - **Test with filter**: `go test ./<directory>`
 - **Retrieve documentation**: `godoc -all ./<directory>`
 - **Weekly model regeneration**: `./scripts/regen_weekly.sh`

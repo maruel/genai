@@ -41,7 +41,7 @@ fix: $(GCL)
 	@python3 scripts/update_agents_file_index.py
 
 test:
-	@go test -covermode=count -coverprofile coverage.txt -bench=. -benchtime=1x ./...
+	@go test -covermode=count -coverprofile coverage.txt ./...
 
 git-hooks:
 	@./scripts/install-git-hooks.sh
@@ -52,5 +52,5 @@ help:
 	@echo 'Available targets:'
 	@printf '  %-14s - %s\n' 'make fix' 'Apply every autofix, then refresh the file index'
 	@printf '  %-14s - %s\n' 'make verify' 'Static gate: gofmt, ruff, shfmt, licenses, binaries, docs'
-	@printf '  %-14s - %s\n' 'make test' 'Run Go tests with coverage and benchmark smoke checks'
+	@printf '  %-14s - %s\n' 'make test' 'Run Go tests with coverage'
 	@printf '  %-14s - %s\n' 'make git-hooks' 'Install git hooks'

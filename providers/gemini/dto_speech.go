@@ -344,7 +344,7 @@ type InteractionUsage struct {
 	CachedTokensByModality  []InteractionModalityTokens `json:"cached_tokens_by_modality,omitzero"`
 	ToolUseTokensByModality []InteractionModalityTokens `json:"tool_use_tokens_by_modality,omitzero"`
 	// TotalAudioSeconds, TotalAudioVideoSeconds and TotalStandbySeconds are the
-	// billed durations of a live interaction.
+	// disjoint billed durations of a live interaction, each at its own rate.
 	TotalAudioSeconds      float64 `json:"total_audio_seconds,omitzero"`
 	TotalAudioVideoSeconds float64 `json:"total_audio_video_seconds,omitzero"`
 	TotalStandbySeconds    float64 `json:"total_standby_seconds,omitzero"`
@@ -352,14 +352,14 @@ type InteractionUsage struct {
 
 // To copies the token counts into out, leaving the other fields intact.
 // Thought tokens are counted in OutputTokens and reported as ReasoningTokens.
-// The billed audio-only duration becomes InputAudioSeconds.
+// The billed durations of a live interaction add up to SessionSeconds.
 func (u *InteractionUsage) To(out *genai.Usage) {
 	out.InputTokens = int64(u.TotalInputTokens)
 	out.InputCachedTokens = int64(u.TotalCachedTokens)
 	out.ReasoningTokens = int64(u.TotalThoughtTokens)
 	out.OutputTokens = int64(u.TotalOutputTokens + u.TotalToolUseTokens + u.TotalThoughtTokens)
 	out.TotalTokens = int64(u.TotalTokens)
-	out.InputAudioSeconds = u.TotalAudioSeconds
+	out.SessionSeconds = u.TotalAudioSeconds + u.TotalAudioVideoSeconds + u.TotalStandbySeconds
 }
 
 // add sums every count of o into u except

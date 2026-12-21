@@ -9,6 +9,7 @@ package gemini_test
 import (
 	"compress/gzip"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -79,7 +80,7 @@ func TestLivePeer(t *testing.T) {
 		for _, m := range []string{
 			`{"event_type":"interaction.connected"}`,
 			`{"event_type":"output.audio.start","stream_id":"out_0","mime_type":"audio/pcm;rate=24000"}`,
-			`{"event_type":"interaction.status_update","interaction_id":"v1_peer","status":"in_progress"}`,
+			`{"event_type":"interaction.status_update","interaction_id":"v1_peer","status":"in_progress","usage":{"total_input_tokens":20,"total_tokens":20,"total_audio_seconds":10}}`,
 			`{"event_type":"output.transcript.start","source":"model","transcript_id":"tr_1"}`,
 			`{"event_type":"output.transcript.delta","text":"Hel","transcript_id":"tr_1","transcription_type":"final"}`,
 			`{"event_type":"function_call","call_id":"c1","name":"a","arguments":{}}`,
@@ -104,13 +105,16 @@ func TestLivePeer(t *testing.T) {
 			for range n {
 				e := <-events
 				k := string(e.Kind) + ":" + e.Content.Text
+				if e.Usage != nil {
+					k += fmt.Sprintf("%d,%gs", e.Usage.TotalTokens, e.Usage.SessionSeconds)
+				}
 				if e.Content.Final {
 					k += "(final)"
 				}
 				got = append(got, k)
 			}
 		}
-		next(3)
+		next(4)
 		// The client reattaches with a new offer to the same interaction. A
 		// transcript whose start the drain lost still arrives.
 		if a, err := p.Answer(t.Context(), "v=0 offer"); err != nil || a != "v=0 answer" || srv.offers.Load() != 2 || srv.creates.Load() != 1 {
@@ -125,9 +129,10 @@ func TestLivePeer(t *testing.T) {
 		relay.receive(`{"event_type":"interaction.connected"}`)
 		relay.receive(`{"event_type":"output.transcript.delta","text":"lo","transcript_id":"tr_2","transcription_type":"final"}`)
 		relay.receive(`{"event_type":"output.transcript.stop","transcript_id":"tr_2"}`)
-		relay.receive(`{"event_type":"interaction.status_update","interaction_id":"v1_peer","status":"idle","usage":{"total_audio_seconds":7}}`)
+		relay.receive(`{"event_type":"interaction.status_update","interaction_id":"v1_peer","status":"idle","usage":{"total_input_tokens":12,"total_tokens":12,"total_audio_seconds":7}}`)
 		next(5)
-		want := "output_transcript:Hel tool_calls: peer_renegotiate: output_transcript:lo output_transcript:lo(final) usage: generation_done: turn_done:"
+		// The new connection's usage restarts from zero.
+		want := "usage:20,10s output_transcript:Hel tool_calls: peer_renegotiate: output_transcript:lo output_transcript:lo(final) usage:12,7s generation_done: turn_done:"
 		if g := strings.Join(got, " "); g != want {
 			t.Fatalf("events\ngot  %s\nwant %s", g, want)
 		}
@@ -141,7 +146,7 @@ func TestLivePeer(t *testing.T) {
 		if err := <-closed; err != nil {
 			t.Fatal(err)
 		}
-		if e, ok := <-events; !ok || e.Usage == nil || e.Usage.InputAudioSeconds != 2 {
+		if e, ok := <-events; !ok || e.Usage == nil || e.Usage.SessionSeconds != 2 {
 			t.Fatalf("final usage %+v", e)
 		}
 		if err := <-done; !errors.Is(err, io.EOF) {

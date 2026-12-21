@@ -168,7 +168,7 @@ func TestLiveInteractionSession(t *testing.T) {
 							close(receiving)
 						}
 						if e.Usage != nil {
-							usage <- e.Usage.InputAudioSeconds
+							usage <- e.Usage.SessionSeconds
 						}
 					}
 				}()

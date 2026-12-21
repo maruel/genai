@@ -75,9 +75,14 @@ source.
 - Usage: `usage_update` is documented for `gemini-live-1` with no transport
   restriction and handled in EX's WebRTC sample, but missing from the JS event
   union, with an undocumented payload (UNVERIFIED on the wire). Duplex reports
-  cumulative usage on `interaction.status_update` about every 15 s. OBSERVED
-  over WebRTC: `{"usage":{"total_audio_seconds":7}}` on a status update and on
-  `interaction.completed`.
+  usage on `interaction.status_update` about every 15 s, at some turn changes
+  and after `interaction.disconnect`, and on `interaction.completed`. OBSERVED
+  2026-12-21: each connection counts from zero. An interaction reported
+  `total_audio_seconds` 15 then 30 on a first connection of 35 s, 15 then 19 on
+  a second of 20 s ended with `interaction.disconnect`, and 6 on a third of 6 s.
+  Token counts restart too. The time after the last report of a connection
+  dropped without `interaction.disconnect` was never reported; whether Google
+  bills it is unknown.
 - OBSERVED: `output.audio.start` (`audio/pcm;rate=24000`) and
   `output.audio.stop` arrive on the channel without `output.audio.append`;
   the audio is RTP.

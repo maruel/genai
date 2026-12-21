@@ -82,6 +82,10 @@ func isLiveInteractionModel(model string) bool {
 //     the turn ends at requires_action and the result starts a new one.
 //   - Usage arrives as cumulative snapshots that may omit counters. Each usage
 //     event carries the growth since the previous one, without a response ID.
+//     Observed 2026-12-21: every counter restarts when the interaction gets a
+//     new connection; snapshots come about every 15 s, at some turn changes, and
+//     after interaction.disconnect or interaction.complete. The usage since the
+//     last snapshot of a connection dropped without either is never reported.
 //   - The interaction outlives its connection. With
 //     [RealtimeOption].SessionResumption, the session first emits a
 //     [*Resumption] whose Handle is the interaction ID, and Close detaches with
@@ -124,7 +128,7 @@ type LiveInteractionSession struct {
 	transcripts    map[string]*liveTranscript
 	responseID     string
 	nextResponseID uint64
-	// usage is the highest cumulative snapshot seen per counter.
+	// usage is the highest snapshot of the current connection seen per counter.
 	usage genai.Usage
 
 	sendMu chan struct{}
@@ -445,6 +449,8 @@ func (s *LiveInteractionSession) event(typ LiveInteractionEventType, raw []byte)
 			return errors.New("gemini live interaction failed")
 		default:
 		}
+	case LiveInteractionConnected:
+		s.usage = genai.Usage{}
 	case LiveInteractionFunctionCall:
 		args := e.Arguments
 		if len(args) == 0 {
@@ -568,11 +574,11 @@ func (s *LiveInteractionSession) addUsage(u *InteractionUsage) error {
 	d.ReasoningTokens = grow(&s.usage.ReasoningTokens, cur.ReasoningTokens)
 	d.OutputTokens = grow(&s.usage.OutputTokens, cur.OutputTokens)
 	d.TotalTokens = grow(&s.usage.TotalTokens, cur.TotalTokens)
-	if cur.InputAudioSeconds > s.usage.InputAudioSeconds {
-		d.InputAudioSeconds = cur.InputAudioSeconds - s.usage.InputAudioSeconds
-		s.usage.InputAudioSeconds = cur.InputAudioSeconds
+	if cur.SessionSeconds > s.usage.SessionSeconds {
+		d.SessionSeconds = cur.SessionSeconds - s.usage.SessionSeconds
+		s.usage.SessionSeconds = cur.SessionSeconds
 	}
-	if d.InputTokens == 0 && d.InputCachedTokens == 0 && d.ReasoningTokens == 0 && d.OutputTokens == 0 && d.TotalTokens == 0 && d.InputAudioSeconds == 0 {
+	if d.InputTokens == 0 && d.InputCachedTokens == 0 && d.ReasoningTokens == 0 && d.OutputTokens == 0 && d.TotalTokens == 0 && d.SessionSeconds == 0 {
 		return nil
 	}
 	if err := base.ValidateUsage(&d); err != nil {

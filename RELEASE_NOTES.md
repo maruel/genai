@@ -112,7 +112,11 @@
   the seconds billed since the previous update, instead of a provider event.
   A usage event for the seconds billed after the last update precedes
   `session.closed`, so the usage events add up to the session total. moss
-  sessions report the active voice time of `session.closed` the same way.
+  sessions report the active voice time of `session.closed` the same way, and
+  gemini Live Interactions sessions the billed time of each status update, which
+  they reported as `InputAudioSeconds`. Gemini counts each connection of an
+  interaction from zero, so a `LivePeer` session adds them up; it dropped the
+  usage of a later connection until it exceeded the earlier one's.
   The scoreboard Usage column counts billed duration, so `gpt-live-1.2` now
   shows usage.
 - Realtime errors carry the provider's error text. `genai.RealtimeError.Message`

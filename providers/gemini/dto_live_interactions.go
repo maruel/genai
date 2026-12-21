@@ -216,7 +216,7 @@ func (e *LiveInteractionEvent) Validate() error {
 }
 
 // LiveInteractionEnded is [LiveInteractionCompleted] or
-// [LiveInteractionCancelled]. Usage is cumulative for the interaction. Status
+// [LiveInteractionCancelled]. Usage is cumulative for the connection. Status
 // is a google.rpc.Status, unlike the state string of a status update.
 type LiveInteractionEnded struct {
 	EventType LiveInteractionEventType `json:"event_type"`

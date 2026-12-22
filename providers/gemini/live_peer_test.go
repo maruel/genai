@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
@@ -86,7 +87,7 @@ func TestLivePeer(t *testing.T) {
 			`{"event_type":"function_call","call_id":"c1","name":"a","arguments":{}}`,
 			`{"event_type":"interaction.requires_reconnection"}`,
 		} {
-			relay.receive(m)
+			relay.receive(t, m)
 		}
 		events := make(chan genai.RealtimeEvent, 16)
 		done := make(chan error, 1)
@@ -103,7 +104,7 @@ func TestLivePeer(t *testing.T) {
 		var got []string
 		next := func(n int) {
 			for range n {
-				e := <-events
+				e, _ := await(t, events)
 				k := string(e.Kind) + ":" + e.Content.Text
 				if e.Usage != nil {
 					k += fmt.Sprintf("%d,%gs", e.Usage.TotalTokens, e.Usage.SessionSeconds)
@@ -126,10 +127,10 @@ func TestLivePeer(t *testing.T) {
 		if m := relay.sent(t); m != `{"event_type":"function_result","call_id":"c1","name":"a","result":"1"}` {
 			t.Fatalf("sent %s", m)
 		}
-		relay.receive(`{"event_type":"interaction.connected"}`)
-		relay.receive(`{"event_type":"output.transcript.delta","text":"lo","transcript_id":"tr_2","transcription_type":"final"}`)
-		relay.receive(`{"event_type":"output.transcript.stop","transcript_id":"tr_2"}`)
-		relay.receive(`{"event_type":"interaction.status_update","interaction_id":"v1_peer","status":"idle","usage":{"total_input_tokens":12,"total_tokens":12,"total_audio_seconds":7}}`)
+		relay.receive(t, `{"event_type":"interaction.connected"}`)
+		relay.receive(t, `{"event_type":"output.transcript.delta","text":"lo","transcript_id":"tr_2","transcription_type":"final"}`)
+		relay.receive(t, `{"event_type":"output.transcript.stop","transcript_id":"tr_2"}`)
+		relay.receive(t, `{"event_type":"interaction.status_update","interaction_id":"v1_peer","status":"idle","usage":{"total_input_tokens":12,"total_tokens":12,"total_audio_seconds":7}}`)
 		next(5)
 		// The new connection's usage restarts from zero.
 		want := "usage:20,10s output_transcript:Hel tool_calls: peer_renegotiate: output_transcript:lo output_transcript:lo(final) usage:12,7s generation_done: turn_done:"
@@ -142,14 +143,14 @@ func TestLivePeer(t *testing.T) {
 		if m := relay.sent(t); m != `{"event_type":"interaction.complete"}` {
 			t.Fatalf("close sent %s", m)
 		}
-		relay.receive(`{"event_type":"interaction.completed","usage":{"total_audio_seconds":9}}`)
-		if err := <-closed; err != nil {
+		relay.receive(t, `{"event_type":"interaction.completed","usage":{"total_audio_seconds":9}}`)
+		if err, _ := await(t, closed); err != nil {
 			t.Fatal(err)
 		}
-		if e, ok := <-events; !ok || e.Usage == nil || e.Usage.SessionSeconds != 2 {
+		if e, ok := await(t, events); !ok || e.Usage == nil || e.Usage.SessionSeconds != 2 {
 			t.Fatalf("final usage %+v", e)
 		}
-		if err := <-done; !errors.Is(err, io.EOF) {
+		if err, _ := await(t, done); !errors.Is(err, io.EOF) {
 			t.Fatalf("receive ended with %v", err)
 		}
 	})
@@ -260,8 +261,12 @@ func newFakeRelay() *fakeRelay {
 
 // receive pushes a server event through the relay, as Gemini sends it: binary
 // JSON on its events channel.
-func (r *fakeRelay) receive(data string) {
-	r.In <- genai.RealtimeRelayMessage{Label: "events", Data: []byte(data)}
+func (r *fakeRelay) receive(t *testing.T, data string) {
+	select {
+	case r.In <- genai.RealtimeRelayMessage{Label: "events", Data: []byte(data)}:
+	case <-time.After(peerTestTimeout):
+		t.Fatalf("the session read no %s", data)
+	}
 }
 
 // sent returns the next event the session wrote through the relay.
@@ -272,9 +277,24 @@ func (r *fakeRelay) sent(t *testing.T) string {
 			t.Errorf("label %q", m.Label)
 		}
 		return string(m.Data)
-	case <-t.Context().Done():
+	case <-time.After(peerTestTimeout):
 		t.Fatal("nothing sent")
 		return ""
+	}
+}
+
+// peerTestTimeout bounds each wait on the session, so that a missing event
+// fails the test instead of hanging it.
+const peerTestTimeout = 5 * time.Second
+
+// await returns the next value of c, or fails the test after peerTestTimeout.
+func await[T any](t *testing.T, c <-chan T) (v T, ok bool) {
+	select {
+	case v, ok = <-c:
+		return v, ok
+	case <-time.After(peerTestTimeout):
+		t.Fatal("timed out")
+		return v, false
 	}
 }
 

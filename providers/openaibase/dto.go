@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// OpenAI shared DTOs: service tier, reasoning effort, prompt cache, images, files, batches, embeddings, errors
+
 // Package openaibase contains shared types and client operations used by the
 // OpenAI Chat Completion, Responses and Realtime providers, and by compatible
 // providers such as llama.cpp.

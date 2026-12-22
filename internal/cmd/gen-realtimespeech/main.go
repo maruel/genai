@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// gen-realtimespeech CLI: llama-tts FLAC fixture generation for realtime speech smoke tests
+
 // Command gen-realtimespeech regenerates the realtime speech FLAC fixtures with
 // llama-tts.
 //

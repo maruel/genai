@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// probe families: Chat, Embed, SystemOne, Realtime wires, model fit, section runs
+
 // Package smoke defines probe families and the recorder they measure through.
 //
 // A provider test implements one Recorder, which hides where each wire attaches. A

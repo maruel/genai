@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// smoke Recorder seam: HTTP, WebSocket, subprocess recorders, client factories, specs
+
 // Package smoke defines probe families and the recorder they measure through.
 
 package smoke

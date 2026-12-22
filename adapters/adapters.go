@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// provider wrappers: tool-call loop for GenSync/GenStream, usage accumulation, request append
+
 // Package adapters provides adapters for genai providers and realtime sessions.
 package adapters
 

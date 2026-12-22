@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// provider registry: Config, availability, constructors by name
+
 // Package providers is the root of all standard providers.
 //
 // It contains a registry of all known providers.

@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// scoreboard CLI table view: legend, summary, per-provider chat, embed, SystemOne, realtime rows
+
 // Command scoreboard provides a table view of models.
 
 package main

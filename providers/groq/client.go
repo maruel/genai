@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Groq client: chat completions, streaming, Whisper transcription uploads, rate-limit headers
+
 // Package groq implements a client for the Groq API.
 //
 // It is described at https://console.groq.com/docs/api-reference

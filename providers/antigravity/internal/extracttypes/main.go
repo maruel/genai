@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// extracttypes CLI: struct type recovery from stripped agy binary, ACP rawInput drift check
+
 // Command extracttypes prints the struct types, with field tags, embedded in a stripped Go binary.
 //
 // It recovers the stream-json DTOs from the agy binary:

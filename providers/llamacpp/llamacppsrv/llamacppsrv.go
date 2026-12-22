@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// llama-server launcher: llama.cpp release download, CUDA detection, cached executables, server config
+
 // Package llamacppsrv downloads llama.cpp executables and starts llama-server.
 package llamacppsrv
 

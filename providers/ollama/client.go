@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Ollama client: chat, JSON streaming, SystemOne decisions, embeddings, model pull, version, ping
+
 // Package ollama implements a client for the Ollama API.
 //
 // It is described at https://github.com/ollama/ollama/blob/main/docs/api.md

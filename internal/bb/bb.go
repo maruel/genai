@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// BytesBuffer: seekable in-memory buffer, cmp.Diff friendly
+
 // Package bb is a separate package so it can be imported by genai while being internal and exported so
 // cmp.Diff() isn't unhappy.
 package bb

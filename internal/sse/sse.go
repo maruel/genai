@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Server-Sent Events reader: event stream parsing, provider payload decoding
+
 // Package sse reads Server-Sent Events (SSE) streams and decodes provider payloads.
 //
 // https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation

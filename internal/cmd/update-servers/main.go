@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// update-servers CLI: llama.cpp and ollama release checks, version constant bump, re-recording
+
 // Command update-servers checks for newer releases of llama.cpp and ollama
 // servers used by llamacppsrv and ollamasrv, updates the version constants,
 // and regenerates test recordings.

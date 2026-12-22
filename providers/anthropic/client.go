@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Anthropic client: Claude messages, streaming, batches, files, token counting, beta headers, thinking
+
 // Package anthropic implements a client for the Anthropic API, to use Claude.
 //
 // It is described at

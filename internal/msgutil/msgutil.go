@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// subprocess provider message helpers: opaque IDs, last user message, NDJSON writing, extra args, GPT tier
+
 // Package msgutil provides shared message utilities for subprocess-based
 // providers.
 package msgutil

@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// line-buffered writer: subprocess output to one log record per line
+
 // Package linewriter forwards a child process's output one complete line per
 // Write. A pipe read can split or merge lines, so forwarding reads as is
 // would make a per-Write logger, such as slog.NewLogLogger's writer, emit

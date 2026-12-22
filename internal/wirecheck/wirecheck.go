@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// DTO schema drift: Go struct JSON members vs upstream object schema diff
+
 // Package wirecheck compares the JSON members of a Go DTO with an upstream
 // object schema.
 //

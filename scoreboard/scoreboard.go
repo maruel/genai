@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// scoreboard schema: Model, Wire, Modality, Functionality, TriState, decision, embedding, realtime functionality
+
 // Package scoreboard declares the structures to define a scoreboard.
 //
 // It is in a separate package from genai to reduce noise.

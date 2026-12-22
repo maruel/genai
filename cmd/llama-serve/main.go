@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// llama-serve CLI: HuggingFace GGUF model download, llama-server launch
+
 // Command llama-serve fetches a model from HuggingFace and runs llama-server.
 package main
 

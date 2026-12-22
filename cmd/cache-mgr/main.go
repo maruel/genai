@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// cache-mgr CLI: provider file cache listing, deletion
+
 // Command cache-mgr fetches and prints out the list of files stored on the selected provider.
 package main
 

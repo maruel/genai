@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Pollinations client: text and image generation, model modality detection
+
 // Package pollinations implements a client for the Pollinations API.
 //
 // It is described at https://github.com/pollinations/pollinations/blob/master/APIDOCS.md

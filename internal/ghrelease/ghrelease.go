@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// GitHub releases: release lookup, asset download, zip and tar extraction
+
 // Package ghrelease provides shared helpers for downloading and extracting
 // GitHub release assets.
 package ghrelease

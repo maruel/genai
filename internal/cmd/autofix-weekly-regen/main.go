@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// autofix-weekly-regen CLI: pi agent repair of weekly model regeneration failures, PR push
+
 // Command autofix-weekly-regen asks pi.dev to repair weekly model regeneration failures.
 package main
 

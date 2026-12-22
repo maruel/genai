@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// HuggingFace client: serverless inference chat, streaming, model listing
+
 // Package huggingface implements a client for the HuggingFace serverless
 // inference API.
 //

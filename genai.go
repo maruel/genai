@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// core API types: Provider, Message, Request, Reply, Doc, ToolCall, Usage, Cost, RateLimit, Citation
+
 // Package genai is the opiniated high performance professional-grade AI package for Go.
 //
 // It provides a generic interface to interact with various LLM providers, while allowing full access to each

@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// CLI provider subprocess starter: exec.Cmd, stdin/stdout pipes, genai.Starter
+
 // Package cli provides process helpers for CLI-based providers.
 package cli
 

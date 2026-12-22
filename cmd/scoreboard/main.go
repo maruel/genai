@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// scoreboard CLI entry point: flags, list, table or single-model smoke selection
+
 // Command scoreboard generates a scoreboard for every providers supported.
 package main
 

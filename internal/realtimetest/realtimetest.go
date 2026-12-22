@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// realtime test helpers: scripted WebSocket peer, FakeSession, FakeRelay
+
 // Package realtimetest provides scripted WebSocket peers, session checks, a
 // fake session and a fake relay.
 //

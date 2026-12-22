@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// DeepSeek client: chat completions, streaming, model listing
+
 // Package deepseek implements a client for the DeepSeek API.
 //
 // It is described at https://api-docs.deepseek.com/

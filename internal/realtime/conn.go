@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// realtime WebSocket Conn: cancellable dial, bounded reads, writes, close and handshake errors
+
 // Package realtime provides cancellable WebSocket I/O with bounded reads,
 // relayed data channel I/O, and input checks for realtime providers.
 package realtime

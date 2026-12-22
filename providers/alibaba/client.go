@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Alibaba DashScope client: OpenAI-compatible chat, regional backends, Qwen-Audio realtime, model listing
+
 // Package alibaba implements a client for the Alibaba Cloud DashScope API (Model Studio).
 //
 // It uses the OpenAI-compatible endpoint documented at

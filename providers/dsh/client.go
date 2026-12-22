@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// DeepSeek Harness provider: dsh acp subprocess, ACP sessions, profile patches
+
 // Package dsh implements a genai provider backed by the DeepSeek
 // Harness CLI.
 //

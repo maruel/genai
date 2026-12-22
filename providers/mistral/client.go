@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Mistral client: chat completions, streaming, realtime, model listing
+
 // Package mistral implements a client for the Mistral API.
 //
 // It is described at https://docs.mistral.ai/api/

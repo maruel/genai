@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// TypeSafe client: Jev SystemOne typed decisions, model listing
+
 // Package typesafe implements a client for the TypeSafe System One API, to use Jev.
 //
 // It is described at https://docs.typesafe.ai/api

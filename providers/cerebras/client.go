@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Cerebras client: chat completions, streaming, queue threshold header, model listing
+
 // Package cerebras implements a client for the Cerebras API.
 //
 // It is described at https://inference-docs.cerebras.ai/api-reference/

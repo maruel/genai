@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Cohere client: chat, streaming, transcription, model listing
+
 // Package cohere implements a client for the Cohere API.
 //
 // It is described at https://docs.cohere.com/reference/

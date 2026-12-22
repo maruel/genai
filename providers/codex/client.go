@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Codex provider: codex app-server subprocess, JSON-RPC thread/turn protocol, model list
+
 // Package codex implements a genai provider backed by the Codex CLI.
 //
 // Instead of making HTTP requests directly, it launches `codex app-server` as

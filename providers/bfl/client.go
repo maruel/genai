@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Black Forest Labs client: FLUX image generation, async jobs, result polling
+
 // Package bfl implements a client for Black Forest Labs API.
 //
 // It is described at https://docs.bfl.ml/quick_start/generating_images

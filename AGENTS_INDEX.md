@@ -1,0 +1,87 @@
+# File index
+
+Generated from first-line comments by `scripts/update_agents_file_index.py`. Do not edit below the heading.
+
+- `.custom-gcl.yml`: Build the golangci-lint binary with the shared project linters.
+- `.github/workflows/ci.yml`: Run shared checks on pushes, pull requests, and automation requests.
+- `.github/workflows/release-start.yml`: Publish the Go module after the reviewed commit passes push CI.
+- `.github/workflows/weekly-model-regen.yml`: Weekly model regeneration workflow.
+- `.golangci.yml`: Static analysis and formatting rules for the Go code.
+- `AGENTS.md`: Agent Development Guide
+- `Makefile`: Test, lint, and format the repository.
+- `README.md`: genai
+- `RELEASE_NOTES.md`: Pending genai release notes
+- `acp/acp.go`: ACP client: JSON-RPC handshake, session/new, session/resume, session/prompt, session/update streaming
+- `acp/acp_test.go`: Tests for the shared ACP client.
+- `acp/dto.go`: Wire types for the ACP (Agent Client Protocol) JSON-RPC 2.0 protocol.
+- `adapters/adapters.go`: provider wrappers: tool-call loop for GenSync/GenStream, usage accumulation, request append
+- `adapters/adapters_test.go`: Tests for the adapters package.
+- `adapters/example_test.go`: Example usage of the adapters package.
+- `adapters/realtime.go`: Realtime tool-call handling.
+- `adapters/realtime_test.go`: Tests for the realtime tool-call adapter.
+- `adapters/reasoning.go`: Reasoning adapter wrappers.
+- `adapters/reasoning_test.go`: Tests for the reasoning adapter.
+- `base/base.go`: provider base: ProviderBase JSON HTTP requests, API errors, NotImplemented stubs, time and duration JSON types
+- `base/base_test.go`: Tests for the base package.
+- `cmd/cache-mgr/main.go`: cache-mgr CLI: provider file cache listing, deletion
+- `cmd/list-models/main.go`: list-models CLI: provider model listing, strict mode
+- `cmd/llama-serve/README.md`: llama-serve
+- `cmd/llama-serve/main.go`: llama-serve CLI: HuggingFace GGUF model download, llama-server launch
+- `cmd/scoreboard/list.go`: scoreboard CLI list view: models, modalities, functionality, realtime capabilities
+- `cmd/scoreboard/main.go`: scoreboard CLI entry point: flags, list, table or single-model smoke selection
+- `cmd/scoreboard/main_test.go`: Tests for the scoreboard command.
+- `cmd/scoreboard/smoke.go`: Smoke testing for the scoreboard command.
+- `cmd/scoreboard/table.go`: scoreboard CLI table view: legend, summary, per-provider chat, embed, SystemOne, realtime rows
+- `cmd/scoreboard/table_test.go`: Tests for the scoreboard table rows.
+- `docs/AGENTS_INDEX.md`: Generated documentation
+- `example_test.go`: Example tests for the genai package.
+- `examples/AGENTS_INDEX.md`: Examples how to use genai
+- `genai.go`: core API types: Provider, Message, Request, Reply, Doc, ToolCall, Usage, Cost, RateLimit, Citation
+- `genai_test.go`: Test helpers and utilities.
+- `goption.go`: GenOption and related types for configuring GenSync and GenStream calls.
+- `goption_test.go`: Tests for the generic option types.
+- `httprecord/example_test.go`: Example usage of the httprecord package.
+- `httprecord/httprecord.go`: HTTP recording: go-vcr cassettes, credential scrubbing, request matching, Cloudflare trimming
+- `internal/AGENTS_INDEX.md`: Generated documentation
+- `poption.go`: ProviderOption and related types for configuring provider constructors.
+- `poption_test.go`: Tests for the provider option types.
+- `providers/AGENTS_INDEX.md`: All providers and provider development guide
+- `pyproject.toml`: Python development environment and tool configuration.
+- `realtime.go`: Stateful realtime conversation contracts independent of provider transports.
+- `realtime_test.go`: Tests for portable realtime options and input validation.
+- `scoreboard/scoreboard.go`: scoreboard schema: Model, Wire, Modality, Functionality, TriState, decision, embedding, realtime functionality
+- `scoreboard/scoreboard_test.go`: Tests for the sectioned scoreboard.
+- `scoreboard/sections.go`: Section row types: chat, embed, systemone and realtime.
+- `scripts/check-staged.sh`: Checks staged files and the file index before committing.
+- `scripts/install-git-hooks.sh`: Configures this checkout to run the repository's versioned Git hooks.
+- `scripts/lint_binaries.py`: Lint git-tracked files for unexpected binary data and executable files.
+- `scripts/lint_recordings.py`: Lint git-tracked test recordings for credentials and account identifiers.
+- `scripts/refresh_warmups.sh`: Script to refresh provider model-list and subprocess recordings.
+- `scripts/regen_weekly.sh`: Script to regenerate weekly model scores for all providers.
+- `scripts/update_agents_file_index.py`: AGENTS_INDEX.md generation, first-line topic validation
+- `smoke/embeddings.go`: Smoke qualification for text and media embeddings.
+- `smoke/embeddings_test.go`: Tests for embedding qualification and failed probes.
+- `smoke/export_test.go`: Shortens the realtime async-tool wait for scripted sessions.
+- `smoke/family.go`: probe families: Chat, Embed, SystemOne, Realtime wires, model fit, section runs
+- `smoke/realtime.go`: Core realtime session probes, gated on reported capabilities.
+- `smoke/realtime_test.go`: Tests for the core realtime smoke probes.
+- `smoke/recorder.go`: smoke Recorder seam: HTTP, WebSocket, subprocess recorders, client factories, specs
+- `smoke/recorder_test.go`: Tests for the recorder seam.
+- `smoke/smoke.go`: chat smoke probes: text, multimodal input, image, audio and video output, functionality merging
+- `smoke/smoketest/smoketest.go`: scoreboard test runner: -update-scoreboard, section qualification, scoreboard merge, recording cleanup
+- `smoke/smoketest/smoketest_test.go`: Tests for the smoke test scoreboard updater.
+- `smoke/speech.go`: Realtime speech fixtures and PCM helpers.
+- `smoke/speech_internal_test.go`: Internal tests for realtime fixture parsing.
+- `smoke/speech_test.go`: Tests for realtime speech audio helpers.
+- `smoke/systemone.go`: Smoke qualification for typed System One decision inference.
+- `smoke/systemone_test.go`: Tests for System One qualification and failed live requests.
+- `smoke/tools.go`: Smoke testing utilities.
+- `smoke/tools_test.go`: Tests for interactive chronological conversations with deferred tool results.
+- `smoke/transcription.go`: Transcription session probes for genai.RealtimeOptionTranscription.
+- `subprocessrecord/subprocessrecord.go`: subprocess recording: NDJSON stdout fixtures, replay, line sanitizer, genai.Starter wrapper
+- `subprocessrecord/subprocessrecord_test.go`: Tests for the subprocessrecord package.
+- `systemone.go`: Shared System One decision content, questions, requests and answers.
+- `systemone_test.go`: Tests for shared System One content, questions, requests and answers.
+- `websocketrecord/example_test.go`: Example usage of the websocketrecord package.
+- `websocketrecord/websocketrecord.go`: WebSocket recording: local proxy, record and replay script, message normalization, drain
+- `websocketrecord/websocketrecord_test.go`: Tests for the websocketrecord package.

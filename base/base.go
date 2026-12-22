@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// provider base: ProviderBase JSON HTTP requests, API errors, NotImplemented stubs, time and duration JSON types
+
 // Package base provides shared infrastructure for implementing genai providers.
 //
 // It is not meant to be used by end users.

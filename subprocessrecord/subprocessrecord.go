@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// subprocess recording: NDJSON stdout fixtures, replay, line sanitizer, genai.Starter wrapper
+
 // Package subprocessrecord provides recording and replay of subprocess I/O for
 // CLI-based providers (claudecode, codex, dsh, opencode).
 //

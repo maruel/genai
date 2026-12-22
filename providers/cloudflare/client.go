@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Cloudflare Workers AI client: chat, CLEF SystemOne decisions, account ID, model listing
+
 // Package cloudflare implements a client for the Cloudflare AI API.
 //
 // It is described at https://developers.cloudflare.com/api/resources/ai/

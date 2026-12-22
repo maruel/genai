@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Claude Code provider: claude CLI subprocess, NDJSON stream-json, control requests, CLI args
+
 // Package claudecode implements a genai provider backed by the Claude Code CLI.
 //
 // Instead of making HTTP requests directly, it launches the `claude` binary as

@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// scoreboard test runner: -update-scoreboard, section qualification, scoreboard merge, recording cleanup
+
 // Package smoketest runs a scoreboard in test mode.
 //
 // It measures every model of a provider through one [smoke.Recorder], fills the

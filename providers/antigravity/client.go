@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Antigravity provider: agy acp subprocess, ACP sessions, modes, custom agent
+
 // Package antigravity implements a genai provider backed by the Google
 // Antigravity CLI (`agy`).
 //

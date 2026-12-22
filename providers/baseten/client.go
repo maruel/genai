@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Baseten client: OpenAI-compatible chat completions, model features, default thinking
+
 // Package baseten implements a client for the Baseten inference API.
 //
 // It is described at https://docs.baseten.co/reference/inference-api/chat-completions

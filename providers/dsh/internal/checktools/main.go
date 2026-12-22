@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// checktools CLI: dsh TypeScript tool parameter lexing, ACP rawInput drift check
+
 // Command checktools compares the dsh tool parameters declared in a DeepSeek
 // Harness checkout with the ACP rawInput types returned by [dsh.NewToolInput].
 //

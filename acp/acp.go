@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// ACP client: JSON-RPC handshake, session/new, session/resume, session/prompt, session/update streaming
+
 // Package acp implements a client for the Agent Client Protocol (ACP).
 //
 // The CLI providers that launch an ACP agent subprocess use it, and other ACP

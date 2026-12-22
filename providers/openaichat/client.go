@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// OpenAI Chat Completions client: audio output, stored completions, batches, files, realtime, embeddings
+
 // Package openaichat implements a client for the OpenAI Chat Completion API.
 //
 // # When to use Chat Completions

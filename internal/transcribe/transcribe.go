@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// batch transcription: BCP 47 language tag reduction to service codes
+
 // Package transcribe holds what batch transcription clients share: the
 // reduction of BCP 47 language tags to the codes each service accepts.
 package transcribe

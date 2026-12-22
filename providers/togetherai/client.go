@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Together.ai client: chat, FLUX image generation, model modality detection
+
 // Package togetherai implements a client for the Together.ai API.
 //
 // It is described at https://docs.together.ai/docs/

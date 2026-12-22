@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// llama-server client: chat, completion, embeddings, SystemOne, speech, tokenize, metrics, transcription
+
 // Package llamacpp implements a client for llama-server native APIs.
 //
 // It is described at

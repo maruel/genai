@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// test helpers: record modes, Records, option injection wrappers, rate-limit retry, logging
+
 // Package internaltest is awesome sauce for unit testing.
 package internaltest
 

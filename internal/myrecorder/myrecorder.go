@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// go-vcr recorder: record modes, cassette paths, polling trim, orphaned cassette detection
+
 // Package myrecorder has HTTP recording logic. It is in a separate package because I only want tests to
 // depend on it so that genai users do not link with go-vcr by default but it is not using testing.T so it
 // can't be in internaltest

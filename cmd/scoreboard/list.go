@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// scoreboard CLI list view: models, modalities, functionality, realtime capabilities
+
 // Command scoreboard provides a list of available models.
 
 package main

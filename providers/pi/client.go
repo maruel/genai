@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Pi provider: pi --mode rpc subprocess, JSONL commands, model setup, thinking level
+
 // Package pi implements a genai provider backed by the Pi coding agent CLI.
 //
 // Instead of making HTTP requests directly, it launches `pi --mode rpc

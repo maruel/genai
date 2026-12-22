@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Xiaomi MiMo client: OpenAI-compatible chat, reasoning, audio model, model listing
+
 // Package xiaomi implements a client for the Xiaomi MiMo platform API.
 //
 // It uses the OpenAI-compatible endpoint which supports reasoning, tool calling, multimodal input,

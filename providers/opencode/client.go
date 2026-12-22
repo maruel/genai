@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// OpenCode provider: opencode acp subprocess, ACP sessions, session modes, agent config
+
 // Package opencode implements a genai provider backed by the OpenCode CLI.
 //
 // Instead of making HTTP requests directly, it launches `opencode acp` as a

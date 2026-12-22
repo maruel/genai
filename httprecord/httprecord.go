@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// HTTP recording: go-vcr cassettes, credential scrubbing, request matching, Cloudflare trimming
+
 // Package httprecord provides safe HTTP recording logic for users that was to understand the API and do smoke
 // tests.
 //

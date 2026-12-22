@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// WebSocket recording: local proxy, record and replay script, message normalization, drain
+
 // Package websocketrecord provides recording and replay of WebSocket message
 // exchanges for provider smoke tests.
 //

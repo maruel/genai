@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// MOSS-Live client: full-duplex realtime voice, WebRTC peer, PCM16 sample rates
+
 // Package moss implements a client for MOSI's MOSS-Live full-duplex realtime voice API.
 //
 // It is described at https://platform.moss.cn/en/docs/models/moss-live/ and

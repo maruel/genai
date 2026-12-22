@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// Gemini client: generateContent, streaming, caches, files, file search stores, batches, Interactions, embeddings
+
 // Package gemini implements a client for Google's Gemini API.
 //
 // Not to be confused with Google's Vertex AI.

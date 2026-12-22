@@ -2,6 +2,8 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
+// generic OpenAI-compatible client: lenient chat completions, function tools, streaming
+
 // Package openaicompatible implements a lenient client for "OpenAI-compatible" providers.
 //
 // It supports text and Chat Completions function tools without provider-specific schema

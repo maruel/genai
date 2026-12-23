@@ -20,7 +20,7 @@ interactions:
         proto_major: 1
         proto_minor: 1
         content_length: 251
-        body: '{"model":"ggml-org/Kev-4B-GGUF:Q4_K_M","answers":{"route":{"type":"choice","choice":"billing","probabilities":{"billing":0.9269200962218264,"support":0.07307990377817358},"confidence":0.8538401924436527}},"usage":{"input_tokens":38,"output_tokens":0}}'
+        body: '{"model":"ggml-org/Kev-4B-GGUF:Q4_K_M","answers":{"route":{"type":"choice","choice":"billing","probabilities":{"billing":0.9264790270739264,"support":0.07352097292607367},"confidence":0.8529580541478528}},"usage":{"input_tokens":38,"output_tokens":0}}'
         headers:
             Content-Length:
                 - "251"
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 231ms
+        duration: 326ms

@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1067
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"We need to respond with \"Hello\" but the instruction: \"Use only one word.\" So we must respond with exactly one word. The user said: \"Use only one word.\" So we must respond with a single word. The greeting \"Hello\" is two words? Actually \"Hello\" is one word. It''s just \"Hello\". That''s one word. So we can just say \"Hello\". That satisfies \"Use only one word.\"\n\nThus answer: \"Hello\"."}}],"created":1796433364,"model":"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":104,"prompt_tokens":17,"total_tokens":121,"prompt_tokens_details":{"cached_tokens":13}},"id":"chatcmpl-Qk47tKR5iAKd5Ak4bnJUE8b2l8rsp1EB","timings":{"cache_n":13,"prompt_n":4,"prompt_ms":21.136,"prompt_per_token_ms":5.284,"prompt_per_second":189.25056775170327,"predicted_n":104,"predicted_ms":1161.39,"predicted_per_token_ms":11.275631067961166,"predicted_per_second":88.68683215801754}}'
+        content_length: 1997
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"We need to respond: \"Use only one word.\" The user says: \"Hello. Use only one word.\"\n\nWe must respond with exactly one word. The user says \"Hello. Use only one word.\" So we need to respond with a single word. Possibly \"Hello\" itself? But the instruction: \"Use only one word.\" Means the answer must be a single word, no spaces, punctuation? Probably just a single word, like \"Hello\". But the user said \"Hello. Use only one word.\" Could be they want us to respond with a single word, maybe \"Hi\". But the instruction is explicit: \"Use only one word.\" So we must respond with exactly one word. The simplest is \"Hello\". But is that a single word? Yes. It''s just \"Hello\". That''s one word. However, the user said \"Hello. Use only one word.\" Possibly they want us to respond with a single word, not the phrase \"Hello\". But the user said \"Hello.\" maybe they want us to respond with a single word, like \"Hi\". But the instruction is explicit: \"Use only one word.\" So we must comply.\n\nThus answer: \"Hello\". But is that a single word? Yes. It''s just \"Hello\". There''s no punctuation. The user wrote \"Hello.\" with a period, but they said \"Use only one word.\" So we can ignore the period. We can just output \"Hello\". That''s one word.\n\nThus final answer: Hello."}}],"created":1798041906,"model":"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":316,"prompt_tokens":17,"total_tokens":333,"prompt_tokens_details":{"cached_tokens":13}},"id":"chatcmpl-usqZohhJbmEif6ubAUBkXXai97dxyl0F","timings":{"cache_n":13,"prompt_n":4,"prompt_ms":55.025,"prompt_per_token_ms":13.75625,"prompt_per_second":72.69422989550205,"predicted_n":316,"predicted_ms":9185.315,"predicted_per_token_ms":29.15973015873016,"predicted_per_second":34.29387016123018,"draft_n":64,"draft_n_accepted":10}}'
         headers:
             Content-Length:
-                - "1067"
+                - "1997"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.184s
+        duration: 9.265s

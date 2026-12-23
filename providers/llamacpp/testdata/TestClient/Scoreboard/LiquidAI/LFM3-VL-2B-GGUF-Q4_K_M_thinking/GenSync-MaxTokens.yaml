@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 727
-        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user asks: \"Explain the theory of relativity in great details.\" This is"}}],"created":1796433683,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":19,"total_tokens":35,"prompt_tokens_details":{"cached_tokens":15}},"id":"chatcmpl-pThEoZIBXDg3zfO9PGPntMQB4MHeBAGu","timings":{"cache_n":15,"prompt_n":4,"prompt_ms":23.465,"prompt_per_token_ms":5.86625,"prompt_per_second":170.4666524611123,"predicted_n":16,"predicted_ms":180.786,"predicted_per_token_ms":12.0524,"predicted_per_second":82.97102651754008}}'
+        content_length: 739
+        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user asks: \"Explain the theory of relativity in great details.\" This is"}}],"created":1798042938,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":19,"total_tokens":35,"prompt_tokens_details":{"cached_tokens":15}},"id":"chatcmpl-5ZCOntspyWbfLIGV28klhpKb2kplG4lQ","timings":{"cache_n":15,"prompt_n":4,"prompt_ms":52.669,"prompt_per_token_ms":13.16725,"prompt_per_second":75.94600239229908,"predicted_n":16,"predicted_ms":395.815,"predicted_per_token_ms":26.387666666666668,"predicted_per_second":37.89649204805275}}'
         headers:
             Content-Length:
-                - "727"
+                - "739"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 211ms
+        duration: 469ms

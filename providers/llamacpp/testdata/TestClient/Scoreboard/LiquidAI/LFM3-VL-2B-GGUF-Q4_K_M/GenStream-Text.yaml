@@ -23,13 +23,13 @@ interactions:
             - chunked
         content_length: -1
         body: |+
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1796433635,"id":"chatcmpl-tqlBlET9Z1ZsuP22BVR9WucnVHgHPLXD","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1798043082,"id":"chatcmpl-2bMcn5GgslYN86oo9JIJgMPiHwP2jdPP","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Hello"}}],"created":1796433635,"id":"chatcmpl-tqlBlET9Z1ZsuP22BVR9WucnVHgHPLXD","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Hello"}}],"created":1798043082,"id":"chatcmpl-2bMcn5GgslYN86oo9JIJgMPiHwP2jdPP","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"."}}],"created":1796433635,"id":"chatcmpl-tqlBlET9Z1ZsuP22BVR9WucnVHgHPLXD","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"."}}],"created":1798043082,"id":"chatcmpl-2bMcn5GgslYN86oo9JIJgMPiHwP2jdPP","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1796433635,"id":"chatcmpl-tqlBlET9Z1ZsuP22BVR9WucnVHgHPLXD","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk","timings":{"cache_n":0,"prompt_n":19,"prompt_ms":113.138,"prompt_per_token_ms":5.954631578947368,"prompt_per_second":167.93650232459473,"predicted_n":3,"predicted_ms":22.675,"predicted_per_token_ms":11.3375,"predicted_per_second":88.20286659316427}}
+            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1798043082,"id":"chatcmpl-2bMcn5GgslYN86oo9JIJgMPiHwP2jdPP","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk","timings":{"cache_n":1,"prompt_n":18,"prompt_ms":194.727,"prompt_per_token_ms":10.818166666666666,"prompt_per_second":92.4371042536474,"predicted_n":3,"predicted_ms":86.083,"predicted_per_token_ms":43.0415,"predicted_per_second":23.233391029587725}}
 
             data: [DONE]
 
@@ -41,7 +41,7 @@ interactions:
             Server:
                 - llama.cpp
             X-Accel-Buffering:
-                - 'no'
+                - "no"
         status: 200 OK
         code: 200
-        duration: 3ms
+        duration: 7ms

@@ -4,14 +4,14 @@
 
 // Wire types for the llama-server native API.
 //
-// Modeled from https://github.com/ggml-org/llama.cpp at v1.1.1, commit
-// 1579b02545274244eb159d204218d8dfab37baf0.
+// Modeled from https://github.com/ggml-org/llama.cpp at v1.2.0, commit
+// 7b923e60af99239b876f33c192b736623ab573cf.
 //
 // Endpoint documentation:
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#api-endpoints
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/README.md#api-endpoints
 //
 // Implementation:
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/server-context.cpp
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/server-context.cpp
 
 package llamacpp
 
@@ -22,7 +22,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -141,7 +140,7 @@ type Embedding struct {
 // ChatRequest is not documented.
 //
 // Better take a look at oaicompat_chat_params_parse() in
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/server-common.cpp
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/server-common.cpp
 //
 //nolint:recvcheck // Request values marshal and pointers unmarshal.
 type ChatRequest struct {
@@ -547,7 +546,7 @@ const (
 
 // ReasoningFormat defines the reasoning format supported by llama.cpp.
 //
-// See https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md
+// See https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/README.md
 type ReasoningFormat string
 
 // Valid [ReasoningFormat] values.
@@ -582,7 +581,7 @@ type ChatStreamChunkResponse struct {
 }
 
 // HealthResponse is documented at
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#get-health-returns-heath-check-result
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/README.md#get-health-returns-heath-check-result
 type HealthResponse struct {
 	Status          string `json:"status"`
 	SlotsIdle       int64  `json:"slots_idle"`
@@ -590,7 +589,7 @@ type HealthResponse struct {
 }
 
 // TokenizeRequest is documented at
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#post-tokenize-tokenize-a-given-text
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/README.md#post-tokenize-tokenize-a-given-text
 type TokenizeRequest struct {
 	Content    string `json:"content"`
 	AddSpecial bool   `json:"add_special,omitzero"`
@@ -601,7 +600,7 @@ type TokenizeRequest struct {
 }
 
 // TokenizeResponse is documented at
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#post-tokenize-tokenize-a-given-text
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/README.md#post-tokenize-tokenize-a-given-text
 type TokenizeResponse struct {
 	Tokens []Token `json:"tokens"`
 }
@@ -655,7 +654,7 @@ type tokenWithPiece struct {
 // TODO: CompletionRequest.Prompt can be a string, a list of tokens or a mix.
 
 // CompletionRequest is documented at
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#post-completion-given-a-prompt-it-returns-the-predicted-completion
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/README.md#post-completion-given-a-prompt-it-returns-the-predicted-completion
 type CompletionRequest struct {
 	Prompt              string           `json:"prompt"`
 	Temperature         float64          `json:"temperature,omitzero"`
@@ -982,7 +981,7 @@ func (a *applyTemplateRequest) Init(msgs genai.Messages, opts ...genai.GenOption
 // Message is not documented.
 //
 // You can look at how it's used in oaicompat_chat_params_parse() in
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/server-common.cpp
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/server-common.cpp
 // and common_chat_msgs_parse_oaicompat() in
 // https://github.com/ggml-org/llama.cpp/blob/master/common/chat.cpp
 type Message struct {
@@ -1043,7 +1042,7 @@ func (m *Message) From(in *genai.Message) error {
 			// llama-server rejects an assistant message without content or tool
 			// calls. As the final message, empty content and nonempty reasoning
 			// continue the reasoning block (common_chat_templates_apply_jinja() in
-			// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/common/chat.cpp).
+			// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/common/chat.cpp).
 			m.Content = Contents{}
 		}
 	}
@@ -1127,7 +1126,7 @@ const maxDocBytes = 128 << 20
 // Content is not documented.
 //
 // You can look at how it's used in oaicompat_chat_params_parse() in
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/server-common.cpp
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/server-common.cpp
 type Content struct {
 	Type string `json:"type"` // "text", "image_url", "input_audio", "input_video", "video_url"
 
@@ -1372,7 +1371,7 @@ type ModelArchitecture struct {
 // ModelsResponse is not documented.
 //
 // See handle_models() in
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/server-context.cpp
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/server-context.cpp
 type ModelsResponse struct {
 	Models []ModelHF     `json:"models"`
 	Object string        `json:"object"` // "list"
@@ -1435,7 +1434,6 @@ func (r *SystemOneResponse) To(out *genai.SystemOneResponse) error {
 }
 
 // SystemOneRequest is a native /v1/systemone request.
-// llama.cpp requires instructions and 2 to 10 score levels.
 type SystemOneRequest struct {
 	State     genai.DecisionContent `json:"state"`
 	Model     string                `json:"model,omitzero"`
@@ -1462,12 +1460,6 @@ func (r *SystemOneRequest) From(in *genai.SystemOneRequest) error {
 	}
 	for j := range docs {
 		d := docs[j]
-		if err := d.Validate(); err != nil {
-			return fmt.Errorf("document #%d: %w", j, err)
-		}
-		if d.URL != "" || d.Src == nil {
-			return fmt.Errorf("document #%d: must be an inline document", j)
-		}
 		mt := d.MIMEType()
 		if !strings.HasPrefix(mt, "image/") {
 			return fmt.Errorf("document #%d: unsupported document type %q", j, mt)
@@ -1490,6 +1482,9 @@ func (r *SystemOneRequest) From(in *genai.SystemOneRequest) error {
 }
 
 // Validate checks the native endpoint's state, question and media requirements.
+//
+// The server enforces the limits specific to the loaded model, such as required instructions and the number
+// of score levels.
 func (r *SystemOneRequest) Validate() error {
 	var errs []error
 	in := genai.SystemOneRequest{State: r.State, Questions: r.Questions}
@@ -1509,18 +1504,6 @@ func (r *SystemOneRequest) Validate() error {
 	for j, audio := range r.Audio {
 		if !strings.HasPrefix(audio, "data:audio/") || !strings.Contains(audio, ";base64,") {
 			errs = append(errs, fmt.Errorf("audio #%d: must be an inline audio data URL", j))
-		}
-	}
-	for _, id := range slices.Sorted(maps.Keys(r.Questions)) {
-		q := r.Questions[id]
-		if q == nil {
-			continue
-		}
-		if q.Instructions == nil {
-			errs = append(errs, fmt.Errorf("question %q: field Instructions: is required", id))
-		}
-		if q.Type == genai.QuestionScore && (len(q.Score) < 2 || len(q.Score) > 10) {
-			errs = append(errs, fmt.Errorf("question %q: field Score: 2 to 10 levels are required", id))
 		}
 	}
 	return errors.Join(errs...)

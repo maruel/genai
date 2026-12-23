@@ -23,13 +23,13 @@ interactions:
             - chunked
         content_length: -1
         body: |+
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1796433635,"id":"chatcmpl-JvLiQ5C6jfywuUxf7ypKhEZHqkdzBlMc","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1798043082,"id":"chatcmpl-TQW9fU9UI0cVXv2n7kzWywR5ZTLxraFz","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Hello"},"logprobs":{"content":[{"id":35808,"token":"Hello","bytes":[72,101,108,108,111],"logprob":-0.032306969165802,"top_logprobs":[{"id":35808,"token":"Hello","bytes":[72,101,108,108,111],"logprob":-0.032306969165802},{"id":41619,"token":"Hi","bytes":[72,105],"logprob":-3.508244752883911}]}]}}],"created":1796433635,"id":"chatcmpl-JvLiQ5C6jfywuUxf7ypKhEZHqkdzBlMc","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Hello"},"logprobs":{"content":[{"id":35808,"token":"Hello","bytes":[72,101,108,108,111],"logprob":-0.026238687336444855,"top_logprobs":[{"id":35808,"token":"Hello","bytes":[72,101,108,108,111],"logprob":-0.026238687336444855},{"id":41619,"token":"Hi","bytes":[72,105],"logprob":-3.7211391925811768}]}]}}],"created":1798043082,"id":"chatcmpl-TQW9fU9UI0cVXv2n7kzWywR5ZTLxraFz","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"."},"logprobs":{"content":[{"id":22,"token":".","bytes":[46],"logprob":-0.0348721481859684,"top_logprobs":[{"id":22,"token":".","bytes":[46],"logprob":-0.0348721481859684},{"id":9,"token":"!","bytes":[33],"logprob":-3.6668996810913086}]}]}}],"created":1796433635,"id":"chatcmpl-JvLiQ5C6jfywuUxf7ypKhEZHqkdzBlMc","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"."},"logprobs":{"content":[{"id":22,"token":".","bytes":[46],"logprob":-0.027727734297513962,"top_logprobs":[{"id":22,"token":".","bytes":[46],"logprob":-0.027727734297513962},{"id":9,"token":"!","bytes":[33],"logprob":-3.937800168991089}]}]}}],"created":1798043083,"id":"chatcmpl-TQW9fU9UI0cVXv2n7kzWywR5ZTLxraFz","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1796433635,"id":"chatcmpl-JvLiQ5C6jfywuUxf7ypKhEZHqkdzBlMc","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk","timings":{"cache_n":15,"prompt_n":4,"prompt_ms":14.547,"prompt_per_token_ms":3.63675,"prompt_per_second":274.97078435416233,"predicted_n":3,"predicted_ms":35.801,"predicted_per_token_ms":17.9005,"predicted_per_second":55.864361330689086}}
+            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1798043083,"id":"chatcmpl-TQW9fU9UI0cVXv2n7kzWywR5ZTLxraFz","model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk","timings":{"cache_n":15,"prompt_n":4,"prompt_ms":26.852,"prompt_per_token_ms":6.713,"prompt_per_second":148.96469536719798,"predicted_n":3,"predicted_ms":89.689,"predicted_per_token_ms":44.8445,"predicted_per_second":22.2992786183367}}
 
             data: [DONE]
 
@@ -41,7 +41,7 @@ interactions:
             Server:
                 - llama.cpp
             X-Accel-Buffering:
-                - 'no'
+                - "no"
         status: 200 OK
         code: 200
-        duration: 11ms
+        duration: 26ms

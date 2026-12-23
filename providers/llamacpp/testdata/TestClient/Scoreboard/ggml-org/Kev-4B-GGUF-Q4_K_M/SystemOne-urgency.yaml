@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 302
-        body: '{"model":"ggml-org/Kev-4B-GGUF:Q4_K_M","answers":{"urgency":{"type":"score","score":0.9417271697862499,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.05827283021375008,"1":0.9417271697862499},"confidence":0.8834543395724999}},"usage":{"input_tokens":33,"output_tokens":0}}'
+        content_length: 303
+        body: '{"model":"ggml-org/Kev-4B-GGUF:Q4_K_M","answers":{"urgency":{"type":"score","score":0.9382767661106245,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.061723233889375465,"1":0.9382767661106245},"confidence":0.8765535322212491}},"usage":{"input_tokens":33,"output_tokens":0}}'
         headers:
             Content-Length:
-                - "302"
+                - "303"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 200ms
+        duration: 269ms

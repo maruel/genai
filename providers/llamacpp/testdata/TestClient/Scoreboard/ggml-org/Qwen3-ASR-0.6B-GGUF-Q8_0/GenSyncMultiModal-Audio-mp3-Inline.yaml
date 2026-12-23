@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 668
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Orange.","reasoning_content":"language English"}}],"created":1796434273,"model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":6,"prompt_tokens":32,"total_tokens":38,"prompt_tokens_details":{"cached_tokens":31}},"id":"chatcmpl-gimz7crhWh37UP6yglnnsxSfuoFldsHg","timings":{"cache_n":31,"prompt_n":1,"prompt_ms":6.147,"prompt_per_token_ms":6.147,"prompt_per_second":162.68098259313484,"predicted_n":6,"predicted_ms":24.656,"predicted_per_token_ms":4.9312,"predicted_per_second":202.79039584685273}}'
+        content_length: 671
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Orange.","reasoning_content":"language English"}}],"created":1798041844,"model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":6,"prompt_tokens":32,"total_tokens":38,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-oHUwUQDMlWgaCQmNiuXzD20Zj1y3bIE7","timings":{"cache_n":0,"prompt_n":32,"prompt_ms":188.644,"prompt_per_token_ms":5.895125,"prompt_per_second":169.6316871991688,"predicted_n":6,"predicted_ms":94.214,"predicted_per_token_ms":18.8428,"predicted_per_second":53.07066890271085}}'
         headers:
             Content-Length:
-                - "668"
+                - "671"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 40ms
+        duration: 284ms

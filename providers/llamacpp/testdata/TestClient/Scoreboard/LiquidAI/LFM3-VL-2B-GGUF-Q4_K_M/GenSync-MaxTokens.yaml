@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 718
-        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"The theory of relativity, developed by Albert Einstein, is a fundamental framework in physics"}}],"created":1796433635,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":20,"total_tokens":36,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-S3tQ3NLKN6c6BFlN0cYpKJiUElAi2m0C","timings":{"cache_n":0,"prompt_n":20,"prompt_ms":86.898,"prompt_per_token_ms":4.3449,"prompt_per_second":230.1548942438261,"predicted_n":16,"predicted_ms":200.817,"predicted_per_token_ms":13.3878,"predicted_per_second":74.69487145012623}}'
+        content_length: 741
+        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"The theory of relativity, developed by Albert Einstein, is a fundamental framework in physics"}}],"created":1798043083,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":20,"total_tokens":36,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-SxMRz9TuNNqOLsm0RnklvmvgVOY4eX83","timings":{"cache_n":1,"prompt_n":19,"prompt_ms":132.143,"prompt_per_token_ms":6.954894736842105,"prompt_per_second":143.7836283420234,"predicted_n":16,"predicted_ms":440.942,"predicted_per_token_ms":29.396133333333335,"predicted_per_second":34.01807947530514}}'
         headers:
             Content-Length:
-                - "718"
+                - "741"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 325ms
+        duration: 601ms

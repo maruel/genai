@@ -3,8 +3,8 @@
 // that can be found in the LICENSE file.
 
 // Speech generation and server property wire types.
-// Sourced from ggml-org/llama.cpp v1.1.1, commit
-// 1579b02545274244eb159d204218d8dfab37baf0, tools/server/server-chat.cpp
+// Sourced from ggml-org/llama.cpp v1.2.0, commit
+// 7b923e60af99239b876f33c192b736623ab573cf, tools/server/server-chat.cpp
 // (convert_speech_to_tts), tools/server/server-context.cpp and
 // tools/server/server-schema.cpp.
 
@@ -123,7 +123,8 @@ type PropsResponse struct {
 	EndpointProps             bool                      `json:"endpoint_props"`
 	EndpointMetrics           bool                      `json:"endpoint_metrics"`
 	UI                        bool                      `json:"ui"`
-	UIAgent                   bool                      `json:"ui_agent"`
+	// UIAgent is only reported by servers older than v1.2.0.
+	UIAgent bool `json:"ui_agent"`
 	// UISettings is arbitrary server UI configuration.
 	UISettings          jsontext.Value   `json:"ui_settings"`
 	ChatTemplate        string           `json:"chat_template"`

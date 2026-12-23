@@ -1,0 +1,35 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 534
+        host: 127.0.0.1
+        body: |
+            {"state":{"ticket":"I was charged twice for my order. Please refund the duplicate charge today."},"model":"ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF:Q4_K_M","questions":{"billing":{"type":"noul","instructions":"Is the customer asking about billing?"},"route":{"type":"choice","instructions":"Which team should handle the request?","criteria":{"billing":"Charges and refunds","support":"Technical problems"}},"urgency":{"type":"score","instructions":"How urgent is this request?","criteria":["Can wait","Needs attention today"]}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: http://127.0.0.1/v1/systemone
+        method: POST
+      response:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 537
+        body: '{"model":"ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF:Q4_K_M","answers":{"billing":{"type":"noul","noul":0.9983003709914788},"route":{"type":"choice","choice":"billing","probabilities":{"billing":0.9992202784525986,"support":0.0007797215474013925},"confidence":0.9984405569051973},"urgency":{"type":"score","score":0.9940874627374158,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.005912537262584261,"1":0.9940874627374158},"confidence":0.9881749254748314}},"usage":{"input_tokens":427,"output_tokens":0}}'
+        headers:
+            Content-Length:
+                - "537"
+            Content-Type:
+                - application/json; charset=utf-8
+            Keep-Alive:
+                - timeout=5, max=100
+            Server:
+                - llama.cpp
+        status: 200 OK
+        code: 200
+        duration: 4.38s

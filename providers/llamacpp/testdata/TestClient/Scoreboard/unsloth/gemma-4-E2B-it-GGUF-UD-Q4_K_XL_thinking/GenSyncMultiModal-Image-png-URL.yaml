@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1390
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"Thinking Process:\n\n1.  **Analyze the request:** The user provided an image (or implicitly described an image) and asked \"What fruit is it?\" The required output format is \"only one word.\"\n2.  **Analyze the input (the image description/context):** The input is a description of a long, curved, yellowish fruit, ending in a stem-like piece. The text explicitly mentions \"banana\" in the context of the image/description (though the prompt itself contains a stray character \"ประ\" which is irrelevant noise).\n3.  **Identify the object:** The object is clearly a banana.\n4.  **Determine the required answer format:** One word.\n5.  **Formulate the answer:** banana."}}],"created":1796433912,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":160,"prompt_tokens":101,"total_tokens":261,"prompt_tokens_details":{"cached_tokens":96}},"id":"chatcmpl-2CtKo1VIFwoTekDLEbneJUeq99qX0dxx","timings":{"cache_n":96,"prompt_n":5,"prompt_ms":56.379,"prompt_per_token_ms":11.2758,"prompt_per_second":88.68550346760318,"predicted_n":160,"predicted_ms":4089.864,"predicted_per_token_ms":25.722415094339624,"predicted_per_second":38.87659834165635,"draft_n":192,"draft_n_accepted":15}}'
+        content_length: 1292
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"Thinking Process:\n\n1.  **Analyze the input:** The user has provided an image (implied, or described by the text) and asked, \"What fruit is it? Reply with only one word.\" The text accompanying the image is \"rnēji\" (likely a typo/unintelligible characters, but the context strongly suggests a banana).\n2.  **Identify the object:** The description points to a long, curved, yellow fruit.\n3.  **Determine the identity:** This object is a banana.\n4.  **Format the output:** The constraint is \"Reply with only one word.\"\n5.  **Final Answer Generation:** Banana."}}],"created":1798043371,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":145,"prompt_tokens":101,"total_tokens":246,"prompt_tokens_details":{"cached_tokens":96}},"id":"chatcmpl-xoCLqPBM9tSsabBPUy3rXf4EhJIQji6K","timings":{"cache_n":96,"prompt_n":5,"prompt_ms":89.966,"prompt_per_token_ms":17.993199999999998,"prompt_per_second":55.57655114154237,"predicted_n":145,"predicted_ms":6097.712,"predicted_per_token_ms":42.345222222222226,"predicted_per_second":23.615415093398965,"draft_n":56,"draft_n_accepted":16}}'
         headers:
             Content-Length:
-                - "1390"
+                - "1292"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 4.22s
+        duration: 6.268s

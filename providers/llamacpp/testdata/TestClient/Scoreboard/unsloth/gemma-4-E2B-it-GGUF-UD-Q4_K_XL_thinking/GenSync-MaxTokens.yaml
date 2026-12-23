@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 745
-        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"","reasoning_content":"Here''s a thinking process that leads to the detailed explanation of"}}],"created":1796433778,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":25,"total_tokens":41,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-XWaveNvkP736fIjQn6fsBMRXknuVJYqJ","timings":{"cache_n":7,"prompt_n":18,"prompt_ms":87.063,"prompt_per_token_ms":4.836833333333334,"prompt_per_second":206.74683849626132,"predicted_n":16,"predicted_ms":303.611,"predicted_per_token_ms":20.24073333333333,"predicted_per_second":49.405324576514026}}'
+        content_length: 736
+        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"","reasoning_content":"Here''s a thinking process that leads to the detailed explanation of"}}],"created":1798043146,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":25,"total_tokens":41,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-VCPWSrb8JZzZqatt53xaWKR9ryTAA8fu","timings":{"cache_n":7,"prompt_n":18,"prompt_ms":142.872,"prompt_per_token_ms":7.937333333333334,"prompt_per_second":125.98689736267427,"predicted_n":16,"predicted_ms":674.283,"predicted_per_token_ms":44.9522,"predicted_per_second":22.245852260845965}}'
         headers:
             Content-Length:
-                - "745"
+                - "736"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 411ms
+        duration: 853ms

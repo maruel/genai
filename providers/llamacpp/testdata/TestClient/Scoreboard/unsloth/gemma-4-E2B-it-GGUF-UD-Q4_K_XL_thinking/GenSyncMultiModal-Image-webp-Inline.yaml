@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1325
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"Thinking Process:\n\n1.  **Analyze the input:** The user has provided an image (implied, as the text describes a visual object) and asks to identify the fruit.\n    *   The visual description (text) is: \"banana\".\n    *   The request constraint is: \"Reply with only one word.\"\n\n2.  **Identify the object:** The object described is a banana.\n\n3.  **Formulate the response:** The response must be the name of the fruit, in a single word.\n\n4.  **Final check:** Does \"banana\" meet the criteria?\n    *   Is it the correct answer? Yes.\n    *   Is it one word? Yes.\n\n5.  **Output generation.**"}}],"created":1796433921,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":162,"prompt_tokens":101,"total_tokens":263,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-LYHBsSoGuzDSQJF8QljjOzQ4yRZPrjIe","timings":{"cache_n":7,"prompt_n":94,"prompt_ms":5512.739,"prompt_per_token_ms":58.64615957446808,"prompt_per_second":17.051414913711678,"predicted_n":162,"predicted_ms":3209.39,"predicted_per_token_ms":19.934099378881985,"predicted_per_second":50.16529620893691,"draft_n":64,"draft_n_accepted":12}}'
+        content_length: 1450
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"Thinking Process:\n\n1.  **Analyze the input:** The input is an image (or implicitly a description of an image) and a request.\n    *   Image content: A curved, yellow fruit.\n    *   Request: \"What fruit is it?\"\n    *   Constraint: \"Reply with only one word.\"\n    *   Trailing characters: \"aprés\" (This seems like noise or a typo, but the core input is the image of the banana).\n\n2.  **Identify the fruit:** The image clearly shows a banana.\n\n3.  **Check constraints:**\n    *   Is the answer a fruit? Yes.\n    *   Is the reply only one word? Yes.\n\n4.  **Formulate the answer:** Banana. (Or sometimes just Bananas, but singular is usually preferred unless plural is necessary).\n\n5.  **Final Output Generation:** Banana."}}],"created":1798043380,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":194,"prompt_tokens":101,"total_tokens":295,"prompt_tokens_details":{"cached_tokens":96}},"id":"chatcmpl-kATiIdqRI9PlhPney2X6iVXz1Q5drmnk","timings":{"cache_n":96,"prompt_n":5,"prompt_ms":89.753,"prompt_per_token_ms":17.9506,"prompt_per_second":55.70844428598487,"predicted_n":194,"predicted_ms":8271.935,"predicted_per_token_ms":42.85976683937824,"predicted_per_second":23.331904808246197,"draft_n":64,"draft_n_accepted":15}}'
         headers:
             Content-Length:
-                - "1325"
+                - "1450"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 8.91s
+        duration: 8.605s

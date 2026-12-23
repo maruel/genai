@@ -40,7 +40,7 @@
 //
 // # Decision inference
 //
-// Decision models such as Kev and OpenJev use [Client.SystemOne] through /v1/systemone. Requests
+// Decision models such as Kev, OpenJev and Nemotron Decision use [Client.SystemOne] through /v1/systemone. Requests
 // contain text or JSON state, typed questions and optional inline images for models that support them.
 // [SystemOneRequest.Validate] owns provider limits; [SystemOneRequest.From] bounds document reads.
 // [Client.SystemOneRaw] also accepts inline audio and video for models that support them.
@@ -369,8 +369,8 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 }
 
 // SystemOne implements [genai.Provider] using /v1/systemone.
-// Docs currently accepts only inline images. Each image is read with a 10 MiB bound and encoded
-// as a data URL string, as required by the native endpoint. The model and projector must support images.
+// Docs currently accepts only inline images. Each image is encoded as a data URL string, as required by
+// the native endpoint. The model and projector must support images.
 func (c *Client) SystemOne(ctx context.Context, in *genai.SystemOneRequest) (*genai.SystemOneResponse, error) {
 	req := SystemOneRequest{Model: c.impl.Model}
 	if err := req.From(in); err != nil {
@@ -452,7 +452,7 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (chunks iter
 // result to call [RealtimeSession.SendRaw].
 //
 // Protocol source:
-// https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md#realtime-conversation
+// https://github.com/ggml-org/llama.cpp/blob/v1.2.0/tools/server/README.md#realtime-conversation
 func (c *Client) ConnectRealtime(ctx context.Context, opts ...genai.RealtimeOption) (genai.RealtimeSession, error) {
 	// null preserves the runtime's automatic mode. Forcing speech prefills
 	// <|audio_start|> or <|mixed_start|>, competing with <tool_call>:

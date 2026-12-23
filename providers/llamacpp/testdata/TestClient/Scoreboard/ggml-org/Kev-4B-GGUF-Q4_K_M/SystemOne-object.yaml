@@ -20,7 +20,7 @@ interactions:
         proto_major: 1
         proto_minor: 1
         content_length: 509
-        body: '{"model":"ggml-org/Kev-4B-GGUF:Q4_K_M","answers":{"billing":{"type":"noul","noul":0.8341388434696962},"route":{"type":"choice","choice":"billing","probabilities":{"billing":0.955639351367708,"support":0.04436064863229205},"confidence":0.9112787027354159},"urgency":{"type":"score","score":0.9548272186077236,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.045172781392276415,"1":0.9548272186077236},"confidence":0.9096544372154471}},"usage":{"input_tokens":108,"output_tokens":0}}'
+        body: '{"model":"ggml-org/Kev-4B-GGUF:Q4_K_M","answers":{"billing":{"type":"noul","noul":0.8351852102583991},"route":{"type":"choice","choice":"billing","probabilities":{"billing":0.9554470308758402,"support":0.04455296912415985},"confidence":0.9108940617516803},"urgency":{"type":"score","score":0.9517265441544374,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.04827345584556258,"1":0.9517265441544374},"confidence":0.9034530883088748}},"usage":{"input_tokens":108,"output_tokens":0}}'
         headers:
             Content-Length:
                 - "509"
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 486ms
+        duration: 675ms

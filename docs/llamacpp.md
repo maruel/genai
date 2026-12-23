@@ -48,23 +48,24 @@
 
 ## Chat, embedding and decision
 
-| Model                                  | Mode      | ➛In      | Out➛   | Tool   | JSON | Batch | File | Cite | Text | Probs | Limits | Usage | Finish |
-| -------------------------------------- | --------- | -------- | ------ | ------ | ---- | ----- | ---- | ---- | ---- | ----- | ------ | ----- | ------ |
-| LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M     | Sync🧠     | 🎤💬     | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M     | Stream🧠   | 🎤💬     | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M      | Sync      | 🎤🎥💬📸 | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M      | Stream    | 🎤🎥💬📸 | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M        | Sync🧠     | 🎥💬📸   | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M        | Stream🧠   | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M        | Sync      | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M        | Stream    | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| LiquidAI/d1-2B-GGUF:Q4_K_M             | SystemOne | 💬📸     | 🎯      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
-| ggml-org/Kev-4B-GGUF:Q4_K_M            | SystemOne | 💬       | 🎯      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
-| ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0      | Sync      | 🎤💬     | 💬     | ❌     | 📐[]  | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0      | Stream    | 🎤💬     | 💬     | ❌     | 📐[]  | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| ggml-org/embeddinggemma-2-GGUF:Q8_0    | Embed     | 🎤💬📸   | 🧬      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
-| unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL | Sync🧠     | 🎤🎥💬📸 | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL | Stream🧠   | 🎤🎥💬📸 | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| Model                                                | Mode      | ➛In      | Out➛   | Tool   | JSON | Batch | File | Cite | Text | Probs | Limits | Usage | Finish |
+| ---------------------------------------------------- | --------- | -------- | ------ | ------ | ---- | ----- | ---- | ---- | ---- | ----- | ------ | ----- | ------ |
+| LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M                   | Sync🧠     | 🎤💬     | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M                   | Stream🧠   | 🎤💬     | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M                    | Sync      | 🎤🎥💬📸 | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M                    | Stream    | 🎤🎥💬📸 | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                      | Sync🧠     | 🎥💬📸   | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                      | Stream🧠   | 🎥💬📸   | 💬     | ✅🪨🔀 | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                      | Sync      | 🎥💬📸   | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M                      | Stream    | 🎥💬📸   | 💬     | 💨🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| LiquidAI/d1-2B-GGUF:Q4_K_M                           | SystemOne | 💬📸     | 🎯      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
+| ggml-org/Kev-4B-GGUF:Q4_K_M                          | SystemOne | 💬       | 🎯      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
+| ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF:Q4_K_M | SystemOne | 💬       | 🎯      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
+| ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0                    | Sync      | 🎤💬     | 💬     | ❌     | 📐[]  | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0                    | Stream    | 🎤💬     | 💬     | ❌     | 📐[]  | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| ggml-org/embeddinggemma-2-GGUF:Q8_0                  | Embed     | 🎤💬📸   | 🧬      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
+| unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL               | Sync🧠     | 🎤🎥💬📸 | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL               | Stream🧠   | 🎤🎥💬📸 | 💬     | ✅🪨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
 
 <details>
 <summary>‼️ Click here for the legend of columns and symbols</summary>
@@ -84,6 +85,7 @@
 - 📸: Image: process an image as input; most providers support PNG, JPG, WEBP and non-animated GIF, or generate images
 - 🎤: Audio: process an audio file (e.g. MP3, WAV, Flac, Opus) as input, or generate audio
 - 🎥: Video: process a video (e.g. MP4) as input, or generate a video (e.g. Veo 3)
+- 💨: Feature is flaky (Tool calling) or inconsistent (Usage or Finish reason is not always reported)
 - Tool: Tool calling, using [genai.ToolDef](https://pkg.go.dev/github.com/maruel/genai#ToolDef); best is ✅🪨🕸️🔀
     - 🪨: Tool calling can be forced; aka you can force the model to call a tool. This is great.
     - 🔀: Supports messages and tool calls out of order

@@ -1,5 +1,11 @@
 # Pending genai release notes
 
+- `llama-serve` now downloads llama.cpp v1.2.0 by default. Use
+  `-version v1.1.1` to keep using the previous release.
+- llamacpp `SystemOne` supports NVIDIA Nemotron 3.5 Decision, which requires
+  llama.cpp v1.2.0. `SystemOneRequest.Validate` no longer requires question
+  instructions or 2 to 10 score levels, because these limits depend on the
+  model. The server rejects a request that the loaded model does not support.
 - gemini `SystemOne` sends the text of a JSON state document that holds a string.
   It used to send the quoted JSON literal.
 - llamacpp `ListModels`, and `New` with a model tier, return an error instead of

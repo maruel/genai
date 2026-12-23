@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 771
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"get_hostname","arguments":"{}"},"id":"FgJ7HPSJ3NTJCUyTcF9DV2K2vbB6gQzq"}]}}],"created":1796433638,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":11,"prompt_tokens":103,"total_tokens":114,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-uWb386Gyct2Pc197RUU5B7K6RaE6QK7Q","timings":{"cache_n":0,"prompt_n":103,"prompt_ms":257.872,"prompt_per_token_ms":2.503611650485437,"prompt_per_second":399.4229695352733,"predicted_n":11,"predicted_ms":143.402,"predicted_per_token_ms":14.3402,"predicted_per_second":69.73403439282576}}'
+        content_length: 783
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"get_hostname","arguments":"{}"},"id":"1GSQoZVrUxdnF9IO1KKQU5lm8vw8LZIJ"}]}}],"created":1798043087,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":11,"prompt_tokens":103,"total_tokens":114,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-OBgyF41DoppjfMYBPU0ok3AVjRGTGsNZ","timings":{"cache_n":0,"prompt_n":103,"prompt_ms":353.977,"prompt_per_token_ms":3.4366699029126213,"prompt_per_second":290.97935741587736,"predicted_n":11,"predicted_ms":294.65,"predicted_per_token_ms":29.464999999999996,"predicted_per_second":33.93857118615307}}'
         headers:
             Content-Length:
-                - "771"
+                - "783"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 475ms
+        duration: 675ms

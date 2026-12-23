@@ -6,74 +6,10 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 2629
-        host: 127.0.0.1
-        body: |
-            {"stream":true,"messages":[{"role":"system","content":[{"type":"text","text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},{"role":"user","content":[{"type":"text","text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","content":[{"type":"text","text":"Start the checks together if possible."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"sUKQQbfdWtDzQx7YoBYZz6YkObYU7mfi","function":{"name":"task_status","arguments":"{\"task_id\":3}"}},{"type":"function","index":0,"id":"gDTc5N4AownhTMgCIxUfdhIBSjRkItaa","function":{"name":"task_status","arguments":"{\"task_id\":7}"}},{"type":"function","index":0,"id":"CoQXoDKrc8RqHlqDSlriLrqrfgrmeKt0","function":{"name":"task_status","arguments":"{\"task_id\":11}"}}]},{"role":"user","content":[{"type":"text","text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","content":[{"type":"text","text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"smZwy7OPtV8UVedEPwiTC2yoF4vvoUhz","function":{"name":"task_status","arguments":"{\"task_id\":7}"}}]},{"role":"tool","content":[{"type":"text","text":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}],"tool_call_id":"smZwy7OPtV8UVedEPwiTC2yoF4vvoUhz"},{"role":"tool","content":[{"type":"text","text":"{\"id\":11,\"status\":\"paused\",\"reference\":\"cyan\"}"}],"tool_call_id":"CoQXoDKrc8RqHlqDSlriLrqrfgrmeKt0"},{"role":"tool","content":[{"type":"text","text":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}],"tool_call_id":"gDTc5N4AownhTMgCIxUfdhIBSjRkItaa"},{"role":"tool","content":[{"type":"text","text":"{\"id\":3,\"status\":\"running\",\"reference\":\"amber\"}"}],"tool_call_id":"sUKQQbfdWtDzQx7YoBYZz6YkObYU7mfi"},{"role":"user","content":[{"type":"text","text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}],"tool_choice":"auto","parallel_tool_calls":true,"chat_template_kwargs":{"enable_thinking":false},"cache_prompt":true}
-        headers:
-            Content-Type:
-                - application/json; charset=utf-8
-        url: http://127.0.0.1/chat/completions
-        method: POST
-      response:
-        proto: HTTP/1.1
-        proto_major: 1
-        proto_minor: 1
-        transfer_encoding:
-            - chunked
-        content_length: -1
-        body: |+
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"I"}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" have"}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" task"}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" "}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"7"}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"'s"}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" reference"}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":":"}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" **"}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"v"}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"iolet"}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"**."}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
-
-            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1796433409,"id":"chatcmpl-c05KYMLLEpM0MbeuemRfg1W84rDmzsdn","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk","timings":{"cache_n":295,"prompt_n":134,"prompt_ms":550.516,"prompt_per_token_ms":4.108328358208955,"prompt_per_second":243.40800267385507,"predicted_n":13,"predicted_ms":245.994,"predicted_per_token_ms":20.4995,"predicted_per_second":48.781677601892724}}
-
-            data: [DONE]
-
-        headers:
-            Content-Type:
-                - text/event-stream
-            Keep-Alive:
-                - timeout=5, max=100
-            Server:
-                - llama.cpp
-            X-Accel-Buffering:
-                - 'no'
-        status: 200 OK
-        code: 200
-        duration: 8ms
-    - id: 1
-      request:
-        proto: HTTP/1.1
-        proto_major: 1
-        proto_minor: 1
         content_length: 2713
         host: 127.0.0.1
         body: |
-            {"stream":true,"messages":[{"role":"system","content":[{"type":"text","text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},{"role":"user","content":[{"type":"text","text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","content":[{"type":"text","text":"Start the checks together if possible."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"sUKQQbfdWtDzQx7YoBYZz6YkObYU7mfi","function":{"name":"task_status","arguments":"{\"task_id\":3}"}},{"type":"function","index":0,"id":"gDTc5N4AownhTMgCIxUfdhIBSjRkItaa","function":{"name":"task_status","arguments":"{\"task_id\":7}"}},{"type":"function","index":0,"id":"CoQXoDKrc8RqHlqDSlriLrqrfgrmeKt0","function":{"name":"task_status","arguments":"{\"task_id\":11}"}}]},{"role":"user","content":[{"type":"text","text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","content":[{"type":"text","text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"smZwy7OPtV8UVedEPwiTC2yoF4vvoUhz","function":{"name":"task_status","arguments":"{\"task_id\":7}"}}]},{"role":"tool","content":[{"type":"text","text":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}],"name":"task_status","tool_call_id":"smZwy7OPtV8UVedEPwiTC2yoF4vvoUhz"},{"role":"tool","content":[{"type":"text","text":"{\"id\":11,\"status\":\"paused\",\"reference\":\"cyan\"}"}],"name":"task_status","tool_call_id":"CoQXoDKrc8RqHlqDSlriLrqrfgrmeKt0"},{"role":"tool","content":[{"type":"text","text":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}],"name":"task_status","tool_call_id":"gDTc5N4AownhTMgCIxUfdhIBSjRkItaa"},{"role":"tool","content":[{"type":"text","text":"{\"id\":3,\"status\":\"running\",\"reference\":\"amber\"}"}],"name":"task_status","tool_call_id":"sUKQQbfdWtDzQx7YoBYZz6YkObYU7mfi"},{"role":"user","content":[{"type":"text","text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}],"tool_choice":"auto","parallel_tool_calls":true,"chat_template_kwargs":{"enable_thinking":false},"cache_prompt":true}
+            {"stream":true,"messages":[{"role":"system","content":[{"type":"text","text":"You are a terse voice assistant. Speak naturally. Follow the latest request. Never claim a task's state or reference without its tool result."}]},{"role":"user","content":[{"type":"text","text":"Check the status and reference of tasks 3, 7 and 11."}]},{"role":"user","content":[{"type":"text","text":"Start the checks together if possible."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"kSpY9oO7q6ruA9s5AG1Q2ik20zlRjOt9","function":{"name":"task_status","arguments":"{\"task_id\":3}"}},{"type":"function","index":0,"id":"eZUD0nqGMwciGVv0AYnGHSCOt0sRZ3fB","function":{"name":"task_status","arguments":"{\"task_id\":7}"}},{"type":"function","index":0,"id":"g6vVBxrOTP1EJUi77Kb3pHPV9DpjE248","function":{"name":"task_status","arguments":"{\"task_id\":11}"}}]},{"role":"user","content":[{"type":"text","text":"Actually, I only need task 7's reference. The other checks can finish in the background."}]},{"role":"user","content":[{"type":"text","text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"amwlCLYSbFLB7wplECbYKQJcZGESvwkc","function":{"name":"task_status","arguments":"{\"task_id\":7}"}}]},{"role":"tool","content":[{"type":"text","text":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}],"name":"task_status","tool_call_id":"amwlCLYSbFLB7wplECbYKQJcZGESvwkc"},{"role":"tool","content":[{"type":"text","text":"{\"id\":11,\"status\":\"paused\",\"reference\":\"cyan\"}"}],"name":"task_status","tool_call_id":"g6vVBxrOTP1EJUi77Kb3pHPV9DpjE248"},{"role":"tool","content":[{"type":"text","text":"{\"id\":7,\"status\":\"waiting\",\"reference\":\"violet\"}"}],"name":"task_status","tool_call_id":"eZUD0nqGMwciGVv0AYnGHSCOt0sRZ3fB"},{"role":"tool","content":[{"type":"text","text":"{\"id\":3,\"status\":\"running\",\"reference\":\"amber\"}"}],"name":"task_status","tool_call_id":"kSpY9oO7q6ruA9s5AG1Q2ik20zlRjOt9"},{"role":"user","content":[{"type":"text","text":"Do you have task 7's reference yet? If not, just let me know you're still waiting. Don't give me the other tasks' references."}]}],"tools":[{"type":"function","function":{"name":"task_status","description":"Read a task's current status and reference; does not change anything.","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"task_id":{"type":"integer"}},"additionalProperties":false,"type":"object","required":["task_id"]}}}],"tool_choice":"auto","parallel_tool_calls":true,"chat_template_kwargs":{"enable_thinking":false},"cache_prompt":true}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -87,37 +23,37 @@ interactions:
             - chunked
         content_length: -1
         body: |+
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Yes"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Yes"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":","}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":","}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" I"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" I"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" have"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" have"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" task"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" task"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" "}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" "}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"7"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"7"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"'s"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"'s"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" reference"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" reference"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":":"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":":"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" **"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":" **"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"v"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"v"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"iolet"}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"iolet"}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"**."}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"**."}}],"created":1798042852,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1796696821,"id":"chatcmpl-3cMMjdJ85xaT5Zm37sqF7dgd9y8xiqnE","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk","timings":{"cache_n":0,"prompt_n":429,"prompt_ms":4355.145,"prompt_per_token_ms":10.151853146853147,"prompt_per_second":98.5041829835746,"predicted_n":15,"predicted_ms":814.204,"predicted_per_token_ms":58.15742857142857,"predicted_per_second":17.194707960167232}}
+            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1798042853,"id":"chatcmpl-n2UlW3nvR5aDD8nvGndDD0sEmIuZDaOb","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk","timings":{"cache_n":295,"prompt_n":134,"prompt_ms":512.699,"prompt_per_token_ms":3.826111940298507,"prompt_per_second":261.36192970924463,"predicted_n":15,"predicted_ms":416.688,"predicted_per_token_ms":29.76342857142857,"predicted_per_second":33.59827976807588}}
 
             data: [DONE]
 
@@ -129,7 +65,7 @@ interactions:
             Server:
                 - llama.cpp
             X-Accel-Buffering:
-                - 'no'
+                - "no"
         status: 200 OK
         code: 200
-        duration: 7ms
+        duration: 133ms

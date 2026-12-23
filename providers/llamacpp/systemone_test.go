@@ -44,14 +44,17 @@ func TestSystemOneRequest(t *testing.T) {
 			name string
 			q    genai.Question
 		}{
-			{"missing instructions", genai.Question{Type: genai.QuestionNoul, Noul: &genai.NoulCriteria{True: genai.Text("yes")}}},
+			// MiniCPM OCR Jev rejects instructions, H2O Lightning accepts one level and Nemotron Decision 256.
+			{"no instructions", genai.Question{Type: genai.QuestionNoul, Noul: &genai.NoulCriteria{True: genai.Text("yes")}}},
+			{"one level", genai.Question{Type: genai.QuestionScore, Instructions: genai.Text("rate"), Score: []genai.DecisionContent{genai.Text("only")}}},
+			{"more than 10 levels", genai.Question{Type: genai.QuestionScore, Instructions: genai.Text("rate"), Score: slices.Repeat([]genai.DecisionContent{genai.Text("level")}, 11)}},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				t.Parallel()
 
 				r := &llamacpp.SystemOneRequest{State: genai.Text("state"), Questions: genai.Questions{"q": &tc.q}}
-				if err := r.Validate(); err == nil {
-					t.Fatal("expected error")
+				if err := r.Validate(); err != nil {
+					t.Fatal(err)
 				}
 			})
 		}

@@ -23,17 +23,17 @@ interactions:
             - chunked
         content_length: -1
         body: |+
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1796434273,"id":"chatcmpl-SkfDabKWYuOwTkzuchdytVWQE23EYS8k","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1798041844,"id":"chatcmpl-uvLdacOnO0tVvzGUAzDewxzg5hVwz6jF","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"reasoning_content":"language"}}],"created":1796434273,"id":"chatcmpl-SkfDabKWYuOwTkzuchdytVWQE23EYS8k","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"reasoning_content":"language"}}],"created":1798041844,"id":"chatcmpl-uvLdacOnO0tVvzGUAzDewxzg5hVwz6jF","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"reasoning_content":" English"}}],"created":1796434273,"id":"chatcmpl-SkfDabKWYuOwTkzuchdytVWQE23EYS8k","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"reasoning_content":" English"}}],"created":1798041844,"id":"chatcmpl-uvLdacOnO0tVvzGUAzDewxzg5hVwz6jF","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Orange"}}],"created":1796434273,"id":"chatcmpl-SkfDabKWYuOwTkzuchdytVWQE23EYS8k","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Orange"}}],"created":1798041844,"id":"chatcmpl-uvLdacOnO0tVvzGUAzDewxzg5hVwz6jF","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"."}}],"created":1796434273,"id":"chatcmpl-SkfDabKWYuOwTkzuchdytVWQE23EYS8k","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"."}}],"created":1798041844,"id":"chatcmpl-uvLdacOnO0tVvzGUAzDewxzg5hVwz6jF","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1796434273,"id":"chatcmpl-SkfDabKWYuOwTkzuchdytVWQE23EYS8k","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk","timings":{"cache_n":0,"prompt_n":32,"prompt_ms":56.549,"prompt_per_token_ms":1.76715625,"prompt_per_second":565.8809174344374,"predicted_n":6,"predicted_ms":30.317,"predicted_per_token_ms":6.0634,"predicted_per_second":164.92397004980702}}
+            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1798041844,"id":"chatcmpl-uvLdacOnO0tVvzGUAzDewxzg5hVwz6jF","model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk","timings":{"cache_n":0,"prompt_n":32,"prompt_ms":188.254,"prompt_per_token_ms":5.8829375,"prompt_per_second":169.9831079286496,"predicted_n":6,"predicted_ms":94.356,"predicted_per_token_ms":18.871199999999998,"predicted_per_second":52.990800796981645}}
 
             data: [DONE]
 
@@ -45,7 +45,7 @@ interactions:
             Server:
                 - llama.cpp
             X-Accel-Buffering:
-                - 'no'
+                - "no"
         status: 200 OK
         code: 200
-        duration: 10ms
+        duration: 1ms

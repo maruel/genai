@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 791
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"square_root","arguments":"{\"number\":132413}"},"id":"VvEQA44WPhYsRplrEgNByE1iiMUC7YPm"}]}}],"created":1796696864,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":18,"prompt_tokens":120,"total_tokens":138,"prompt_tokens_details":{"cached_tokens":115}},"id":"chatcmpl-9uMBuQ4ZbKfSeQscePoSXWCqCr2aPsOJ","timings":{"cache_n":115,"prompt_n":5,"prompt_ms":148.833,"prompt_per_token_ms":29.7666,"prompt_per_second":33.594700100112206,"predicted_n":18,"predicted_ms":1099.433,"predicted_per_token_ms":64.6725294117647,"predicted_per_second":15.462515678536118}}'
+        content_length: 778
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"square_root","arguments":"{\"number\":132413}"},"id":"7rNbiBctUoiWpjfMDkWREIORwNramc9l"}]}}],"created":1798043086,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":18,"prompt_tokens":120,"total_tokens":138,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-lAVpgKYoGQ11h4B5Ie2QpYIWcvlTCzQM","timings":{"cache_n":0,"prompt_n":120,"prompt_ms":380.046,"prompt_per_token_ms":3.16705,"prompt_per_second":315.75125116433276,"predicted_n":18,"predicted_ms":590.053,"predicted_per_token_ms":34.709,"predicted_per_second":28.810971217839754}}'
         headers:
             Content-Length:
-                - "791"
+                - "778"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.258s
+        duration: 998ms

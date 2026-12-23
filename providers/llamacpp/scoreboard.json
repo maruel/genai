@@ -11,7 +11,8 @@
         "audio": {
           "inline": true,
           "supportedFormats": [
-            "audio/mp3"
+            "audio/mp3",
+            "audio/wav"
           ]
         },
         "text": {
@@ -190,7 +191,7 @@
         "reportTokenUsage": "true",
         "reportFinishReason": "true",
         "seed": true,
-        "outOfOrder": "false",
+        "outOfOrder": "true",
         "tools": "true",
         "toolsBiased": "true",
         "toolCallRequired": true,
@@ -258,8 +259,7 @@
         "reportTokenUsage": "true",
         "reportFinishReason": "true",
         "seed": true,
-        "outOfOrder": "false",
-        "tools": "true",
+        "tools": "flaky",
         "toolsBiased": "true",
         "toolCallRequired": true,
         "json": true,
@@ -364,9 +364,8 @@
         "reportTokenUsage": "true",
         "reportFinishReason": "true",
         "seed": true,
-        "outOfOrder": "true",
+        "outOfOrder": "false",
         "tools": "true",
-        "toolsBiased": "flaky",
         "toolsIndecisive": "true",
         "toolCallRequired": true,
         "json": true,
@@ -384,8 +383,7 @@
         "seed": true,
         "outOfOrder": "false",
         "tools": "true",
-        "toolsBiased": "flaky",
-        "toolsIndecisive": "true",
+        "toolsBiased": "true",
         "toolCallRequired": true,
         "json": true,
         "jsonSchema": {
@@ -472,6 +470,30 @@
     {
       "models": [
         "ggml-org/Kev-4B-GGUF:Q4_K_M"
+      ],
+      "in": {
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "http",
+      "out": {
+        "decision": {
+          "inline": true
+        }
+      },
+      "SystemOne": {
+        "noul": true,
+        "choice": true,
+        "score": true,
+        "object": true,
+        "array": true,
+        "reportTokenUsage": "true"
+      }
+    },
+    {
+      "models": [
+        "ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGUF:Q4_K_M"
       ],
       "in": {
         "text": {

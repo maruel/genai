@@ -6,10 +6,10 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1501
+        content_length: 1470
         host: 127.0.0.1
         body: |
-            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"1jNHU0dcnHkZh6hcjebSfEuFeVSn89a3","function":{"name":"square_root","arguments":"{\"number\":132413}"}}],"reasoning_content":"The user wants me to calculate the square root of 132413 using the provided `square_root` tool.\nThe user explicitly requested to reply with *only the result* and *no explanation*.\n\n1.  **Identify the tool:** The available tool is `square_root(number)`.\n2.  **Identify the input:** The number is 132413.\n3.  **Determine the action:** Call the `square_root` tool with the input 132413.\n4.  **Formulate the tool call.**\n5.  **Wait for the tool output.**\n6.  **Format the final response** as requested (only the result)."},{"role":"tool","content":[{"type":"text","text":"363.89"}],"name":"square_root","tool_call_id":"1jNHU0dcnHkZh6hcjebSfEuFeVSn89a3"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"reasoning_format":"deepseek","chat_template_kwargs":{"enable_thinking":true},"cache_prompt":true}
+            {"messages":[{"role":"user","content":[{"type":"text","text":"Use the square_root tool to calculate the square root of 132413 and reply with only the result. Do not give an explanation."}]},{"role":"assistant","tool_calls":[{"type":"function","index":0,"id":"XvVhOGpad4D8Myf2AoGTLTObbtrKgc5G","function":{"name":"square_root","arguments":"{\"number\":132413}"}}],"reasoning_content":"The user wants me to calculate the square root of 132413 using the `square_root` tool.\nThe output should only be the result, with no explanation.\n\n1.  **Identify the intent:** Calculate $\\sqrt{132413}$.\n2.  **Select the tool:** The available tool is `square_root(number)`.\n3.  **Determine the arguments:** The number is 132413.\n4.  **Construct the tool call:** `square_root(number=132413)`.\n5.  **Execute the tool call.**\n6.  **Format the final response:** Reply with only the result."},{"role":"tool","content":[{"type":"text","text":"363.89"}],"name":"square_root","tool_call_id":"XvVhOGpad4D8Myf2AoGTLTObbtrKgc5G"}],"tools":[{"type":"function","function":{"name":"square_root","description":"Calculates and return the square root of a number","parameters":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"number":{"type":"number"}},"additionalProperties":false,"type":"object","required":["number"]}}}],"tool_choice":"none","parallel_tool_calls":true,"reasoning_format":"deepseek","chat_template_kwargs":{"enable_thinking":true},"cache_prompt":true}
         headers:
             Content-Type:
                 - application/json; charset=utf-8
@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 844
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"363.89","reasoning_content":"The user asked me to calculate the square root of 132413 and reply with only the result.\nThe tool returned `363.89`.\nI should now output only this value."}}],"created":1796697067,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":53,"prompt_tokens":292,"total_tokens":345,"prompt_tokens_details":{"cached_tokens":90}},"id":"chatcmpl-jQzrrquZp087mxKKfFE08jDThvJg33se","timings":{"cache_n":90,"prompt_n":202,"prompt_ms":3090.57,"prompt_per_token_ms":15.299851485148515,"prompt_per_second":65.36011156518053,"predicted_n":53,"predicted_ms":22802.41,"predicted_per_token_ms":438.5078846153846,"predicted_per_second":2.2804607056885655}}'
+        content_length: 877
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"363.89","reasoning_content":"The user asked me to calculate the square root of 132413 using the `square_root` tool and reply with only the result.\nThe tool returned `363.89`.\nI should now reply with just this value."}}],"created":1798043192,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":62,"prompt_tokens":290,"total_tokens":352,"prompt_tokens_details":{"cached_tokens":90}},"id":"chatcmpl-66wIYhkmKvsmP0xu0aIMJqC4BXh2g0sB","timings":{"cache_n":90,"prompt_n":200,"prompt_ms":365.853,"prompt_per_token_ms":1.8292650000000001,"prompt_per_second":546.6676506684379,"predicted_n":62,"predicted_ms":2984.556,"predicted_per_token_ms":48.927147540983604,"predicted_per_second":20.43855099384967}}'
         headers:
             Content-Length:
-                - "844"
+                - "877"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 29.408s
+        duration: 3.395s

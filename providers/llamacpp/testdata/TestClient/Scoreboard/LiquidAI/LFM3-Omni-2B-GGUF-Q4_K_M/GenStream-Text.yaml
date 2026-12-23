@@ -23,11 +23,11 @@ interactions:
             - chunked
         content_length: -1
         body: |+
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1796433401,"id":"chatcmpl-MhehuT2MWomUhNdq7F9mQqKDXaKKqUzQ","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1798042839,"id":"chatcmpl-ojpqqPgEF7UavlCZKteFdG8rav3ikPgf","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Hello"}}],"created":1796433401,"id":"chatcmpl-MhehuT2MWomUhNdq7F9mQqKDXaKKqUzQ","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk"}
+            data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"Hello"}}],"created":1798042839,"id":"chatcmpl-ojpqqPgEF7UavlCZKteFdG8rav3ikPgf","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk"}
 
-            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1796433401,"id":"chatcmpl-MhehuT2MWomUhNdq7F9mQqKDXaKKqUzQ","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion.chunk","timings":{"cache_n":0,"prompt_n":19,"prompt_ms":97.781,"prompt_per_token_ms":5.146368421052632,"prompt_per_second":194.31177836184943,"predicted_n":2,"predicted_ms":11.39,"predicted_per_token_ms":11.39,"predicted_per_second":87.79631255487269}}
+            data: {"choices":[{"finish_reason":"stop","index":0,"delta":{}}],"created":1798042839,"id":"chatcmpl-ojpqqPgEF7UavlCZKteFdG8rav3ikPgf","model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion.chunk","timings":{"cache_n":0,"prompt_n":19,"prompt_ms":195.219,"prompt_per_token_ms":10.274684210526315,"prompt_per_second":97.32659218621139,"predicted_n":2,"predicted_ms":26.356,"predicted_per_token_ms":26.356,"predicted_per_second":37.94202458643193}}
 
             data: [DONE]
 
@@ -39,7 +39,7 @@ interactions:
             Server:
                 - llama.cpp
             X-Accel-Buffering:
-                - 'no'
+                - "no"
         status: 200 OK
         code: 200
-        duration: 1ms
+        duration: 3ms

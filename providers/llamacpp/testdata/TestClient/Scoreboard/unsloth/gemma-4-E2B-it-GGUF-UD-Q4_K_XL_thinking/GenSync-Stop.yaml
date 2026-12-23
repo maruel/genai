@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 744
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user wants a detailed d"}}],"created":1796433778,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":21,"prompt_tokens":28,"total_tokens":49,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-4MlazcZe85cygZWrq5mm0Chqmcboe7E9","timings":{"cache_n":7,"prompt_n":21,"prompt_ms":84.741,"prompt_per_token_ms":4.035285714285714,"prompt_per_second":247.81392714270544,"predicted_n":21,"predicted_ms":439.253,"predicted_per_token_ms":21.96265,"predicted_per_second":45.531846111466514}}'
+        content_length: 914
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"","reasoning_content":"Here''s a thinking process that leads to the detailed response about Canada:\n\n1.  **Analyze the Request:**\n    *   **Topic:** Canada.\n    *   **Requirement:** Talk about it in \"great details.\"\n    *   **Starting phrase:** \"Canada "}}],"created":1798043149,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":62,"prompt_tokens":28,"total_tokens":90,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-DjdFLVs0s2lOJBmH26phtWJZ9GqHSMt1","timings":{"cache_n":7,"prompt_n":21,"prompt_ms":151.219,"prompt_per_token_ms":7.200904761904762,"prompt_per_second":138.87143811293555,"predicted_n":62,"predicted_ms":2745.36,"predicted_per_token_ms":45.005901639344266,"predicted_per_second":22.21930821458752}}'
         headers:
             Content-Length:
-                - "744"
+                - "914"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 525ms
+        duration: 2.94s

@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 956
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"The user is asking to identify the word shown in the video frames. Looking at the frames, yellow text on a black background clearly spells \"BANANA\" in all frames. The instruction is to reply with only that word.\n\nThe answer is \"Banana\"."}}],"created":1796433746,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":59,"prompt_tokens":937,"total_tokens":996,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-i4rsrN0N6RkPCn78ASaOMMsEugreZfbh","timings":{"cache_n":0,"prompt_n":937,"prompt_ms":3452.654,"prompt_per_token_ms":3.684796157950907,"prompt_per_second":271.3854327714274,"predicted_n":59,"predicted_ms":813.124,"predicted_per_token_ms":14.019379310344828,"predicted_per_second":71.32983407204806,"draft_n":59,"draft_n_accepted":18}}'
+        content_length: 1255
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"The user is asking to identify the word shown in the video frames. The frames display yellow text on a black background, and the word \"BANANA\" is clearly visible across all frames, rotating/tilting. The answer should be only that single word.\n\nLooking at the frames: Frame 1 shows \"BANANA\", Frame 2 shows \"BANANA\" rotated vertically, Frame 3 shows \"BANANA\" diagonally, Frame 4 shows \"BANANA\" upside down / mirrored. So the word is \"Banana\".\n\nThe instruction says to reply with only that word. Therefore the answer: Banana."}}],"created":1798043080,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":135,"prompt_tokens":937,"total_tokens":1072,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-pNmBosZjhSa6yjnDdXpb6E3B9wMmnK2a","timings":{"cache_n":0,"prompt_n":937,"prompt_ms":5250.837,"prompt_per_token_ms":5.603881536819638,"prompt_per_second":178.44774080779882,"predicted_n":135,"predicted_ms":9716.048,"predicted_per_token_ms":72.5078208955224,"predicted_per_second":13.791615685719131,"draft_n":59,"draft_n_accepted":1}}'
         headers:
             Content-Length:
-                - "956"
+                - "1255"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 4.395s
+        duration: 15.307s

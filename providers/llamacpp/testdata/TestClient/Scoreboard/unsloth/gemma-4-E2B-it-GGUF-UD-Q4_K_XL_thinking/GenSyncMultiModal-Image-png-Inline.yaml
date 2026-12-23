@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1447
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"Thinking Process:\n\n1.  **Analyze the input:** The user provided an image (implied, as the text describes a visual item) and the text \"aprn\" (which appears to be a typo/OCR error for the actual description) followed by the description of a fruit/object: \"bmx\" (also likely OCR error or a placeholder), and then \"aprn\" again. The core visual information is a description of a curved, yellow, elongated fruit.\n2.  **Identify the object:** The description points to a banana.\n3.  **Determine the required output format:** The instruction is \"What fruit is it? Reply with only one word.\"\n4.  **Formulate the answer:** The fruit is a banana.\n5.  **Final check:** Does \"banana\" meet the criteria (one word)? Yes."}}],"created":1796433908,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":183,"prompt_tokens":101,"total_tokens":284,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-Fnqma5aLhoqecIhVvdAhE3l75LHeI3fI","timings":{"cache_n":7,"prompt_n":94,"prompt_ms":5490.701,"prompt_per_token_ms":58.411712765957446,"prompt_per_second":17.119854095132844,"predicted_n":183,"predicted_ms":3841.282,"predicted_per_token_ms":21.105945054945057,"predicted_per_second":47.38001531780275,"draft_n":128,"draft_n_accepted":24}}'
+        content_length: 1415
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user has provided an image (implied, though the text describes it) and asked \"What fruit is it?\". The response must be *only one word*.\n2.  **Analyze the Input (Image Description/Context):** The input is a description of a specific object: \"a banana\". The provided text includes the word \"banana\".\n3.  **Identify the Fruit:** The object described is a banana.\n4.  **Determine the Output Format Constraint:** The reply must be only one word.\n5.  **Formulate the Answer:** The fruit is \"banana\".\n6.  **Final Check:** Does \"banana\" meet the criteria? Yes, it is one word. (Self-correction: Ensure the output is just the word.)"}}],"created":1798043365,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":176,"prompt_tokens":101,"total_tokens":277,"prompt_tokens_details":{"cached_tokens":96}},"id":"chatcmpl-VOAY45sjamRold6KM4oEXzM9gmF8p6in","timings":{"cache_n":96,"prompt_n":5,"prompt_ms":96.071,"prompt_per_token_ms":19.214199999999998,"prompt_per_second":52.04484183572566,"predicted_n":176,"predicted_ms":8376.621,"predicted_per_token_ms":47.86640571428571,"predicted_per_second":20.891478795566854,"draft_n":64,"draft_n_accepted":21}}'
         headers:
             Content-Length:
-                - "1447"
+                - "1415"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 9.354s
+        duration: 8.513s

@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 744
-        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"The theory of relativity is a cornerstone of modern physics, fundamentally changing our understanding of"}}],"created":1796433402,"model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":20,"total_tokens":36,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-gIW0EsB46iElyg1et435sodrIJOwvWXX","timings":{"cache_n":0,"prompt_n":20,"prompt_ms":88.513,"prompt_per_token_ms":4.42565,"prompt_per_second":225.95550936020697,"predicted_n":16,"predicted_ms":201.739,"predicted_per_token_ms":13.449266666666666,"predicted_per_second":74.35349634924333}}'
+        content_length: 753
+        body: '{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"The theory of relativity is a cornerstone of modern physics, fundamentally changing our understanding of"}}],"created":1798042840,"model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":20,"total_tokens":36,"prompt_tokens_details":{"cached_tokens":1}},"id":"chatcmpl-1swas3eRqzfgCwv8pXCzAlErvq6sHYbZ","timings":{"cache_n":1,"prompt_n":19,"prompt_ms":89.37,"prompt_per_token_ms":4.703684210526316,"prompt_per_second":212.59930625489537,"predicted_n":16,"predicted_ms":436.59,"predicted_per_token_ms":29.105999999999998,"predicted_per_second":34.357177214320075}}'
         headers:
             Content-Length:
-                - "744"
+                - "753"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 328ms
+        duration: 550ms

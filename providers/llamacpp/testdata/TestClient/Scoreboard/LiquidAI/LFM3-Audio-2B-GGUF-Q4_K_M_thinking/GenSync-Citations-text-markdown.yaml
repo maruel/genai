@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 674
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is Quack."}}],"created":1796433385,"model":"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":11,"prompt_tokens":45,"total_tokens":56,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-1CqKMGXYnCgrxeKxfdrBNgLAD4c4Y95x","timings":{"cache_n":0,"prompt_n":45,"prompt_ms":132.835,"prompt_per_token_ms":2.951888888888889,"prompt_per_second":338.76613844242854,"predicted_n":11,"predicted_ms":116.405,"predicted_per_token_ms":11.6405,"predicted_per_second":85.90696275933163}}'
+        content_length: 676
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is Quack."}}],"created":1798041947,"model":"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":11,"prompt_tokens":45,"total_tokens":56,"prompt_tokens_details":{"cached_tokens":41}},"id":"chatcmpl-QQN7CbNWPSU83y5mngpsweCEq8NaUSlc","timings":{"cache_n":41,"prompt_n":4,"prompt_ms":59.825,"prompt_per_token_ms":14.95625,"prompt_per_second":66.86167989970748,"predicted_n":11,"predicted_ms":293.486,"predicted_per_token_ms":29.348599999999998,"predicted_per_second":34.073175551815076}}'
         headers:
             Content-Length:
-                - "674"
+                - "676"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 257ms
+        duration: 379ms

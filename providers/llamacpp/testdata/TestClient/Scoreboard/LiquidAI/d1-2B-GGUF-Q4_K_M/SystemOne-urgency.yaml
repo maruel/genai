@@ -20,7 +20,7 @@ interactions:
         proto_major: 1
         proto_minor: 1
         content_length: 286
-        body: '{"model":"LiquidAI/d1-2B-GGUF:Q4_K_M","answers":{"urgency":{"type":"score","score":1.0,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.03881873809051787,"1":0.9611812619094823},"confidence":0.9611812619094823}},"usage":{"input_tokens":54,"output_tokens":0}}'
+        body: '{"model":"LiquidAI/d1-2B-GGUF:Q4_K_M","answers":{"urgency":{"type":"score","score":1.0,"legend":{"0":"Can wait","1":"Needs attention today"},"probabilities":{"0":0.03728668873410616,"1":0.9627133112658939},"confidence":0.9627133112658939}},"usage":{"input_tokens":54,"output_tokens":0}}'
         headers:
             Content-Length:
                 - "286"
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 111ms
+        duration: 95ms

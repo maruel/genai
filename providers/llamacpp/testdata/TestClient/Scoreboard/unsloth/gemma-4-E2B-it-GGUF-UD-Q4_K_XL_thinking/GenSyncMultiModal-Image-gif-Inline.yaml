@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1330
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"Thinking Process:\n\n1.  **Analyze the input:** The user provided an image (implied, as the description is a banana) and a request: \"What fruit is it? Reply with only one word.\"\n2.  **Identify the object:** The description points to a long, curved, yellow fruit. The visual confirmation (implied by the context/common knowledge of such prompts) confirms it is a banana.\n3.  **Determine the required output format:** The instruction is \"Reply with only one word.\"\n4.  **Formulate the answer:** The fruit is \"banana.\"\n5.  **Final Check:** Does \"banana\" meet the constraints? Yes, it is one word."}}],"created":1796433894,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":153,"prompt_tokens":101,"total_tokens":254,"prompt_tokens_details":{"cached_tokens":7}},"id":"chatcmpl-0mkSPUG7sndhn53ZvBlzIQEOba780ZpD","timings":{"cache_n":7,"prompt_n":94,"prompt_ms":5543.013,"prompt_per_token_ms":58.96822340425532,"prompt_per_second":16.958286044070256,"predicted_n":153,"predicted_ms":3518.594,"predicted_per_token_ms":23.148644736842105,"predicted_per_second":43.19907326619667,"draft_n":128,"draft_n_accepted":15}}'
+        content_length: 1230
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Banana","reasoning_content":"Thinking Process:\n\n1.  **Analyze the input:** The user provided an image (or a description leading to an image) of a fruit and asked \"What fruit is it?\". The instruction is to reply with \"only one word\".\n2.  **Identify the fruit:** The image shows a curved, yellow, edible fruit with a characteristic shape.\n3.  **Determine the identity:** This is a banana.\n4.  **Format the output:** The required output is a single word.\n5.  **Final check:** \"Banana\" is a single word that correctly identifies the fruit."}}],"created":1798043348,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":130,"prompt_tokens":101,"total_tokens":231,"prompt_tokens_details":{"cached_tokens":96}},"id":"chatcmpl-jwFx9E9IlPuIeEYfYScotfImYEZnBkrb","timings":{"cache_n":96,"prompt_n":5,"prompt_ms":95.998,"prompt_per_token_ms":19.1996,"prompt_per_second":52.08441842538386,"predicted_n":130,"predicted_ms":5998.073,"predicted_per_token_ms":46.49668992248062,"predicted_per_second":21.506907301728404,"draft_n":48,"draft_n_accepted":16}}'
         headers:
             Content-Length:
-                - "1330"
+                - "1230"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 9.108s
+        duration: 6.134s

@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1468
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"The user says: \"Say hello. Use only one word.\" So they want a single-word greeting. The instruction is to say hello, using only one word. So we can respond with \"Hello\". That''s one word. Or maybe \"Hi\" or \"Greetings\". But the request: \"Say hello. Use only one word.\" So we should output exactly one word that says hello. \"Hello\" is appropriate.\n\nWe must ensure no extra punctuation? The user said \"Use only one word.\" Usually punctuation doesn''t count as a separate word, but it''s safer to just give \"Hello\". That''s one word. No period? If we add a period, it''s still the same word? Typically \"Hello.\" includes a period, but it''s still considered a word with punctuation. But they said only one word; I''d output \"Hello\". Possibly no punctuation.\n\nThus answer: Hello."}}],"created":1796433679,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":190,"prompt_tokens":18,"total_tokens":208,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-pczyjPNbYep9DnIQaKdrGEAtoRhmdiXe","timings":{"cache_n":0,"prompt_n":18,"prompt_ms":102.871,"prompt_per_token_ms":5.715055555555555,"prompt_per_second":174.97642678694677,"predicted_n":190,"predicted_ms":2631.811,"predicted_per_token_ms":13.924925925925926,"predicted_per_second":71.81366747080241}}'
+        content_length: 1165
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"The user says: \"Say hello. Use only one word.\" So we need to respond with a single word that says hello. The simplest is \"Hello\". That''s one word. Should we include punctuation? Probably not, just \"Hello\". That satisfies the request.\n\nBut let''s double-check: The instruction: \"Say hello. Use only one word.\" So we must output exactly one word. \"Hello\" is a single word. It meets the requirement. There''s no conflict with policy. So answer: Hello.\n\nThus final answer: Hello."}}],"created":1798042928,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":114,"prompt_tokens":18,"total_tokens":132,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-rTbJKo4jOlj9iaDXAF8wmWHI1xY42Bsp","timings":{"cache_n":0,"prompt_n":18,"prompt_ms":217.517,"prompt_per_token_ms":12.084277777777778,"prompt_per_second":82.75215270530579,"predicted_n":114,"predicted_ms":3370.287,"predicted_per_token_ms":29.82554867256637,"predicted_per_second":33.52830189239077}}'
         headers:
             Content-Length:
-                - "1468"
+                - "1165"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.736s
+        duration: 3.643s

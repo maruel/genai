@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1268
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to \"say hello\" and use \"only one word.\"\n2.  **Determine the Goal:** The output must be a single word that functions as a greeting or acknowledgement.\n3.  **Brainstorm Single-Word Greetings:**\n    *   Hi\n    *   Hello (The requested action, but it is one word)\n    *   Hey\n    *   Greetings\n    *   Howdy\n4.  **Select the Best/Most Direct Option:** \"Hello\" is the most direct fulfillment of the instruction.\n5.  **Final Output Generation:** (Select the chosen word.)"}}],"created":1796433774,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":147,"prompt_tokens":24,"total_tokens":171,"prompt_tokens_details":{"cached_tokens":19}},"id":"chatcmpl-EqrHzlPorHRIifGEJmHtPVvckmuspe2B","timings":{"cache_n":19,"prompt_n":5,"prompt_ms":41.926,"prompt_per_token_ms":8.385200000000001,"prompt_per_second":119.25773982731478,"predicted_n":147,"predicted_ms":2186.865,"predicted_per_token_ms":14.978527397260272,"predicted_per_second":66.7622372665894,"draft_n":50,"draft_n_accepted":50}}'
+        content_length: 1361
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to \"say hello\" and use \"only one word.\"\n2.  **Determine the Goal:** The output must be a single word that serves as a greeting or equivalent to \"hello.\"\n3.  **Generate Options (Single Word Greetings):**\n    *   Hello (Explicitly requested, but often the target of the constraint)\n    *   Hi\n    *   Hey\n    *   Greetings\n    *   Howdy\n4.  **Select the Best Option:** \"Hello\" is the most direct fulfillment of the request. \"Hi\" or \"Hey\" are also valid, but \"Hello\" is the most formal and standard.\n5.  **Final Output Construction:** (The chosen word.)"}}],"created":1798043139,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":171,"prompt_tokens":24,"total_tokens":195,"prompt_tokens_details":{"cached_tokens":19}},"id":"chatcmpl-HKCEuUld5KCeCvECCQyGxl6e3roGZUf7","timings":{"cache_n":19,"prompt_n":5,"prompt_ms":89.935,"prompt_per_token_ms":17.987000000000002,"prompt_per_second":55.59570801134153,"predicted_n":171,"predicted_ms":7932.12,"predicted_per_token_ms":46.65952941176471,"predicted_per_second":21.43184924080826,"draft_n":114,"draft_n_accepted":14}}'
         headers:
             Content-Length:
-                - "1268"
+                - "1361"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.241s
+        duration: 8.062s

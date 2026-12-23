@@ -1510,11 +1510,9 @@ func TestClient(t *testing.T) {
 					t.Fatal(err)
 				}
 				internaltest.CleanupCloser(t, c)
-				req := llamacpp.SystemOneRequest{State: genai.Text("state")}
-				qs := genai.Questions{"q": {Type: genai.QuestionScore, Instructions: genai.Text("rate"), Score: []genai.DecisionContent{genai.Text("only")}}}
-				req.Questions = qs
+				req := llamacpp.SystemOneRequest{State: genai.Text("state"), Questions: q, Images: []string{"https://example.com/image.png"}}
 				err = c.SystemOneRaw(t.Context(), &req, &llamacpp.SystemOneResponse{})
-				if err == nil || !strings.Contains(err.Error(), "2 to 10 levels are required") {
+				if err == nil || !strings.Contains(err.Error(), "must be an inline image data URL") {
 					t.Fatalf("missing native boundary limit: %v", err)
 				}
 			})
@@ -1565,17 +1563,15 @@ func TestClient(t *testing.T) {
 
 			for _, tc := range []struct {
 				name, body string
-				status     int
 			}{
-				{"missing answers", `{"model":"kev","answers":{},"usage":{"input_tokens":1,"output_tokens":0}}`, 200},
-				{"wrong answer type", `{"model":"kev","answers":{"billing":{"type":"choice","choice":"billing"}},"usage":{"input_tokens":1,"output_tokens":0}}`, 200},
+				{"missing answers", `{"model":"kev","answers":{},"usage":{"input_tokens":1,"output_tokens":0}}`},
+				{"wrong answer type", `{"model":"kev","answers":{"billing":{"type":"choice","choice":"billing"}},"usage":{"input_tokens":1,"output_tokens":0}}`},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					t.Parallel()
 
 					srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 						w.Header().Set("Content-Type", "application/json")
-						w.WriteHeader(tc.status)
 						if _, err := w.Write([]byte(tc.body)); err != nil {
 							t.Error(err)
 						}
@@ -1585,15 +1581,8 @@ func TestClient(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					_, err = c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: q})
-					if err == nil {
+					if _, err = c.SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: q}); err == nil {
 						t.Fatal("expected an error")
-					}
-					if tc.status == 501 {
-						var api *llamacpp.ErrorResponse
-						if !errors.As(err, &api) || api.ErrorVal.Code != 501 {
-							t.Errorf("unexpected error: %v", err)
-						}
 					}
 				})
 			}
@@ -1804,7 +1793,7 @@ func startServerTest(t testing.TB, ctx context.Context, exe, model, apiKey strin
 			"--parallel", "4",
 			"--kv-unified",
 		)
-		// TODO: llama-server v1.0.0 (b12359) segfaults while decoding
+		// TODO: llama-server v1.2.0 (b13368) segfaults while decoding
 		// a Voxtral Realtime transcription session when speculative decoding
 		// is on; the same session passes without --spec-default. Drop the
 		// exception once a release fixes it.
@@ -1815,6 +1804,11 @@ func startServerTest(t testing.TB, ctx context.Context, exe, model, apiKey strin
 		// The audio fixtures are short enough to transcribe within this limit.
 		if strings.HasPrefix(model, "ggml-org/Qwen3-ASR-") {
 			extraArgs = append(extraArgs, "--n-predict", "512")
+		}
+		// LFM3-Audio's reasoning can loop until the context is full, which records
+		// a 10 MB stream. Its other answers take at most about 1300 tokens.
+		if strings.HasPrefix(model, "LiquidAI/LFM3-Audio-") {
+			extraArgs = append(extraArgs, "--n-predict", "4096")
 		}
 	}
 	// Allocate an ephemeral port to avoid dual-stack conflicts when running

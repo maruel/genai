@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1045
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":3}"},"id":"vUUPBdnZpjbMJ26SPMPdd4oIq2Ukg09E"},{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":7}"},"id":"6Bop1nCevHWjaE0FI1iyG9nGuWKNCCNV"},{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":11}"},"id":"QBRMqNj1zd7FGXdXwLymJbn2fvryif36"}]}}],"created":1796433407,"model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":54,"prompt_tokens":156,"total_tokens":210,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-l4QHQRAojVeJFrhpC38bXpG9rzCkN9IW","timings":{"cache_n":0,"prompt_n":156,"prompt_ms":412.251,"prompt_per_token_ms":2.6426346153846154,"prompt_per_second":378.4102403632739,"predicted_n":54,"predicted_ms":815.129,"predicted_per_token_ms":15.37979245283019,"predicted_per_second":65.02038327675743}}'
+        content_length: 1047
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","tool_calls":[{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":3}"},"id":"MvMRj2n6InidY3Gih6r0P866zvK8Nw6N"},{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":7}"},"id":"JpacXoDXwEKUQrVctQpVBQm6POOgyrsI"},{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":11}"},"id":"SY0w4TJFyxWK2rOxqOUbyHu1CWiBC1hE"}]}}],"created":1798042850,"model":"LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":54,"prompt_tokens":156,"total_tokens":210,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-2g5N8cbSkBfEkRLw63yw8ByVRDvF0l6v","timings":{"cache_n":0,"prompt_n":156,"prompt_ms":792.037,"prompt_per_token_ms":5.077160256410257,"prompt_per_second":196.96049553240567,"predicted_n":54,"predicted_ms":1588.594,"predicted_per_token_ms":29.973471698113208,"predicted_per_second":33.36283531223208}}'
         headers:
             Content-Length:
-                - "1045"
+                - "1047"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.277s
+        duration: 2.407s

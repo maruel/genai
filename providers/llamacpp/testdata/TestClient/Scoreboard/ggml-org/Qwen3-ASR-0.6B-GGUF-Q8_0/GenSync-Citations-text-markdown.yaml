@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 752
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is Quack. The Big Canard Statue is located in Quack.","reasoning_content":"language None"}}],"created":1796434273,"model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":25,"prompt_tokens":43,"total_tokens":68,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-fhPMIGZHeJ9eZogoevSlr176p603oCpg","timings":{"cache_n":0,"prompt_n":43,"prompt_ms":45.117,"prompt_per_token_ms":1.0492325581395348,"prompt_per_second":953.0775539153757,"predicted_n":25,"predicted_ms":219.186,"predicted_per_token_ms":9.13275,"predicted_per_second":109.49604445539404}}'
+        content_length: 719
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is Quack.","reasoning_content":"language None"}}],"created":1798041843,"model":"ggml-org/Qwen3-ASR-0.6B-GGUF:Q8_0","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":14,"prompt_tokens":43,"total_tokens":57,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-8ok50uHaAV3qIE1bVmYpMjZOGGMUEYUL","timings":{"cache_n":0,"prompt_n":43,"prompt_ms":137.191,"prompt_per_token_ms":3.1904883720930233,"prompt_per_second":313.43163910169034,"predicted_n":14,"predicted_ms":248.069,"predicted_per_token_ms":19.08223076923077,"predicted_per_second":52.4047744780686}}'
         headers:
             Content-Length:
-                - "752"
+                - "719"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 265ms
+        duration: 386ms

@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 943
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is **Quack**. \n\nThis is a playful, fictional scenario where the city itself is named after the state it belongs to (Quackiland), and the capital city shares the same name as the state. The Big Canard Statue being located in Quack further reinforces this connection."}}],"created":1796433654,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":67,"prompt_tokens":42,"total_tokens":109,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-3zhIekf0I6caRGf3PK78LTxOiHnFlXiR","timings":{"cache_n":0,"prompt_n":42,"prompt_ms":128.792,"prompt_per_token_ms":3.0664761904761906,"prompt_per_second":326.10721162805146,"predicted_n":67,"predicted_ms":1040.445,"predicted_per_token_ms":15.764318181818181,"predicted_per_second":63.43439585946398}}'
+        content_length: 1019
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The capital of Quackiland is **Quack**. \n\nHere''s why:\n\n* The first sentence explicitly states: \"The capital of Quackiland is Quack.\"\n* The second sentence provides additional information about a statue located in Quack, but doesn''t contradict the first statement.\n\nTherefore, the answer is straightforwardly given in the first sentence."}}],"created":1798043112,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":71,"prompt_tokens":42,"total_tokens":113,"prompt_tokens_details":{"cached_tokens":38}},"id":"chatcmpl-IAMDoRjFCfspYT8lZ3cyAcTSjvkZr2tU","timings":{"cache_n":38,"prompt_n":4,"prompt_ms":63.103,"prompt_per_token_ms":15.77575,"prompt_per_second":63.38842844238784,"predicted_n":71,"predicted_ms":2173.999,"predicted_per_token_ms":31.057128571428567,"predicted_per_second":32.19872686233987,"draft_n":64,"draft_n_accepted":17}}'
         headers:
             Content-Length:
-                - "943"
+                - "1019"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.177s
+        duration: 2.272s

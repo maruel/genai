@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1602
-        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user wants me to check the status and reference for three specific tasks: 3, 7, and 11. They said \"start the checks together if possible,\" which implies they want all three checked in one go rather than sequentially. I can use the task_status tool for each task ID, but since the tool only accepts a single task_id at a time, I need to make separate calls. However, the user''s request is to start them together, so I''ll initiate all three checks now. The response should be terse and natural, just confirming the actions taken.","tool_calls":[{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":3}"},"id":"1vOkGRxRNEziAgFYvmjfHzBMoaDsXpLr"},{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":7}"},"id":"8fjcKh9iJ3PHdpoD74HvqJY12IV7SXaf"},{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":11}"},"id":"I4yo9ScmHgljNMfhzq5wVGIVRqwL92Wq"}]}}],"created":1796433714,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":172,"prompt_tokens":155,"total_tokens":327,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-ccoPydg21pQjsoYW5nyQ0vrMv3kGj05m","timings":{"cache_n":0,"prompt_n":155,"prompt_ms":396.938,"prompt_per_token_ms":2.560890322580645,"prompt_per_second":390.4891947860875,"predicted_n":172,"predicted_ms":2221.201,"predicted_per_token_ms":12.989479532163744,"predicted_per_second":76.98537863074976}}'
+        content_length: 1627
+        body: '{"choices":[{"finish_reason":"tool_calls","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user wants me to check the status and reference for three specific tasks: 3, 7, and 11. They said \"start the checks together if possible,\" which implies they want all three checked in one go rather than sequentially. I have a tool called `task_status` that can read a task''s current status and reference given its ID. Since each call is independent, I can issue them all at once to get the information for tasks 3, 7, and 11 simultaneously. This will give me the data needed to answer the user''s request efficiently.","tool_calls":[{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":3}"},"id":"PT0bqfgJW7WnruCF5OQaxOfH1mw9LdMS"},{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":7}"},"id":"lYZo0o2BeWk7DtrHiPfax1L0P1q7nbcf"},{"type":"function","function":{"name":"task_status","arguments":"{\"task_id\":11}"},"id":"bEIJeYq2IkdLDcNxqRb89pJZ9Yu8Yo3q"}]}}],"created":1798042999,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":172,"prompt_tokens":155,"total_tokens":327,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-zKCdnLGcGjf4Zbyb07ZBycAev7aF2SD4","timings":{"cache_n":0,"prompt_n":155,"prompt_ms":521.409,"prompt_per_token_ms":3.3639290322580644,"prompt_per_second":297.27143183182494,"predicted_n":172,"predicted_ms":3801.78,"predicted_per_token_ms":22.23263157894737,"predicted_per_second":44.97893092183135,"draft_n":192,"draft_n_accepted":86}}'
         headers:
             Content-Length:
-                - "1602"
+                - "1627"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 2.628s
+        duration: 4.35s

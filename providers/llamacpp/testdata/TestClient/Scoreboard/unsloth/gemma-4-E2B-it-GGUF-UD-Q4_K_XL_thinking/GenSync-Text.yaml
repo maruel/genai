@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1451
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to say \"hello\" but use *only one word*.\n2.  **Determine the Goal:** The output must be a single word that functions as a greeting or acknowledgement of \"hello.\"\n3.  **Identify Candidate Words:**\n    *   Hi (Common, single word)\n    *   Hello (The requested word itself)\n    *   Greetings (Single word, but a formality)\n    *   Hey (Informal, single word)\n    *   Salutations (Single word, formal)\n4.  **Select the Best/Most Direct Answer:** Since the prompt is a direct instruction (\"Say hello. Use only one word.\"), using the word \"Hello\" or \"Hi\" is the most literal fulfillment. \"Hello\" is the most direct match.\n\n5.  **Final Output Generation:** Hello. (Or Hi, but Hello is safer)."}}],"created":1796433772,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":203,"prompt_tokens":24,"total_tokens":227,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-Sfgc7r0XVtEYmSHUPE7PvXBmnmp2p0DB","timings":{"cache_n":0,"prompt_n":24,"prompt_ms":117.795,"prompt_per_token_ms":4.908125,"prompt_per_second":203.74379218133197,"predicted_n":203,"predicted_ms":4187.027,"predicted_per_token_ms":20.727856435643563,"predicted_per_second":48.24425541082013}}'
+        content_length: 1325
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to say \"hello\" but restrict the response to exactly one word.\n2.  **Determine the Goal:** The goal is to greet or acknowledge the user in a single word.\n3.  **Evaluate Options for \"Hello\":**\n    *   \"Hello\" (meets the requirement of one word).\n    *   \"Hi\" (meets the requirement).\n    *   \"Greetings\" (meets the requirement).\n    *   \"Hello\" is the most direct fulfillment of the prompt''s implied meaning.\n4.  **Select the Best Response:** \"Hello\" is the simplest and most accurate answer.\n5.  **Final Output Generation:** (Output the chosen word)."}}],"created":1798043130,"model":"unsloth/gemma-4-E2B-it-GGUF:UD-Q4_K_XL","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":166,"prompt_tokens":24,"total_tokens":190,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-1gqQpWrUKo87pn82LvXjWq5R2TtzQTSk","timings":{"cache_n":0,"prompt_n":24,"prompt_ms":169.534,"prompt_per_token_ms":7.063916666666667,"prompt_per_second":141.56452393030307,"predicted_n":166,"predicted_ms":7729.734,"predicted_per_token_ms":46.84687272727273,"predicted_per_second":21.346142053529913}}'
         headers:
             Content-Length:
-                - "1451"
+                - "1325"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 4.307s
+        duration: 7.903s

@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 1225
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"We need to respond: \"Use only one word.\" The user says: \"Use only one word.\" They want a greeting: \"Hello.\" But they want only one word. So we must respond with a single word. Possibly \"Hello\". That''s one word. Or \"Hi\". But they said \"Use only one word.\" So we must respond with exactly one word. The user said \"Use only one word.\" So we must comply. The content: \"Use only one word.\" The user wants a greeting. So we can respond with \"Hello\". That''s one word. That satisfies. There''s no other requirement. So answer: \"Hello\"."}}],"created":1796433362,"model":"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":142,"prompt_tokens":17,"total_tokens":159,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-vKZzI3hZUNWbggXTxd1qjbhJzG5Zw2m0","timings":{"cache_n":0,"prompt_n":17,"prompt_ms":86.579,"prompt_per_token_ms":5.092882352941176,"prompt_per_second":196.352464223426,"predicted_n":142,"predicted_ms":1568.641,"predicted_per_token_ms":11.125113475177306,"predicted_per_second":89.88672360342487}}'
+        content_length: 1833
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"Hello","reasoning_content":"We need to respond with \"Hello\" but the instruction: \"Use only one word.\" So we must respond with exactly one word. The user said: \"Use only one word.\" So we must respond with a single word. The question: \"Use only one word.\" The user says: \"Hello. Use only one word.\"\n\nWe need to interpret: The user wants a greeting, but they specifically say \"Use only one word.\" So we must respond with exactly one word. The appropriate greeting could be \"Hello\". That''s one word. So we can just answer \"Hello\". That''s one word. So answer: \"Hello\". Ensure it''s exactly one word, no extra spaces or punctuation? The instruction \"Use only one word.\" It might allow punctuation? It says \"only one word\". Possibly we can include a period? That would be \"Hello.\" which is a word plus punctuation. But the instruction might be strict: only one word, no punctuation. The user wrote \"Hello. Use only one word.\" The period is part of the user''s message, not necessarily part of the answer. The instruction is to respond with only one word. So we should respond with \"Hello\". No period. So answer: \"Hello\". That''s one word. Let''s produce that."}}],"created":1798041897,"model":"LiquidAI/LFM3-Audio-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":271,"prompt_tokens":17,"total_tokens":288,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-B3itBEQXZedNU1ejHHy7dXld7F4bcbQ9","timings":{"cache_n":0,"prompt_n":17,"prompt_ms":374.225,"prompt_per_token_ms":22.01323529411765,"prompt_per_second":45.42721624691028,"predicted_n":271,"predicted_ms":8539.549,"predicted_per_token_ms":31.627959259259264,"predicted_per_second":31.61759479335501}}'
         headers:
             Content-Length:
-                - "1225"
+                - "1833"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 1.656s
+        duration: 8.942s

@@ -19,11 +19,11 @@ interactions:
         proto: HTTP/1.1
         proto_major: 1
         proto_minor: 1
-        content_length: 721
-        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user asks: \"Talk about Canada in great details. Start with: Canada "}}],"created":1796433683,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b12977-1579b0254","object":"chat.completion","usage":{"completion_tokens":17,"prompt_tokens":22,"total_tokens":39,"prompt_tokens_details":{"cached_tokens":18}},"id":"chatcmpl-HRcqm7PKjIqCJAKkStYP8pET53JDvx1U","timings":{"cache_n":18,"prompt_n":4,"prompt_ms":23.33,"prompt_per_token_ms":5.8325,"prompt_per_second":171.45306472353195,"predicted_n":17,"predicted_ms":198.778,"predicted_per_token_ms":12.423625,"predicted_per_second":80.49180492811077}}'
+        content_length: 722
+        body: '{"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"","reasoning_content":"The user asks: \"Talk about Canada in great details. Start with: Canada "}}],"created":1798042938,"model":"LiquidAI/LFM3-VL-2B-GGUF:Q4_K_M","system_fingerprint":"b13368-7b923e60a","object":"chat.completion","usage":{"completion_tokens":17,"prompt_tokens":22,"total_tokens":39,"prompt_tokens_details":{"cached_tokens":18}},"id":"chatcmpl-qpc5ywtKyLwtyZ3yFzdqNXG5iPStxfUB","timings":{"cache_n":18,"prompt_n":4,"prompt_ms":53.542,"prompt_per_token_ms":13.3855,"prompt_per_second":74.7077060998842,"predicted_n":17,"predicted_ms":438.767,"predicted_per_token_ms":27.4229375,"predicted_per_second":36.46582354643809}}'
         headers:
             Content-Length:
-                - "721"
+                - "722"
             Content-Type:
                 - application/json; charset=utf-8
             Keep-Alive:
@@ -32,4 +32,4 @@ interactions:
                 - llama.cpp
         status: 200 OK
         code: 200
-        duration: 231ms
+        duration: 517ms

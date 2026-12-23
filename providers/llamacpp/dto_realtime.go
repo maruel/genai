@@ -4,8 +4,8 @@
 
 // llama.cpp realtime wire types for the OpenAI-compatible conversation protocol.
 //
-// Modeled from llama.cpp v1.1.1 tools/server/server-realtime.cpp at commit
-// 1579b02545274244eb159d204218d8dfab37baf0. The types cover server events and the client commands the session
+// Modeled from llama.cpp v1.2.0 tools/server/server-realtime.cpp at commit
+// 7b923e60af99239b876f33c192b736623ab573cf. The types cover server events and the client commands the session
 // runtime uses.
 
 package llamacpp

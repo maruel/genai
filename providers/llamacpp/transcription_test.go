@@ -21,7 +21,7 @@ import (
 )
 
 // The transcription acknowledgement is distinct from a conversational session.
-// Source: ggml-org/llama.cpp v1.1.1, 1579b02545274244eb159d204218d8dfab37baf0,
+// Source: ggml-org/llama.cpp v1.2.0, 7b923e60af99239b876f33c192b736623ab573cf,
 // tools/server/server-realtime.cpp, realtime_conversation::session_json.
 // ID/model are representative dynamic values; all native keys are retained.
 const nativeTranscriptionSession = `{"type":"session.created","session":{"id":"sess_native","object":"realtime.transcription_session","type":"transcription","audio":{"input":{"format":{"type":"audio/pcm","rate":16000},"transcription":{"model":"native-asr","language":null,"prompt":""},"turn_detection":null}}}}`

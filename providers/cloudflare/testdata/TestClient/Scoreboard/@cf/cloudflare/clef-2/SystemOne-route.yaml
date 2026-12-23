@@ -1,0 +1,44 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 276
+        host: api.cloudflare.com
+        body: |
+            {"model":"clef-2","state":"I was charged twice for my order. Please refund the duplicate charge today.","questions":{"route":{"type":"choice","instructions":"Which team should handle the request?","criteria":{"billing":"Charges and refunds","support":"Technical problems"}}}}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/run/@cf/cloudflare/clef-2
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"result":{"model":"clef-2","answers":{"route":{"type":"choice","choice":"billing","probabilities":{"billing":0.9949,"support":0.0051},"confidence":0.9796}},"usage":{"input_tokens":145,"output_tokens":0}},"success":true,"errors":[],"messages":[]}'
+        headers:
+            Api-Version:
+                - 2026-10-01.epoch
+            Cache-Control:
+                - no-store
+            Cf-Ai-Neurons:
+                - "3.16"
+            Cf-Ai-Req-Id:
+                - 610d4506-729c-42db-b7c4-a350fbc07d3f
+            Cf-Auditlog-Id:
+                - 01a2a39e-0843-799d-a7c0-b469378d6f64
+            Cf-Ray:
+                - a6e88e139f40a269-YUL
+            Content-Type:
+                - application/json
+            Server:
+                - cloudflare
+        status: 200 OK
+        code: 200
+        duration: 109ms

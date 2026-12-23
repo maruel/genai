@@ -59,7 +59,7 @@ func RunSystemOne(ctx context.Context, pf ProviderFactory) (scoreboard.SystemOne
 		if err := res.ValidateQuestions(&req.Questions); err != nil {
 			return false, err
 		}
-		u.Add(&genai.Usage{InputTokens: res.Usage.InputTokens, OutputTokens: res.Usage.OutputTokens, ReasoningTokens: res.Usage.ReasoningTokens, TotalTokens: res.Usage.InputTokens + res.Usage.OutputTokens})
+		u.Add(&genai.Usage{InputTokens: res.Usage.InputTokens, InputCachedTokens: res.Usage.InputCachedTokens, InputCacheWriteTokens: res.Usage.InputCacheWriteTokens, OutputTokens: res.Usage.OutputTokens, ReasoningTokens: res.Usage.ReasoningTokens, TotalTokens: res.Usage.InputTokens + res.Usage.OutputTokens})
 		reporting := scoreboard.False
 		if res.Usage.InputTokens > 0 {
 			reporting = scoreboard.True

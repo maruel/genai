@@ -461,7 +461,6 @@
         "gemini-3.1-pro-preview-customtools",
         "gemini-3.5-flash",
         "gemini-3.8-live",
-        "gemini-decision-2",
         "gemini-embedding-exp",
         "gemini-embedding-exp-03-07",
         "gemini-exp-1206",
@@ -557,6 +556,41 @@
     }
   ],
   "systemone": [
+    {
+      "models": [
+        "gemini-decision-2"
+      ],
+      "sota": true,
+      "good": true,
+      "cheap": true,
+      "in": {
+        "image": {
+          "inline": true,
+          "supportedFormats": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "http",
+      "out": {
+        "decision": {
+          "inline": true
+        }
+      },
+      "SystemOne": {
+        "noul": true,
+        "choice": true,
+        "score": true,
+        "object": true,
+        "array": true,
+        "reportTokenUsage": "true"
+      }
+    },
     {
       "models": [
         "gemini-decision-1"

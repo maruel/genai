@@ -1,5 +1,28 @@
 # Pending genai release notes
 
+- gemini `SystemOne` sends the text of a JSON state document that holds a string.
+  It used to send the quoted JSON literal.
+- llamacpp `ListModels`, and `New` with a model tier, return an error instead of
+  panicking when the server is not a llama-server, such as Ollama.
+- gemini and cloudflare resolve `ModelCheap`, `ModelGood` and `ModelSOTA` to a
+  decision model when combined with
+  `genai.ProviderOptionModalities{genai.ModalityDecision}`. gemini selects the
+  newest decision model for every tier; cloudflare selects CLEF models by price.
+  `gemini-decision-2` and `clef-2` are qualified.
+- cloudflare `Capabilities().SystemOne` is only true for a decision model, and
+  `SystemOne` returns `base.ErrNotSupported` otherwise. To use an explicit model
+  that is not named after CLEF, add
+  `genai.ProviderOptionModalities{genai.ModalityDecision}`.
+- `genai.DecisionUsage` gains `InputCachedTokens` and `InputCacheWriteTokens`.
+  openairesponses reports both and gemini reports cached tokens;
+  `adapters.ProviderUsage` accumulates them.
+- openairesponses answers typed decisions with `SystemOne` through
+  `POST /v1/decisions`. Create the client with
+  `genai.ProviderOptionModalities{genai.ModalityDecision}`; every model tier
+  then selects `gpt-6-luna`, the only supported model. `SystemOne` accepts inline
+  images. When the model refuses some questions, it returns the other answers
+  together with a `*openairesponses.DecisionRefusedError`. `SystemOneRaw` exposes
+  the native request, including conversations and prompt caching.
 - websocketrecord `Recorder.Drained` signals that a client has read every
   replayed message and that nothing more arrives until it sends.
   `smoke.RealtimeReplay` gains `Drained`: a session that implements it must

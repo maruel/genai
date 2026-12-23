@@ -178,8 +178,6 @@
         "@cf/cloudflare/clairic",
         "@cf/cloudflare/clairic-flash",
         "@cf/cloudflare/clef",
-        "@cf/cloudflare/clef-2",
-        "@cf/cloudflare/clef-flash",
         "@cf/cloudflare/clef-omni",
         "@cf/daily-co/phonellm-mini-alpha-2",
         "@cf/deepgram/aura-1",
@@ -278,8 +276,43 @@
   "systemone": [
     {
       "models": [
+        "@cf/cloudflare/clef-2"
+      ],
+      "sota": true,
+      "good": true,
+      "in": {
+        "image": {
+          "inline": true,
+          "supportedFormats": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "http",
+      "out": {
+        "decision": {
+          "inline": true
+        }
+      },
+      "SystemOne": {
+        "noul": true,
+        "choice": true,
+        "score": true,
+        "object": true,
+        "array": true,
+        "reportTokenUsage": "true"
+      }
+    },
+    {
+      "models": [
         "@cf/cloudflare/clef-flash"
       ],
+      "cheap": true,
       "in": {
         "image": {
           "inline": true,

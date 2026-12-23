@@ -2,7 +2,7 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// OpenAI Responses client: conversations, compaction, files, WebSocket, realtime, GPT-Live, embeddings
+// OpenAI Responses client: conversations, compaction, files, WebSocket, realtime, GPT-Live, embeddings, SystemOne
 
 // Package openairesponses implements a client for the OpenAI Responses API.
 //
@@ -12,6 +12,11 @@
 // use the shared OpenAI GA /v1/realtime implementation, or /v1/live/sessions
 // for GPT-Live models. Shared native types and embedding controls are
 // documented in [openaibase].
+//
+// Typed decisions use [Client.SystemOne] through POST /v1/decisions. Decision
+// models also chat, so pass [genai.ProviderOptionModalities] with
+// [genai.ModalityDecision] to [New]. [Client.SystemOneRaw] exposes the native
+// messages, tool calls, image URLs and prompt caching.
 package openairesponses
 
 // See official client at http://pkg.go.dev/github.com/openai/openai-go/responses
@@ -143,6 +148,10 @@ type Client struct {
 // audio, so chat calls return text, and fail when the output modalities hold
 // audio without text; use [Client.ConnectRealtime] for speech.
 //
+// With [genai.ModalityDecision] in ProviderOptionModalities, [genai.ModelCheap],
+// [genai.ModelGood] and [genai.ModelSOTA] all select gpt-6-luna, the only model
+// that supports decisions, without listing the models.
+//
 // # Documents
 //
 // OpenAI supports many types of documents, listed at
@@ -239,12 +248,12 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		}
 	case len(modalities) == 1:
 		switch modalities[0] {
-		case genai.ModalityAudio, genai.ModalityEmbedding, genai.ModalityImage, genai.ModalityText:
+		case genai.ModalityAudio, genai.ModalityDecision, genai.ModalityEmbedding, genai.ModalityImage, genai.ModalityText:
 		default:
-			return nil, fmt.Errorf("unexpected option Modalities %s, only audio, embedding, image or text are supported", modalities)
+			return nil, fmt.Errorf("unexpected option Modalities %s, only audio, decision, embedding, image or text are supported", modalities)
 		}
 	default:
-		return nil, fmt.Errorf("unexpected option Modalities %s, only audio, embedding, image or text are supported", modalities)
+		return nil, fmt.Errorf("unexpected option Modalities %s, only audio, decision, embedding, image or text are supported", modalities)
 	}
 	baseURL := "https://api.openai.com/v1"
 	if remote != "" {
@@ -303,6 +312,9 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 				if c.impl.Model, err = c.shared.SelectBestImageModel(ctx, model); err != nil {
 					return nil, err
 				}
+				c.impl.OutputModalities = genai.Modalities{mod}
+			case genai.ModalityDecision:
+				c.impl.Model = decisionModel
 				c.impl.OutputModalities = genai.Modalities{mod}
 			case genai.ModalityAudio:
 				return nil, errors.New("OpenAI Responses API does not support audio output as of December 2025; see https://platform.openai.com/docs/guides/audio")
@@ -407,7 +419,66 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 	if c.auth == AuthCodex {
 		return genai.ProviderCapabilities{}
 	}
-	return genai.ProviderCapabilities{Realtime: true, RealtimePeer: true, Embed: true, GenAsync: true}
+	return genai.ProviderCapabilities{Realtime: true, RealtimePeer: true, Embed: true, GenAsync: true,
+		SystemOne: slices.Contains(c.impl.OutputModalities, genai.ModalityDecision),
+	}
+}
+
+// SystemOne implements [genai.Provider] using POST /v1/decisions.
+//
+// It requires a client created with [genai.ModalityDecision]. Docs accepts
+// inline images. Instructions are required; [SystemOneRequest.From] documents how
+// JSON content and noul criteria are sent.
+//
+// The model can refuse some questions and answer the others. SystemOne then
+// returns both the response, without the refused questions, and a
+// [*DecisionRefusedError] that names them.
+func (c *Client) SystemOne(ctx context.Context, in *genai.SystemOneRequest) (*genai.SystemOneResponse, error) {
+	if !c.Capabilities().SystemOne {
+		return nil, &base.ErrNotSupported{Options: []string{"SystemOne"}}
+	}
+	req := SystemOneRequest{Model: c.impl.Model}
+	if err := req.From(in); err != nil {
+		return nil, err
+	}
+	out := SystemOneResponse{}
+	if err := c.SystemOneRaw(ctx, &req, &out); err != nil {
+		return nil, err
+	}
+	res := &genai.SystemOneResponse{}
+	if err := out.To(res); err != nil {
+		refused, ok := errors.AsType[*DecisionRefusedError](err)
+		if !ok {
+			return nil, &internal.BadError{Err: err}
+		}
+		// The refusal only accounts for the questions it names.
+		qs := maps.Clone(in.Questions)
+		for _, name := range refused.Questions {
+			delete(qs, name)
+		}
+		if len(qs) != 0 {
+			if err := res.ValidateQuestions(&qs); err != nil {
+				return nil, &internal.BadError{Err: err}
+			}
+		}
+		return res, refused
+	}
+	if err := res.ValidateQuestions(&in.Questions); err != nil {
+		return nil, &internal.BadError{Err: err}
+	}
+	return res, nil
+}
+
+// SystemOneRaw answers typed questions using the native /v1/decisions endpoint.
+// The request specifies its own model.
+func (c *Client) SystemOneRaw(ctx context.Context, in *SystemOneRequest, out *SystemOneResponse) error {
+	if c.auth == AuthCodex {
+		return &base.ErrNotSupported{}
+	}
+	if err := in.Validate(); err != nil {
+		return err
+	}
+	return c.impl.DoRequest(ctx, http.MethodPost, c.baseURL+"/decisions", in, out)
 }
 
 // GenAsync implements [genai.Provider].

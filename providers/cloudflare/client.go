@@ -10,8 +10,10 @@
 //
 // # Decision inference
 //
-// CLEF and CLEF-Flash use [Client.SystemOne] instead of chat. Select an explicit Workers AI model,
-// such as "@cf/cloudflare/clef" or "@cf/cloudflare/clef-flash", through [genai.ProviderOptionModel].
+// CLEF models use [Client.SystemOne] instead of chat. Select an explicit Workers AI model, such as
+// "@cf/cloudflare/clef-2" or "@cf/cloudflare/clef-flash", through [genai.ProviderOptionModel], or a tier
+// such as [genai.ModelGood] with [genai.ModalityDecision]. [genai.ModelCheap] selects the CLEF model with
+// the lowest input price; the other tiers select the one with the highest, then the newest.
 // SystemOne uses the configured model's full route and its final path component as the body selector.
 //
 // Requests contain text or JSON state, typed questions and optional inline PNG, JPEG or WebP images.
@@ -39,6 +41,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/maruel/roundtrippers"
 
@@ -136,7 +139,11 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		}
 	}
 	mod := genai.Modalities{genai.ModalityText}
-	if strings.HasPrefix(model[strings.LastIndexByte(model, '/')+1:], "clef") {
+	switch {
+	case strings.HasPrefix(model[strings.LastIndexByte(model, '/')+1:], "clef"):
+		mod = genai.Modalities{genai.ModalityDecision}
+	case model != "" && slices.Equal(modalities, genai.Modalities{genai.ModalityDecision}):
+		// A tier, or a decision model whose name is unknown to this client.
 		mod = genai.Modalities{genai.ModalityDecision}
 	}
 	if len(modalities) != 0 && !slices.Equal(modalities, mod) {
@@ -175,7 +182,12 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		case "":
 			c.impl.OutputModalities = modalities
 		case string(genai.ModelCheap), string(genai.ModelGood), string(genai.ModelSOTA):
-			if c.impl.Model, err = c.selectBestTextModel(ctx, model); err != nil {
+			if slices.Contains(mod, genai.ModalityDecision) {
+				c.impl.Model, err = c.selectBestDecisionModel(ctx, model)
+			} else {
+				c.impl.Model, err = c.selectBestTextModel(ctx, model)
+			}
+			if err != nil {
 				return nil, err
 			}
 			// Important: the model must not be path escaped!
@@ -272,18 +284,18 @@ func (c *Client) SystemOneRaw(ctx context.Context, in *SystemOneRequest, out *Sy
 
 // Capabilities implements [genai.Provider].
 func (c *Client) Capabilities() genai.ProviderCapabilities {
-	return genai.ProviderCapabilities{SystemOne: true}
+	return genai.ProviderCapabilities{SystemOne: slices.Contains(c.impl.OutputModalities, genai.ModalityDecision)}
 }
 
 // SystemOne implements [genai.Provider] using Workers AI's hosted decision API.
+// It requires a CLEF model, or a client created with [genai.ModalityDecision].
 // The configured model is a full Workers AI ID or a short @cf/cloudflare selector.
 // Docs accepts inline PNG, JPEG and WebP images. Other document types are rejected.
 // Each image read is bounded to 4 MiB; the hosted request validator checks formats,
 // dimensions and total size.
 func (c *Client) SystemOne(ctx context.Context, in *genai.SystemOneRequest) (*genai.SystemOneResponse, error) {
-	switch c.impl.Model {
-	case "", string(genai.ModelCheap), string(genai.ModelGood), string(genai.ModelSOTA):
-		return nil, errors.New("SystemOne requires an explicit Workers AI model, not a chat tier alias")
+	if !c.Capabilities().SystemOne {
+		return nil, &base.ErrNotSupported{Options: []string{"SystemOne"}}
 	}
 	req := SystemOneRequest{Model: c.impl.Model}
 	if err := req.From(in); err != nil {
@@ -373,6 +385,44 @@ func systemOneURL(accountID string, parts ...string) string {
 }
 
 var _ genai.Provider = &Client{}
+
+// selectBestDecisionModel selects a CLEF model by input price: the lowest for cheap, else the highest.
+//
+// The newest model wins between equal prices, since a new version keeps the price of the one it replaces.
+func (c *Client) selectBestDecisionModel(ctx context.Context, preference string) (string, error) {
+	mdls, err := c.ListModels(ctx)
+	if err != nil {
+		return "", fmt.Errorf("failed to automatically select the model: %w", err)
+	}
+	cheap := preference == string(genai.ModelCheap)
+	selectedModel := ""
+	price := 0.
+	var created time.Time
+	for _, mdl := range mdls {
+		m, ok := mdl.(*Model)
+		if !ok {
+			return "", fmt.Errorf("unexpected model type %T", mdl)
+		}
+		in, _ := m.Price()
+		if in == 0 || !strings.HasPrefix(m.Name, "@cf/cloudflare/clef") {
+			continue
+		}
+		t := time.Time(m.CreatedAt)
+		better := in > price
+		if cheap {
+			better = in < price
+		}
+		if selectedModel == "" || better || (in == price && t.After(created)) {
+			selectedModel = m.Name
+			price = in
+			created = t
+		}
+	}
+	if selectedModel == "" {
+		return "", errors.New("failed to find a decision model automatically")
+	}
+	return selectedModel, nil
+}
 
 // selectBestTextModel selects the most appropriate model based on the preference (cheap, good, or SOTA).
 //

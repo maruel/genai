@@ -13,12 +13,12 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"math"
 	"slices"
 	"strings"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/decision"
 )
 
 // SystemOneRequest is the native POST /v1beta/decisions request.
@@ -33,7 +33,7 @@ type SystemOneRequest struct {
 
 // From converts shared decision input, preserving Model.
 //
-// Text state is sent as is; JSON object and array states, and structured
+// Text state is sent as is, including a JSON document that holds a string; JSON object and array states, and structured
 // instructions and criteria, are sent as their JSON text. Inline documents are
 // read with a 20 MiB bound each; audio, images, PDFs and video are supported.
 func (r *SystemOneRequest) From(in *genai.SystemOneRequest) error {
@@ -42,7 +42,7 @@ func (r *SystemOneRequest) From(in *genai.SystemOneRequest) error {
 	if err != nil {
 		return err
 	}
-	s, err := decisionText(state)
+	s, err := decision.Text(state)
 	if err != nil {
 		return fmt.Errorf("state: %w", err)
 	}
@@ -71,31 +71,31 @@ func (r *SystemOneRequest) From(in *genai.SystemOneRequest) error {
 	for _, id := range slices.Sorted(maps.Keys(in.Questions)) {
 		q := in.Questions[id]
 		d := DecisionQuestion{Type: q.Type}
-		if d.Instructions, err = decisionText(q.Instructions); err != nil {
+		if d.Instructions, err = decision.Text(q.Instructions); err != nil {
 			return fmt.Errorf("question %q: instructions: %w", id, err)
 		}
 		switch q.Type {
 		case genai.QuestionNoul:
 			if q.Noul != nil {
 				d.Noul = &DecisionNoulCriteria{}
-				if d.Noul.TrueDescription, err = decisionText(q.Noul.True); err != nil {
+				if d.Noul.TrueDescription, err = decision.Text(q.Noul.True); err != nil {
 					return fmt.Errorf("question %q: criteria true: %w", id, err)
 				}
-				if d.Noul.FalseDescription, err = decisionText(q.Noul.False); err != nil {
+				if d.Noul.FalseDescription, err = decision.Text(q.Noul.False); err != nil {
 					return fmt.Errorf("question %q: criteria false: %w", id, err)
 				}
 			}
 		case genai.QuestionChoice:
 			d.Choice = make(map[string]string, len(q.Choice))
 			for _, k := range slices.Sorted(maps.Keys(q.Choice)) {
-				if d.Choice[k], err = decisionText(q.Choice[k]); err != nil {
+				if d.Choice[k], err = decision.Text(q.Choice[k]); err != nil {
 					return fmt.Errorf("question %q: choice %q: %w", id, k, err)
 				}
 			}
 		case genai.QuestionScore:
 			d.Score = make([]string, len(q.Score))
 			for i, v := range q.Score {
-				if d.Score[i], err = decisionText(v); err != nil {
+				if d.Score[i], err = decision.Text(v); err != nil {
 					return fmt.Errorf("question %q: score level %d: %w", id, i, err)
 				}
 			}
@@ -284,9 +284,10 @@ func (r *SystemOneResponse) To(out *genai.SystemOneResponse) error {
 	*out = genai.SystemOneResponse{
 		Answers: answers,
 		Usage: genai.DecisionUsage{
-			InputTokens:     int64(r.Usage.TotalInputTokens),
-			OutputTokens:    int64(r.Usage.TotalOutputTokens + r.Usage.TotalThoughtTokens),
-			ReasoningTokens: int64(r.Usage.TotalThoughtTokens),
+			InputTokens:       int64(r.Usage.TotalInputTokens),
+			InputCachedTokens: int64(r.Usage.TotalCachedTokens),
+			OutputTokens:      int64(r.Usage.TotalOutputTokens + r.Usage.TotalThoughtTokens),
+			ReasoningTokens:   int64(r.Usage.TotalThoughtTokens),
 		},
 	}
 	return nil
@@ -314,11 +315,11 @@ func (a *DecisionAnswer) Validate() error {
 	default:
 		return fmt.Errorf("unknown type %q", a.Type)
 	}
-	if !validProbability(a.Noul) || !validProbability(a.Confidence) || math.IsNaN(a.Score) || math.IsInf(a.Score, 0) || a.Score < 0 {
+	if !decision.ValidProbability(a.Noul) || !decision.ValidProbability(a.Confidence) || a.Score < 0 {
 		return errors.New("invalid probability, confidence or score")
 	}
 	for _, k := range slices.Sorted(maps.Keys(a.Probabilities)) {
-		if !validProbability(a.Probabilities[k]) {
+		if !decision.ValidProbability(a.Probabilities[k]) {
 			return fmt.Errorf("invalid probability for %q", k)
 		}
 	}
@@ -348,22 +349,4 @@ type decisionQuestionJSON[T any] struct {
 	Type         genai.QuestionType `json:"type"`
 	Instructions string             `json:"instructions"`
 	Criteria     T                  `json:"criteria,omitzero"`
-}
-
-// decisionText encodes shared decision content as the API's text: a Text
-// value as is, other content as its JSON text, nil as the empty string.
-func decisionText(c genai.DecisionContent) (string, error) {
-	switch v := c.(type) {
-	case nil:
-		return "", nil
-	case genai.Text:
-		return string(v), nil
-	default:
-		b, err := json.Marshal(v, internal.JSONMarshalOptions)
-		return string(b), err
-	}
-}
-
-func validProbability(p float64) bool {
-	return !math.IsNaN(p) && !math.IsInf(p, 0) && p >= 0 && p <= 1
 }

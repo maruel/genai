@@ -71,37 +71,37 @@ The [scoreboard](#scoreboard) lists what each provider and model supports, measu
 
 ## Scoreboard
 
-| Provider                                   | 🌐   | Mode                                      | ➛In        | Out➛    | Tool     | JSON | Batch | File | Cite | Text | Probs | Limits | Usage | Finish |
-| ------------------------------------------ | ---- | ----------------------------------------- | ---------- | ------- | -------- | ---- | ----- | ---- | ---- | ---- | ----- | ------ | ----- | ------ |
-| [alibaba](docs/alibaba.md)                 | 🇨🇳   | Realtime, Sync, Stream🧠                   | 🎤💬📸     | 🎤💬    | ✅🪨🕸️🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| [anthropic](docs/anthropic.md)             | 🇺🇸   | Sync, Stream🧠                             | 💬📄📸     | 💬      | ✅🕸️     | 📐[]  | ✅    | ❌   | ✅   | 📏🛑   | ❌    | ✅     | ✅    | ✅     |
-| [antigravity](docs/antigravity.md)         | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬      | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ✅     |
-| [baseten](docs/baseten.md)                 | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬      | ✅🪨🔀   | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| [bfl](docs/bfl.md)                         | 🇩🇪   | Sync                                      | 💬         | 📸      | ❌       | ❌   | ✅    | ❌   | ❌   | 🌱   | ❌    | ✅     | ❌    | ❌     |
-| [cerebras](docs/cerebras.md)               | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬      | ✅🪨     | ✅   | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ✅     | ✅    | ✅     |
-| [claudecode](docs/claudecode.md)           | 🇺🇸   | Sync, Stream🧠                             | 💬📄📸     | 💬      | 🕸️       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅💲   | ✅     |
-| [cloudflare](docs/cloudflare.md)           | 🇺🇸   | SystemOne, Sync, Stream                   | 💬📸       | 🎯💬     | 💨       | ✅[] | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
-| [codex](docs/codex.md)                     | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬      | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ✅     |
-| [cohere](docs/cohere.md)                   | 🇨🇦   | Sync, Stream🧠                             | 💬         | 💬      | 💨🪨     | ✅   | ❌    | ❌   | ✅   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| [deepseek](docs/deepseek.md)               | 🇨🇳   | Sync, Stream🧠                             | 💬📸       | 💬      | ✅🪨     | ☁️   | ❌    | ❌   | ❌   | 📏🛑   | ✅    | ❌     | ✅    | ✅     |
-| [dsh](docs/dsh.md)                         | 🇨🇳   | Sync, Stream🧠                             | 💬📄📸     | 💬      | 🕸️       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ❌    | ✅     |
-| [gemini](docs/gemini.md)                   | 🇺🇸   | Embed, SystemOne, Realtime, Sync, Stream🧠 | 🎤🎥💬📄📸 | 🎤🎯💬🧬  | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
-| [groq](docs/groq.md)                       | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬      | ✅🪨🕸️🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ✅     | ✅    | ✅     |
-| [huggingface](docs/huggingface.md)         | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬      | ✅🪨🔀   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ✅     | ✅    | ✅     |
-| [llamacpp](docs/llamacpp.md)               | 🏠   | Embed, SystemOne, Realtime, Sync, Stream🧠 | 🎤🎥💬📸   | 🎤🎯💬🧬  | ✅🪨🔀   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| [mistral](docs/mistral.md)                 | 🇫🇷   | Realtime, Sync, Stream🧠                   | 🎤💬📄📸   | 💬      | ✅🪨     | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ✅     | ✅    | ✅     |
-| [moss](docs/moss.md)                       | 🇨🇳   | Realtime                                  | 🎤💬       | 🎤      | ✅       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ❌    | ❌     |
-| [ollama](docs/ollama.md)                   | 🏠   | Embed, SystemOne, Sync, Stream🧠           | 💬📸       | 🎯💬🧬    | ✅🔀     | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
-| [openaichat](docs/openaichat.md)           | 🇺🇸   | Embed, Realtime, Sync, Stream🧠            | 🎤💬📄📸   | 🎤💬📸🧬 | ✅🪨     | ✅   | ✅    | ✅   | ❌   | 🌱📏  | ✅    | ✅     | ✅    | ✅     |
-| [openairesponses](docs/openairesponses.md) | 🇺🇸   | Embed, Realtime, Sync, Stream🧠            | 🎤💬📄📸   | 🎤💬📸🧬 | ✅🪨🕸️   | ✅   | ✅    | ❌   | ❌   | ❌   | ❌    | ✅     | ✅    | ✅     |
-| [opencode](docs/opencode.md)               | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬      | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅💲   | ✅     |
-| [openrouter](docs/openrouter.md)           | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬      | ✅🪨🔀   | ☁️[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅💲   | ✅     |
-| [pi](docs/pi.md)                           | 🇦🇹   | Sync, Stream🧠                             | 💬📸       | 💬      | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅💲   | ✅     |
-| [pollinations](docs/pollinations.md)       | 🇩🇪   | Sync, Stream🧠                             | 💬📄📸     | 💬📸    | ✅🪨     | ☁️   | ❌    | ❌   | ❌   | 🌱   | ❌    | ❌     | ✅    | ✅     |
-| [togetherai](docs/togetherai.md)           | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬📸    | ✅🪨     | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅    | ✅     |
-| [typesafe](docs/typesafe.md)               | 🇺🇸   | SystemOne                                 | 💬         | 🎯       | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
-| [xiaomi](docs/xiaomi.md)                   | 🇨🇳   | Sync, Stream🧠                             | 🎤🎥💬📸   | 🎤💬    | ✅🪨🔀   | ☁️   | ❌    | ❌   | ❌   | 📏🛑   | ❌    | ❌     | ✅    | ✅     |
-| openaicompatible                           | N/A  | Sync, Stream                              | 💬         | 💬      | ❌       | ❌   | ❌    | ❌   | ❌   | 📏🛑   | ❌    | ❌     | ✅    | ✅     |
+| Provider                                   | 🌐   | Mode                                      | ➛In        | Out➛     | Tool     | JSON | Batch | File | Cite | Text | Probs | Limits | Usage | Finish |
+| ------------------------------------------ | ---- | ----------------------------------------- | ---------- | -------- | -------- | ---- | ----- | ---- | ---- | ---- | ----- | ------ | ----- | ------ |
+| [alibaba](docs/alibaba.md)                 | 🇨🇳   | Realtime, Sync, Stream🧠                   | 🎤💬📸     | 🎤💬     | ✅🪨🕸️🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| [anthropic](docs/anthropic.md)             | 🇺🇸   | Sync, Stream🧠                             | 💬📄📸     | 💬       | ✅🕸️     | 📐[]  | ✅    | ❌   | ✅   | 📏🛑   | ❌    | ✅     | ✅    | ✅     |
+| [antigravity](docs/antigravity.md)         | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬       | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ✅     |
+| [baseten](docs/baseten.md)                 | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬       | ✅🪨🔀   | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| [bfl](docs/bfl.md)                         | 🇩🇪   | Sync                                      | 💬         | 📸       | ❌       | ❌   | ✅    | ❌   | ❌   | 🌱   | ❌    | ✅     | ❌    | ❌     |
+| [cerebras](docs/cerebras.md)               | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬       | ✅🪨     | ✅   | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ✅     | ✅    | ✅     |
+| [claudecode](docs/claudecode.md)           | 🇺🇸   | Sync, Stream🧠                             | 💬📄📸     | 💬       | 🕸️       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅💲   | ✅     |
+| [cloudflare](docs/cloudflare.md)           | 🇺🇸   | SystemOne, Sync, Stream                   | 💬📸       | 🎯💬      | 💨       | ✅[] | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
+| [codex](docs/codex.md)                     | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬       | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ✅     |
+| [cohere](docs/cohere.md)                   | 🇨🇦   | Sync, Stream🧠                             | 💬         | 💬       | 💨🪨     | ✅   | ❌    | ❌   | ✅   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| [deepseek](docs/deepseek.md)               | 🇨🇳   | Sync, Stream🧠                             | 💬📸       | 💬       | ✅🪨     | ☁️   | ❌    | ❌   | ❌   | 📏🛑   | ✅    | ❌     | ✅    | ✅     |
+| [dsh](docs/dsh.md)                         | 🇨🇳   | Sync, Stream🧠                             | 💬📄📸     | 💬       | 🕸️       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ❌    | ✅     |
+| [gemini](docs/gemini.md)                   | 🇺🇸   | Embed, SystemOne, Realtime, Sync, Stream🧠 | 🎤🎥💬📄📸 | 🎤🎯💬🧬   | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
+| [groq](docs/groq.md)                       | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬       | ✅🪨🕸️🔀 | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ✅     | ✅    | ✅     |
+| [huggingface](docs/huggingface.md)         | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬       | ✅🪨🔀   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ✅     | ✅    | ✅     |
+| [llamacpp](docs/llamacpp.md)               | 🏠   | Embed, SystemOne, Realtime, Sync, Stream🧠 | 🎤🎥💬📸   | 🎤🎯💬🧬   | ✅🪨🔀   | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| [mistral](docs/mistral.md)                 | 🇫🇷   | Realtime, Sync, Stream🧠                   | 🎤💬📄📸   | 💬       | ✅🪨     | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ✅     | ✅    | ✅     |
+| [moss](docs/moss.md)                       | 🇨🇳   | Realtime                                  | 🎤💬       | 🎤       | ✅       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ❌    | ❌     |
+| [ollama](docs/ollama.md)                   | 🏠   | Embed, SystemOne, Sync, Stream🧠           | 💬📸       | 🎯💬🧬     | ✅🔀     | ✅[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ✅    | ❌     | ✅    | ✅     |
+| [openaichat](docs/openaichat.md)           | 🇺🇸   | Embed, Realtime, Sync, Stream🧠            | 🎤💬📄📸   | 🎤💬📸🧬  | ✅🪨     | ✅   | ✅    | ✅   | ❌   | 🌱📏  | ✅    | ✅     | ✅    | ✅     |
+| [openairesponses](docs/openairesponses.md) | 🇺🇸   | Embed, SystemOne, Realtime, Sync, Stream🧠 | 🎤💬📄📸   | 🎤🎯💬📸🧬 | ✅🪨🕸️   | ✅   | ✅    | ❌   | ❌   | ❌   | ❌    | ✅     | ✅    | ✅     |
+| [opencode](docs/opencode.md)               | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬       | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅💲   | ✅     |
+| [openrouter](docs/openrouter.md)           | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬       | ✅🪨🔀   | ☁️[] | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅💲   | ✅     |
+| [pi](docs/pi.md)                           | 🇦🇹   | Sync, Stream🧠                             | 💬📸       | 💬       | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅💲   | ✅     |
+| [pollinations](docs/pollinations.md)       | 🇩🇪   | Sync, Stream🧠                             | 💬📄📸     | 💬📸     | ✅🪨     | ☁️   | ❌    | ❌   | ❌   | 🌱   | ❌    | ❌     | ✅    | ✅     |
+| [togetherai](docs/togetherai.md)           | 🇺🇸   | Sync, Stream🧠                             | 💬📸       | 💬📸     | ✅🪨     | ☁️   | ❌    | ❌   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅    | ✅     |
+| [typesafe](docs/typesafe.md)               | 🇺🇸   | SystemOne                                 | 💬         | 🎯        | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
+| [xiaomi](docs/xiaomi.md)                   | 🇨🇳   | Sync, Stream🧠                             | 🎤🎥💬📸   | 🎤💬     | ✅🪨🔀   | ☁️   | ❌    | ❌   | ❌   | 📏🛑   | ❌    | ❌     | ✅    | ✅     |
+| openaicompatible                           | N/A  | Sync, Stream                              | 💬         | 💬       | ❌       | ❌   | ❌    | ❌   | ❌   | 📏🛑   | ❌    | ❌     | ✅    | ✅     |
 
 <details>
 <summary>‼️ Click here for the legend of columns and symbols</summary>
@@ -674,8 +674,9 @@ Set named questions in `genai.Questions`. Read typed answers under the same name
 
 A single inline JSON `Doc` supplies the state when `State` is unset.
 See the [TypeSafe](https://pkg.go.dev/github.com/maruel/genai/providers/typesafe),
-[Cloudflare](https://pkg.go.dev/github.com/maruel/genai/providers/cloudflare), and
-[llama.cpp](https://pkg.go.dev/github.com/maruel/genai/providers/llamacpp) for setup and constraints.
+[Cloudflare](https://pkg.go.dev/github.com/maruel/genai/providers/cloudflare),
+[llama.cpp](https://pkg.go.dev/github.com/maruel/genai/providers/llamacpp), and
+[OpenAI](https://pkg.go.dev/github.com/maruel/genai/providers/openairesponses) for setup and constraints.
 
 Complete examples: [hosted text decisions](examples/txt_to_decisions/main.go),
 [local text decisions](examples/txt_to_decisions_local/main.go), and

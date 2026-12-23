@@ -7,6 +7,7 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `cmd/autofix-weekly-regen/main.go`: autofix-weekly-regen CLI: pi agent repair of weekly model regeneration failures, PR push
 - `cmd/gen-realtimespeech/main.go`: gen-realtimespeech CLI: llama-tts FLAC fixture generation for realtime speech smoke tests
 - `cmd/update-servers/main.go`: update-servers CLI: llama.cpp and ollama release checks, version constant bump, re-recording
+- `decision/decision.go`: decision provider helpers: shared content as text, probability range
 - `get_mimetype.go`: /usr/bin/true; exec /usr/bin/env go run "$0" "$@"
 - `ghrelease/ghrelease.go`: GitHub releases: release lookup, asset download, zip and tar extraction
 - `ghrelease/ghrelease_test.go`: Tests for the ghrelease package.

@@ -17,6 +17,7 @@ import (
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/decision"
 )
 
 // SystemOneRequest is Ollama's /v1/systemone request.
@@ -40,12 +41,6 @@ func (r *SystemOneRequest) From(in *genai.SystemOneRequest) error {
 	var images []string
 	for i := range docs {
 		d := docs[i]
-		if err := d.Validate(); err != nil {
-			return fmt.Errorf("document #%d: %w", i, err)
-		}
-		if d.URL != "" || d.Src == nil {
-			return fmt.Errorf("document #%d: must be an inline image", i)
-		}
 		mt, data, err := d.Read(10 * 1024 * 1024)
 		if err != nil {
 			return fmt.Errorf("document #%d: %w", i, err)
@@ -122,11 +117,11 @@ func (r *SystemOneResponse) To(out *genai.SystemOneResponse) error {
 		if a == nil {
 			return fmt.Errorf("answer %q is nil", id)
 		}
-		if math.IsNaN(a.Noul) || a.Noul < 0 || a.Noul > 1 || math.IsNaN(a.Confidence) || a.Confidence < 0 || a.Confidence > 1 || math.IsNaN(a.Score) || math.IsInf(a.Score, 0) {
+		if !decision.ValidProbability(a.Noul) || !decision.ValidProbability(a.Confidence) || math.IsNaN(a.Score) || math.IsInf(a.Score, 0) {
 			return fmt.Errorf("answer %q: invalid probability, confidence or score", id)
 		}
 		for k, p := range a.Probabilities {
-			if math.IsNaN(p) || p < 0 || p > 1 {
+			if !decision.ValidProbability(p) {
 				return fmt.Errorf("answer %q: invalid probability for %q", id, k)
 			}
 		}

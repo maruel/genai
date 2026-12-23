@@ -307,7 +307,7 @@ func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, 
 	return c, err
 }
 
-func clefClient(t *testing.T, model string, h http.HandlerFunc) *cloudflare.Client {
+func clefClient(t *testing.T, model string, h http.HandlerFunc, extra ...genai.ProviderOption) *cloudflare.Client {
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	u, err := url.Parse(srv.URL)
@@ -317,7 +317,7 @@ func clefClient(t *testing.T, model string, h http.HandlerFunc) *cloudflare.Clie
 	opts := []genai.ProviderOption{cloudflare.AccountID("account"), genai.ProviderOptionAPIKey("fake-key"), genai.ProviderOptionModel(model), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
 		return clefTransport{target: u, transport: srv.Client().Transport}
 	})}
-	c, err := cloudflare.New(t.Context(), opts...)
+	c, err := cloudflare.New(t.Context(), append(opts, extra...)...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -401,7 +401,7 @@ func testClientDecisionGeneration(t *testing.T) {
 					if _, err := w.Write([]byte(clefResponse)); err != nil {
 						t.Error(err)
 					}
-				})
+				}, genai.ProviderOptionModalities{genai.ModalityDecision})
 				req := genai.SystemOneRequest{State: genai.Object{"ticket": 42}, Questions: q, Docs: []genai.Doc{{Filename: "image.png", Src: bytes.NewReader(clefPNG(t))}}}
 				res, err := c.SystemOne(t.Context(), &req)
 				if err != nil {

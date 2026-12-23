@@ -65,6 +65,7 @@
 | gpt-image-2.6-sunburst🥇🥈                | Sync      | 💬     | 📸     | ❌     | ❌   | ✅    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | gpt-6-luna🥉                             | Sync🧠     | 💬📄📸 | 💬     | ✅🪨🕸️ | ✅   | ✅    | ❌   | ❌   | ❌   | ❌    | ✅     | ✅    | ✅     |
 | gpt-6-luna🥉                             | Stream🧠   | 💬📄📸 | 💬     | ✅🪨🕸️ | ✅   | ✅    | ❌   | ❌   | ❌   | ❌    | ✅     | ✅    | ✅     |
+| gpt-6-luna🥇🥈🥉                           | SystemOne | 💬📸   | 🎯      | ❌     | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | gpt-image-2.6-flare🥉                    | Sync      | 💬     | 📸     | ❌     | ❌   | ✅    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | gpt-6-luna                              | Sync🧠WS   | 💬📄📸 | 💬     | ✅🪨🕸️ | ✅   | ✅    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ✅     |
 | gpt-6-luna                              | Stream🧠WS | 💬📄📸 | 💬     | ✅🪨🕸️ | ✅   | ✅    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ✅     |
@@ -242,6 +243,7 @@
   it!
 - ?: Queued: not measured yet
 - 💬: Text
+- 🎯: Decision: typed answers returned by SystemOne
 - 🧬: Embedding: text vectors with qualified input order and semantic retrieval
 - WS: Measured over the WebSocket wire instead of HTTP.
 - 📄: PDF: process a PDF as input, possibly with OCR

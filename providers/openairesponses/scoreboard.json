@@ -611,6 +611,44 @@
       }
     }
   ],
+  "systemone": [
+    {
+      "comments": "gpt-6-luna is the only model that /v1/decisions supports, so it holds every tier.",
+      "models": [
+        "gpt-6-luna"
+      ],
+      "sota": true,
+      "good": true,
+      "cheap": true,
+      "in": {
+        "image": {
+          "inline": true,
+          "supportedFormats": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "text": {
+          "inline": true
+        }
+      },
+      "wire": "http",
+      "out": {
+        "decision": {
+          "inline": true
+        }
+      },
+      "SystemOne": {
+        "noul": true,
+        "choice": true,
+        "score": true,
+        "object": true,
+        "array": true,
+        "reportTokenUsage": "true"
+      }
+    }
+  ],
   "realtime": [
     {
       "models": [

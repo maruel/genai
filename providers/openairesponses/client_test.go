@@ -9,6 +9,7 @@ package openairesponses_test
 import (
 	"encoding/json/v2"
 	"errors"
+	"io"
 	"net/http"
 	"path/filepath"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/coder/websocket"
+
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal/internaltest"
@@ -202,7 +204,8 @@ func TestClient(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		scenarios := c.Scoreboard().Models()
+		sb := c.Scoreboard()
+		scenarios := sb.Models()
 		models := make([]scoreboard.Model, 0, len(genaiModels))
 		for _, m := range genaiModels {
 			id := m.GetID()
@@ -228,6 +231,11 @@ func TestClient(t *testing.T) {
 			opts := []genai.ProviderOption{genai.ProviderOptionPreloadedModels(cachedModels)}
 			if model.Model != "" {
 				opts = append(opts, genai.ProviderOptionModel(model.Model))
+			}
+			if !model.Reason && slices.ContainsFunc(sb.SystemOne, func(r scoreboard.SystemOne) bool { return slices.Contains(r.Models, model.Model) }) {
+				// Decisions have no reasoning mode; the reasoning run of the same model
+				// measures chat.
+				opts = append(opts, genai.ProviderOptionModalities{genai.ModalityDecision})
 			}
 			key := internaltest.GetEnv("OPENAI_API_KEY")
 			if key == "" {
@@ -402,6 +410,115 @@ func TestClient(t *testing.T) {
 			return getClientInner(st, func(h http.RoundTripper) http.RoundTripper {
 				return testRecorder.Record(st, h)
 			}, opts...)
+		})
+	})
+
+	t.Run("SystemOne", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
+			c, err := getClientInner(t, func(h http.RoundTripper) http.RoundTripper {
+				return testRecorder.Record(t, h)
+			}, genai.ModelCheap, genai.ProviderOptionModalities{genai.ModalityDecision})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c.ModelID() != "gpt-6-luna" || !c.Capabilities().SystemOne || !slices.Equal(c.OutputModalities(), genai.Modalities{genai.ModalityDecision}) {
+				t.Fatalf("model %q, capabilities %+v, modalities %s", c.ModelID(), c.Capabilities(), c.OutputModalities())
+			}
+			// The two predicates differ only by their criteria, so opposite answers
+			// prove that the model reads them.
+			instructions := genai.Object{"task": "Classify the ticket code.", "question": "Does the code need a review?"}
+			res, err := c.SystemOne(t.Context(), &genai.SystemOneRequest{
+				Docs: []genai.Doc{{Filename: "state.json", Src: strings.NewReader(`{"ticket": {"code": "K7"}}`)}},
+				Questions: genai.Questions{
+					"k": {Type: genai.QuestionNoul, Instructions: instructions, Noul: &genai.NoulCriteria{True: genai.Text("the code starts with K"), False: genai.Text("the code starts with any other letter")}},
+					"z": {Type: genai.QuestionNoul, Instructions: instructions, Noul: &genai.NoulCriteria{True: genai.Text("the code starts with Z"), False: genai.Text("the code starts with any other letter")}},
+					"letter": {Type: genai.QuestionChoice, Instructions: genai.Text("Which letter starts the ticket code?"), Choice: map[string]genai.DecisionContent{
+						"K": nil, "Z": genai.Object{"letter": "Z"},
+					}},
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if k, z := res.Answers["k"].Noul, res.Answers["z"].Noul; k <= 0.5 || z >= 0.5 {
+				t.Errorf("k = %g, z = %g", k, z)
+			}
+			if got := res.Answers["letter"].Choice; got != "K" {
+				t.Errorf("letter = %q", got)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
+			newClient := func(t *testing.T, rt http.RoundTripper, m genai.Modality) genai.Provider {
+				c, err := openairesponses.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel("gpt-6-luna"), genai.ProviderOptionModalities{m}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper { return rt }))
+				if err != nil {
+					t.Fatal(err)
+				}
+				internaltest.CleanupCloser(t, c)
+				return c
+			}
+			noul := &genai.Question{Type: genai.QuestionNoul, Instructions: genai.Text("yes?")}
+			t.Run("chat modality", func(t *testing.T) {
+				t.Parallel()
+
+				_, err := newClient(t, internaltest.NoTransport{T: t}, genai.ModalityText).SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: genai.Questions{"q": noul}})
+				if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
+					t.Fatalf("got %v, want ErrNotSupported", err)
+				}
+			})
+			for _, tc := range []struct {
+				name string
+				q    *genai.Question
+				docs []genai.Doc
+				want string
+			}{
+				{"instructions", &genai.Question{Type: genai.QuestionNoul, Noul: &genai.NoulCriteria{True: genai.Text("yes")}}, nil, `question "q": instructions are required`},
+				{"choices", &genai.Question{Type: genai.QuestionChoice, Instructions: genai.Text("which?"), Choice: map[string]genai.DecisionContent{"a": nil}}, nil, `question "q": 2 to 255 choices are required`},
+				{"levels", &genai.Question{Type: genai.QuestionScore, Instructions: genai.Text("how?"), Score: []genai.DecisionContent{nil}}, nil, "question \"q\": 2 to 10 score levels are required\nscore level 0 must be described"},
+				{"document", noul, []genai.Doc{{Filename: "a.pdf", Src: strings.NewReader("%PDF")}}, `document #0: unsupported document type "application/pdf"`},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
+					_, err := newClient(t, internaltest.NoTransport{T: t}, genai.ModalityDecision).SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: genai.Questions{"q": tc.q}, Docs: tc.docs})
+					if err == nil || err.Error() != tc.want {
+						t.Fatalf("got %v, want %s", err, tc.want)
+					}
+				})
+			}
+			t.Run("refusal", func(t *testing.T) {
+				t.Parallel()
+
+				// No recording holds a refusal.
+				rt := decisionTransport(`{"model":"gpt-6-luna","answers":[{"type":"refusal","name":"a"},{"type":"predicate","name":"b","probability":0.75}],"usage":{"input_tokens":3,"input_tokens_details":{"cached_tokens":1,"cache_write_tokens":2},"output_tokens":0,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":3}}`)
+				res, err := newClient(t, rt, genai.ModalityDecision).SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: genai.Questions{"a": noul, "b": noul}})
+				if e, ok := errors.AsType[*openairesponses.DecisionRefusedError](err); !ok || !slices.Equal(e.Questions, []string{"a"}) {
+					t.Fatalf("got %v, want a refusal of a", err)
+				}
+				if len(res.Answers) != 1 || res.Answers["b"].Noul != 0.75 || res.Usage != (genai.DecisionUsage{InputTokens: 3, InputCachedTokens: 1, InputCacheWriteTokens: 2}) {
+					t.Fatalf("unexpected response %+v", res)
+				}
+			})
+			for _, tc := range []struct{ name, answers string }{
+				{"missing answer", `[{"type":"predicate","name":"other","probability":0.5}]`},
+				{"refusal of another question", `[{"type":"refusal","name":"other"}]`},
+				{"unknown answer type", `[{"type":"future","name":"q"}]`},
+				{"probability", `[{"type":"predicate","name":"q","probability":1.5}]`},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
+					res, err := newClient(t, decisionTransport(`{"model":"gpt-6-luna","answers":`+tc.answers+`}`), genai.ModalityDecision).SystemOne(t.Context(), &genai.SystemOneRequest{State: genai.Text("x"), Questions: genai.Questions{"q": noul}})
+					if err == nil || res != nil {
+						t.Fatalf("got %+v, %v", res, err)
+					}
+				})
+			}
 		})
 	})
 
@@ -615,6 +732,13 @@ func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, 
 		internaltest.CleanupCloser(t, c)
 	}
 	return c, err
+}
+
+// decisionTransport answers every request with a JSON body.
+type decisionTransport string
+
+func (d decisionTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(string(d))), Request: r}, nil
 }
 
 func assertCitationSources(t *testing.T, got, want []genai.CitationSource) {

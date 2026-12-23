@@ -1,0 +1,67 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 933
+        host: api.openai.com
+        body: |
+            {"model":"gpt-6-luna","input":[{"role":"user","content":[{"type":"input_json","data":{"ticket":{"code":"K7"}}}]}],"questions":[{"type":"predicate","name":"k","instructions":[{"type":"input_json","data":{"question":"Does the code need a review?","task":"Classify the ticket code."}},{"type":"input_text","text":"True means: the code starts with K"},{"type":"input_text","text":"False means: the code starts with any other letter"}]},{"type":"choice","name":"letter","instructions":[{"type":"input_text","text":"Which letter starts the ticket code?"}],"choices":[{"value":"K"},{"value":"Z","description":"{\"letter\":\"Z\"}"}]},{"type":"predicate","name":"z","instructions":[{"type":"input_json","data":{"question":"Does the code need a review?","task":"Classify the ticket code."}},{"type":"input_text","text":"True means: the code starts with Z"},{"type":"input_text","text":"False means: the code starts with any other letter"}]}]}
+        headers:
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.openai.com/v1/decisions
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"model":"gpt-6-luna","answers":[{"type":"predicate","name":"k","probability":1.0},{"type":"choice","name":"letter","choice":"K","probabilities":[{"value":"K","probability":1.0},{"value":"Z","probability":0.0}],"confidence":1.0},{"type":"predicate","name":"z","probability":0.0}],"usage":{"input_tokens":487,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":0,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":487}}'
+        headers:
+            Access-Control-Allow-Origin:
+                - '*'
+            Access-Control-Expose-Headers:
+                - x-request-id,retry-after,server-timing-total
+                - CF-Ray
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a6e86ee05edc5683-YUL
+            Content-Type:
+                - application/json
+            Openai-Processing-Ms:
+                - "607"
+            Server:
+                - cloudflare
+            Server-Timing-Total:
+                - "607.664"
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Vary:
+                - origin, access-control-request-method, access-control-request-headers
+            X-Content-Type-Options:
+                - nosniff
+            X-Openai-Proxy-Wasm:
+                - v0.1
+            X-Ratelimit-Limit-Requests:
+                - "5000"
+            X-Ratelimit-Limit-Tokens:
+                - "2000000"
+            X-Ratelimit-Remaining-Requests:
+                - "4999"
+            X-Ratelimit-Remaining-Tokens:
+                - "1999512"
+            X-Ratelimit-Reset-Requests:
+                - 12ms
+            X-Ratelimit-Reset-Tokens:
+                - 14ms
+        status: 200 OK
+        code: 200
+        duration: 1.581s

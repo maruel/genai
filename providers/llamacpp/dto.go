@@ -1379,11 +1379,17 @@ type ModelsResponse struct {
 	Data   []ModelOpenAI `json:"data"`
 }
 
-// ToModels converts the response to a list of [genai.Model].
-func (m *ModelsResponse) ToModels() []genai.Model {
+// Validate checks that both lists describe the same models. Other servers with an OpenAI-compatible
+// endpoint, such as Ollama, only set Data.
+func (m *ModelsResponse) Validate() error {
 	if len(m.Models) != len(m.Data) {
-		panic(fmt.Errorf("unexpected response; got different list sizes for models: %d vs %d", len(m.Models), len(m.Data)).Error())
+		return fmt.Errorf("not a llama-server model list: got %d models and %d data entries", len(m.Models), len(m.Data))
 	}
+	return nil
+}
+
+// ToModels converts a valid response to a list of [genai.Model].
+func (m *ModelsResponse) ToModels() []genai.Model {
 	out := make([]genai.Model, 0, len(m.Models))
 	for i := range m.Models {
 		out = append(out, &Model{HF: m.Models[i], OpenAI: m.Data[i]})

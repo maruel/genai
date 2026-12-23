@@ -189,6 +189,8 @@ func (c *ProviderUsage) SystemOne(ctx context.Context, req *genai.SystemOneReque
 	if res != nil {
 		c.mu.Lock()
 		c.accumUsage.InputTokens += res.Usage.InputTokens
+		c.accumUsage.InputCachedTokens += res.Usage.InputCachedTokens
+		c.accumUsage.InputCacheWriteTokens += res.Usage.InputCacheWriteTokens
 		c.accumUsage.OutputTokens += res.Usage.OutputTokens
 		c.accumUsage.ReasoningTokens += res.Usage.ReasoningTokens
 		c.mu.Unlock()

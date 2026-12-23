@@ -2,9 +2,10 @@
 
 | Model                                         | Mode      | ➛In   | Out➛   | Tool | JSON | Batch | File | Cite | Text | Probs | Limits | Usage | Finish |
 | --------------------------------------------- | --------- | ----- | ------ | ---- | ---- | ----- | ---- | ---- | ---- | ----- | ------ | ----- | ------ |
+| @cf/cloudflare/clef-2🥇🥈                       | SystemOne | 💬📸  | 🎯      | ❌   | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | @cf/meta/llama-3.3-70b-instruct-fp8-fast🥈     | Sync      | 💬    | 💬     | 💨   | ✅[] | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | 💨    | 💨     |
 | @cf/meta/llama-3.3-70b-instruct-fp8-fast🥈     | Stream    | 💬    | 💬     | ❌   | ☁️[] | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
-| @cf/cloudflare/clef-flash                     | SystemOne | 💬📸  | 🎯      | ❌   | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
+| @cf/cloudflare/clef-flash🥉                    | SystemOne | 💬📸  | 🎯      | ❌   | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | @cf/meta/llama-3.2-1b-instruct                | Sync      | 💬    | 💬     | 💨   | ☁️   | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
 | @cf/meta/llama-3.2-1b-instruct                | Stream    | 💬    | 💬     | ❌   | ☁️   | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
 | @cf/meta/llama-3.2-3b-instruct                | Sync      | 💬    | 💬     | 💨   | ☁️[] | ❌    | ❌   | ❌   | 🌱📏  | ❌    | ❌     | ✅    | 💨     |
@@ -26,7 +27,6 @@
 | @cf/cloudflare/clairic                        | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/cloudflare/clairic-flash                  | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/cloudflare/clef                           | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
-| @cf/cloudflare/clef-2                         | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/cloudflare/clef-omni                      | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/daily-co/phonellm-mini-alpha-2            | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | @cf/deepgram/aura-1                           | ?         | ?     | ?      | ?    | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |

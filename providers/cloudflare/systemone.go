@@ -15,13 +15,13 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"math"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/maruel/genai"
 	"github.com/maruel/genai/internal"
+	"github.com/maruel/genai/internal/decision"
 )
 
 // DecisionImage is an inline image in one of the hosted schema's two forms.
@@ -117,12 +117,6 @@ func imagesFromDocs(docs []genai.Doc) ([]DecisionImage, error) {
 	images := make([]DecisionImage, len(docs))
 	for j := range docs {
 		d := docs[j]
-		if err := d.Validate(); err != nil {
-			return nil, fmt.Errorf("document #%d: %w", j, err)
-		}
-		if d.URL != "" || d.Src == nil {
-			return nil, fmt.Errorf("document #%d: must be an inline document", j)
-		}
 		if mt := d.MIMEType(); !strings.HasPrefix(mt, "image/") {
 			return nil, fmt.Errorf("document #%d: unsupported document type %q", j, mt)
 		}
@@ -282,7 +276,7 @@ func (r *SystemOneResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		if missing {
 			continue
 		}
-		if !validProbability(a.Noul) || !validProbability(a.Confidence) {
+		if !decision.ValidProbability(a.Noul) || !decision.ValidProbability(a.Confidence) {
 			errs = append(errs, fmt.Errorf("answer %q: probability or confidence out of range", id))
 		}
 		if a.Type != genai.QuestionNoul {
@@ -294,7 +288,7 @@ func (r *SystemOneResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 			for _, k := range slices.Sorted(maps.Keys(probabilities)) {
 				if p := probabilities[k]; p == nil {
 					errs = append(errs, fmt.Errorf("answer %q: null probability for %q", id, k))
-				} else if !validProbability(*p) {
+				} else if !decision.ValidProbability(*p) {
 					errs = append(errs, fmt.Errorf("answer %q: probability for %q out of range", id, k))
 				}
 			}
@@ -353,7 +347,7 @@ func (r *SystemOneResponse) validateQuestions(qs *genai.Questions) error {
 	for _, id := range slices.Sorted(maps.Keys(*qs)) {
 		q := (*qs)[id]
 		a, ok := r.Result.Answers[id]
-		if !ok || a == nil || a.Type != q.Type {
+		if !ok || a.Type != q.Type {
 			errs = append(errs, fmt.Errorf("question %q: missing or mismatched answer", id))
 			continue
 		}
@@ -372,7 +366,7 @@ func (r *SystemOneResponse) validateQuestions(qs *genai.Questions) error {
 				}
 			}
 		case genai.QuestionScore:
-			if math.IsNaN(a.Score) || math.IsInf(a.Score, 0) || a.Score < 0 || a.Score > float64(len(q.Score)-1) || len(a.Legend) != len(q.Score) || len(a.Probabilities) != len(q.Score) {
+			if a.Score < 0 || a.Score > float64(len(q.Score)-1) || len(a.Legend) != len(q.Score) || len(a.Probabilities) != len(q.Score) {
 				errs = append(errs, fmt.Errorf("question %q: invalid score or rubric", id))
 			}
 			for j := range q.Score {
@@ -394,8 +388,4 @@ type DecisionResult struct {
 	// Model identifies the loaded decision model that answered.
 	Model                   string `json:"model"`
 	genai.SystemOneResponse        //nolint:embeddedstructfieldcheck // Preserve the JSON field order.
-}
-
-func validProbability(p float64) bool {
-	return !math.IsNaN(p) && !math.IsInf(p, 0) && p >= 0 && p <= 1
 }

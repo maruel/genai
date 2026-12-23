@@ -22,8 +22,9 @@
 // # Decisions
 //
 // Decision models such as gemini-decision-1 use [Client.SystemOne] through
-// /v1beta/decisions. Select the model explicitly; its output modality is
-// [genai.ModalityDecision]. [Client.SystemOneRaw] exposes native content blocks.
+// /v1beta/decisions. Select the model explicitly, or use a tier such as
+// [genai.ModelGood] with [genai.ModalityDecision]; every tier selects the newest
+// decision model. [Client.SystemOneRaw] exposes native content blocks.
 //
 // # Embeddings
 //
@@ -295,6 +296,11 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 				c.impl.OutputModalities = genai.Modalities{mod}
 			case genai.ModalityAudio:
 				if c.impl.Model, err = c.selectBestAudioModel(ctx); err != nil {
+					return nil, err
+				}
+				c.impl.OutputModalities = genai.Modalities{mod}
+			case genai.ModalityDecision:
+				if c.impl.Model, err = c.selectBestDecisionModel(ctx); err != nil {
 					return nil, err
 				}
 				c.impl.OutputModalities = genai.Modalities{mod}
@@ -2350,6 +2356,35 @@ func (c *Client) selectBestAudioModel(ctx context.Context) (string, error) {
 	}
 	if selectedModel == "" {
 		return "", errors.New("failed to find an audio model automatically")
+	}
+	return selectedModel, nil
+}
+
+// selectBestDecisionModel selects the decision model with the highest version.
+//
+// Google lists one decision model per version, without price or size, so every tier selects the same one.
+// Names with a suffix after the version, such as a preview, are ignored.
+func (c *Client) selectBestDecisionModel(ctx context.Context) (string, error) {
+	mdls, err := c.ListModels(ctx)
+	if err != nil {
+		return "", fmt.Errorf("failed to automatically select the model: %w", err)
+	}
+	selectedModel := ""
+	best := 0.
+	for _, mdl := range mdls {
+		m := mdl.(*Model) //nolint:forcetypeassert // ListModels constructs only provider Model values.
+		id := m.GetID()
+		s, ok := strings.CutPrefix(id, "gemini-decision-")
+		if !ok || !slices.Contains(m.SupportedGenerationMethods, "createDecision") {
+			continue
+		}
+		if v, err := strconv.ParseFloat(s, 64); err == nil && v > best {
+			best = v
+			selectedModel = id
+		}
+	}
+	if selectedModel == "" {
+		return "", errors.New("failed to find a decision model automatically")
 	}
 	return selectedModel, nil
 }

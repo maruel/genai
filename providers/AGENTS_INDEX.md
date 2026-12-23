@@ -197,7 +197,7 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `openaicompatible/dto.go`: Wire types for the OpenAI-compatible chat completion API.
 - `openaicompatible/dto_test.go`: Tests for OpenAI-compatible tool calling wire types.
 - `openairesponses/AGENTS.md`: OpenAI Responses Provider
-- `openairesponses/client.go`: OpenAI Responses client: conversations, compaction, files, WebSocket, realtime, GPT-Live, embeddings
+- `openairesponses/client.go`: OpenAI Responses client: conversations, compaction, files, WebSocket, realtime, GPT-Live, embeddings, SystemOne
 - `openairesponses/client_internal_test.go`: Tests for client_internal.go
 - `openairesponses/client_test.go`: Tests for the OpenAI Responses provider client.
 - `openairesponses/codex.go`: Codex subscription authentication and request policy for Responses.
@@ -212,6 +212,8 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `openairesponses/live_peer.go`: GPT-Live WebRTC peers: the server posts the client's offer and controls the session over a sideband.
 - `openairesponses/live_peer_test.go`: Tests GPT-Live WebRTC peers against a scripted HTTP and sideband server, without credentials.
 - `openairesponses/live_test.go`: Tests GPT-Live sessions against a scripted WebSocket peer, without credentials.
+- `openairesponses/systemone.go`: OpenAI decision requests, sourced from github.com/openai/openai-go v4.15.0
+- `openairesponses/systemone_test.go`: OpenAI decision wire types tests: state encoding, request limits, answer values
 - `openairesponses/websocket.go`: WebSocket support for the OpenAI Responses API.
 - `openairesponses/websocket_test.go`: Tests for websocket.go
 - `opencode/AGENTS.md`: OpenCode Package

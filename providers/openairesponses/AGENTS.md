@@ -9,3 +9,5 @@
   [realtime_peer.go](../openaibase/realtime_peer.go) with [docs/WEBRTC.md](../openaibase/docs/WEBRTC.md) for WebRTC.
 - **Live**: GPT-Live `/v1/live/sessions` (https://developers.openai.com/api/docs/guides/live); see
   [live.go](live.go), and [live_peer.go](live_peer.go) with [docs/WEBRTC.md](docs/WEBRTC.md) for WebRTC.
+- **Decisions**: `POST /v1/decisions` (https://developers.openai.com/api/docs/guides/decisions); see
+  [systemone.go](systemone.go).

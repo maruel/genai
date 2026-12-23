@@ -561,8 +561,13 @@ func (r *SystemOneResponse) ValidateQuestions(qs *Questions) error {
 
 // DecisionUsage reports the token usage of a request.
 type DecisionUsage struct {
-	// InputTokens counts the prompt tokens evaluated for all questions.
+	// InputTokens counts the prompt tokens evaluated for all questions, including the tokens read from or
+	// written to a provider cache.
 	InputTokens int64 `json:"input_tokens"`
+	// InputCachedTokens is the subset of InputTokens read from a provider cache. Zero when not reported.
+	InputCachedTokens int64 `json:"input_cached_tokens,omitzero"`
+	// InputCacheWriteTokens is the subset of InputTokens written to a provider cache. Zero when not reported.
+	InputCacheWriteTokens int64 `json:"input_cache_write_tokens,omitzero"`
 	// OutputTokens counts output tokens reported by the provider, often zero for decision models.
 	OutputTokens int64 `json:"output_tokens"`
 	// ReasoningTokens counts reasoning tokens within OutputTokens, when reported by the provider.
@@ -571,7 +576,7 @@ type DecisionUsage struct {
 
 // Validate rejects negative token counts.
 func (u *DecisionUsage) Validate() error {
-	if u.InputTokens < 0 || u.OutputTokens < 0 || u.ReasoningTokens < 0 {
+	if u.InputTokens < 0 || u.InputCachedTokens < 0 || u.InputCacheWriteTokens < 0 || u.OutputTokens < 0 || u.ReasoningTokens < 0 {
 		return errors.New("decision token usage must not be negative")
 	}
 	return nil

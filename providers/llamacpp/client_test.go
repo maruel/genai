@@ -1446,6 +1446,27 @@ func TestClient(t *testing.T) {
 		}
 	})
 
+	t.Run("ListModels of another server", func(t *testing.T) {
+		t.Parallel()
+
+		// Ollama only sets "data".
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if _, err := w.Write([]byte(`{"object":"list","data":[{"id":"clef-flash:latest","object":"model"}]}`)); err != nil {
+				t.Error(err)
+			}
+		}))
+		t.Cleanup(srv.Close)
+		c, err := llamacpp.New(t.Context(), genai.ProviderOptionRemote(srv.URL))
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		if mdls, err := c.ListModels(t.Context()); err == nil {
+			t.Fatalf("got %v, want an error", mdls)
+		}
+	})
+
 	// Run this at the end so there would be non-zero values.
 	t.Run("Metrics", func(t *testing.T) {
 		t.Parallel()

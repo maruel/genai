@@ -157,7 +157,7 @@ func newSystemOneFixture(t *testing.T, name, model string) *systemOneFixture {
 	var err error
 	switch name {
 	case "cloudflare":
-		f.c, err = cloudflare.New(t.Context(), genai.ProviderOptionAPIKey("fake"), cloudflare.AccountID("account"), genai.ProviderOptionModel("@cf/cloudflare/"+model), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+		f.c, err = cloudflare.New(t.Context(), genai.ProviderOptionAPIKey("fake"), cloudflare.AccountID("account"), genai.ProviderOptionModel("@cf/cloudflare/"+model), genai.ProviderOptionModalities{genai.ModalityDecision}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
 			return decisionTransport{srv: srv}
 		}))
 	case "llamacpp":

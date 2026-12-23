@@ -717,6 +717,9 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if err := c.impl.DoRequest(ctx, "GET", c.modelsURL, nil, &resp); err != nil {
 		return nil, err
 	}
+	if err := resp.Validate(); err != nil {
+		return nil, &internal.BadError{Err: err}
+	}
 	return resp.ToModels(), nil
 }
 

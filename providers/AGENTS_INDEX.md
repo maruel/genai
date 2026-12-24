@@ -3,255 +3,42 @@
 Generated from first-line comments by `scripts/update_agents_file_index.py`. Do not edit below the heading.
 
 - `AGENTS.md`: All providers and provider development guide
-- `alibaba/AGENTS.md`: Alibaba Cloud (DashScope / Model Studio)
-- `alibaba/client.go`: Alibaba DashScope client: OpenAI-compatible chat, regional backends, Qwen-Audio realtime, model listing
-- `alibaba/client_test.go`: Tests for the Alibaba provider client.
-- `alibaba/docs/WEBRTC.md`: Alibaba Qwen realtime over WebRTC: Live has a server control connection, the others need a client relay
-- `alibaba/dto.go`: Wire types for the Alibaba Cloud DashScope OpenAI-compatible chat API.
-- `alibaba/example_test.go`: Example usage of the Alibaba provider.
-- `alibaba/live.go`: Qwen-Audio-Live full-duplex sessions, controlled over a WebSocket.
-- `alibaba/live_dto.go`: Wire types for Qwen-Audio-Live session setup and conversation events.
-- `alibaba/live_peer.go`: Qwen-Audio-Live WebRTC peers: the server sends the client's offer over the WebSocket that then controls the session.
-- `alibaba/live_peer_test.go`: Tests Qwen-Audio-Live WebRTC peers against a scripted control WebSocket, without credentials.
-- `alibaba/realtime.go`: Qwen-Audio-Realtime conversation sessions over WebSocket.
-- `alibaba/realtime_dto.go`: Wire types for Qwen-Audio-Realtime setup and conversation events.
-- `alibaba/realtime_test.go`: Tests session behavior beyond the Qwen Audio realtime recordings.
-- `anthropic/AGENTS.md`: Anthropic
-- `anthropic/client.go`: Anthropic client: Claude messages, streaming, batches, files, token counting, beta headers, thinking
-- `anthropic/client_test.go`: Tests for the Anthropic provider client.
-- `anthropic/dto.go`: Wire types for the Anthropic Messages API.
-- `anthropic/dto_test.go`: Tests for Anthropic response DTOs.
-- `anthropic/example_test.go`: Example usage of the Anthropic provider.
-- `antigravity/AGENTS.md`: Antigravity CLI Provider
-- `antigravity/client.go`: Antigravity provider: agy acp subprocess, ACP sessions, modes, custom agent
-- `antigravity/client_test.go`: Tests for the Antigravity CLI provider client.
-- `antigravity/dto.go`: Wire types for the Antigravity CLI stream-json protocol and error diagnostics.
-- `antigravity/internal/extracttypes/check.go`: Comparison of the agy tool argument structs with the genai tool inputs.
-- `antigravity/internal/extracttypes/main.go`: extracttypes CLI: struct type recovery from stripped agy binary, ACP rawInput drift check
-- `baseten/AGENTS.md`: Baseten
-- `baseten/client.go`: Baseten client: OpenAI-compatible chat completions, model features, default thinking
-- `baseten/client_test.go`: Tests for the Baseten provider client.
-- `baseten/dto.go`: Wire types for the Baseten inference API (OpenAI-compatible chat completions).
-- `baseten/example_test.go`: Example usage of the Baseten provider.
+- `alibaba/AGENTS_INDEX.md`: Alibaba DashScope: chat, Qwen-Audio-Live, Qwen-Audio-Realtime, WebRTC peers
+- `anthropic/AGENTS_INDEX.md`: Anthropic: Messages API client, wire types
+- `antigravity/AGENTS_INDEX.md`: Antigravity CLI: agy acp subprocess, stream-json wire types, tool type extraction
+- `baseten/AGENTS_INDEX.md`: Baseten: chat completions client, wire types
 - `bfl/AGENTS.md`: Black Forest Labs
 - `bfl/client.go`: Black Forest Labs client: FLUX image generation, async jobs, result polling
 - `bfl/client_test.go`: Tests for the Black Forest Labs provider client.
 - `bfl/dto.go`: Wire types for the Black Forest Labs REST API.
-- `cerebras/AGENTS.md`: Cerebras
-- `cerebras/client.go`: Cerebras client: chat completions, streaming, queue threshold header, model listing
-- `cerebras/client_test.go`: Tests for the Cerebras provider client.
-- `cerebras/dto.go`: Wire types for the Cerebras chat completion API.
-- `cerebras/dto_test.go`: Tests for Cerebras provider DTOs.
-- `cerebras/example_test.go`: Example usage of the Cerebras provider.
-- `claudecode/AGENTS.md`: Claude Code Provider
-- `claudecode/client.go`: Claude Code provider: claude CLI subprocess, NDJSON stream-json, control requests, CLI args
-- `claudecode/client_test.go`: Tests for the Claude Code provider client.
-- `claudecode/docs/TODO.md`: Future Enhancements
-- `claudecode/dto.go`: Wire types for the Claude Code NDJSON streaming protocol.
-- `claudecode/extract_schema.py`: Check Claude Code Go DTOs against the published TypeScript SDK.
-- `claudecode/internal_test.go`: Internal tests for the Claude Code provider.
-- `claudecode/test_extract_schema.py`: Regression tests for the released Claude SDK schema checker.
-- `cloudflare/AGENTS.md`: Cloudflare Workers AI
-- `cloudflare/client.go`: Cloudflare Workers AI client: chat, CLEF SystemOne decisions, account ID, model listing
-- `cloudflare/client_test.go`: Tests for the Cloudflare Workers AI provider client.
-- `cloudflare/dto.go`: Wire types for the Cloudflare Workers AI REST API.
-- `cloudflare/example_test.go`: Example usage of the Cloudflare Workers AI provider.
-- `cloudflare/systemone.go`: Hosted CLEF System One requests, inline images and response validation.
-- `cloudflare/systemone_test.go`: Tests for hosted Cloudflare CLEF decisions and schema limits.
-- `codex/AGENTS.md`: Codex CLI Provider
-- `codex/client.go`: Codex provider: codex app-server subprocess, JSON-RPC thread/turn protocol, model list
-- `codex/client_test.go`: Tests for the Codex provider client.
-- `codex/dto.go`: Wire types for the Codex CLI app-server JSON-RPC 2.0 protocol.
-- `codex/example_test.go`: Example usage of the Codex provider.
-- `codex/internal_test.go`: Internal tests for the Codex provider.
-- `cohere/AGENTS.md`: Cohere
-- `cohere/client.go`: Cohere client: chat, streaming, transcription, model listing
-- `cohere/client_test.go`: Tests for the Cohere provider client.
-- `cohere/dto.go`: Wire types for the Cohere chat and audio transcription APIs.
-- `cohere/dto_test.go`: Tests for Cohere thinking request conversion.
-- `cohere/example_test.go`: Example usage of the Cohere provider.
-- `deepseek/AGENTS.md`: DeepSeek
-- `deepseek/client.go`: DeepSeek client: chat completions, streaming, model listing
-- `deepseek/client_test.go`: Tests for the DeepSeek provider client.
-- `deepseek/dto.go`: Wire types for the DeepSeek chat completion API.
-- `deepseek/example_test.go`: Example usage of the DeepSeek provider.
-- `dsh/AGENTS.md`: DeepSeek Harness CLI Provider
-- `dsh/client.go`: DeepSeek Harness provider: dsh acp subprocess, ACP sessions, profile patches
-- `dsh/client_test.go`: Tests for the DeepSeek Harness provider client.
-- `dsh/dto.go`: Native DeepSeek Harness ACP effort values and profile patch entries.
-- `dsh/example_test.go`: Example usage of the DeepSeek Harness provider.
-- `dsh/internal/checktools/main.go`: checktools CLI: dsh TypeScript tool parameter lexing, ACP rawInput drift check
+- `cerebras/AGENTS_INDEX.md`: Cerebras: chat completions client, wire types
+- `claudecode/AGENTS_INDEX.md`: Claude Code: claude CLI subprocess, NDJSON wire types, SDK schema check
+- `cloudflare/AGENTS_INDEX.md`: Cloudflare Workers AI: chat client, CLEF System One decisions, wire types
+- `codex/AGENTS_INDEX.md`: Codex CLI: app-server subprocess, JSON-RPC wire types
+- `cohere/AGENTS_INDEX.md`: Cohere: chat and transcription client, wire types
+- `deepseek/AGENTS_INDEX.md`: DeepSeek API: chat completions client, wire types
+- `dsh/AGENTS_INDEX.md`: DeepSeek Harness CLI: dsh acp subprocess, profile patches, tool drift check
 - `example_test.go`: Example tests for the providers package.
-- `gemini/AGENTS.md`: Google Gemini
-- `gemini/client.go`: Gemini client: generateContent, streaming, caches, files, file search stores, batches, Interactions, embeddings
-- `gemini/client_test.go`: Tests for the Gemini provider client.
-- `gemini/docs/WEBRTC.md`: Gemini Live Interactions over WebRTC: tools and context ride the client's data channel
-- `gemini/docs/analysis.md`: Gemini Provider: Current State Analysis
-- `gemini/docs/improvement_plan.md`: Gemini Provider: Improvement Plan
-- `gemini/docs/official_sdk_comparison.md`: Official Google Go SDK vs providers/gemini: Gap Analysis
-- `gemini/docs/vertex_ai.md`: Vertex AI API Investigation
-- `gemini/dto.go`: Wire types for the Google Gemini REST API.
-- `gemini/dto_live_interactions.go`: Wire types for Gemini Live Interactions, the WebSocket transport of gemini-live-duplex-1.
-- `gemini/dto_realtime.go`: Wire types for the Google Gemini Live API.
-- `gemini/dto_realtime_test.go`: Tests for Gemini Live server message decoding.
-- `gemini/dto_speech.go`: Wire types for Gemini Interactions speech, sourced from github.com/googleapis/go-genai
-- `gemini/dto_test.go`: Tests for Gemini provider json schema.
-- `gemini/dto_voices.go`: Wire types for Gemini voice catalog queries and metadata.
-- `gemini/example_test.go`: Example usage of the Gemini provider.
-- `gemini/live_interactions.go`: Gemini Live Interactions sessions for full-duplex models.
-- `gemini/live_interactions_test.go`: Tests Gemini Live Interactions sessions against a scripted WebSocket peer.
-- `gemini/live_peer.go`: Gemini Live Interactions WebRTC peers: the server creates the interaction, posts the client's offers and controls it over the relayed events channel.
-- `gemini/live_peer_test.go`: Tests Gemini Live Interactions WebRTC peers against a scripted HTTP server and a fake relay, without credentials.
-- `gemini/realtime.go`: Gemini Live sessions and normalized realtime event translation.
-- `gemini/realtime_test.go`: Tests Gemini Live against a scripted WebSocket peer, without credentials.
-- `gemini/speech.go`: Dedicated Gemini transcription and streamed text-to-speech through Interactions.
-- `gemini/systemone.go`: Gemini decision requests, sourced from github.com/googleapis/go-genai v1.80.0
-- `gemini/transcription.go`: Dedicated Gemini Live transcription with provisional and committed segments.
-- `gemini/transcription_test.go`: Tests dedicated live-ASR clients against native WebSocket peers.
-- `groq/AGENTS.md`: Groq
-- `groq/client.go`: Groq client: chat completions, streaming, Whisper transcription uploads, rate-limit headers
-- `groq/client_test.go`: Tests for the Groq provider client.
-- `groq/dto.go`: Wire types for the Groq chat completions REST API.
-- `groq/example_test.go`: Example usage of the Groq provider.
-- `huggingface/AGENTS.md`: Hugging Face
-- `huggingface/client.go`: HuggingFace client: serverless inference chat, streaming, model listing
-- `huggingface/client_test.go`: Tests for the HuggingFace provider client.
-- `huggingface/dto.go`: Wire types for the HuggingFace serverless inference chat completion API.
-- `huggingface/dto_test.go`: Tests for HuggingFace provider DTOs.
-- `huggingface/example_test.go`: Example usage of the HuggingFace provider.
-- `llamacpp/AGENTS.md`: Llama.cpp Provider
-- `llamacpp/audio.go`: Speech generation and server property wire types.
-- `llamacpp/audio_test.go`: Tests for speech request validation.
-- `llamacpp/client.go`: llama-server client: chat, completion, embeddings, SystemOne, speech, tokenize, metrics, transcription
-- `llamacpp/client_test.go`: Tests for the llama.cpp provider client.
-- `llamacpp/dto.go`: Wire types for the llama-server native API.
-- `llamacpp/dto_realtime.go`: llama.cpp realtime wire types for the OpenAI-compatible conversation protocol.
-- `llamacpp/dto_realtime_test.go`: Tests for llama.cpp realtime wire types.
-- `llamacpp/dto_test.go`: Tests for llama.cpp provider DTOs.
-- `llamacpp/example_test.go`: Example usage of the llama.cpp provider.
-- `llamacpp/llamacppsrv/command_other.go`: Subprocess creation on platforms without Windows console allocation.
-- `llamacpp/llamacppsrv/command_windows.go`: Windows subprocess creation without a console window.
-- `llamacpp/llamacppsrv/config_test.go`: Tests for managed server configuration.
-- `llamacpp/llamacppsrv/example_test.go`: Example usage of the llama.cpp server helper.
-- `llamacpp/llamacppsrv/llamacppsrv.go`: llama-server launcher: llama.cpp release download, CUDA detection, cached executables, server config
-- `llamacpp/llamacppsrv/llamacppsrv_test.go`: Tests for llamacppsrv.
-- `llamacpp/realtime.go`: llama.cpp realtime setup, session ownership and error handling.
-- `llamacpp/realtime_internal_test.go`: Tests llama.cpp realtime session error paths with scripted peers.
-- `llamacpp/realtime_test.go`: Scripted native audio peers for llama.cpp realtime tests.
-- `llamacpp/systemone_test.go`: Tests for the llama.cpp System One decision API.
-- `llamacpp/transcription.go`: Dedicated live transcription through llama.cpp's streaming audio encoder,
-- `llamacpp/transcription_test.go`: Tests dedicated live-ASR clients and sessions against native WebSocket peers.
-- `mistral/AGENTS.md`: Mistral Provider
-- `mistral/client.go`: Mistral client: chat completions, streaming, realtime, model listing
-- `mistral/client_test.go`: Tests for the Mistral provider client.
-- `mistral/dto.go`: Wire types for the Mistral chat completions API.
-- `mistral/dto_test.go`: Tests for Mistral provider DTOs.
-- `mistral/example_test.go`: Example usage of the Mistral provider.
-- `mistral/realtime.go`: Realtime transcription sessions over Mistral's WebSocket API.
-- `mistral/realtime_dto.go`: Wire types for the Mistral realtime transcription WebSocket API.
-- `moss/AGENTS.md`: MOSS (MOSI)
-- `moss/client.go`: MOSS-Live client: full-duplex realtime voice, WebRTC peer, PCM16 sample rates
-- `moss/client_test.go`: Tests for the MOSS provider client against recorded realtime sessions.
-- `moss/docs/WEBRTC.md`: MOSS Live over WebRTC: server-issued grants, client-held control
-- `moss/playback.go`: Playback record of MOSS-Live WebRTC sessions: tells MOSS which speech the client played, from the client's receiver counters.
-- `moss/realtime.go`: MOSS-Live full-duplex conversation sessions over a WebSocket or a WebRTC client's relayed data channels.
-- `moss/realtime_dto.go`: Wire types for MOSS-Live realtime session setup and conversation events.
-- `moss/realtime_peer.go`: MOSS-Live WebRTC peers: the server obtains a grant, posts the client's offer and controls the session over the relayed data channels.
-- `moss/realtime_peer_test.go`: Tests MOSS-Live WebRTC peers against scripted RTC endpoints and a scripted client relay, and their playback record against a trace of MOSS's browser SDK.
-- `moss/realtime_test.go`: Tests MOSS-Live sessions against a scripted WebSocket peer.
-- `ollama/AGENTS.md`: Ollama Provider
-- `ollama/audio.go`: Audio endpoint requests and streamed response handling.
-- `ollama/audio_test.go`: Tests for audio endpoint parameter validation and transport failures.
-- `ollama/client.go`: Ollama client: chat, JSON streaming, SystemOne decisions, embeddings, model pull, version, ping
-- `ollama/client_test.go`: Tests for the Ollama provider client.
-- `ollama/dto.go`: Wire types for the Ollama chat API.
-- `ollama/dto_test.go`: Tests for native Ollama embedding input shapes and validation.
-- `ollama/example_test.go`: Example usage of the Ollama provider.
-- `ollama/ollamasrv/example_test.go`: Example usage of the Ollama server helper.
-- `ollama/ollamasrv/ollamasrv.go`: ollama server launcher: GitHub release download, process start
-- `ollama/systemone.go`: Native Ollama System One request conversion and validation.
-- `ollama/systemone_test.go`: Tests for native Ollama System One decisions and inline images.
-- `openaibase/client.go`: Shared OpenAI-compatible client operations and DTOs.
-- `openaibase/client_test.go`: Tests for the shared OpenAI-compatible client operations.
-- `openaibase/docs/WEBRTC.md`: OpenAI Realtime over WebRTC: the server signals and controls the call over a sideband
-- `openaibase/dto.go`: OpenAI shared DTOs: service tier, reasoning effort, prompt cache, images, files, batches, embeddings, errors
-- `openaibase/dto_realtime.go`: OpenAI GA realtime wire types.
-- `openaibase/dto_realtime_test.go`: Tests for OpenAI realtime session update wire types.
-- `openaibase/dto_test.go`: Tests for shared OpenAI embedding wire unions and validation.
-- `openaibase/realtime.go`: OpenAI GA realtime session engine and correlation.
-- `openaibase/realtime_peer.go`: OpenAI Realtime WebRTC peers: the server posts the client's offer and controls the call over a sideband.
-- `openaibase/realtime_peer_test.go`: Tests OpenAI Realtime WebRTC peers against a scripted HTTP and sideband server, without credentials.
-- `openaibase/realtime_session.go`: OpenAI realtime session setup shared by the Chat and Responses clients.
-- `openaibase/realtime_session_test.go`: Tests for OpenAI realtime session options, setup validation, and provider events.
-- `openaibase/realtime_transcription.go`: OpenAI GA realtime transcription sessions as genai.RealtimeSession.
-- `openaibase/realtime_transcription_test.go`: Tests for OpenAI transcription session paths the recorded smoke probe never takes.
-- `openaichat/AGENTS.md`: OpenAI Chat Provider
-- `openaichat/client.go`: OpenAI Chat Completions client: audio output, stored completions, batches, files, realtime, embeddings
-- `openaichat/client_test.go`: Tests for the OpenAI Chat provider client.
-- `openaichat/dto.go`: Wire types for the OpenAI Chat Completion and related APIs.
-- `openaichat/dto_test.go`: Tests for OpenAI Chat provider DTOs.
-- `openaichat/example_test.go`: Example usage of the OpenAI Chat provider.
-- `openaicompatible/AGENTS.md`: OpenAI Compatible Provider
-- `openaicompatible/client.go`: generic OpenAI-compatible client: lenient chat completions, function tools, streaming
-- `openaicompatible/client_test.go`: Tests for the OpenAI-compatible provider client.
-- `openaicompatible/dto.go`: Wire types for the OpenAI-compatible chat completion API.
-- `openaicompatible/dto_test.go`: Tests for OpenAI-compatible tool calling wire types.
-- `openairesponses/AGENTS.md`: OpenAI Responses Provider
-- `openairesponses/client.go`: OpenAI Responses client: conversations, compaction, files, WebSocket, realtime, GPT-Live, embeddings, SystemOne
-- `openairesponses/client_internal_test.go`: Tests for client_internal.go
-- `openairesponses/client_test.go`: Tests for the OpenAI Responses provider client.
-- `openairesponses/codex.go`: Codex subscription authentication and request policy for Responses.
-- `openairesponses/codex_auth.go`: File-backed Codex credential loading and OAuth renewal.
-- `openairesponses/codex_internal_test.go`: Tests Codex file credentials, renewal, confinement, and terminal events.
-- `openairesponses/codex_test.go`: Tests direct Codex authentication through the existing Responses provider.
-- `openairesponses/docs/WEBRTC.md`: GPT-Live over WebRTC: the server signals, attaches a sideband and locks the client channel
-- `openairesponses/docs/gap_analysis.md`: OpenAI Responses API: Gap Analysis & Improvement Plan
-- `openairesponses/dto.go`: Wire types for the OpenAI Responses and shared OpenAI API endpoints.
-- `openairesponses/dto_live.go`: OpenAI Live (/v1/live/sessions) wire types.
-- `openairesponses/live.go`: OpenAI GPT-Live full-duplex sessions over /v1/live/sessions.
-- `openairesponses/live_peer.go`: GPT-Live WebRTC peers: the server posts the client's offer and controls the session over a sideband.
-- `openairesponses/live_peer_test.go`: Tests GPT-Live WebRTC peers against a scripted HTTP and sideband server, without credentials.
-- `openairesponses/live_test.go`: Tests GPT-Live sessions against a scripted WebSocket peer, without credentials.
-- `openairesponses/systemone.go`: OpenAI decision requests, sourced from github.com/openai/openai-go v4.15.0
-- `openairesponses/systemone_test.go`: OpenAI decision wire types tests: state encoding, request limits, answer values
-- `openairesponses/websocket.go`: WebSocket support for the OpenAI Responses API.
-- `openairesponses/websocket_test.go`: Tests for websocket.go
-- `opencode/AGENTS.md`: OpenCode Package
-- `opencode/client.go`: OpenCode provider: opencode acp subprocess, ACP sessions, session modes, agent config
-- `opencode/client_test.go`: Tests for the OpenCode provider client.
-- `opencode/dto.go`: OpenCode ACP session option values, tool inputs, and task-tool metadata.
-- `opencode/dto_test.go`: Tests for the OpenCode tool payloads.
-- `opencode/example_test.go`: Example usage of the OpenCode provider.
-- `openrouter/AGENTS.md`: OpenRouter Provider
-- `openrouter/client.go`: OpenRouter client: chat completions, provider routing, model listing
-- `openrouter/client_test.go`: Tests for the OpenRouter provider client.
-- `openrouter/dto.go`: Wire types for the OpenRouter chat completion API.
-- `openrouter/dto_test.go`: Tests for the OpenRouter wire types.
-- `pi/AGENTS.md`: Pi Coding Agent Provider
-- `pi/client.go`: Pi provider: pi --mode rpc subprocess, JSONL commands, model setup, thinking level
-- `pi/client_test.go`: Tests for the Pi provider client.
-- `pi/dto.go`: Wire types for Pi's custom JSONL protocol over stdin/stdout.
-- `pi/dto_test.go`: Tests for the Pi wire types.
-- `pollinations/AGENTS.md`: Pollinations Provider
-- `pollinations/client.go`: Pollinations client: text and image generation, model modality detection
-- `pollinations/client_test.go`: Tests for the Pollinations provider client.
-- `pollinations/dto.go`: Wire types for the Pollinations chat completion API.
-- `pollinations/dto_test.go`: Tests for the Pollinations wire types.
-- `pollinations/example_test.go`: Example usage of the Pollinations provider.
+- `gemini/AGENTS_INDEX.md`: Gemini: REST client, Live, Live Interactions, WebRTC peers, speech, transcription, System One, voices, API gap analysis
+- `groq/AGENTS_INDEX.md`: Groq: chat completions and transcription client, wire types
+- `huggingface/AGENTS_INDEX.md`: Hugging Face: serverless inference chat client, wire types
+- `llamacpp/AGENTS_INDEX.md`: llama.cpp: llama-server client, launcher, realtime, speech, transcription, System One
+- `mistral/AGENTS_INDEX.md`: Mistral: chat completions client, realtime transcription, wire types
+- `moss/AGENTS_INDEX.md`: MOSS-Live: full-duplex realtime sessions, WebRTC peers, playback record
+- `ollama/AGENTS_INDEX.md`: Ollama: chat client, audio, System One, server launcher
+- `openaibase/AGENTS_INDEX.md`: Shared OpenAI code: client operations, DTOs, realtime sessions, WebRTC peers, transcription
+- `openaichat/AGENTS_INDEX.md`: OpenAI Chat Completions: client, wire types
+- `openaicompatible/AGENTS_INDEX.md`: Generic OpenAI-compatible chat: client, tool calling wire types
+- `openairesponses/AGENTS_INDEX.md`: OpenAI Responses: client, Codex authentication, GPT-Live, WebRTC peers, WebSocket, System One, API gap analysis
+- `opencode/AGENTS_INDEX.md`: OpenCode: opencode acp subprocess, session options, tool payloads
+- `openrouter/AGENTS_INDEX.md`: OpenRouter: chat completions client, provider routing, wire types
+- `pi/AGENTS_INDEX.md`: Pi coding agent: pi RPC subprocess, JSONL wire types
+- `pollinations/AGENTS_INDEX.md`: Pollinations: text and image client, wire types
 - `providers.go`: provider registry: Config, availability, constructors by name
 - `providers_test.go`: Tests for the provider registry.
 - `systemone_test.go`: Tests for the shared decision API across supported providers.
-- `togetherai/AGENTS.md`: Together AI Provider
-- `togetherai/client.go`: Together.ai client: chat, FLUX image generation, model modality detection
-- `togetherai/client_test.go`: Tests for the TogetherAI provider client.
-- `togetherai/dto.go`: Wire types for the Together.ai chat completions, image generation, and models REST API.
-- `togetherai/dto_test.go`: Tests for Together AI provider DTOs.
-- `togetherai/example_test.go`: Example usage of the TogetherAI provider.
-- `typesafe/AGENTS.md`: TypeSafe AI
-- `typesafe/client.go`: TypeSafe client: Jev SystemOne typed decisions, model listing
-- `typesafe/client_test.go`: Tests for the TypeSafe provider client.
-- `typesafe/dto.go`: Wire types for the TypeSafe System One API.
-- `typesafe/example_test.go`: Example usage of the TypeSafe provider.
+- `togetherai/AGENTS_INDEX.md`: Together AI: chat and image client, wire types
+- `typesafe/AGENTS_INDEX.md`: TypeSafe: Jev System One decisions client, wire types
 - `xiaomi/AGENTS.md`: Xiaomi MiMo
 - `xiaomi/client.go`: Xiaomi MiMo client: OpenAI-compatible chat, reasoning, audio model, model listing
 - `xiaomi/client_test.go`: Tests for the Xiaomi MiMo provider client.

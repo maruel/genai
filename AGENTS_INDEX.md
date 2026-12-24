@@ -4,7 +4,7 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 
 - `.custom-gcl.yml`: Build the golangci-lint binary with the shared project linters.
 - `.github/workflows/ci.yml`: Run shared checks on pushes, pull requests, and automation requests.
-- `.github/workflows/release-start.yml`: Publish the Go module after the reviewed commit passes push CI.
+- `.github/workflows/release-start.yml`: Publish the Go module through the shared maruel/release workflow after push CI.
 - `.github/workflows/weekly-model-regen.yml`: Weekly model regeneration workflow.
 - `.golangci.yml`: Static analysis and formatting rules for the Go code.
 - `AGENTS.md`: Agent Development Guide

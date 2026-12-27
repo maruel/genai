@@ -7,9 +7,11 @@
 package codex
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -19,6 +21,7 @@ import (
 	"testing"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/base"
 	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/internal/myrecorder"
@@ -421,6 +424,293 @@ func TestAccumulateUsageContext(t *testing.T) {
 	if u.ContextTokens != 15255 || u.ContextWindow != 475000 {
 		t.Errorf("context usage: got %d/%d, want 15255/475000", u.ContextTokens, u.ContextWindow)
 	}
+}
+
+func TestProviderOption(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
+			for _, p := range []ProviderOption{
+				{},
+				{DangerouslySkipPermissions: true, ExtraArgs: []string{"-c", "model_verbosity=\"low\""}},
+			} {
+				if err := p.Validate(); err != nil {
+					t.Errorf("%+v: %v", p, err)
+				}
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
+			for _, p := range []ProviderOption{
+				{ExtraArgs: []string{"--listen", "ws://127.0.0.1:1"}},
+			} {
+				if err := p.Validate(); err == nil {
+					t.Errorf("%+v: expected error", p)
+				}
+			}
+		})
+	})
+}
+
+func TestParseOpts(t *testing.T) {
+	t.Parallel()
+
+	t.Run("thinking", func(t *testing.T) {
+		t.Parallel()
+
+		for _, tc := range []struct {
+			level genai.EffortLevel
+			want  string
+		}{
+			{genai.EffortMinimal, "minimal"},
+			{genai.EffortOff, "none"},
+			{genai.EffortLow, "low"},
+			{genai.EffortMedium, "medium"},
+			{genai.EffortXHigh, "xhigh"},
+			{genai.EffortMax, "max"},
+		} {
+			t.Run(string(tc.level), func(t *testing.T) {
+				t.Parallel()
+
+				got, err := parseOpts(&ProviderOption{}, []genai.GenOption{tc.level})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if string(got.effort) != tc.want {
+					t.Errorf("native effort = %q, want %q", string(got.effort), tc.want)
+				}
+			})
+		}
+	})
+
+	t.Run("default_effort", func(t *testing.T) {
+		t.Parallel()
+
+		for _, tc := range []struct {
+			name string
+			p    ProviderOption
+			opts []genai.GenOption
+			want ReasoningEffort
+		}{
+			{"default", ProviderOption{}, nil, ReasoningEffortMedium},
+			{"turn", ProviderOption{}, []genai.GenOption{genai.EffortHigh}, ReasoningEffortHigh},
+		} {
+			co, err := parseOpts(&tc.p, tc.opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if co.effort != tc.want {
+				t.Errorf("%s: effort = %q, want %q", tc.name, co.effort, tc.want)
+			}
+		}
+	})
+	t.Run("unsupported", func(t *testing.T) {
+		t.Parallel()
+
+		for _, tc := range []struct {
+			name string
+			opts []genai.GenOption
+			want string
+		}{
+			{"Temperature", []genai.GenOption{&genai.GenOptionText{Temperature: 0.5}}, "GenOptionText.Temperature"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
+				_, err := parseOpts(&ProviderOption{}, tc.opts)
+				uerr, ok := errors.AsType[*base.ErrNotSupported](err)
+				if !ok {
+					t.Fatalf("expected ErrNotSupported, got %v", err)
+				}
+				if !slices.Contains(uerr.Options, tc.want) {
+					t.Errorf("expected %q in unsupported, got %v", tc.want, uerr.Options)
+				}
+			})
+		}
+	})
+}
+
+func TestHandshake(t *testing.T) {
+	t.Parallel()
+
+	t.Run("dangerously_skip_permissions", func(t *testing.T) {
+		t.Parallel()
+
+		responses := strings.Join([]string{
+			`{"id":1,"result":{}}`,
+			`{"id":2,"result":{"data":[]}}`,
+			`{"id":3,"result":{"thread":{"id":"thread"}}}`,
+		}, "\n")
+		var out bytes.Buffer
+		co := callOpts{skipPermissions: true}
+		if _, err := handshake(&out, bufio.NewScanner(strings.NewReader(responses)), "model", "", &co); err != nil {
+			t.Fatal(err)
+		}
+		lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+		var req JSONRPCRequest
+		if err := json.Unmarshal([]byte(lines[3]), &req); err != nil {
+			t.Fatal(err)
+		}
+		var params ThreadStartParams
+		if err := json.Unmarshal(req.Params, &params); err != nil {
+			t.Fatal(err)
+		}
+		if string(params.ApprovalPolicy) != `"never"` || params.Sandbox != SandboxModeDangerFullAccess {
+			t.Errorf("approval = %s, sandbox = %q, want never and danger-full-access", params.ApprovalPolicy, params.Sandbox)
+		}
+	})
+	t.Run("bare", func(t *testing.T) {
+		t.Parallel()
+
+		responses := strings.Join([]string{
+			`{"id":1,"result":{}}`,
+			`{"id":2,"result":{"data":[]}}`,
+			`{"id":3,"result":{"thread":{"id":"thread"}}}`,
+		}, "\n")
+		var out bytes.Buffer
+		co := callOpts{systemPrompt: "Be terse.", bare: true}
+		if _, err := handshake(&out, bufio.NewScanner(strings.NewReader(responses)), "model", "", &co); err != nil {
+			t.Fatal(err)
+		}
+		lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+		var req JSONRPCRequest
+		if err := json.Unmarshal([]byte(lines[3]), &req); err != nil {
+			t.Fatal(err)
+		}
+		var params ThreadStartParams
+		if err := json.Unmarshal(req.Params, &params); err != nil {
+			t.Fatal(err)
+		}
+		if params.DeveloperInstructions != "" {
+			t.Errorf("developerInstructions = %q, want empty", params.DeveloperInstructions)
+		}
+		if got := string(params.Config["instructions"]); got != `"Be terse."` {
+			t.Errorf("config.instructions = %s", got)
+		}
+		if got := string(params.Config["features.shell_tool"]); got != "false" {
+			t.Errorf("config.features.shell_tool = %s", got)
+		}
+	})
+}
+
+func TestInitAndListModels(t *testing.T) {
+	t.Parallel()
+
+	t.Run("pagination", func(t *testing.T) {
+		t.Parallel()
+
+		responses := strings.Join([]string{
+			`{"id":1,"result":{}}`,
+			`{"id":2,"result":{"data":[{"id":"one"}],"nextCursor":"next"}}`,
+			`{"id":3,"result":{"data":[{"id":"two"}],"nextCursor":null}}`,
+		}, "\n")
+		var out bytes.Buffer
+		models, nextID, err := initAndListModels(&out, bufio.NewScanner(strings.NewReader(responses)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if nextID != 3 || len(models) != 2 || models[0].ID != "one" || models[1].ID != "two" {
+			t.Fatalf("models = %#v, nextID = %d", models, nextID)
+		}
+		lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+		if !strings.Contains(lines[0], `"experimentalApi":false`) || !strings.Contains(lines[0], `"requestAttestation":false`) {
+			t.Fatalf("initialize request = %s", lines[0])
+		}
+		var req JSONRPCRequest
+		if err := json.Unmarshal([]byte(lines[3]), &req); err != nil {
+			t.Fatal(err)
+		}
+		var params ModelListParams
+		if err := json.Unmarshal(req.Params, &params); err != nil {
+			t.Fatal(err)
+		}
+		if req.ID != 3 || params.Cursor != "next" {
+			t.Fatalf("request = %#v, params = %#v", req, params)
+		}
+	})
+}
+
+func TestReadResponse(t *testing.T) {
+	t.Parallel()
+
+	t.Run("server_request", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := readResponse(bufio.NewScanner(strings.NewReader(`{"id":7,"method":"item/tool/requestUserInput","params":{}}`)), 1)
+		if err == nil || !strings.Contains(err.Error(), "unsupported server request") {
+			t.Fatalf("error = %v", err)
+		}
+	})
+	t.Run("wrong_id", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := readResponse(bufio.NewScanner(strings.NewReader(`{"id":2,"result":{}}`)), 1)
+		if err == nil || !strings.Contains(err.Error(), "unexpected JSON-RPC response id") {
+			t.Fatalf("error = %v", err)
+		}
+	})
+}
+
+func TestParseCompletedItem(t *testing.T) {
+	t.Parallel()
+
+	t.Run("reasoning", func(t *testing.T) {
+		t.Parallel()
+
+		const input = `{"item":{"type":"reasoning","id":"r","summary":["first","second"],"content":[]},"threadId":"t","turnId":"u","completedAtMs":1}`
+		r, ok, err := parseCompletedItem([]byte(input))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok || r.Reasoning != "first\nsecond" {
+			t.Fatalf("reply = %#v", r)
+		}
+	})
+}
+
+func TestReadTurnSync(t *testing.T) {
+	t.Parallel()
+
+	t.Run("server_request", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := readTurnSync(bufio.NewScanner(strings.NewReader(`{"id":7,"method":"item/tool/requestUserInput","params":{}}`)), "thread")
+		if err == nil || !strings.Contains(err.Error(), "unsupported server request") {
+			t.Fatalf("error = %v", err)
+		}
+	})
+	t.Run("notification_decode_error", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := readTurnSync(bufio.NewScanner(strings.NewReader(`{"method":"turn/completed","params":{"unknown":true}}`)), "thread")
+		if err == nil || !strings.Contains(err.Error(), "decode turn/completed") {
+			t.Fatalf("error = %v", err)
+		}
+	})
+	t.Run("error_notification", func(t *testing.T) {
+		t.Parallel()
+
+		line := `{"method":"error","params":{"error":{"message":"internal server error","codexErrorInfo":null,"additionalDetails":null,"misalignment":null},"willRetry":false,"threadId":"thread","turnId":"turn"}}`
+		_, err := readTurnSync(bufio.NewScanner(strings.NewReader(line)), "thread")
+		if err == nil || err.Error() != "codex error: internal server error" {
+			t.Fatalf("error = %v", err)
+		}
+	})
+	t.Run("misalignment", func(t *testing.T) {
+		t.Parallel()
+
+		line := `{"method":"turn/completed","params":{"threadId":"thread","turn":{"id":"turn","items":[],"itemsView":"full","status":"failed","error":{"message":"blocked","codexErrorInfo":null,"additionalDetails":null,"misalignment":{"errorType":"policy","detailedExplanation":"details","steer":{"message":"continue"},"reviewTarget":"opaque-block"}},"startedAt":null,"completedAt":null,"durationMs":null}}}`
+		_, err := readTurnSync(bufio.NewScanner(strings.NewReader(line)), "thread")
+		if err == nil || err.Error() != "blocked" {
+			t.Fatalf("error = %v", err)
+		}
+	})
 }
 
 func newTestClient(t *testing.T, name string, opts ...genai.ProviderOption) *Client {

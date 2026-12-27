@@ -9,6 +9,8 @@ package llamacpp_test
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -142,6 +144,52 @@ func TestMessage(t *testing.T) {
 		var got llamacpp.Message
 		if err := got.From(&genai.Message{Replies: []genai.Reply{{Reasoning: "check", Opaque: map[string]any{"foreign": true}}}}); err == nil {
 			t.Fatal("accepted foreign reasoning state")
+		}
+	})
+}
+
+func TestSystemOneRequest(t *testing.T) {
+	t.Parallel()
+
+	t.Run("From", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
+			for _, in := range []genai.SystemOneRequest{
+				{},
+				{State: genai.Text("state"), Docs: []genai.Doc{{Filename: "state.json"}}},
+				{State: genai.Text("state"), Docs: []genai.Doc{{URL: "https://example.com/image.png"}}},
+				{State: genai.Text("state"), Docs: []genai.Doc{{Filename: "audio.wav", Src: strings.NewReader("audio")}}},
+			} {
+				in.Questions = genai.Questions{"q": {Type: genai.QuestionNoul, Instructions: genai.Text("yes?")}}
+				if err := (&llamacpp.SystemOneRequest{}).From(&in); err == nil {
+					t.Errorf("expected error for %+v", in)
+				}
+			}
+		})
+	})
+	t.Run("Validate", func(t *testing.T) {
+		t.Parallel()
+
+		for _, tc := range []struct {
+			name string
+			q    genai.Question
+		}{
+			// MiniCPM OCR Jev rejects instructions, H2O Lightning accepts one level and Nemotron Decision 256.
+			{"no instructions", genai.Question{Type: genai.QuestionNoul, Noul: &genai.NoulCriteria{True: genai.Text("yes")}}},
+			{"one level", genai.Question{Type: genai.QuestionScore, Instructions: genai.Text("rate"), Score: []genai.DecisionContent{genai.Text("only")}}},
+			{"more than 10 levels", genai.Question{Type: genai.QuestionScore, Instructions: genai.Text("rate"), Score: slices.Repeat([]genai.DecisionContent{genai.Text("level")}, 11)}},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
+				r := &llamacpp.SystemOneRequest{State: genai.Text("state"), Questions: genai.Questions{"q": &tc.q}}
+				if err := r.Validate(); err != nil {
+					t.Fatal(err)
+				}
+			})
 		}
 	})
 }

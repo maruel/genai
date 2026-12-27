@@ -35,8 +35,7 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `pi/AGENTS_INDEX.md`: Pi coding agent: pi RPC subprocess, JSONL wire types
 - `pollinations/AGENTS_INDEX.md`: Pollinations: text and image client, wire types
 - `providers.go`: provider registry: Config, availability, constructors by name
-- `providers_test.go`: Tests for the provider registry.
-- `systemone_test.go`: Tests for the shared decision API across supported providers.
+- `providers_test.go`: Tests for the provider registry and the shared decision API across providers.
 - `togetherai/AGENTS_INDEX.md`: Together AI: chat and image client, wire types
 - `typesafe/AGENTS_INDEX.md`: TypeSafe: Jev System One decisions client, wire types
 - `xiaomi/AGENTS.md`: Xiaomi MiMo

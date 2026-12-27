@@ -7,6 +7,7 @@
 package claudecode
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/v2"
 	"errors"
@@ -20,6 +21,8 @@ import (
 	"testing"
 
 	"github.com/maruel/genai"
+	"github.com/maruel/genai/base"
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/internal/internaltest"
 	"github.com/maruel/genai/internal/msgutil"
 	"github.com/maruel/genai/scoreboard"
@@ -646,6 +649,245 @@ func TestClientContextUsage(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestBuildArgs(t *testing.T) {
+	t.Parallel()
+
+	t.Run("dangerously_skip_permissions_and_extra_args", func(t *testing.T) {
+		t.Parallel()
+
+		co, err := parseOpts(&ProviderOption{DangerouslySkipPermissions: true, ExtraArgs: []string{"--add-dir", "/src"}}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := &Client{}
+		internaltest.CleanupCloser(t, c)
+		args := c.buildArgs(&co, "", false)
+		if i := slices.Index(args, "--permission-mode"); i < 0 || args[i+1] != "bypassPermissions" {
+			t.Errorf("want --permission-mode bypassPermissions: %v", args)
+		}
+		if !slices.Equal(args[len(args)-2:], []string{"--add-dir", "/src"}) {
+			t.Errorf("want ExtraArgs last: %v", args)
+		}
+	})
+	t.Run("with_system_prompt", func(t *testing.T) {
+		t.Parallel()
+
+		c := &Client{}
+		internaltest.CleanupCloser(t, c)
+		co := callOpts{systemPrompt: "Be helpful"}
+		args := c.buildArgs(&co, "", false)
+		check := func(flag, val string) {
+			for i, a := range args {
+				if a == flag && i+1 < len(args) && args[i+1] == val {
+					return
+				}
+			}
+			t.Errorf("flag %q %q not found in args %v", flag, val, args)
+		}
+		check("--system-prompt", "Be helpful")
+	})
+	t.Run("bare", func(t *testing.T) {
+		t.Parallel()
+
+		c, err := New(t.Context(), genai.ProviderOptionBare{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		args := c.buildArgs(&callOpts{}, "", false)
+		if i := slices.Index(args, "--system-prompt"); i < 0 || args[i+1] != "" {
+			t.Errorf("want --system-prompt \"\": %v", args)
+		}
+	})
+}
+
+func TestHandleControlRequest(t *testing.T) {
+	t.Parallel()
+
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
+		const data = `{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","input":{"questions":[{"question":"Which option?","options":[{"label":"A"},{"label":"B"}]}]},"tool_use_id":"toolu_1"}}`
+		h := func(context.Context, OutputControlRequestMsg) (InputControlResponseMsg, error) {
+			return InputControlResponseMsg{
+				Response: ControlResponse{
+					Subtype:  ControlResponseSuccess,
+					Response: ControlResponsePayload{Behavior: ControlCanUseToolBehaviorAllow},
+				},
+			}, nil
+		}
+		var buf bytes.Buffer
+		if err := handleControlRequest(t.Context(), &buf, h, []byte(data)); err != nil {
+			t.Fatal(err)
+		}
+		var got InputControlResponseMsg
+		if err := internal.UnmarshalJSON(buf.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Type != InputControlResponse {
+			t.Errorf("Type = %q, want %q", got.Type, InputControlResponse)
+		}
+		if got.Response.RequestID != "r1" {
+			t.Errorf("RequestID = %q, want r1", got.Response.RequestID)
+		}
+		if got.Response.Response.Behavior != ControlCanUseToolBehaviorAllow {
+			t.Errorf("behavior = %q, want %q", got.Response.Response.Behavior, ControlCanUseToolBehaviorAllow)
+		}
+		var updated AskUserQuestionInput
+		if err := json.Unmarshal(got.Response.Response.UpdatedInput, &updated); err != nil {
+			t.Fatal(err)
+		}
+		if len(updated.Questions) != 1 || updated.Questions[0].Question != "Which option?" {
+			t.Errorf("updatedInput = %+v, want original AskUserQuestion input", updated)
+		}
+	})
+	t.Run("missing_handler", func(t *testing.T) {
+		t.Parallel()
+
+		const data = `{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"Bash","input":{"command":"git status"},"tool_use_id":"toolu_1"}}`
+		var buf bytes.Buffer
+		err := handleControlRequest(t.Context(), &buf, nil, []byte(data))
+		if err == nil {
+			t.Fatal("expected error, got nil")
+		}
+		if !strings.Contains(err.Error(), "no control handler") {
+			t.Errorf("error = %v, want no control handler", err)
+		}
+	})
+	t.Run("malformed_can_use_tool", func(t *testing.T) {
+		t.Parallel()
+
+		const data = `{"type":"control_request","request_id":"r1","request":42}`
+		h := func(context.Context, OutputControlRequestMsg) (InputControlResponseMsg, error) {
+			return InputControlResponseMsg{
+				Response: ControlResponse{
+					Subtype:  ControlResponseSuccess,
+					Response: ControlResponsePayload{Behavior: ControlCanUseToolBehaviorAllow},
+				},
+			}, nil
+		}
+		var buf bytes.Buffer
+		err := handleControlRequest(t.Context(), &buf, h, []byte(data))
+		if err == nil {
+			t.Fatal("expected error, got nil")
+		}
+		if !strings.Contains(err.Error(), "decode can_use_tool control request") {
+			t.Errorf("error = %v, want decode can_use_tool control request", err)
+		}
+	})
+}
+
+func TestWriteUserMsg(t *testing.T) {
+	t.Parallel()
+
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("unsupported_url", func(t *testing.T) {
+			t.Parallel()
+
+			// A clip is refused with ErrNotSupported, so the harness skips the case
+			// instead of reading hallucinated shell commands as an answer.
+			msg := genai.Message{Requests: []genai.Request{{Doc: genai.Doc{URL: "https://example.com/input.wav"}}}}
+			var buf strings.Builder
+			err := writeUserMsg(&buf, &msg)
+			if _, ok := errors.AsType[*base.ErrNotSupported](err); !ok {
+				t.Fatalf("writeUserMsg error = %v, want ErrNotSupported", err)
+			}
+			if buf.Len() != 0 {
+				t.Fatal("wrote an unsupported URL message")
+			}
+		})
+	})
+	t.Run("empty_message", func(t *testing.T) {
+		t.Parallel()
+
+		msg := genai.NewTextMessage("")
+		var buf strings.Builder
+		if err := writeUserMsg(&buf, &msg); err == nil {
+			t.Fatal("expected error for empty message")
+		}
+	})
+}
+
+func TestProviderOption(t *testing.T) {
+	t.Parallel()
+
+	t.Run("errors", func(t *testing.T) {
+		t.Parallel()
+
+		if err := (&ProviderOption{Tools: []string{""}}).Validate(); err == nil {
+			t.Error("expected error for empty tool name")
+		}
+		if err := (&ProviderOption{MaxBudgetUSD: -1}).Validate(); err == nil {
+			t.Error("expected error for negative budget")
+		}
+		if err := (&ProviderOption{PermissionMode: "hack"}).Validate(); err == nil {
+			t.Error("expected error for invalid mode")
+		}
+		if err := (&ProviderOption{DangerouslySkipPermissions: true, PermissionMode: "plan"}).Validate(); err == nil {
+			t.Error("expected error for conflicting permission mode")
+		}
+		if err := (&ProviderOption{ExtraArgs: []string{"--output-format", "text"}}).Validate(); err == nil {
+			t.Error("expected error for reserved ExtraArgs flag")
+		}
+	})
+	t.Run("unsupported", func(t *testing.T) {
+		t.Parallel()
+
+		for _, tc := range []struct {
+			name string
+			opts []genai.GenOption
+			want string
+		}{
+			{"Temperature", []genai.GenOption{&genai.GenOptionText{Temperature: 0.5}}, "GenOptionText.Temperature"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
+				_, err := parseOpts(&ProviderOption{}, tc.opts)
+				uerr, ok := errors.AsType[*base.ErrNotSupported](err)
+				if !ok {
+					t.Fatalf("expected ErrNotSupported, got %v", err)
+				}
+				if !slices.Contains(uerr.Options, tc.want) {
+					t.Errorf("expected %q in unsupported, got %v", tc.want, uerr.Options)
+				}
+			})
+		}
+	})
+}
+
+func TestParseOpts(t *testing.T) {
+	t.Parallel()
+
+	t.Run("thinking", func(t *testing.T) {
+		t.Parallel()
+
+		for _, tc := range []struct {
+			level genai.EffortLevel
+			want  string
+		}{
+			{genai.EffortOff, "low"},
+			{genai.EffortHigh, "high"},
+			{genai.EffortXHigh, "xhigh"},
+			{genai.EffortMax, "max"},
+		} {
+			t.Run(string(tc.level), func(t *testing.T) {
+				t.Parallel()
+
+				got, err := parseOpts(&ProviderOption{}, []genai.GenOption{tc.level})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if string(got.effort) != tc.want {
+					t.Errorf("native effort = %q, want %q", string(got.effort), tc.want)
+				}
+			})
+		}
+	})
 }
 
 // sanitizeAccount empties the account object, which holds the user's email,

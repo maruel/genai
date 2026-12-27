@@ -14,7 +14,6 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `smoketest/smoketest.go`: scoreboard test runner: -update-scoreboard, section qualification, scoreboard merge, recording cleanup
 - `smoketest/smoketest_test.go`: Tests for the smoke test scoreboard updater.
 - `speech.go`: Realtime speech fixtures and PCM helpers.
-- `speech_internal_test.go`: Internal tests for realtime fixture parsing.
 - `speech_test.go`: Tests for realtime speech audio helpers.
 - `systemone.go`: Smoke qualification for typed System One decision inference.
 - `systemone_test.go`: Tests for System One qualification and failed live requests.

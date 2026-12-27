@@ -1741,6 +1741,32 @@ func TestClientChronologicalTemplate(t *testing.T) {
 	}
 }
 
+func TestNew(t *testing.T) {
+	t.Parallel()
+
+	for _, model := range []string{"", string(genai.ModelGood), "custom/Decision-Model.gguf"} {
+		t.Run(model, func(t *testing.T) {
+			t.Parallel()
+
+			opts := []genai.ProviderOption{genai.ProviderOptionRemote("http://localhost:0"), genai.ProviderOptionModalities{genai.ModalityDecision}, genai.ProviderOptionPreloadedModels{&llamacpp.Model{OpenAI: llamacpp.ModelOpenAI{ID: "/models/Decision-Model.gguf"}}}}
+			if model != "" {
+				opts = append(opts, genai.ProviderOptionModel(model))
+			}
+			c, err := llamacpp.New(t.Context(), opts...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = c.Close() })
+			if !slices.Equal(c.OutputModalities(), genai.Modalities{genai.ModalityDecision}) {
+				t.Fatalf("unexpected output modalities: %v", c.OutputModalities())
+			}
+			if model == string(genai.ModelGood) && c.ModelID() != "Decision-Model.gguf" {
+				t.Fatalf("unexpected selected model: %s", c.ModelID())
+			}
+		})
+	}
+}
+
 // trimSpeechAudio keeps the first 100 ms of generated audio so the cassette
 // stays small. In record mode the recorder returns the captured interaction to
 // the client, so recording and playback see the same bytes, including the WAV

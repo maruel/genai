@@ -4,9 +4,9 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 
 - `embeddings.go`: Smoke qualification for text and media embeddings.
 - `embeddings_test.go`: Tests for embedding qualification and failed probes.
-- `export_test.go`: Shortens the realtime async-tool wait for scripted sessions.
 - `family.go`: probe families: Chat, Embed, SystemOne, Realtime wires, model fit, section runs
 - `realtime.go`: Core realtime session probes, gated on reported capabilities.
+- `realtime_internal_test.go`: Shortens the realtime async-tool wait for scripted sessions.
 - `realtime_test.go`: Tests for the core realtime smoke probes.
 - `recorder.go`: smoke Recorder seam: HTTP, WebSocket, subprocess recorders, client factories, specs
 - `recorder_test.go`: Tests for the recorder seam.

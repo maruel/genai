@@ -25,7 +25,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
+	"sync/atomic"
 
 	"github.com/maruel/roundtrippers"
 
@@ -55,6 +55,8 @@ type Client struct {
 	base.NotImplemented
 
 	impl base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, ChatStreamChunkResponse]
+	// reasoning holds the reasoning models found in the preloaded models or by the last ListModels call. The map is immutable.
+	reasoning atomic.Pointer[map[string]struct{}]
 }
 
 // New creates a new client to talk to the Baseten inference API.
@@ -129,6 +131,9 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			},
 		},
 	}
+	if preloadedModels != nil {
+		c.setReasoning(preloadedModels)
+	}
 	if err == nil {
 		switch model {
 		case "":
@@ -177,7 +182,7 @@ func (c *Client) HTTPClient() *http.Client {
 
 // GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
-	return c.impl.GenSync(ctx, msgs, opts...)
+	return c.impl.GenSync(ctx, msgs, c.withThinkingDefault(opts)...)
 }
 
 // GenSyncRaw provides access to the raw API.
@@ -187,7 +192,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 
 // GenStream implements [genai.Provider].
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
-	return c.impl.GenStream(ctx, msgs, opts...)
+	return c.impl.GenStream(ctx, msgs, c.withThinkingDefault(opts)...)
 }
 
 // GenStreamRaw provides access to the raw API.
@@ -198,7 +203,6 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (events iter
 // ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.impl.PreloadedModels != nil {
-		cacheModelFeatures(c.impl.PreloadedModels)
 		return c.impl.PreloadedModels, nil
 	}
 	// https://docs.baseten.co/reference/inference-api/models
@@ -207,8 +211,93 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 		return nil, err
 	}
 	mdls := resp.ToModels()
-	cacheModelFeatures(mdls)
+	c.setReasoning(mdls)
 	return mdls, nil
+}
+
+func (c *Client) setReasoning(mdls []genai.Model) {
+	d := map[string]struct{}{}
+	for _, m := range mdls {
+		if bm, ok := m.(*Model); ok && slices.Contains(bm.SupportedFeatures, "reasoning") {
+			d[bm.ID] = struct{}{}
+		}
+	}
+	c.reasoning.Store(&d)
+}
+
+// withThinkingDefault adds what this client discovered about its model to opts. The embedded metadata wins.
+func (c *Client) withThinkingDefault(opts []genai.GenOption) []genai.GenOption {
+	if _, ok := embeddedModels[c.impl.Model]; ok {
+		return opts
+	}
+	d := c.reasoning.Load()
+	if d == nil {
+		return opts
+	}
+	if _, ok := (*d)[c.impl.Model]; !ok {
+		return opts
+	}
+	return slices.Concat([]genai.GenOption{thinkingDefault{}}, opts)
+}
+
+var _ genai.Provider = &Client{}
+
+// selectBestTextModel selects the most appropriate model based on the preference (cheap, good, or SOTA).
+//
+// It reads the scoreboard to find the reference model for the preference, extracts its family prefix,
+// then picks the model with the highest version number from the available models.
+func (c *Client) selectBestTextModel(ctx context.Context, preference string) (string, error) {
+	mdls, err := c.ListModels(ctx)
+	if err != nil {
+		return "", fmt.Errorf("failed to automatically select the model: %w", err)
+	}
+	// Find the reference model from the scoreboard.
+	s := Scoreboard()
+	var ref string
+	for i := range s.Chat {
+		sc := &s.Chat[i]
+		if len(sc.Models) == 0 {
+			continue
+		}
+		switch preference {
+		case string(genai.ModelCheap):
+			if sc.Cheap {
+				ref = sc.Models[0]
+			}
+		case string(genai.ModelGood):
+			if sc.Good {
+				ref = sc.Models[0]
+			}
+		default:
+			if sc.SOTA {
+				ref = sc.Models[0]
+			}
+		}
+		if ref != "" {
+			break
+		}
+	}
+	if ref == "" {
+		return "", errors.New("no reference model found in scoreboard")
+	}
+	// Extract the model family prefix and find the highest version.
+	prefix := modelFamilyPrefix(ref)
+	selected := ""
+	highestVer := -1.0
+	for _, mdl := range mdls {
+		id := mdl.GetID()
+		if !strings.HasPrefix(id, prefix) {
+			continue
+		}
+		if v := parseLeadingFloat(id[len(prefix):]); v > highestVer {
+			highestVer = v
+			selected = id
+		}
+	}
+	if selected == "" {
+		return "", errors.New("failed to find a model automatically")
+	}
+	return selected, nil
 }
 
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
@@ -331,98 +420,22 @@ type modelData struct {
 	EnableThinking bool `json:"enable_thinking"`
 }
 
-var modelsEnableThinking sync.Map
+// thinkingDefault is a private [genai.GenOption] that tells [ChatRequest.Init] that the [Client] discovered a
+// reasoning model that is not in embeddedModels.
+type thinkingDefault struct{}
+
+// Validate implements [genai.GenOption].
+func (thinkingDefault) Validate() error {
+	return nil
+}
+
+// embeddedModels is the metadata from models.json, keyed by model ID. It is read-only after init.
+var embeddedModels map[string]modelData
 
 func init() {
 	data := modelsData{}
 	if err := json.Unmarshal(modelsJSON, &data); err != nil {
 		panic(fmt.Sprintf("failed to parse embedded models.json: %v", err))
 	}
-	for k, v := range data.Models {
-		modelsEnableThinking.Store(k, v.EnableThinking)
-	}
-}
-
-func cacheModelFeatures(mdls []genai.Model) {
-	for _, m := range mdls {
-		bm, ok := m.(*Model)
-		if !ok {
-			continue
-		}
-		if _, ok = modelsEnableThinking.Load(bm.ID); ok {
-			continue
-		}
-		if slices.Contains(bm.SupportedFeatures, "reasoning") {
-			modelsEnableThinking.Store(bm.ID, true)
-		}
-	}
-}
-
-func enableThinkingByDefault(model string) bool {
-	v, ok := modelsEnableThinking.Load(model)
-	if !ok {
-		return false
-	}
-	enabled, ok := v.(bool)
-	return ok && enabled
-}
-
-var _ genai.Provider = &Client{}
-
-// selectBestTextModel selects the most appropriate model based on the preference (cheap, good, or SOTA).
-//
-// It reads the scoreboard to find the reference model for the preference, extracts its family prefix,
-// then picks the model with the highest version number from the available models.
-func (c *Client) selectBestTextModel(ctx context.Context, preference string) (string, error) {
-	mdls, err := c.ListModels(ctx)
-	if err != nil {
-		return "", fmt.Errorf("failed to automatically select the model: %w", err)
-	}
-	// Find the reference model from the scoreboard.
-	s := Scoreboard()
-	var ref string
-	for i := range s.Chat {
-		sc := &s.Chat[i]
-		if len(sc.Models) == 0 {
-			continue
-		}
-		switch preference {
-		case string(genai.ModelCheap):
-			if sc.Cheap {
-				ref = sc.Models[0]
-			}
-		case string(genai.ModelGood):
-			if sc.Good {
-				ref = sc.Models[0]
-			}
-		default:
-			if sc.SOTA {
-				ref = sc.Models[0]
-			}
-		}
-		if ref != "" {
-			break
-		}
-	}
-	if ref == "" {
-		return "", errors.New("no reference model found in scoreboard")
-	}
-	// Extract the model family prefix and find the highest version.
-	prefix := modelFamilyPrefix(ref)
-	selected := ""
-	highestVer := -1.0
-	for _, mdl := range mdls {
-		id := mdl.GetID()
-		if !strings.HasPrefix(id, prefix) {
-			continue
-		}
-		if v := parseLeadingFloat(id[len(prefix):]); v > highestVer {
-			highestVer = v
-			selected = id
-		}
-	}
-	if selected == "" {
-		return "", errors.New("failed to find a model automatically")
-	}
-	return selected, nil
+	embeddedModels = data.Models
 }

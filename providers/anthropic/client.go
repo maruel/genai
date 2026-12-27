@@ -37,7 +37,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/maruel/httpjson"
@@ -97,6 +97,8 @@ type Client struct {
 	base.NotImplemented
 
 	impl base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, streamChunk]
+	// models holds the capabilities found in the preloaded models or by the last ListModels call. The map is immutable.
+	models atomic.Pointer[map[string]modelData]
 }
 
 // TODO: Define how bearer/workload tokens and config-file auth interact with the
@@ -175,6 +177,9 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			},
 		},
 	}
+	if preloadedModels != nil {
+		c.setModelData(preloadedModels)
+	}
 	if err == nil {
 		switch model {
 		case "":
@@ -201,7 +206,7 @@ func (c *Client) GenAsync(ctx context.Context, msgs genai.Messages, opts ...gena
 	if err := c.impl.Validate(); err != nil {
 		return "", err
 	}
-	c.ensureModelData(ctx)
+	opts = c.withModelData(ctx, opts)
 	// https://docs.anthropic.com/en/docs/build-with-claude/batch-processing
 	// https://docs.anthropic.com/en/api/creating-message-batches
 	// Anthropic supports creating multiple processing requests as part on one HTTP post. I'm not sure the value
@@ -483,7 +488,7 @@ func (c *Client) HTTPClient() *http.Client {
 
 // GenSync implements [genai.Provider].
 func (c *Client) GenSync(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (genai.Result, error) {
-	c.ensureModelData(ctx)
+	opts = c.withModelData(ctx, opts)
 	return c.impl.GenSync(ctxWithWebFetchBeta(ctx, opts), msgs, opts...)
 }
 
@@ -496,7 +501,7 @@ func (c *Client) GenSyncRaw(ctx context.Context, in *ChatRequest, out *ChatRespo
 //
 // Its finish function returns an [ErrorResponse] when the stream sends an SSE error event.
 func (c *Client) GenStream(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (replies iter.Seq[genai.Reply], finish func() (genai.Result, error)) {
-	c.ensureModelData(ctx)
+	opts = c.withModelData(ctx, opts)
 	return c.impl.GenStream(ctxWithWebFetchBeta(ctx, opts), msgs, opts...)
 }
 
@@ -511,11 +516,6 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (events iter
 // ListModels implements [genai.Provider].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.impl.PreloadedModels != nil {
-		for _, m := range c.impl.PreloadedModels {
-			if am, ok := m.(*Model); ok {
-				cacheModelData(am)
-			}
-		}
 		return c.impl.PreloadedModels, nil
 	}
 	var out ModelsResponse
@@ -533,10 +533,9 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 			return nil, fmt.Errorf("list Anthropic models: %w", err)
 		}
 	}
-	for i := range out.Data {
-		cacheModelData(&out.Data[i])
-	}
-	return out.ToModels(), nil
+	mdls := out.ToModels()
+	c.setModelData(mdls)
+	return mdls, nil
 }
 
 // TODO: Add explicit beta routing for model retrieval and [Client.ListModels].
@@ -557,7 +556,7 @@ func (c *Client) GetModel(ctx context.Context, id string) (*Model, error) {
 //
 // https://docs.anthropic.com/en/api/counting-tokens
 func (c *Client) CountTokens(ctx context.Context, msgs genai.Messages, opts ...genai.GenOption) (*CountTokensResponse, error) {
-	c.ensureModelData(ctx)
+	opts = c.withModelData(ctx, opts)
 	var chat ChatRequest
 	if err := chat.Init(msgs, c.impl.Model, opts...); err != nil {
 		return nil, err
@@ -697,18 +696,46 @@ func (c *Client) fileDoJSON(ctx context.Context, method, u string, out any) erro
 	return c.impl.DecodeResponse(resp, u, out)
 }
 
-// ensureModelData ensures model capabilities are cached for request validation and defaults.
-// Falls back to ListModels for unknown models.
-func (c *Client) ensureModelData(ctx context.Context) {
+// withModelData adds the capabilities this client knows about its model to opts.
+//
+// It calls ListModels when the model is neither discovered nor embedded. A failed discovery leaves the request
+// on its unknown-model defaults.
+func (c *Client) withModelData(ctx context.Context, opts []genai.GenOption) []genai.GenOption {
 	if c.impl.Model == "" {
-		return
+		return opts
 	}
-	if _, ok := getModelData(c.impl.Model); ok {
-		return
+	md, ok := c.discoveredModel()
+	if !ok {
+		if _, ok = embeddedModels[c.impl.Model]; ok {
+			return opts
+		}
+		if _, err := c.ListModels(ctx); err != nil {
+			return opts
+		}
+		if md, ok = c.discoveredModel(); !ok {
+			return opts
+		}
 	}
-	// ListModels caches the capabilities it finds. A failed discovery leaves the
-	// request on its existing unknown-model defaults.
-	_, _ = c.ListModels(ctx)
+	return slices.Concat([]genai.GenOption{&md}, opts)
+}
+
+func (c *Client) discoveredModel() (modelData, bool) {
+	m := c.models.Load()
+	if m == nil {
+		return modelData{}, false
+	}
+	md, ok := (*m)[c.impl.Model]
+	return md, ok
+}
+
+func (c *Client) setModelData(mdls []genai.Model) {
+	d := make(map[string]modelData, len(mdls))
+	for _, m := range mdls {
+		if am, ok := m.(*Model); ok {
+			d[am.ID] = am.data()
+		}
+	}
+	c.models.Store(&d)
 }
 
 // WithBeta returns a context that opts Anthropic requests into the named betas.
@@ -1013,11 +1040,15 @@ func processHeaders(h http.Header) []genai.RateLimit {
 //go:embed models.json
 var modelsJSON []byte
 
-// modelsMeta holds embedded model metadata from models.json, keyed by model ID.
+// modelsData is the format of models.json.
 type modelsData struct {
 	Models map[string]modelData `json:"models"`
 }
 
+// modelData describes the capabilities of a model.
+//
+// It is also a private [genai.GenOption] that passes the capabilities a [Client] discovered to
+// [ChatRequest.Init], where they take precedence over embeddedModels.
 type modelData struct {
 	MaxInputTokens  int64             `json:"max_input_tokens"`
 	MaxOutputTokens int64             `json:"max_output_tokens"`
@@ -1025,13 +1056,9 @@ type modelData struct {
 	Effort          modelEffortData   `json:"effort,omitzero"`
 }
 
-func getModelData(model string) (modelData, bool) {
-	v, ok := modelsMeta.Load(model)
-	if !ok {
-		return modelData{}, false
-	}
-	m, ok := v.(modelData)
-	return m, ok
+// Validate implements [genai.GenOption].
+func (m *modelData) Validate() error {
+	return nil
 }
 
 func (m *modelData) defaultThinking() Thinking {
@@ -1079,36 +1106,15 @@ type modelEffortData struct {
 	Max    bool `json:"max"`
 }
 
-var modelsMeta sync.Map // map[string]modelData
+// embeddedModels is the metadata from models.json, keyed by model ID. It is read-only after init.
+var embeddedModels map[string]modelData
 
 func init() {
 	data := modelsData{}
 	if err := json.Unmarshal(modelsJSON, &data); err != nil {
 		panic(fmt.Sprintf("failed to parse embedded models.json: %v", err))
 	}
-	for k, v := range data.Models {
-		modelsMeta.Store(k, v)
-	}
-}
-
-func cacheModelData(m *Model) {
-	modelsMeta.Store(m.ID, modelData{
-		MaxInputTokens:  m.MaxInputTokens,
-		MaxOutputTokens: m.MaxTokens,
-		Thinking: modelThinkingData{
-			Enabled:      m.Capabilities.Thinking.Types.Enabled.Supported,
-			Adaptive:     m.Capabilities.Thinking.Types.Adaptive.Supported,
-			Disabled:     m.Capabilities.Thinking.Types.Disabled.Supported,
-			BetweenTools: m.Capabilities.Thinking.Types.BetweenTools.Supported,
-		},
-		Effort: modelEffortData{
-			Low:    m.Capabilities.Effort.Low.Supported,
-			Medium: m.Capabilities.Effort.Medium.Supported,
-			High:   m.Capabilities.Effort.High.Supported,
-			XHigh:  m.Capabilities.Effort.XHigh.Supported,
-			Max:    m.Capabilities.Effort.Max.Supported,
-		},
-	})
+	embeddedModels = data.Models
 }
 
 var (

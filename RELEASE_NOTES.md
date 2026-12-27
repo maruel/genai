@@ -20,3 +20,11 @@
 - `ListModels` follows every page for OpenAI, Alibaba, and Gemini. Gemini's
   `CacheListRaw` escapes page tokens, continues past empty pages, and reports
   cancellation instead of returning a partial list.
+- huggingface adds `ProviderOptionMaxModels`. `ListModels` still returns the
+  1000 most trending models by default, and follows more pages up to the limit.
+- anthropic and baseten keep discovered model capabilities per client, so one
+  client's `ListModels` no longer changes the requests of another client.
+  `ChatRequest.Init` now knows only the models embedded in the release. For a
+  newer model, use `GenSync` or `GenStream`, or set the fields yourself.
+- anthropic requests 32000 output tokens for a model it knows nothing about,
+  instead of an invalid limit of 0.

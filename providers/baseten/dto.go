@@ -64,7 +64,7 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 	if err := msgs.Validate(); err != nil {
 		return err
 	}
-	if enableThinkingByDefault(model) {
+	if embeddedModels[model].EnableThinking || slices.Contains(opts, genai.GenOption(thinkingDefault{})) {
 		c.ChatTemplateArgs.EnableThinking = new(true)
 	}
 	var errs []error
@@ -75,6 +75,8 @@ func (c *ChatRequest) Init(msgs genai.Messages, model string, opts ...genai.GenO
 			return err
 		}
 		switch v := opt.(type) {
+		case thinkingDefault:
+			// Applied above.
 		case genai.EffortLevel:
 			switch v {
 			case "":

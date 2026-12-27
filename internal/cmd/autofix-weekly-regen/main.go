@@ -13,18 +13,23 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/exec"
 	"os/signal"
 	"strings"
 	"syscall"
+	"unicode/utf8"
 )
 
 const (
 	title  = "ci: auto-fix weekly model regeneration"
-	prBody = "Generated automatically after weekly model regeneration failed.\n"
-	prompt = `The weekly model regeneration workflow failed for this repository.
+	prNote = "Generated automatically after weekly model regeneration failed.\n"
+	// msgBegin and msgEnd delimit the commit message in the agent's reply.
+	msgBegin = "<commit-message>"
+	msgEnd   = "</commit-message>"
+	prompt   = `The weekly model regeneration workflow failed for this repository.
 
 Fix the repository so this command can complete:
 
@@ -38,7 +43,16 @@ Constraints:
 - Run the failing command or the smallest relevant provider test after changes.
 - Run commands with "go run" or write build output outside the repository; do not leave compiled binaries behind.
 - Run gofmt when changing Go files.
-- Do not commit, push, create a PR, inspect secrets, or print secret environment variables.`
+- Do not commit, push, create a PR, inspect secrets, or print secret environment variables.
+
+End your final reply with the commit message for your changes, with each delimiter alone on its line:
+
+` + msgBegin + `
+Imperative subject of at most 72 characters
+
+Body wrapped at 80 columns: the root cause, the fix, and the checks you ran with their results. Say which
+checks failed or were skipped. Put names that start with @ in backticks.
+` + msgEnd
 )
 
 var forwardedEnvNames = [...]string{
@@ -93,16 +107,29 @@ func mainImpl() error {
 			return fmt.Errorf("gh CLI not found on PATH: %w", err)
 		}
 	}
-	if err := runPiInMD(ctx, *provider, *model, *thinking); err != nil {
+	before, err := output(ctx, "git", "rev-parse", "HEAD")
+	if err != nil {
+		return err
+	}
+	reply, err := runPiInMD(ctx, *provider, *model, *thinking)
+	if err != nil {
+		return err
+	}
+	msg, err := commitMessage(redact(reply))
+	if err != nil {
+		// The fix is still useful without a good description.
+		log.Printf("keeping the default commit message: %v", err)
+	} else if err := describeCommit(ctx, strings.TrimSpace(before), msg); err != nil {
 		return err
 	}
 	if !*push {
 		return nil
 	}
-	return pushPR(ctx)
+	return pushPR(ctx, msg)
 }
 
-func runPiInMD(ctx context.Context, provider, model, thinking string) error {
+// runPiInMD runs the agent, whose changes md commits, and returns its standard output.
+func runPiInMD(ctx context.Context, provider, model, thinking string) (string, error) {
 	args := []string{"run", "-apply-patch"}
 	args = appendEnvFlags(args, forwardedEnvNames[:]...)
 	args = append(args,
@@ -113,10 +140,62 @@ func runPiInMD(ctx context.Context, provider, model, thinking string) error {
 		"--thinking", thinking,
 		"-p", prompt,
 	)
-	if err := run(ctx, "md", args...); err != nil {
+	var stdout bytes.Buffer
+	cmd := exec.CommandContext(ctx, "md", args...)
+	cmd.Stdout = io.MultiWriter(os.Stdout, &stdout)
+	cmd.Stderr = os.Stderr
+	cmd.Stdin = os.Stdin
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("md %s: %w", strings.Join(args, " "), err)
+	}
+	return stdout.String(), nil
+}
+
+// redact removes the forwarded credentials from s. GitHub masks secrets in logs but not in commits or PRs.
+func redact(s string) string {
+	for _, name := range forwardedEnvNames {
+		if v := os.Getenv(name); v != "" {
+			s = strings.ReplaceAll(s, v, "[redacted]")
+		}
+	}
+	return s
+}
+
+// commitMessage extracts the last delimited commit message from the agent's reply.
+func commitMessage(reply string) (string, error) {
+	i := strings.LastIndex(reply, msgBegin+"\n")
+	if i < 0 {
+		return "", errors.New("the agent's reply has no commit message")
+	}
+	msg, _, ok := strings.Cut(reply[i+len(msgBegin):], "\n"+msgEnd)
+	if !ok {
+		return "", errors.New("the agent's commit message is not terminated")
+	}
+	msg = strings.TrimSpace(msg)
+	subject, body, _ := strings.Cut(msg, "\n")
+	if subject == "" {
+		return "", errors.New("the agent's commit message is empty")
+	}
+	if n := utf8.RuneCountInString(subject); n > 120 {
+		return "", fmt.Errorf("the agent's commit subject has %d characters, more than 120", n)
+	}
+	if body != "" && !strings.HasPrefix(body, "\n") {
+		return "", errors.New("the agent's commit message has no blank line after the subject")
+	}
+	return msg + "\n", nil
+}
+
+// describeCommit replaces the message of the single commit that md created on top of before.
+func describeCommit(ctx context.Context, before, msg string) error {
+	n, err := output(ctx, "git", "rev-list", "--count", before+"..HEAD")
+	if err != nil {
 		return err
 	}
-	return nil
+	if n = strings.TrimSpace(n); n != "1" {
+		log.Printf("keeping commit messages: found %s new commits instead of 1", n)
+		return nil
+	}
+	return run(ctx, "git", "commit", "--amend", "--quiet", "--message", msg)
 }
 
 func appendEnvFlags(args []string, names ...string) []string {
@@ -128,7 +207,12 @@ func appendEnvFlags(args []string, names ...string) []string {
 	return args
 }
 
-func pushPR(ctx context.Context) error {
+// pushPR pushes the current branch and describes its PR with msg, which may be empty.
+func pushPR(ctx context.Context, msg string) error {
+	body := prNote
+	if msg != "" {
+		body = msg + "\n" + prNote
+	}
 	if err := run(ctx, "git", "push"); err != nil {
 		return err
 	}
@@ -139,9 +223,9 @@ func pushPR(ctx context.Context) error {
 				return err
 			}
 		}
-		return run(ctx, "gh", "pr", "edit", "--title", title, "--body", prBody)
+		return run(ctx, "gh", "pr", "edit", "--title", title, "--body", body)
 	}
-	if createErr := run(ctx, "gh", "pr", "create", "--title", title, "--body", prBody); createErr != nil {
+	if createErr := run(ctx, "gh", "pr", "create", "--title", title, "--body", body); createErr != nil {
 		return errors.Join(fmt.Errorf("checking current branch PR: %w", err), createErr)
 	}
 	return nil

@@ -539,6 +539,7 @@ func ChatErrors(t testing.TB, p genai.Provider) iter.Seq2[string, error] {
 type PageExchange struct {
 	Query string
 	Body  string
+	Link  string // Link is the optional Link response header.
 }
 
 // PageTransport serves scripted pages of a paginated listing.
@@ -570,11 +571,11 @@ func (p *PageTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.Method != http.MethodGet || r.URL.Path != p.path || r.URL.RawQuery != e.Query {
 		return nil, fmt.Errorf("request = %s %s, want GET %s?%s", r.Method, r.URL, p.path, e.Query)
 	}
-	return &http.Response{
-		StatusCode: http.StatusOK,
-		Header:     http.Header{"Content-Type": {"application/json"}},
-		Body:       io.NopCloser(strings.NewReader(e.Body)),
-	}, nil
+	h := http.Header{"Content-Type": {"application/json"}}
+	if e.Link != "" {
+		h.Set("Link", e.Link)
+	}
+	return &http.Response{StatusCode: http.StatusOK, Header: h, Body: io.NopCloser(strings.NewReader(e.Body))}, nil
 }
 
 // mergeGenOptions returns base with injected merged in.

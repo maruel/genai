@@ -8,6 +8,7 @@ package huggingface_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/maruel/genai"
@@ -172,6 +173,59 @@ func TestEffortLevel(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestListModels(t *testing.T) {
+	t.Parallel()
+
+	newClient := func(t *testing.T, limit int, pages []internaltest.PageExchange) *huggingface.Client {
+		c, err := huggingface.New(t.Context(), genai.ProviderOptionAPIKey("test"), huggingface.ProviderOptionMaxModels(limit),
+			genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+				return internaltest.NewPageTransport(t, "/api/models", pages)
+			}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		return c
+	}
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
+		// The server caps pages below the requested limit. The last page exceeds what remains.
+		c := newClient(t, 3, []internaltest.PageExchange{
+			{Query: "inference=warm&limit=3", Body: `[{"id":"a"},{"id":"b"}]`, Link: `<https://other.example/api/models?cursor=x%2F1%3D>; rel="next"`},
+			{Query: "cursor=x%2F1%3D&inference=warm&limit=1", Body: `[{"id":"c"},{"id":"d"}]`, Link: `<https://huggingface.co/api/models?cursor=y>; rel="next"`},
+		})
+		got, err := c.ListModels(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 3 || got[0].GetID() != "a" || got[2].GetID() != "c" {
+			t.Fatalf("got %v", got)
+		}
+	})
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("missing cursor", func(t *testing.T) {
+			t.Parallel()
+
+			c := newClient(t, 2000, []internaltest.PageExchange{
+				{Query: "inference=warm", Body: `[{"id":"a"}]`, Link: `<https://huggingface.co/api/models>; rel="next"`},
+			})
+			if got, err := c.ListModels(t.Context()); err == nil || !strings.Contains(err.Error(), "missing cursor") || got != nil {
+				t.Fatalf("got %v, err = %v", got, err)
+			}
+		})
+		t.Run("limit", func(t *testing.T) {
+			t.Parallel()
+
+			if _, err := huggingface.New(t.Context(), genai.ProviderOptionAPIKey("test"), huggingface.ProviderOptionMaxModels(0)); err == nil {
+				t.Fatal("accepted a zero limit")
+			}
+		})
+	})
 }
 
 func getClientInner(t *testing.T, fn func(http.RoundTripper) http.RoundTripper, opts ...genai.ProviderOption) (genai.Provider, error) {

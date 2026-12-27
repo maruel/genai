@@ -952,6 +952,49 @@ func (f anthropicRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, erro
 	return f(r)
 }
 
+// TestModelIsolation verifies that a client's model list does not change the requests of another client.
+func TestModelIsolation(t *testing.T) {
+	t.Parallel()
+
+	const model = "claude-haiku-4-5-20251001"
+	count := func(t *testing.T, want string, preloaded []genai.Model) {
+		opts := []genai.ProviderOption{
+			genai.ProviderOptionAPIKey("test"), genai.ProviderOptionModel(model),
+			genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+				return anthropicRoundTripFunc(func(r *http.Request) (*http.Response, error) {
+					var got anthropic.CountTokensRequest
+					if err := json.UnmarshalRead(r.Body, &got); err != nil {
+						return nil, err
+					}
+					if string(got.Thinking.Type) != want {
+						return nil, fmt.Errorf("thinking = %q, want %q", got.Thinking.Type, want)
+					}
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Header:     http.Header{"Content-Type": {"application/json"}},
+						Body:       io.NopCloser(strings.NewReader(`{"input_tokens":1}`)),
+					}, nil
+				})
+			}),
+		}
+		if preloaded != nil {
+			opts = append(opts, genai.ProviderOptionPreloadedModels(preloaded))
+		}
+		c, err := anthropic.New(t.Context(), opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		if _, err := c.CountTokens(t.Context(), genai.Messages{genai.NewTextMessage("test")}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := &anthropic.Model{ID: model, MaxTokens: 10}
+	m.Capabilities.Thinking.Types.Adaptive.Supported = true
+	count(t, "adaptive", []genai.Model{m})
+	count(t, "disabled", nil)
+}
+
 func TestThinking(t *testing.T) {
 	t.Parallel()
 

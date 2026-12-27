@@ -241,6 +241,10 @@ func (c *ChatRequest) initThinking(l genai.EffortLevel, md *modelData, known boo
 	return nil
 }
 
+// unknownModelMaxTokens is the output limit for a model without known capabilities, since Anthropic rejects
+// requests without one. Every current model accepts it.
+const unknownModelMaxTokens = 32000
+
 func (c *ChatRequest) initImpl(msgs genai.Messages, model string, cache bool, opts ...genai.GenOption) error {
 	c.Model = model
 	if err := msgs.Validate(); err != nil {
@@ -250,19 +254,28 @@ func (c *ChatRequest) initImpl(msgs genai.Messages, model string, cache bool, op
 	var unsupported []string
 	msgToCache := 0
 	var thinking genai.EffortLevel
-	md, hasModelData := getModelData(model)
+	md, hasModelData := embeddedModels[model]
+	for _, opt := range opts {
+		if v, ok := opt.(*modelData); ok {
+			md = *v
+			hasModelData = true
+		}
+	}
 	if hasModelData {
 		c.Thinking = md.defaultThinking()
 		// Anthropic requires a non-zero max_tokens.
 		c.MaxTokens = md.MaxOutputTokens
 	} else {
 		c.Thinking = Thinking{Type: ThinkingAdaptive, Display: ThinkingDisplaySummarized}
+		c.MaxTokens = unknownModelMaxTokens
 	}
 	for _, opt := range opts {
 		if err := opt.Validate(); err != nil {
 			return err
 		}
 		switch v := opt.(type) {
+		case *modelData:
+			// Applied above.
 		case *GenOptionText:
 			if cache {
 				msgToCache = v.MessagesToCache
@@ -2101,6 +2114,26 @@ func (m *Model) String() string {
 // Context implements [genai.Model].
 func (m *Model) Context() int64 {
 	return m.MaxInputTokens
+}
+
+func (m *Model) data() modelData {
+	return modelData{
+		MaxInputTokens:  m.MaxInputTokens,
+		MaxOutputTokens: m.MaxTokens,
+		Thinking: modelThinkingData{
+			Enabled:      m.Capabilities.Thinking.Types.Enabled.Supported,
+			Adaptive:     m.Capabilities.Thinking.Types.Adaptive.Supported,
+			Disabled:     m.Capabilities.Thinking.Types.Disabled.Supported,
+			BetweenTools: m.Capabilities.Thinking.Types.BetweenTools.Supported,
+		},
+		Effort: modelEffortData{
+			Low:    m.Capabilities.Effort.Low.Supported,
+			Medium: m.Capabilities.Effort.Medium.Supported,
+			High:   m.Capabilities.Effort.High.Supported,
+			XHigh:  m.Capabilities.Effort.XHigh.Supported,
+			Max:    m.Capabilities.Effort.Max.Supported,
+		},
+	}
 }
 
 // ModelsResponse represents the response structure for Anthropic models listing.

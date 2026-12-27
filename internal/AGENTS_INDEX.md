@@ -5,6 +5,7 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `bb/bb.go`: BytesBuffer: seekable in-memory buffer, cmp.Diff friendly
 - `cli/cli.go`: CLI provider subprocess starter: exec.Cmd, stdin/stdout pipes, genai.Starter
 - `cmd/autofix-weekly-regen/main.go`: autofix-weekly-regen CLI: pi agent repair of weekly model regeneration failures, PR push
+- `cmd/autofix-weekly-regen/main_test.go`: tests for commit message extraction from the agent's reply
 - `cmd/gen-realtimespeech/main.go`: gen-realtimespeech CLI: llama-tts FLAC fixture generation for realtime speech smoke tests
 - `cmd/update-servers/main.go`: update-servers CLI: llama.cpp and ollama release checks, version constant bump, re-recording
 - `decision/decision.go`: decision provider helpers: shared content as text, probability range

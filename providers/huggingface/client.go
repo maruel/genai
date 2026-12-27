@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"iter"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -50,11 +51,29 @@ func Scoreboard() scoreboard.Score {
 	return s
 }
 
+// modelsPageSize is the largest page the models API returns.
+const modelsPageSize = 1000
+
+// ProviderOptionMaxModels limits how many models [Client.ListModels] returns. It defaults to 1000, which takes a
+// single request. Each additional 1000 models takes another request.
+//
+// Hugging Face serves tens of thousands of models, sorted by decreasing trending score.
+type ProviderOptionMaxModels int
+
+// Validate implements [genai.ProviderOption].
+func (p ProviderOptionMaxModels) Validate() error {
+	if p <= 0 {
+		return fmt.Errorf("max models must be positive, got %d", int(p))
+	}
+	return nil
+}
+
 // Client implements [genai.Provider].
 type Client struct {
 	base.NotImplemented
 
-	impl base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, ChatStreamChunkResponse]
+	impl      base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, ChatStreamChunkResponse]
+	maxModels int
 }
 
 // New creates a new client to talk to the HuggingFace serverless inference API.
@@ -73,6 +92,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 	var apiKey, model string
 	var modalities genai.Modalities
 	var preloadedModels []genai.Model
+	maxModels := modelsPageSize
 	var wrapper func(http.RoundTripper) http.RoundTripper
 	if err := base.CheckDuplicateProviderOptions(opts); err != nil {
 		return nil, err
@@ -90,6 +110,8 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 			modalities = genai.Modalities(v)
 		case genai.ProviderOptionPreloadedModels:
 			preloadedModels = []genai.Model(v)
+		case ProviderOptionMaxModels:
+			maxModels = int(v)
 		case genai.ProviderOptionBare:
 			// No agent harness to strip.
 		case genai.ProviderOptionTransportWrapper:
@@ -129,6 +151,7 @@ func New(ctx context.Context, opts ...genai.ProviderOption) (*Client, error) {
 		t = wrapper(t)
 	}
 	c := &Client{
+		maxModels: maxModels,
 		impl: base.Provider[*ErrorResponse, *ChatRequest, *ChatResponse, ChatStreamChunkResponse]{
 			GenSyncURL:      "https://router.huggingface.co/v1/chat/completions",
 			ProcessStream:   ProcessStream,
@@ -222,18 +245,40 @@ func (c *Client) GenStreamRaw(ctx context.Context, in *ChatRequest) (events iter
 }
 
 // ListModels implements [genai.Provider].
+//
+// It returns the most trending models first, up to [ProviderOptionMaxModels].
 func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 	if c.impl.PreloadedModels != nil {
 		return c.impl.PreloadedModels, nil
 	}
 	// https://huggingface.co/docs/hub/api
-	// There's 20k models warm as of March 2025. There's no way to sort by
-	// trending. Sorting by download is not useful. There's no pagination.
-	var resp ModelsResponse
-	if err := c.impl.DoRequest(ctx, "GET", "https://huggingface.co/api/models?inference=warm", nil, &resp); err != nil {
-		return nil, err
+	var out ModelsResponse
+	var cursors internal.PageCursors
+	for {
+		q := url.Values{"inference": {"warm"}}
+		if n := c.maxModels - len(out); n < modelsPageSize {
+			q.Set("limit", strconv.Itoa(n))
+		}
+		cursors.Current.Set(q)
+		u := "https://huggingface.co/api/models?" + q.Encode()
+		resp, err := c.impl.JSONRequest(ctx, "GET", u, nil) //nolint:bodyclose // DecodeResponse closes the body.
+		if err != nil {
+			return nil, err
+		}
+		next, more := nextCursor(resp.Header)
+		var page ModelsResponse
+		if err := c.impl.DecodeResponse(resp, u, &page); err != nil {
+			return nil, err
+		}
+		out = append(out, page...)
+		if !more || len(out) >= c.maxModels {
+			out = out[:min(len(out), c.maxModels)]
+			return out.ToModels(), nil
+		}
+		if err := cursors.Add("cursor", next); err != nil {
+			return nil, fmt.Errorf("list Hugging Face models: %w", err)
+		}
 	}
-	return resp.ToModels(), nil
 }
 
 // ProcessStream converts the raw packets from the streaming API into Reply fragments.
@@ -315,6 +360,24 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 		}, func() (genai.Usage, [][]genai.Logprob, error) {
 			return u, l, finalErr
 		}
+}
+
+// nextCursor returns the cursor in the Link header and whether there is a next page.
+//
+// Only the cursor is used, so that the API key is never sent to a URL chosen by the response.
+func nextCursor(h http.Header) (string, bool) {
+	for l := range strings.SplitSeq(h.Get("Link"), ",") {
+		ref, rel, _ := strings.Cut(l, ";")
+		if !strings.Contains(rel, `rel="next"`) {
+			continue
+		}
+		u, err := url.Parse(strings.Trim(strings.TrimSpace(ref), "<>"))
+		if err != nil {
+			return "", true
+		}
+		return u.Query().Get("cursor"), true
+	}
+	return "", false
 }
 
 func processHeaders(h http.Header) []genai.RateLimit {

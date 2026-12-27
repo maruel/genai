@@ -918,6 +918,10 @@ type HookCallbackInput struct {
 
 	CompactSummary string `json:"compact_summary,omitempty"`
 
+	// Attachments lists the images and documents sent with a UserPromptSubmit
+	// prompt. It omits files that the prompt names by path.
+	Attachments []HookPromptAttachment `json:"attachments,omitempty"`
+
 	// PreModelSwitch, PostModelSwitch and SessionStart fields.
 	FromModel                string  `json:"from_model,omitempty"`
 	ToModel                  string  `json:"to_model,omitempty"`
@@ -973,6 +977,15 @@ type HookEffort struct {
 
 // IsZero reports whether no effort was supplied.
 func (h HookEffort) IsZero() bool { return h.Level == "" }
+
+// HookPromptAttachment is an image or document in [HookCallbackInput.Attachments].
+type HookPromptAttachment struct {
+	Type      string `json:"type"` // "image" or "document".
+	MediaType string `json:"media_type,omitempty"`
+	// FilePath is a saved copy of an image. It is empty for a document and for
+	// an image that Claude Code could not save.
+	FilePath string `json:"file_path,omitempty"`
+}
 
 // HookBackgroundTask is a background task still running when Stop fired.
 type HookBackgroundTask struct {
@@ -2450,6 +2463,8 @@ type OutputSystemMsg struct {
 	// them in background_tasks_changed.
 	Awaited        bool     `json:"awaited,omitzero"`
 	WaitingTaskIDs []string `json:"waiting_task_ids,omitempty"`
+	// WakesOnMessage is as in [TaskWire].
+	WakesOnMessage bool `json:"wakes_on_message,omitzero"`
 
 	// api_retry fields.
 	Attempt     int             `json:"attempt,omitzero"`
@@ -2483,6 +2498,7 @@ type OutputSystemMsg struct {
 	CompactOutputChars int64               `json:"compact_output_chars,omitzero"`
 	LogicalParentUUID  string              `json:"logical_parent_uuid,omitempty"`
 	NoResponse         RetryNoResponse     `json:"no_response,omitzero"`
+	UsageLimit         RetryUsageLimit     `json:"usage_limit,omitzero"`
 	Prompt             jsontext.Value      `json:"prompt,omitzero"`
 	Reason             string              `json:"reason,omitempty"`
 	// Key names the transcript a [SystemMirrorError] failed to write.
@@ -2739,6 +2755,14 @@ type RetryNoResponse struct {
 // IsZero reports whether no first-byte timeout information was supplied.
 func (r RetryNoResponse) IsZero() bool { return r.WaitedMS == 0 && r.RetryWaitMS == 0 }
 
+// RetryUsageLimit describes a retry that waits for the account's usage limit to
+// reset. One wait lasts at most six hours, so a retry can come before ResetsAt.
+type RetryUsageLimit struct {
+	// RateLimitType is empty when the API named no limit.
+	RateLimitType RateLimitType `json:"rate_limit_type,omitempty"`
+	ResetsAt      float64       `json:"resets_at"` // Unix seconds.
+}
+
 // TaskUsageWire is the usage object on task_progress/task_notification system messages.
 type TaskUsageWire struct {
 	TotalTokens int             `json:"total_tokens"`
@@ -2759,6 +2783,9 @@ type TaskWire struct {
 	StartTime       base.TimeMS `json:"start_time,omitzero"`
 	AcceptsMessages bool        `json:"accepts_messages,omitzero"`
 	Awaited         bool        `json:"awaited,omitzero"`
+	// WakesOnMessage is a runtime CLI field not declared by SDK 0.3.358. Logs
+	// carry it on local_agent tasks that also set AcceptsMessages.
+	WakesOnMessage bool `json:"wakes_on_message,omitzero"`
 }
 
 // MCPResourceLink is a file-like resource returned by an MCP task.
@@ -2792,6 +2819,9 @@ type CommandWire struct {
 	DescriptionEnding string `json:"descriptionEnding,omitempty"`
 	MenuDescription   string `json:"menuDescription,omitempty"`
 	HostLineRunsOwn   bool   `json:"hostLineRunsOwn,omitzero"`
+	// Source is where the command comes from, such as "project", "synced", or
+	// "workflow". Runtime CLI field not declared by SDK 0.3.358.
+	Source string `json:"source,omitempty"`
 }
 
 // ---------- assistant ----------
@@ -3369,6 +3399,9 @@ type OutputUserMsg struct {
 
 	// Runtime CLI metadata not declared by SDK 0.3.310.
 	ToolResultMeta []ToolResultMetadata `json:"tool_result_meta,omitempty"`
+	// LocalCommandRun names the slash command whose output the record echoes.
+	// Runtime CLI field not declared by SDK 0.3.358.
+	LocalCommandRun LocalCommandRun `json:"local_command_run,omitzero"`
 }
 
 // DecodeToolUseResult decodes the top-level tool_use_result summary.
@@ -3383,6 +3416,12 @@ func (m *OutputUserMsg) DecodeToolUseResult() (OutputToolUseResult, error) {
 	return out, nil
 }
 
+// LocalCommandRun is a slash command that Claude Code ran without the model.
+type LocalCommandRun struct {
+	Command string `json:"command"` // Without the leading slash.
+	Args    string `json:"args"`
+}
+
 // ToolResultMetadata reports execution and permission decisions for a tool call.
 // The runtime CLI supplies non_execution_kind; observed values include "permission-rule".
 type ToolResultMetadata struct {
@@ -3392,6 +3431,19 @@ type ToolResultMetadata struct {
 	// Runtime CLI fields not declared by SDK 0.3.346.
 	FileRefusal *ToolFileRefusal `json:"file_refusal,omitzero"`
 	Remedy      *ToolRemedy      `json:"remedy,omitzero"`
+	// WriteKind is "create" or "update" in recorded logs. Runtime CLI field not
+	// declared by SDK 0.3.358.
+	WriteKind string `json:"write_kind,omitempty"`
+	// Parts splits the result text into consecutive spans. Runtime CLI field not
+	// declared by SDK 0.3.358.
+	Parts []ToolResultPart `json:"parts,omitempty"`
+}
+
+// ToolResultPart is one span of a tool result's text. Observed kinds are
+// "note", "wording", "report" and "other".
+type ToolResultPart struct {
+	Kind   string `json:"kind"`
+	Length int64  `json:"length"`
 }
 
 // ToolFileRefusal reports why a file tool refused a call. Reason is an open
@@ -4046,6 +4098,21 @@ type RateLimitInfo struct {
 	ErrorCode                       RateLimitErrorCode                `json:"errorCode,omitempty"`
 	CanUserPurchaseCredits          bool                              `json:"canUserPurchaseCredits,omitzero"`
 	HasChargeableSavedPaymentMethod bool                              `json:"hasChargeableSavedPaymentMethod,omitzero"`
+	// UsageScopes is a runtime CLI field not declared by SDK 0.3.358.
+	UsageScopes RateLimitUsageScopes `json:"usageScopes,omitzero"`
+}
+
+// RateLimitUsageScopes reports usage per scope.
+type RateLimitUsageScopes struct {
+	// Others is keyed by an opaque scope ID.
+	Others map[string]RateLimitScopeUsage `json:"others,omitempty"`
+}
+
+// RateLimitScopeUsage is the usage of one scope.
+type RateLimitScopeUsage struct {
+	Utilization float64 `json:"utilization"`
+	ResetsAt    float64 `json:"resets_at,omitzero"` // Unix seconds.
+	AtLimit     bool    `json:"at_limit"`
 }
 
 // ---------- tool_progress ----------

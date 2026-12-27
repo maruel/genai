@@ -8,8 +8,8 @@ Source code:
 - https://github.com/anthropics/claude-code
 
 Current wire baseline:
-- Claude Code CLI 2.1.346
-- `@anthropic-ai/claude-agent-sdk` 0.3.346
+- Claude Code CLI 2.1.358
+- `@anthropic-ai/claude-agent-sdk` 0.3.358
 
 Claude Code headless:
 - https://code.claude.com/docs/en/headless: headless mode overview

@@ -3593,6 +3593,81 @@ func TestClient(t *testing.T) {
 	})
 }
 
+func TestPagination(t *testing.T) {
+	t.Parallel()
+
+	newClient := func(t *testing.T, path string, pages []internaltest.PageExchange) *gemini.Client {
+		c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+			return internaltest.NewPageTransport(t, path, pages)
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		return c
+	}
+	t.Run("ListModels", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
+			c := newClient(t, "/v1beta/models", []internaltest.PageExchange{
+				{Query: "pageSize=1000", Body: `{"models":[{"name":"models/a"}],"nextPageToken":"x/1+"}`},
+				{Query: "pageSize=1000&pageToken=x%2F1%2B", Body: `{"models":[{"name":"models/b"}]}`},
+			})
+			got, err := c.ListModels(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != 2 || got[0].GetID() != "a" || got[1].GetID() != "b" {
+				t.Fatalf("got %v", got)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
+			c := newClient(t, "/v1beta/models", []internaltest.PageExchange{
+				{Query: "pageSize=1000", Body: `{"nextPageToken":"p"}`},
+				{Query: "pageSize=1000&pageToken=p", Body: `{"nextPageToken":"p"}`},
+			})
+			if got, err := c.ListModels(t.Context()); err == nil || !strings.Contains(err.Error(), "repeated pageToken cursor") || got != nil {
+				t.Fatalf("got %v, err = %v", got, err)
+			}
+		})
+	})
+	t.Run("CacheListRaw", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
+			c := newClient(t, "/v1beta/cachedContents", []internaltest.PageExchange{
+				{Query: "pageSize=100", Body: `{"nextPageToken":"x/1+"}`},
+				{Query: "pageSize=100&pageToken=x%2F1%2B", Body: `{"cachedContents":[{"name":"cachedContents/a"},{"name":"cachedContents/b"}]}`},
+			})
+			got, err := c.CacheListRaw(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != 2 || got[0].Name != "a" || got[1].Name != "b" {
+				t.Fatalf("got %v", got)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
+			c := newClient(t, "/v1beta/cachedContents", []internaltest.PageExchange{
+				{Query: "pageSize=100", Body: `{"nextPageToken":"p"}`},
+				{Query: "pageSize=100&pageToken=p", Body: `{"nextPageToken":"p"}`},
+			})
+			if got, err := c.CacheListRaw(t.Context()); err == nil || !strings.Contains(err.Error(), "repeated pageToken cursor") || got != nil {
+				t.Fatalf("got %v, err = %v", got, err)
+			}
+		})
+	})
+}
+
 func speechClient(t *testing.T, model string, fn speechTransport) *gemini.Client {
 	c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("speech-test-key"), genai.ProviderOptionModel(model), genai.ProviderOptionModalities{genai.ModalityText}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
 		return &roundtrippers.Retry{Transport: speechTransport(func(r *http.Request) (*http.Response, error) {

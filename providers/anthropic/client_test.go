@@ -49,9 +49,10 @@ type modelData struct {
 }
 
 type modelThinkingData struct {
-	Enabled  bool `json:"enabled"`
-	Adaptive bool `json:"adaptive"`
-	Disabled bool `json:"disabled"`
+	Enabled      bool `json:"enabled"`
+	Adaptive     bool `json:"adaptive"`
+	Disabled     bool `json:"disabled"`
+	BetweenTools bool `json:"between_tools,omitzero"`
 }
 
 type modelEffortData struct {
@@ -98,9 +99,10 @@ func TestClient(t *testing.T) {
 				MaxInputTokens:  am.MaxInputTokens,
 				MaxOutputTokens: am.MaxTokens,
 				Thinking: modelThinkingData{
-					Enabled:  am.Capabilities.Thinking.Types.Enabled.Supported,
-					Adaptive: am.Capabilities.Thinking.Types.Adaptive.Supported,
-					Disabled: am.Capabilities.Thinking.Types.Disabled.Supported,
+					Enabled:      am.Capabilities.Thinking.Types.Enabled.Supported,
+					Adaptive:     am.Capabilities.Thinking.Types.Adaptive.Supported,
+					Disabled:     am.Capabilities.Thinking.Types.Disabled.Supported,
+					BetweenTools: am.Capabilities.Thinking.Types.BetweenTools.Supported,
 				},
 				Effort: modelEffortData{
 					Low:    am.Capabilities.Effort.Low.Supported,
@@ -583,9 +585,9 @@ func TestClient(t *testing.T) {
 		t.Run("valid", func(t *testing.T) {
 			t.Parallel()
 
-			c := paginationClient(t, "/v1/models", []pageExchange{
-				{"limit=1000", `{"data":[{"id":"model_1"}],"has_more":true,"last_id":"model/1+"}`},
-				{"after_id=model%2F1%2B&limit=1000", `{"data":[{"id":"model_2"}],"has_more":false}`},
+			c := paginationClient(t, "/v1/models", []internaltest.PageExchange{
+				{Query: "limit=1000", Body: `{"data":[{"id":"model_1"}],"has_more":true,"last_id":"model/1+"}`},
+				{Query: "after_id=model%2F1%2B&limit=1000", Body: `{"data":[{"id":"model_2"}],"has_more":false}`},
 			})
 			models, err := c.ListModels(t.Context())
 			if err != nil {
@@ -604,10 +606,10 @@ func TestClient(t *testing.T) {
 			t.Parallel()
 
 			const first = `{"data":[{"id":"batch_1"}],"has_more":true,"last_id":"batch_1"}`
-			c := paginationClient(t, "/v1/messages/batches", []pageExchange{
-				{"limit=1000", first},
-				{"limit=1000", first},
-				{"after_id=batch_1&limit=1000", `{"data":[{"id":"batch_2"}],"has_more":false}`},
+			c := paginationClient(t, "/v1/messages/batches", []internaltest.PageExchange{
+				{Query: "limit=1000", Body: first},
+				{Query: "limit=1000", Body: first},
+				{Query: "after_id=batch_1&limit=1000", Body: `{"data":[{"id":"batch_2"}],"has_more":false}`},
 			})
 			p, err := c.ListBatchesRaw(t.Context())
 			if err != nil {
@@ -630,8 +632,8 @@ func TestClient(t *testing.T) {
 			t.Run("missing_cursor", func(t *testing.T) {
 				t.Parallel()
 
-				c := paginationClient(t, "/v1/messages/batches", []pageExchange{
-					{"limit=1000", `{"data":[{"id":"batch_1"}],"has_more":true}`},
+				c := paginationClient(t, "/v1/messages/batches", []internaltest.PageExchange{
+					{Query: "limit=1000", Body: `{"data":[{"id":"batch_1"}],"has_more":true}`},
 				})
 				out, err := c.ListBatches(t.Context())
 				if err == nil || !strings.Contains(err.Error(), "missing after_id cursor") || out != nil {
@@ -641,9 +643,9 @@ func TestClient(t *testing.T) {
 			t.Run("later_page_error", func(t *testing.T) {
 				t.Parallel()
 
-				c := paginationClient(t, "/v1/messages/batches", []pageExchange{
-					{"limit=1000", `{"data":[{"id":"batch_1"}],"has_more":true,"last_id":"batch_1"}`},
-					{"after_id=batch_1&limit=1000", "invalid JSON"},
+				c := paginationClient(t, "/v1/messages/batches", []internaltest.PageExchange{
+					{Query: "limit=1000", Body: `{"data":[{"id":"batch_1"}],"has_more":true,"last_id":"batch_1"}`},
+					{Query: "after_id=batch_1&limit=1000", Body: "invalid JSON"},
 				})
 				out, err := c.ListBatches(t.Context())
 				if err == nil || out != nil {
@@ -659,10 +661,10 @@ func TestClient(t *testing.T) {
 		t.Run("valid", func(t *testing.T) {
 			t.Parallel()
 
-			c := paginationClient(t, "/v1/files", []pageExchange{
-				{"beta=true&limit=1000", `{"data":[{"id":"file_1"}],"has_more":true,"last_id":"file_1"}`},
-				{"after_id=file_1&beta=true&limit=1000", `{"data":[{"id":"file_2"}],"next_page":"page/a+b"}`},
-				{"beta=true&limit=1000&page=page%2Fa%2Bb", `{"data":[{"id":"file_3"}],"next_page":null}`},
+			c := paginationClient(t, "/v1/files", []internaltest.PageExchange{
+				{Query: "beta=true&limit=1000", Body: `{"data":[{"id":"file_1"}],"has_more":true,"last_id":"file_1"}`},
+				{Query: "after_id=file_1&beta=true&limit=1000", Body: `{"data":[{"id":"file_2"}],"next_page":"page/a+b"}`},
+				{Query: "beta=true&limit=1000&page=page%2Fa%2Bb", Body: `{"data":[{"id":"file_3"}],"next_page":null}`},
 			})
 			files, err := c.FileList(t.Context())
 			if err != nil {
@@ -678,10 +680,10 @@ func TestClient(t *testing.T) {
 			t.Run("repeated_cursor", func(t *testing.T) {
 				t.Parallel()
 
-				c := paginationClient(t, "/v1/files", []pageExchange{
-					{"beta=true&limit=1000", `{"data":[],"next_page":"page_1"}`},
-					{"beta=true&limit=1000&page=page_1", `{"data":[],"next_page":"page_2"}`},
-					{"beta=true&limit=1000&page=page_2", `{"data":[],"next_page":"page_1"}`},
+				c := paginationClient(t, "/v1/files", []internaltest.PageExchange{
+					{Query: "beta=true&limit=1000", Body: `{"data":[],"next_page":"page_1"}`},
+					{Query: "beta=true&limit=1000&page=page_1", Body: `{"data":[],"next_page":"page_2"}`},
+					{Query: "beta=true&limit=1000&page=page_2", Body: `{"data":[],"next_page":"page_1"}`},
 				})
 				out, err := c.FileList(t.Context())
 				if err == nil || !strings.Contains(err.Error(), "repeated page cursor") || out != nil {
@@ -950,11 +952,6 @@ func (f anthropicRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, erro
 	return f(r)
 }
 
-type pageExchange struct {
-	query string
-	body  string
-}
-
 func TestThinking(t *testing.T) {
 	t.Parallel()
 
@@ -970,6 +967,17 @@ func TestThinking(t *testing.T) {
 				t.Fatal(err)
 			}
 			if r.Thinking.Type != anthropic.ThinkingAdaptive || r.Thinking.Display != anthropic.ThinkingDisplaySummarized || r.OutputConfig.Effort != anthropic.EffortMax {
+				t.Fatalf("thinking: %+v effort: %s", r.Thinking, r.OutputConfig.Effort)
+			}
+		})
+		t.Run("off_between_tools", func(t *testing.T) {
+			t.Parallel()
+
+			var r anthropic.ChatRequest
+			if err := r.Init(msgs, "claude-sonnet-5-5", genai.EffortOff); err != nil {
+				t.Fatal(err)
+			}
+			if r.Thinking != (anthropic.Thinking{Type: anthropic.ThinkingBetweenTools}) || r.OutputConfig.Effort != "" {
 				t.Fatalf("thinking: %+v effort: %s", r.Thinking, r.OutputConfig.Effort)
 			}
 		})
@@ -1051,34 +1059,15 @@ func streamErrorClient(t *testing.T) *anthropic.Client {
 	return c
 }
 
-func paginationClient(t *testing.T, path string, pages []pageExchange) *anthropic.Client {
+func paginationClient(t *testing.T, path string, pages []internaltest.PageExchange) *anthropic.Client {
 	c, err := anthropic.New(t.Context(), genai.ProviderOptionAPIKey("test"),
 		genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
-			return anthropicRoundTripFunc(func(r *http.Request) (*http.Response, error) {
-				if len(pages) == 0 {
-					return nil, fmt.Errorf("unexpected request: %s", r.URL)
-				}
-				p := pages[0]
-				pages = pages[1:]
-				if r.Method != http.MethodGet || r.URL.Path != path || r.URL.RawQuery != p.query {
-					return nil, fmt.Errorf("request = %s %s, want GET %s?%s", r.Method, r.URL, path, p.query)
-				}
-				return &http.Response{
-					StatusCode: http.StatusOK,
-					Header:     http.Header{"Content-Type": {"application/json"}},
-					Body:       io.NopCloser(strings.NewReader(p.body)),
-				}, nil
-			})
+			return internaltest.NewPageTransport(t, path, pages)
 		}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	internaltest.CleanupCloser(t, c)
-	t.Cleanup(func() {
-		if len(pages) != 0 {
-			t.Errorf("%d page requests were skipped", len(pages))
-		}
-	})
 	return c
 }
 

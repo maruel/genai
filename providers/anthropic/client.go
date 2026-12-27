@@ -304,9 +304,9 @@ func (c *Client) GetBatch(ctx context.Context, id string) (*BatchResponse, error
 // https://docs.anthropic.com/en/api/listing-message-batches
 func (c *Client) ListBatches(ctx context.Context) ([]BatchResponse, error) {
 	var batches []BatchResponse
-	var cursors pageCursors
+	var cursors internal.PageCursors
 	for {
-		resp, err := c.listBatchesPage(ctx, cursors.current)
+		resp, err := c.listBatchesPage(ctx, cursors.Current)
 		if err != nil {
 			return nil, err
 		}
@@ -318,7 +318,7 @@ func (c *Client) ListBatches(ctx context.Context) ([]BatchResponse, error) {
 		if !resp.HasMore {
 			return batches, nil
 		}
-		if err := cursors.add(cursorAfterID, resp.LastID); err != nil {
+		if err := cursors.Add(cursorAfterID, resp.LastID); err != nil {
 			return nil, fmt.Errorf("list Anthropic message batches: %w", err)
 		}
 	}
@@ -328,7 +328,7 @@ func (c *Client) ListBatches(ctx context.Context) ([]BatchResponse, error) {
 //
 // https://docs.anthropic.com/en/api/listing-message-batches
 func (c *Client) ListBatchesRaw(ctx context.Context) (*BatchListResponse, error) {
-	return c.listBatchesPage(ctx, pageCursor{})
+	return c.listBatchesPage(ctx, internal.PageCursor{})
 }
 
 // DeleteBatch deletes a message batch that has finished processing.
@@ -403,9 +403,9 @@ func (c *Client) FileGetMetadata(ctx context.Context, id string) (*FileMetadata,
 // https://docs.anthropic.com/en/api/files
 func (c *Client) FileList(ctx context.Context) ([]FileMetadata, error) {
 	var files []FileMetadata
-	var cursors pageCursors
+	var cursors internal.PageCursors
 	for {
-		resp, err := c.fileListPage(ctx, cursors.current)
+		resp, err := c.fileListPage(ctx, cursors.Current)
 		if err != nil {
 			return nil, err
 		}
@@ -416,9 +416,9 @@ func (c *Client) FileList(ctx context.Context) ([]FileMetadata, error) {
 		}
 		switch {
 		case resp.NextPage != "":
-			err = cursors.add(cursorPage, resp.NextPage)
+			err = cursors.Add(cursorPage, resp.NextPage)
 		case resp.HasMore:
-			err = cursors.add(cursorAfterID, resp.LastID)
+			err = cursors.Add(cursorAfterID, resp.LastID)
 		default:
 			return files, nil
 		}
@@ -432,7 +432,7 @@ func (c *Client) FileList(ctx context.Context) ([]FileMetadata, error) {
 //
 // https://docs.anthropic.com/en/api/files
 func (c *Client) FileListRaw(ctx context.Context) (*FileListResponse, error) {
-	return c.fileListPage(ctx, pageCursor{})
+	return c.fileListPage(ctx, internal.PageCursor{})
 }
 
 // FileDelete deletes a file.
@@ -519,9 +519,9 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 		return c.impl.PreloadedModels, nil
 	}
 	var out ModelsResponse
-	var cursors pageCursors
+	var cursors internal.PageCursors
 	for {
-		resp, err := c.listModelsPage(ctx, cursors.current)
+		resp, err := c.listModelsPage(ctx, cursors.Current)
 		if err != nil {
 			return nil, err
 		}
@@ -529,7 +529,7 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 		if !resp.HasMore {
 			break
 		}
-		if err := cursors.add(cursorAfterID, resp.LastID); err != nil {
+		if err := cursors.Add(cursorAfterID, resp.LastID); err != nil {
 			return nil, fmt.Errorf("list Anthropic models: %w", err)
 		}
 	}
@@ -596,8 +596,8 @@ func (c *Client) Capabilities() genai.ProviderCapabilities {
 	}
 }
 
-func (c *Client) listBatchesPage(ctx context.Context, cursor pageCursor) (*BatchListResponse, error) {
-	q := cursor.query()
+func (c *Client) listBatchesPage(ctx context.Context, cursor internal.PageCursor) (*BatchListResponse, error) {
+	q := pageQuery(cursor)
 	resp := &BatchListResponse{}
 	err := c.impl.DoRequest(ctx, "GET", "https://api.anthropic.com/v1/messages/batches?"+q.Encode(), nil, resp)
 	return resp, err
@@ -606,8 +606,8 @@ func (c *Client) listBatchesPage(ctx context.Context, cursor pageCursor) (*Batch
 // fileListPage returns one page of files from the beta Files API.
 //
 // TODO: Expose the SDK's ID and scope filters.
-func (c *Client) fileListPage(ctx context.Context, cursor pageCursor) (*FileListResponse, error) {
-	q := cursor.query()
+func (c *Client) fileListPage(ctx context.Context, cursor internal.PageCursor) (*FileListResponse, error) {
+	q := pageQuery(cursor)
 	q.Set("beta", "true")
 	u := "https://api.anthropic.com/v1/files?" + q.Encode()
 	resp := &FileListResponse{}
@@ -618,8 +618,8 @@ func (c *Client) fileListPage(ctx context.Context, cursor pageCursor) (*FileList
 // listModelsPage returns one page from the Models API.
 //
 // TODO: Expose the SDK's lifecycle filters.
-func (c *Client) listModelsPage(ctx context.Context, cursor pageCursor) (*ModelsResponse, error) {
-	q := cursor.query()
+func (c *Client) listModelsPage(ctx context.Context, cursor internal.PageCursor) (*ModelsResponse, error) {
+	q := pageQuery(cursor)
 	resp := &ModelsResponse{}
 	err := c.impl.DoRequest(ctx, "GET", "https://api.anthropic.com/v1/models?"+q.Encode(), nil, resp)
 	return resp, err
@@ -709,47 +709,6 @@ func (c *Client) ensureModelData(ctx context.Context) {
 	// ListModels caches the capabilities it finds. A failed discovery leaves the
 	// request on its existing unknown-model defaults.
 	_, _ = c.ListModels(ctx)
-}
-
-type cursorParam string
-
-const (
-	cursorAfterID cursorParam = "after_id"
-	cursorPage    cursorParam = "page"
-)
-
-type pageCursor struct {
-	key   cursorParam
-	value string
-}
-
-func (p *pageCursor) query() url.Values {
-	q := url.Values{"limit": {"1000"}}
-	if p.key != "" {
-		q.Set(string(p.key), p.value)
-	}
-	return q
-}
-
-type pageCursors struct {
-	current pageCursor
-	seen    map[pageCursor]struct{}
-}
-
-func (p *pageCursors) add(key cursorParam, value string) error {
-	if value == "" {
-		return fmt.Errorf("missing %s cursor for the next page", key)
-	}
-	cursor := pageCursor{key: key, value: value}
-	if _, ok := p.seen[cursor]; ok {
-		return fmt.Errorf("repeated %s cursor %q", key, value)
-	}
-	if p.seen == nil {
-		p.seen = make(map[pageCursor]struct{})
-	}
-	p.seen[cursor] = struct{}{}
-	p.current = cursor
-	return nil
 }
 
 // WithBeta returns a context that opts Anthropic requests into the named betas.
@@ -962,6 +921,17 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 		}
 }
 
+const (
+	cursorAfterID = "after_id"
+	cursorPage    = "page"
+)
+
+func pageQuery(cursor internal.PageCursor) url.Values {
+	q := url.Values{"limit": {"1000"}}
+	cursor.Set(q)
+	return q
+}
+
 // ctxWithWebFetchBeta enables the web-fetch beta when the built-in fetch tool is requested.
 func ctxWithWebFetchBeta(ctx context.Context, opts []genai.GenOption) context.Context {
 	for _, o := range opts {
@@ -1095,9 +1065,10 @@ func (m *modelData) supportsEffort(e Effort) bool {
 }
 
 type modelThinkingData struct {
-	Enabled  bool `json:"enabled"`
-	Adaptive bool `json:"adaptive"`
-	Disabled bool `json:"disabled"`
+	Enabled      bool `json:"enabled"`
+	Adaptive     bool `json:"adaptive"`
+	Disabled     bool `json:"disabled"`
+	BetweenTools bool `json:"between_tools,omitzero"`
 }
 
 type modelEffortData struct {
@@ -1125,9 +1096,10 @@ func cacheModelData(m *Model) {
 		MaxInputTokens:  m.MaxInputTokens,
 		MaxOutputTokens: m.MaxTokens,
 		Thinking: modelThinkingData{
-			Enabled:  m.Capabilities.Thinking.Types.Enabled.Supported,
-			Adaptive: m.Capabilities.Thinking.Types.Adaptive.Supported,
-			Disabled: m.Capabilities.Thinking.Types.Disabled.Supported,
+			Enabled:      m.Capabilities.Thinking.Types.Enabled.Supported,
+			Adaptive:     m.Capabilities.Thinking.Types.Adaptive.Supported,
+			Disabled:     m.Capabilities.Thinking.Types.Disabled.Supported,
+			BetweenTools: m.Capabilities.Thinking.Types.BetweenTools.Supported,
 		},
 		Effort: modelEffortData{
 			Low:    m.Capabilities.Effort.Low.Supported,

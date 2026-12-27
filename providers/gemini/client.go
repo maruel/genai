@@ -946,31 +946,26 @@ func (c *Client) CacheList(ctx context.Context) ([]genai.CacheEntry, error) {
 // CacheListRaw retrieves the list of cached items.
 func (c *Client) CacheListRaw(ctx context.Context) ([]CachedContent, error) {
 	// https://ai.google.dev/api/caching#method:-cachedcontents.list
-	// pageSize, pageToken
-	var data ListCachedContentsResponse
-	baseURL := "https://generativelanguage.googleapis.com/v1beta/cachedContents?pageSize=100"
 	var out []CachedContent
-	for ctx.Err() == nil {
-		u := baseURL
-		if data.NextPageToken != "" {
-			u += "&pageToken=" + data.NextPageToken
-		}
-		if data.CachedContents != nil {
-			data.CachedContents = data.CachedContents[:0]
-		}
-		data.NextPageToken = ""
-		if err := c.impl.DoRequest(ctx, "GET", u, nil, &data); err != nil {
+	var cursors internal.PageCursors
+	for {
+		q := url.Values{"pageSize": {"100"}}
+		cursors.Current.Set(q)
+		var resp ListCachedContentsResponse
+		if err := c.impl.DoRequest(ctx, "GET", "https://generativelanguage.googleapis.com/v1beta/cachedContents?"+q.Encode(), nil, &resp); err != nil {
 			return nil, err
 		}
-		for i := range data.CachedContents {
-			data.CachedContents[i].Name = strings.TrimPrefix(data.CachedContents[i].Name, "cachedContents/")
+		for i := range resp.CachedContents {
+			resp.CachedContents[i].Name = strings.TrimPrefix(resp.CachedContents[i].Name, "cachedContents/")
 		}
-		out = append(out, data.CachedContents...)
-		if len(data.CachedContents) == 0 || data.NextPageToken == "" {
-			break
+		out = append(out, resp.CachedContents...)
+		if resp.NextPageToken == "" {
+			return out, nil
+		}
+		if err := cursors.Add("pageToken", resp.NextPageToken); err != nil {
+			return nil, fmt.Errorf("list Gemini cached contents: %w", err)
 		}
 	}
-	return out, nil
 }
 
 // CacheGetRaw retrieves a cached content entry.
@@ -1092,11 +1087,23 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 		return c.impl.PreloadedModels, nil
 	}
 	// https://ai.google.dev/api/models?hl=en#method:-models.list
-	var resp ModelsResponse
-	if err := c.impl.DoRequest(ctx, "GET", "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", nil, &resp); err != nil {
-		return nil, err
+	var out ModelsResponse
+	var cursors internal.PageCursors
+	for {
+		q := url.Values{"pageSize": {"1000"}}
+		cursors.Current.Set(q)
+		var resp ModelsResponse
+		if err := c.impl.DoRequest(ctx, "GET", "https://generativelanguage.googleapis.com/v1beta/models?"+q.Encode(), nil, &resp); err != nil {
+			return nil, err
+		}
+		out.Models = append(out.Models, resp.Models...)
+		if resp.NextPageToken == "" {
+			return out.ToModels(), nil
+		}
+		if err := cursors.Add("pageToken", resp.NextPageToken); err != nil {
+			return nil, fmt.Errorf("list Gemini models: %w", err)
+		}
 	}
-	return resp.ToModels(), nil
 }
 
 // ListVoicesRequest filters the Gemini voice catalog. Multiple

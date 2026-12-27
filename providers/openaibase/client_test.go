@@ -163,6 +163,39 @@ func TestClient(t *testing.T) {
 		}
 	})
 
+	t.Run("ListModels", func(t *testing.T) {
+		t.Parallel()
+
+		newClient := func(t *testing.T, path string, pages []internaltest.PageExchange) *Client {
+			return &Client{Impl: &base.ProviderBase[*ErrorResponse]{Client: http.Client{Transport: internaltest.NewPageTransport(t, path, pages)}}, BaseURL: "http://localhost/v1"}
+		}
+		t.Run("valid", func(t *testing.T) {
+			t.Parallel()
+
+			c := newClient(t, "/v1/models", []internaltest.PageExchange{
+				{Query: "", Body: `{"object":"list","data":[{"id":"a"}],"last_id":"x/1+","has_more":true}`},
+				{Query: "after=x%2F1%2B", Body: `{"object":"list","data":[{"id":"b"}],"has_more":false}`},
+			})
+			got, err := c.ListModels(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != 2 || got[0].GetID() != "a" || got[1].GetID() != "b" {
+				t.Fatalf("got %v", got)
+			}
+		})
+		t.Run("error", func(t *testing.T) {
+			t.Parallel()
+
+			c := newClient(t, "/v1/models", []internaltest.PageExchange{
+				{Query: "", Body: `{"object":"list","data":[{"id":"a"}],"has_more":true}`},
+			})
+			if got, err := c.ListModels(t.Context()); err == nil || !strings.Contains(err.Error(), "missing after cursor") || got != nil {
+				t.Fatalf("got %v, err = %v", got, err)
+			}
+		})
+	})
+
 	t.Run("BatchList", func(t *testing.T) {
 		t.Parallel()
 		tr := &batchTransport{body: `{"object":"list","data":[{"id":"batch_2","object":"batch","status":"completed"}],"first_id":"batch_2","last_id":"batch_2","has_more":false}`}

@@ -535,6 +535,48 @@ func ChatErrors(t testing.TB, p genai.Provider) iter.Seq2[string, error] {
 	}
 }
 
+// PageExchange is one expected list request and its JSON response.
+type PageExchange struct {
+	Query string
+	Body  string
+}
+
+// PageTransport serves scripted pages of a paginated listing.
+type PageTransport struct {
+	path  string
+	pages []PageExchange
+}
+
+// NewPageTransport returns a transport that expects GET requests to path in the order of pages.
+//
+// The test fails if some pages are never requested.
+func NewPageTransport(t *testing.T, path string, pages []PageExchange) *PageTransport {
+	p := &PageTransport{path: path, pages: pages}
+	t.Cleanup(func() {
+		if len(p.pages) != 0 {
+			t.Errorf("%d page requests were skipped", len(p.pages))
+		}
+	})
+	return p
+}
+
+// RoundTrip implements [http.RoundTripper].
+func (p *PageTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if len(p.pages) == 0 {
+		return nil, fmt.Errorf("unexpected request: %s", r.URL)
+	}
+	e := p.pages[0]
+	p.pages = p.pages[1:]
+	if r.Method != http.MethodGet || r.URL.Path != p.path || r.URL.RawQuery != e.Query {
+		return nil, fmt.Errorf("request = %s %s, want GET %s?%s", r.Method, r.URL, p.path, e.Query)
+	}
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": {"application/json"}},
+		Body:       io.NopCloser(strings.NewReader(e.Body)),
+	}, nil
+}
+
 // mergeGenOptions returns base with injected merged in.
 //
 // Injected options of a type absent from base are appended. For a type already in base, injected fills only

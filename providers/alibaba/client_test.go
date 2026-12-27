@@ -227,6 +227,46 @@ func TestClient(t *testing.T) {
 	t.Run("ConnectRealtime", testConnectRealtime)
 }
 
+func TestListModels(t *testing.T) {
+	t.Parallel()
+
+	newClient := func(t *testing.T, path string, pages []internaltest.PageExchange) *alibaba.Client {
+		c, err := alibaba.New(t.Context(), genai.ProviderOptionAPIKey("test"), genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+			return internaltest.NewPageTransport(t, path, pages)
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		internaltest.CleanupCloser(t, c)
+		return c
+	}
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
+		c := newClient(t, "/compatible-mode/v1/models", []internaltest.PageExchange{
+			{Query: "", Body: `{"object":"list","data":[{"id":"a"}],"last_id":"x/1+","has_more":true}`},
+			{Query: "after=x%2F1%2B", Body: `{"object":"list","data":[{"id":"b"}],"has_more":false}`},
+		})
+		got, err := c.ListModels(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 2 || got[0].GetID() != "a" || got[1].GetID() != "b" {
+			t.Fatalf("got %v", got)
+		}
+	})
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
+		c := newClient(t, "/compatible-mode/v1/models", []internaltest.PageExchange{
+			{Query: "", Body: `{"object":"list","data":[{"id":"a"}],"has_more":true}`},
+		})
+		if got, err := c.ListModels(t.Context()); err == nil || !strings.Contains(err.Error(), "missing after cursor") || got != nil {
+			t.Fatalf("got %v, err = %v", got, err)
+		}
+	})
+}
+
 func TestNew(t *testing.T) {
 	t.Parallel()
 

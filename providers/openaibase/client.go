@@ -59,11 +59,27 @@ func (c *Client) ListModels(ctx context.Context) ([]genai.Model, error) {
 		return c.PreloadedModels, nil
 	}
 	// https://platform.openai.com/docs/api-reference/models/list
-	var resp ModelsResponse
-	if err := c.Impl.DoRequest(ctx, "GET", c.BaseURL+"/models", nil, &resp); err != nil {
-		return nil, err
+	var out ModelsResponse
+	var cursors internal.PageCursors
+	for {
+		u := c.BaseURL + "/models"
+		if cursors.Current.Param != "" {
+			q := url.Values{}
+			cursors.Current.Set(q)
+			u += "?" + q.Encode()
+		}
+		var resp ModelsResponse
+		if err := c.Impl.DoRequest(ctx, "GET", u, nil, &resp); err != nil {
+			return nil, err
+		}
+		out.Data = append(out.Data, resp.Data...)
+		if !resp.HasMore {
+			return out.ToModels(), nil
+		}
+		if err := cursors.Add("after", resp.LastID); err != nil {
+			return nil, fmt.Errorf("list OpenAI models: %w", err)
+		}
 	}
-	return resp.ToModels(), nil
 }
 
 // GenDoc generates or edits an image document from a single message.

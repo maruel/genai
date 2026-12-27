@@ -2,7 +2,7 @@
 // Use of this source code is governed under the Apache License, Version 2.0
 // that can be found in the LICENSE file.
 
-// shared internals: Validatable, context logger, strict JSON decoding, unknown fields, redirects, MIME types
+// shared internals: Validatable, context logger, strict JSON decoding, unknown fields, redirects, MIME types, list cursors
 
 // Package internal provides shared utilities for the genai library.
 package internal
@@ -12,9 +12,11 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"log/slog"
 	"mime"
 	"net/http"
+	"net/url"
 	"reflect"
 	"strings"
 
@@ -155,6 +157,46 @@ func MimeByExt(ext string) string {
 	default:
 		return mime.TypeByExtension(ext)
 	}
+}
+
+// PageCursor is a position in a paginated listing.
+type PageCursor struct {
+	// Param is the query parameter that carries Value. It is empty for the first page.
+	Param string
+	Value string
+}
+
+// Set adds the cursor to q. It does nothing for the first page.
+func (p *PageCursor) Set(q url.Values) {
+	if p.Param != "" {
+		q.Set(p.Param, p.Value)
+	}
+}
+
+// PageCursors walks a paginated listing and rejects cursors that would loop forever.
+//
+// The zero value starts at the first page.
+type PageCursors struct {
+	Current PageCursor
+
+	seen map[PageCursor]struct{}
+}
+
+// Add moves to the page identified by value.
+func (p *PageCursors) Add(param, value string) error {
+	if value == "" {
+		return fmt.Errorf("missing %s cursor for the next page", param)
+	}
+	c := PageCursor{Param: param, Value: value}
+	if _, ok := p.seen[c]; ok {
+		return fmt.Errorf("repeated %s cursor %q", param, value)
+	}
+	if p.seen == nil {
+		p.seen = make(map[PageCursor]struct{})
+	}
+	p.seen[c] = struct{}{}
+	p.Current = c
+	return nil
 }
 
 // BadError is a bad error that must stop the smoke test.

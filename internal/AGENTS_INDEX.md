@@ -11,7 +11,7 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `get_mimetype.go`: /usr/bin/true; exec /usr/bin/env go run "$0" "$@"
 - `ghrelease/ghrelease.go`: GitHub releases: release lookup, asset download, zip and tar extraction
 - `ghrelease/ghrelease_test.go`: Tests for the ghrelease package.
-- `internal.go`: shared internals: Validatable, context logger, strict JSON decoding, unknown fields, redirects, MIME types
+- `internal.go`: shared internals: Validatable, context logger, strict JSON decoding, unknown fields, redirects, MIME types, list cursors
 - `internal_test.go`: Tests for the internal package.
 - `internaltest/dotenv.go`: GetEnv and its .env fallback for provider credentials in tests.
 - `internaltest/internaltest.go`: test helpers: record modes, Records, option injection wrappers, rate-limit retry, logging

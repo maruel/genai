@@ -172,6 +172,8 @@ func (c *ChatRequest) initThinking(l genai.EffortLevel, md *modelData, known boo
 		switch {
 		case l == genai.EffortOff && (!known || md.Thinking.Disabled):
 			c.Thinking = Thinking{Type: ThinkingDisabled}
+		case l == genai.EffortOff && md.Thinking.BetweenTools:
+			c.Thinking = Thinking{Type: ThinkingBetweenTools}
 		case !known || md.Thinking.Adaptive:
 			c.Thinking = Thinking{Type: ThinkingAdaptive, Display: ThinkingDisplaySummarized}
 			var e Effort
@@ -1349,7 +1351,7 @@ type ThinkingType string
 // Validate checks for invalid fields.
 func (t ThinkingType) Validate() error {
 	switch t {
-	case "", ThinkingEnabled, ThinkingDisabled, ThinkingAdaptive:
+	case "", ThinkingEnabled, ThinkingDisabled, ThinkingAdaptive, ThinkingBetweenTools:
 		return nil
 	default:
 		return fmt.Errorf("invalid ThinkingType %q", t)
@@ -1364,6 +1366,10 @@ const (
 	// ThinkingAdaptive lets the model decide autonomously whether and how much to think.
 	// [Thinking.BudgetTokens] is ignored. Use [OutputConfig.Effort] to control thinking depth.
 	ThinkingAdaptive ThinkingType = "adaptive"
+	// ThinkingBetweenTools stops the model from thinking before it responds. The short updates it writes between
+	// tool calls are returned as thinking blocks. It replaces [ThinkingDisabled] on models that reject it and
+	// does not accept [Thinking.Display].
+	ThinkingBetweenTools ThinkingType = "between_tools"
 )
 
 // ThinkingDisplay controls adaptive thinking visibility.

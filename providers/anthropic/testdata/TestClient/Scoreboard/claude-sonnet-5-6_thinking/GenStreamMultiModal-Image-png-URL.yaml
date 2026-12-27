@@ -1,0 +1,113 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 480
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-sonnet-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"What fruit is it? Reply with only one word."},{"type":"image","cache_control":{"type":"ephemeral"},"source":{"type":"url","url":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.png"}}]}],"stream":true,"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"}}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |+
+            event: message_start
+            data: {"type":"message_start","message":{"model":"claude-sonnet-5-6","id":"msg_011CiSUbwME3ueTY2LWJFU5q","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":168,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":3,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}       }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}     }
+
+            event: ping
+            data: {"type": "ping"}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Just a single word, \"Banana,\" with nothing else to work through here.\n\n"}               }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"CAQS8QQKEAgkGAI4AUIIdGhpbmtpbmcSDIuE+3XGnJ6k1YSjwRoMoxheg8havgpBH5E5IjCoLPmd57INTdlq4CnApa/ZlG50PSBGnul8bkU0O3r7CbkkKB+UT8u62rGZxsjugC8qjgTQj9l3hFe0jxP8ivZ4c7cq6i3v4CN4Uwe+vhRNM+1IyHCetkYXO/e87Yao8qRvhu9IIyXA/MKpx677r6Km2mnnhv1SuUxbzfDZAjzWntgJ0T8nJFWze54p2v/MZr2yyRXc7m5WSz9PoXtilQR96VbITVsERRZVTCFOucDt7TAsUuukBZh4Vt8TKhwFKglg1AvkAetVjN35oxniBY76VyIo/pNK3fzWrzonWh3tagIQfEVmZlk7HlzpPVJ2dlT0zN7PVYspkbBsru+Bx4HWLx3RoUADsDV9LxjlaGCXRrD4koQNW4pM1zf6P3rVvUpQNYP+su02A4/4cHVCmWuShR/oxd0R9mQ7n96D5rJGJXopIU8Elk1K7P1qtNzDnTJj3BIPn5JfEYDfvMHijV6JjGqX+VxGe5zGkBVkWcCq/h7yFKfkyo1xRxDCYC0jC7m5ERDTq34V3EyjWodflZP9RagjQ/HfEXPgwoCdKxAkK91+Suu6XG5Uy9lDORgQ6kw006i8HYuDRw8KLhf0vuHMaKWKg9lvFDo+t3XKfmMa+2h9Qn9JVAXelH/WtY/mQOu6cRUa2T+Sm6dmFGK/PaugiWeNuUjPhEf3ypaANDKpbNaeyFkP42UfHxCG2sE5sC7ns05QXPIDJU3zoIGSFbks+zb/OS4hpDvuz7RzBCEptefItB0pNRFqlEyR3PIEtgKbGAE="}      }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":0         }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}     }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Banana"}           }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":1              }
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":168,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":11,"output_tokens_details":{"thinking_tokens":6}}  }
+
+            event: message_stop
+            data: {"type":"message_stop"}
+
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "9997000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:37Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:37Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:37Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "11997000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:37Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a709656bf8637b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=285
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-49e7eca1811624d70a2b5cbf05268aa2-d55fa6c7cb16fbfa-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 741ms

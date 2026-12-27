@@ -78,7 +78,7 @@
 | gemini-decision-1                  | SystemOne | 💬📸       | 🎯      | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | gemini-embedding-2                 | Embed     | 🎤💬📸     | 🧬      | ❌       | ❌   | ❌    | ❌   | ❌   | ❌   | ❌    | ❌     | ✅    | ❌     |
 | gemini-flash-lite-latest           | Sync🧠     | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | ✅     |
-| gemini-flash-lite-latest           | Stream🧠   | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱🛑  | ❌    | ❌     | ✅    | 💨     |
+| gemini-flash-lite-latest           | Stream🧠   | 🎤🎥💬📄📸 | 💬     | ✅🪨🕸️🔀 | ✅[] | ❌    | ✅   | ❌   | 🌱📏🛑 | ❌    | ❌     | ✅    | ✅     |
 | antigravity-preview-05-2026        | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | antigravity-preview-09-2026        | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
 | antigravity-preview-latest         | ?         | ?          | ?      | ?        | ?    | ?     | ?    | ?    | ?    | ?     | ?      | ?     | ?      |
@@ -164,7 +164,6 @@
 - 📸: Image: process an image as input; most providers support PNG, JPG, WEBP and non-animated GIF, or generate images
 - 🎤: Audio: process an audio file (e.g. MP3, WAV, Flac, Opus) as input, or generate audio
 - 🎥: Video: process a video (e.g. MP4) as input, or generate a video (e.g. Veo 3)
-- 💨: Feature is flaky (Tool calling) or inconsistent (Usage or Finish reason is not always reported)
 - Tool: Tool calling, using [genai.ToolDef](https://pkg.go.dev/github.com/maruel/genai#ToolDef); best is ✅🪨🕸️🔀
     - 🪨: Tool calling can be forced; aka you can force the model to call a tool. This is great.
     - 🕸️: Web search
@@ -175,6 +174,7 @@
 - Batch: Process asynchronously batches during off peak hours at a discounts
 - Text: Text features
     - '🌱': Seed option for deterministic output
+    - '📏': MaxTokens option to cap the amount of returned tokens
     - '🛑': Stop sequence to stop generation when a token is generated
 - File: Upload and store large files via a separate API
 - Cite: Citation generation from a provided document, specially useful for RAG

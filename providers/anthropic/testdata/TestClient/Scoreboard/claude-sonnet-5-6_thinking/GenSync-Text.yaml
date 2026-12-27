@@ -1,0 +1,78 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 273
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-sonnet-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"Say hello. Use only one word."}]}],"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"}}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"model":"claude-sonnet-5-6","id":"msg_011CiSUZTLBsJdpiizJvnKLg","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"Just a greeting, a single word, so there''s nothing to work through here; I''ll just say hello back.\n\n","signature":"CAQS/AQKEAgkGAI4AUIIdGhpbmtpbmcSDCfcuyl9zaNSE5RkuhoMx10EmmFOgtBIMW64IjALBWDRCl4hKGzwaB2gX6OGZm5cdYYhrbirZgc/IExoJ31O+tdoZpUtw2FKbvTBh6IqmQSilVs9bqA/DV07DWTNw7q1EQND8rXS7ZuuNHGqNpaWVLSf5lw6TusieN9Ilb6cTkkDc5hAPkgl9FJ53uLmLnfOELfWFlAs44q1b/Htm+jXxlv9/eQ21IysaUTULG4r7qhcQCpxzCds/I1q7/m59NECS2nsrBKjFwCTVXBEKm58Z06BgSoZ+58zxvcKHS1tDFlUPJjMOr7wrUas1TvOUHVGufce5GR/zLS4bKJfOp0vwi/5TSsOwI85AwQntyI8KdmdAHKwBjJejX7xoRo2J7RBh0aHBxGtwcxiUuOWJWXIlsxcwmwsbDeZflD3J+mtYHcMZG2qrFociQlnwRAl8ORkZ7cQy1QdFsUN+vRQUfk8Xuo3ZwU3jPeK2EmIFM+lim46HawD/02ISIzPMqt1HHDlaRutW7Rv/AB526OTNixc1Wb0SOzgo3JgEygshXjEAcQz58NS+7wv74yxetoK6+lbkyaNzOUaVe7+0yw3tKdxULrbWol4GXPrERGMBtSRowKRRs+DTOAC3jeqq6r+ozUo8kh9idyuc3alcpV+o1+vT57MXPENx3vHQ/Z3m+nS7Uwe34tguJzE5OT62d+V3f5ggsAIf8a+DqGWlJ1Ik78UMUEDssIKWTjVdapBCmPV/lITshn1+wdHKrS3dVG5W3n9WujaXpmr7uLN6NTUgH+vVlTrdjJz7sVtl8hqNULGxitG/onyy5KzRMwYAQ=="},{"type":"text","text":"Hello!"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":29,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":17,"output_tokens_details":{"thinking_tokens":11},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:04Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:05Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:03Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:04Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a70964991b4a7b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - application/json
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=1259
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-1cf7e2d5ee43ac3b71d3c2d70b4b2909-c7ec2a5dccf79a79-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 1.351s

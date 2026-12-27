@@ -1,0 +1,229 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 361
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-sonnet-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"Tell me what is written on https://perdu.com"}]}],"stream":true,"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"},"tools":[{"type":"web_fetch_20250910","name":"web_fetch"}]}
+        headers:
+            Anthropic-Beta:
+                - web-fetch-2025-09-10
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |+
+            event: message_start
+            data: {"type":"message_start","message":{"model":"claude-sonnet-5-6","id":"msg_011CiSUb616fpViEbqFWJZSk","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":1078,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":17,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null} }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":0,"content_block":{"type":"server_tool_use","id":"srvtoolu_016m5jLvcabW5auWAjEKaqEW","name":"web_fetch","input":{},"caller":{"type":"direct"}}        }
+
+            event: ping
+            data: {"type": "ping"}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":""}           }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"url\":"}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":" \"https"}               }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"://perd"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"u.com\"}"}    }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":0}
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":1,"content_block":{"type":"web_fetch_tool_result","tool_use_id":"srvtoolu_016m5jLvcabW5auWAjEKaqEW","content":{"type":"web_fetch_result","url":"https://perdu.com","retrieved_at":"2026-12-27T01:37:24+00:00","content":{"type":"document","source":{"type":"text","media_type":"text/plain","data":"---\ntitle: Vous Etes Perdu ?\n---\n\n# Perdu sur l'Internet ?\n\n## Pas de panique, on va vous aider\n\n **`* <----- vous êtes ici`**"},"title":"Vous Etes Perdu ?"}},"caller":{"type":"direct"}} }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":1       }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":2,"content_block":{"type":"thinking","thinking":"","signature":""}          }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":2,"delta":{"type":"thinking_delta","thinking":"I'm noting that the page is short, so quoting it in full is reasonable, and I'll provide it with a translation.\n\n"}          }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":2,"delta":{"type":"signature_delta","signature":"CAQSwgUKEAgkGAI4AUIIdGhpbmtpbmcSDP2v6fqZpdAHkRh6AhoMhmSmjda6/Zmowz05IjBonLumygjUn2aIy0tuLj28x0xj3dE64mNs0wrAEXTNfSAAmf2Xid8DfZxeVadNj+Eq3wRmfYguCoG1a2BDAyyzF6eo72ySRBs+5jDGSNFq7Ozb8aVG9VHzKsjViC7utQSLZCx5qyO49KYfLzmkrYuV9idSJNHfhXaMUoRY/R3Vf7D0t5n+iiTdHDcDcAKOtBsL24d5CJATovcKAqqzEI2Nr0ke25n7PZw6H5MoBfGT4rZKbNao9oo6Qpg1s5ctuHQbdWzyd2D4NXZJ0328fUWIaVL90ANO1rVdQKy+X8Tafx9oc9id+NFNl9vudyBrUXLM81jxPtiya0yp/Xam32juTWNyY9UmIL1vQsGWyMR1xyEDTuysR3te5uhOfbiQ5d0d3akjgvbV38nn4bXVBvY1eA5J0hN2/VjezbBa0dmV2XOPVdKVAYYcYFs2xzQmq1+H0MjiEW8siE/kdJkcOQQR/bUkm6S7L+RXdgHeWRwlRHnYjbfWcfQQmlufQc941E07gkiu4MMfn/CbJfuIZTUfaqWTS8nUxmF7cgiUJa6omGbV7j2wet2GbU7cLz/SkzqMUELvRgta7H0EeuhL+upBH/yCsIclZzHaLr0rysu5obAdZ5QmPFtOZ5ZkdUNEtnOZRHIBJbUEG0q6hZ6yaW4WE4RTO4qF4ESmxf5J3Nyn9mUQIXa4ralme8KG3GDT1MVa35Lf6g2dSdNoE8uRJM3b2afP0ZrvN61BALdhm/2LEmks0yhDRi8dTq8F2jzNAaWNxz4nBRjLkc4eoHIrkV43AL49wv1NfZsVIQQuN32ckT5Zpp7doHRPxVRxSxQUXDjc2bttnVE2kMWNRvFAwaNmStWY7GQz844egFf+FGe0OG6mGAE="}      }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":2         }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":3,"content_block":{"type":"text","text":""}       }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"The page at https://perd"}          }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"u.com is a very"}         }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" short, humorous page"}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" in French:"}             }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"\n\n> **Title:**"}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" Vous Etes Perd"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"u ?\n> **He"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"ading:** Perdu s"}     }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"ur l'Internet ?"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"\n> **Subheading:"}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"** Pas de panique,"}         }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" on va vous aider\n>"}      }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" **Text:** \\"}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"* <----- vous êt"}     }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"es ici\n\nIn English:"}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"\n\n- **Title:** Are"}      }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" you lost?\n- **"} }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"Heading:** Lost on"}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" the Internet?\n- **"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"Subheading:** Don"}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"'t panic, we'll help"}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" you\n- **Text:**"}             }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" \\* <----- you are here"}   }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"\n\nThe joke is that the prom"}             }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"ised \""}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"help\" is just an"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" asterisk marked"}       }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" \"you are here\", like the"}         }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" marker on a map, but"}           }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" with no map around it."}            }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":3         }
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":2345,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":304,"output_tokens_details":{"thinking_tokens":34},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":1}}  }
+
+            event: message_stop
+            data: {"type":"message_stop"  }
+
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "9999000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:26Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:26Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:26Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "11999000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:26Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a7096523da0a7b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=68
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-34eaead1296798fb664ba28a7d8a7f59-f2db7ac75b3ee7a9-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 471ms

@@ -8,9 +8,9 @@
   "dashboardURL": "https://console.anthropic.com/settings/billing",
   "chat": [
     {
-      "comments": "Claude Fable 5 is more capable, but it is much more expensive. Keep Opus 5.5 as SOTA default for now.",
+      "comments": "Claude Fable 5 is more capable, but it is much more expensive. Keep Opus 5.6 as SOTA default for now.",
       "models": [
-        "claude-opus-5-5"
+        "claude-opus-5-6"
       ],
       "sota": true,
       "in": {
@@ -78,7 +78,7 @@
     },
     {
       "models": [
-        "claude-sonnet-5-5"
+        "claude-sonnet-5-6"
       ],
       "good": true,
       "in": {
@@ -114,7 +114,8 @@
         "reportRateLimits": true,
         "reportTokenUsage": "true",
         "reportFinishReason": "true",
-        "tools": "flaky",
+        "outOfOrder": "false",
+        "tools": "true",
         "toolsBiased": "flaky",
         "webSearch": true,
         "webFetch": true,
@@ -130,7 +131,9 @@
         "reportRateLimits": true,
         "reportTokenUsage": "true",
         "reportFinishReason": "true",
-        "tools": "flaky",
+        "outOfOrder": "false",
+        "tools": "true",
+        "toolsBiased": "flaky",
         "webSearch": true,
         "webFetch": true,
         "jsonSchema": {
@@ -223,9 +226,11 @@
         "claude-opus-4-7",
         "claude-opus-4-8",
         "claude-opus-5",
+        "claude-opus-5-5",
         "claude-sonnet-4-5-20250929",
         "claude-sonnet-4-6",
-        "claude-sonnet-5"
+        "claude-sonnet-5",
+        "claude-sonnet-5-5"
       ],
       "wire": "http",
       "reason": true
@@ -246,11 +251,13 @@
         "claude-opus-4-8",
         "claude-opus-5",
         "claude-opus-5-5",
+        "claude-opus-5-6",
         "claude-sonnet-4-20250514",
         "claude-sonnet-4-5-20250929",
         "claude-sonnet-4-6",
         "claude-sonnet-5",
-        "claude-sonnet-5-5"
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-6"
       ],
       "wire": "http"
     }

@@ -1,0 +1,78 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 325
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-sonnet-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"Talk about Canada in great details. Start with: Canada is"}]}],"stop_sequences":["is"],"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"}}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"model":"claude-sonnet-5-6","id":"msg_011CiSUZcd3NjfKHgGTzx443","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"I''m writing a detailed, well-structured piece about Canada that opens with \"Canada is,\" and I need it to be accurate. The key facts I''m pulling together are its size as the second-largest country by area, its population of roughly 41 million, and its political divisions of 10 provinces and 3 territories.\n\nI''m pulling in the historical milestones next: the 1867 Confederation with its first four provinces, the later provinces and territories joining through the 1870s to 1999, and the constitutional steps of the Statute of Westminster in 1931 and patriation with the Charter in 1982.\n\nI''m adding a few more milestones to the list: Banting and Best''s insulin discovery in 1921, the Canadian-born Naismith''s invention of basketball in the US, and the legal and social changes like same-sex marriage in 2005 and cannabis legalization in 2018. I''m also noting the residential schools legacy and the 2015 Truth and Reconciliation Commission, plus the Quebec referendums of 1980 and 1995, with the second narrowly losing at 50.6% No.\n\n","signature":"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"},{"type":"text","text":"# Canada\n\n**Canada "}],"container":null,"stop_reason":"stop_sequence","stop_sequence":"is","stop_details":null,"usage":{"input_tokens":37,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":1489,"output_tokens_details":{"thinking_tokens":690},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:06Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "1999000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:15Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:06Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "11999000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:06Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a70964a70b3e7b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - application/json
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=9498
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-5b9c5f2e20087f33b66f31c4abf3f80f-dc629227f958d63e-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 9.549s

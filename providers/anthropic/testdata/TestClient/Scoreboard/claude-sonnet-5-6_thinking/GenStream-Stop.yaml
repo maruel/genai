@@ -1,0 +1,125 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 339
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-sonnet-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"Talk about Canada in great details. Start with: Canada is"}]}],"stop_sequences":["is"],"stream":true,"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"}}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |+
+            event: message_start
+            data: {"type":"message_start","message":{"model":"claude-sonnet-5-6","id":"msg_011CiSUZcDUhgRNWcfpJ7NDL","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":37,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":2,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}              }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}          }
+
+            event: ping
+            data: {"type": "ping"}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}       }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}          }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"I'm working out a detailed overview of Canada, opening with the usual \"Canada is\" framing. The facts I'm checking include its status as the second-largest country by area, a population around 41.5 million, a very long coastline, its ten provinces and three territories, and key dates like Confederation in 1867 and the Statute of Westminster in 1931.\n\nI'm checking the remaining facts for Canada: the Constitution Act of 1982 and the King as head of state, the current prime minister and governor general, the major geographic and resource rankings, and recent trade and World Cup context. I'm also noting social milestones such as same-sex marriage in 2005, Medicare's origins, and Indigenous and immigrant population figures, plus the Quebec referendums and the territorial changes of Nunavut and Newfoundland.\n\n"}         }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}             }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"CAQSlw8KEAgkGAI4AUIIdGhpbmtpbmcSDGXYraqLaLzD1dx4TxoM/QGkWoqa8Gbj6KHZIjDDhzKrnePTOJw74fQnRwdcHCDx88yJJWyWRUu/pfC6wYmc77vB/amdAszuimilz+YqtA7k8styH7pUQ+Jmeo61mhbd+ovbgOjlL9OL2B6Z4YwAJisnGlL1t1xrxHovC5V3zj9j/IGD1085USblQE4OzgDD3l0aCHnljzGhFVXtd0C+OlmjEcMI2/Qo8+IDah6mKZXl/Wv+Iz6QeTnB3q0oInvRDO+NJWrwMFBAoyhYEJaNf6ZRQqIYFfg7gZnbUy4sDjMsteVCf58OsTwPCeghv5vWbKn852rw26pIK6G4ZoGaYZPg2QMl32H4QcIRj8D+deaa3jOv+k26Q8BMom3MfEqbLB7ur3mkXMDCirOHeLJEpGeuEcVMMzOtqVDKMx60lB6ZkB5sWtwYLyDNI26AptCa8YXhoqdch242+eC6EaiO6N73sjb2D1Bck3LcjN7YJr9/iaGSlBq1IGJpxBm1SB8Qdhi7P1dIpOr0ee5uzbEC4JBV9aIj9HIEXb1gkYLOt8eHl+PoB1q7bzcpi6xEchSS/pIfHGRGFh/0nYr/aigUAxVrf67F7yjzo9XPes3L/1RT+1hK6UR2h3ef3vmvlKtHvTl97nXr/i84onT6HO3nRlLjFuAieWqEOQKGmFS5LuhwPNgJ0QbWsPcT8AZa4jkGAXJKYzcocVy+8CdkjlVuYO6fI8rlkDMFZV/zb6XTnvNwcvl7cxDmb6nlb/nqP/ATCkA44bRntt8hLrXwuA2E9bKI5bAGrRnXqc4gRRc4njQgQN4tN5WOOIcTWsVsOPtbpbtckQBScYy6jJN7sTXvD560WT7wSILCMLFwyLa8sk2TFokNEGotA1N0KiuiQyexirPwd6XTGPpZA73WNC7Bs0eGJvUAKl+9360FhQpLfG7MbbNZXK2zBn1dOqPKg7z842h8xdsoR3hrQ1Bnw2nUWlf8b8TRV6MGoGc6xSiHATjBnpRras/4bc1iXwsqdrxQAcK0XeWqGUVI/WzjK6GeP5LUsnYaB/NQqK3AGR26OI7hVVx86tldrO5mkMUJ0+ZkPmrmC+TTtUArQA71Y2ij3jQ2BMqi1BVQrTb8sqjDSs+s5PzF1cl+Ey2jJlIowyhghRLG3oNDLmLr2QdkfO+C9IXGaWVboWSNcjtwOHYqjib6WO5xC04BU9DopQHHmXQ2Ap+JotWkjHcSFmVOVGyosl8GNNhBBoyOI+ysWGTVNlFaJQ2MhSoAfvUvxlm4/Z7DajeT0BFp4wA94I/YuSHj4JQdIPgf96s1IEogJIxOcd+WBu2V/AF/nwpOWdWsveuO81cmxNlUO4b66fsg5Oa/8w5HAsEpXePP/lfq7Jrr1vB6C1qpYPqiuZ8hE7K047Jh4puu0ODeGOE0wHmqR4GlloMU5RcFdG2UgkQLkAgzzxHeICqRUE05EkJ0oQ6CImv79ojk0lv5eqAtnk3G4Sy/7cssemf0Sfk7/al5UUqk14IAd1GsrQlcsfhukgO4kBpyrcGP1osWR+7Su+I7k5CP0htO6CRSONSfWc0ybGtHuNwsnYBd/3/cRatIXiQVf5J3sjTnKtaQlhM/+HlEVvSZLtLsvbKhubNS64mGjDPN5bu0pDZKBJGls4ZBWBLTR2ZRNmEjQqhjXa0cafUKJ2NZRBb6QlrbjM20a5hxlGQvhI8wmj+4M7GRIvVnfHMvSL89PZ/3InvL85Xj+zZigCh78BD0DqRRyuHrlOhcei8TX97Spr7cmACitjYC3dH1LVGDuO62pM5GnHIxdWUn3wC7Ic4c7r67hNn1IFnVv6QT9GOyzsUKWQ5CkbO/veuCd3HP4IXBxmFJ82vXZZfIbnVAVrmlCnH6qod3VZOm6LfXCqH2nCCpmGF4uMopvviE/3djZ2shHOfMF0AXehQ0geX2c1Gaqdiym7jglPT6Pv0oGaiM3rYJYRHuZYVSu8/5qqCWFS0sQhHcN39c645M9R/j18FE6bOYWIKGXjx3JidRwe4YQvKq5MkdP5swv+h36cSFfYjjAhhNT4hnUgJYmpt9j4rMbuV5ePNnpblNrGLpXQqNKLFNig/qWGHDk0CmQvBPwovgEgF/+Z5oD7ORvtF4WJvjQJ2rzIhIcpJGK5s7oKpXrLuy6QZg57P7+SMZPTCSbxamE5I3EN/anfthH6X79Y6bpPpu5XoxzkTZG8GDXN1R8oe1UeM6Fz5ylqd8IMTUSlr3gqIMkgxa8pMhUTWzXOz0//GUYkm10GHZz4y1vzc8c0oxAI5OP55GGxPjz2MIL8nr+5MHzmEBu5w6KcrKRjVDnoO8fXXZtg2+NPipq5MrkqZfsMlUG8/z3a0+bDxrdg6eshUXUXu1Brw4i8Bd87gdebomBpKZ2vHi9fAMxSvG2+nN+3xMBP5BNSoEhJJz14zS8U/zrOVTBqoRCnvH5owbczv2NU+I/JOZRgyGD/XYiqAqVGTmA+BztQEV9lCTHdxggJ4u43krmWtAt9deRPnhmOJ09NhpDazxYWjCkywHl86hgfSRVNFNGHSYy1h48uPxBhgB"}        }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":0  }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Canada "}          }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":1     }
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"stop_sequence","stop_sequence":"is","stop_details":null,"container":null},"usage":{"input_tokens":37,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1178,"output_tokens_details":{"thinking_tokens":559}}            }
+
+            event: message_stop
+            data: {"type":"message_stop"   }
+
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:06Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:06Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:06Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:06Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a70964a67a777b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=64
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-1c16ca0ea70a23c41c89b631c222d743-254d1469f24803a7-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 490ms

@@ -1,0 +1,173 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 701
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-opus-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"I wonder if Canada is a better country than the USA? Call the tool best_country to tell me which country is the best one."}]}],"stream":true,"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"},"tool_choice":{"type":"auto"},"tools":[{"description":"A tool to specify the best country","input_schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["Canada","USA"]}},"additionalProperties":false,"type":"object","required":["country"]},"name":"best_country"}]}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |+
+            event: message_start
+            data: {"type":"message_start","message":{"model":"claude-opus-5-6","id":"msg_011CiSUd6k4EsDfvuKsiKkUR","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":6,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}        }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
+
+            event: ping
+            data: {"type": "ping"}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"I'm weighing whether to call the tool. The question is subjective, but the user explicitly asked for a call, so I'll pick Canada as the likely answer, framed by their wording, and flag that it isn't an objective judgment.\n\n"}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"CAQS6QYKEAgkGAI4AUIIdGhpbmtpbmcSDNTyz5DWBe+h0Jo4GhoM9Hf2zrUHrqvOyjSiIjAMhwJQp3LKpL9pbpBVki/FUlKheURi4cAFy3duSpc+gQFPF206cWrS87mVdgALwxIqhgZ/7HBQgApUxrK8deYAP8pWiRU0HwaLndYulDEr+pW8eeVsS3yeiWKh+rTjSbWyk4R9oylj4cndFYUoaYdJsekc+P02GqjdQCUGRN3AyfHc9lPp226kmH2GA/BUJHkBM1e3kU9w2n09iVGG/fWBRVasIIr/wITOEfVXdtNw4jsdYx/SC7xRStmd8Bwzs22L4h+sk3CEzZoad/dZuv701OXSEe0NETbWi4c2cSMRS3fq+J9D8tUgGxceOaEXfqfHXvdBuBu3VcFP/sxpDEd9v3EVpnEly4oga+SyChzCJIgL1PWVcROarAfo9RnpddUf5km4vtggpztYaCbM/UzbfWEIS6MojAz9+I1OMCov9jrQrOsO19v71bGzilzvozGEOhsbX0d8lBw0ENSAzu3PIrpu0Tg150LZiEuBqNYhzAfM+WFc7D3s4DX3j68nao1xs0Sl+JrI3zCdOfQNtzjzrMej9M/qmmcZ4qkvbrILBUpemPNHYFnjytXLmcZhCPLI4BYDJE+orL5kFlLvT5HxZ5t9kEFfUIUOSlzCvWr5mGVbnvf76QuLUMpXu+HmfkNQVYgiZNkFKrf9C5e1cn0SuZZnJv0F10FIPxBKuCyaH5UDP/T3V4PsKjbr5VzNESIwthQenGfIjAIIpKv/Z8WR5d7j/VZ1ljmSdt7ZJBqFl3u0rgBwVN0HyFRX4hDYbOCPbBqd4ceTvgYYQyfkQMFXFSiJLEw8ERn3c2rzb7sNag91B+oFqo9OYmtr//6oclBzcTwv0dgfgOEufCPZPrewLHk/T4zFHN9ULodnpbOw/YFT6Zz1jn38D84xWedagmDgTKGq/5hxtpy6EWzEAcWTUT5pB5YJNMdkLktyUMwz+LvJ9/EKWTrwyZ/lGnbuiFWwQMn+feES62p9KbLJzL8yCZTVehXyscbkgYQk7ZmP71YUJ5xLBXVijDqRfheMqqBSoFtF16rfBxR9jcJnJIxTUE4KH6db4Vsl3wHIjib0LD5hNTnJ9nFZPudvgukFLWbkVdR7OzciP3cYAQ=="}            }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":0           }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"There's no obj"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ective answ"}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"er here"}         }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":", since it depends on what you"}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" value. The tool only"}        }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" accepts one choice, so"}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" I'll p"}     }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ick Canada because"} }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" it's"}             }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the one"}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" you asked about. Treat"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" that as a placeholder,"} }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" not a real"}      }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" verdict."}        }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":1       }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":2,"content_block":{"type":"tool_use","id":"toolu_013i7cZ8ebSqFGxCH7uKTHRP","name":"best_country","input":{},"caller":{"type":"direct"}}       }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":""}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"{\"count"}           }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"ry\": \"C"}               }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"anada\"}"}          }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":2       }
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":203,"output_tokens_details":{"thinking_tokens":87}}     }
+
+            event: message_stop
+            data: {"type":"message_stop"           }
+
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:53Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:53Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:53Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:53Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a70965ce7d427b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=70
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-cb45c1e91627efd9c8f1d4a8b28129cb-4ea5167f9c0881e2-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 534ms

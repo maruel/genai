@@ -835,6 +835,7 @@ type AudioSpeechCapabilities struct {
 	Modes               []string `json:"modes"`
 	PhonemeHints        bool     `json:"phoneme_hints,omitzero"`
 	ResponseFormats     []string `json:"response_formats"`
+	SpeakerIDVocabSize  int64    `json:"speaker_id_vocab_size,omitzero"`
 }
 
 // Model is documented at https://docs.mistral.ai/api/#tag/models/operation/retrieve_model_v1_models__model_id__get

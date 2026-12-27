@@ -1,0 +1,78 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 290
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-sonnet-5-6","max_tokens":16,"messages":[{"role":"user","content":[{"type":"text","text":"Explain the theory of relativity in great details."}]}],"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"}}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"model":"claude-sonnet-5-6","id":"msg_011CiSUZYksMWc1dRDV2sDd1","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"","signature":"CAQSnQUKEwgkGAI4AUIIdGhpbmtpbmfgAQESDGmPT+8HHjK1CnwadxoMWfq4FJ7P907NzjKTIjBjzYjsHPB36HXlPinVsk5c/oIIULmz50h2vrqU3kH7rFvJG87wYPIFF6LnCgyj03gqtwTZdSyQSrzhInwJPDsPWEWtWvM5Ar4KVcgjI5bRy8v5o8EX3TtCNPBB52rehZHRYTJ2e2sa8s0fstLvHBvsL+yX+9vLcq7hYcsaKQr3q45ogT/GSSrW57CF0GCY82psNfLUurGkDdNF8WooIjy7lRTOhzk5uawT+ouYaPxdV4+OR93y/R6JBd7iHoDp5q/allPojExfg2d0msmA2hyGUaREMY3ENNeuWM6akoBF1OmzolCRgnTZV2TmEO/u8z0Q9mHdcgjn7txBozBboKp4WO0CoxND7ouXeV5E0CNxcKjwpFAK0AQIy8iXDkVDdVs+WVri+INiXO7H9pe+4kYmNzRBbfaWA3mvYOQOL5NEjSJImUFAY36rC6R92Le4zNSI5xtuUog/+67tkueSGqqGxe50TOLw0xqR9jG5g4LZV8hkW6IZqX4Le00p4VQgQNfk5BD2/z0RdtvbmY1kpIQNFq4y8q2wmgsSq/xSYDondKEtjBuWypl72yg0cmTIGByJ6rsaaXPe67gsFymXM2oNYwcAVUixY528BTwT9cH+139Qjf7z8ka4Ut/MxHISN7+NH70/qzy0MVkIA073rstEOOgmGWC5CUPmGxP1atF2DYfhSAfVwT3t2XKmW/q2R3z3qAYVwYTwIb5TaNYyOcKE2Mjs6c4NwEcWYXQzok5Ealke7TVxbn8j0otp9jKtDzsHFaXhNdh6GE+sVSOiR71NIDsp+M0n92h7+G2DJXRUH/yo2B0QzB1o10oYAQ=="}],"container":null,"stop_reason":"max_tokens","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":32,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":16,"output_tokens_details":{"thinking_tokens":16},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:05Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:06Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:05Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:05Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a70964a14cae7b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - application/json
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=869
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-b2b454e301cd76bf1a05472b445c27a7-a5b4499e7272cad6-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 920ms

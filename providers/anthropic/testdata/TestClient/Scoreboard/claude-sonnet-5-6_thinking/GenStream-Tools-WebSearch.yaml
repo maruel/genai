@@ -1,0 +1,152 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 456
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-sonnet-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"Search the web to tell who is currently the Prime Minister of Canada. Only search for one result. Give only the name with no explanation."}]}],"stream":true,"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"},"tools":[{"type":"web_search_20250305","name":"web_search"}]}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |+
+            event: message_start
+            data: {"type":"message_start","message":{"model":"claude-sonnet-5-6","id":"msg_011CiSUauzLeQtcga7jq4874","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":2874,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":16,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null} }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":0,"content_block":{"type":"server_tool_use","id":"srvtoolu_01MexdBZifP5Y1vCGUkrRHLc","name":"web_search","input":{},"caller":{"type":"direct"}}         }
+
+            event: ping
+            data: {"type": "ping"}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":""}           }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"query"}      }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"\": \"cur"} }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"rent Pr"}             }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"ime Min"}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"ister o"}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"f Canad"}      }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"a\"}"}               }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":0           }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":1,"content_block":{"type":"web_search_tool_result","tool_use_id":"srvtoolu_01MexdBZifP5Y1vCGUkrRHLc","content":[{"type":"web_search_result","title":"Prime Ministers of Canada","url":"https://study.com/learn/lesson/prime-ministers-canada-timeline-accomplishments-duties.html","encrypted_content":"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","page_age":"115 days ago"},{"type":"web_search_result","title":"Prime Minister of Canada","url":"https://en.wikipedia.org/wiki/Prime_Minister_of_Canada","encrypted_content":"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","page_age":null},{"type":"web_search_result","title":"Prime Minister of Canada","url":"https://simple.wikipedia.org/wiki/Prime_Minister_of_Canada","encrypted_content":"ErkICioIFxgCIiRiMDYwN2ExYy1lNjE1LTQwMGUtOTkyNC1lN2E1NTZkMjJlOWYSDLWkRSiAwIx4totG5BoMAbSegiAbw8JOTBowIjCupOSD1+iXWIeLbirYFxF+STFAWndCQIA9iuO2USwZQrJCGoOH7+XPAgmZF/CSlIAqvAfnmv21thd2D2zwIzh/fyOy6Tv7EVU4eZBQnUXNKbZbymPZ3ad1ounzUPtiAbrWxJkZIddvsUBUqURObqxUoxj05z3YSKLdTecey1Py9N1t4MvsO9aM7au3l1hAJZSVXe1QNrw7Cs+jvUAEyCFNLFJidQy+IgNNVugcZO8bdm2tITNgIVHRgpSvyMuaJ9WYubYjx9XlxeQrI7O07t0puc5TLd85ZlaBjMUZ6BwwHcChSGzbfO2XeJ3R4X4fe9GwBr1/5gLoAZN0vfSO5neLYTJ3KrXCghOqgI3nX7HdVzurrSY/O/HiQ3Hg+Lm+S7Ga4IpAUpT+5lTA2LGLyimbF2o45t4DzwcfI/7gPE7fvhhA4KBjGCM4qrAkPZKC8Z1WfdPmC8Le/LvcD2R/cynBLQJDye71pt1ke0TrOHIu1JPQNXIR8badkfkr1sFHrQpJ39//O5txKQGauIECi9qDyzExUoAg7NNj9a7X1nfRqXQpnb59JYL0MvQS71LsWuwwyRBDoQvJ1CRN5n6oS7+n73jTLnu0komYgJWGmJ5ojogL5fBd9kpdWKMdPliMEED//tCZYPDg43tJYVl7+xcE0C/HHygYdnGGz5t/We8BvGe2RpWZKGbZawKyVEs0VG/wqG0ATa7ayY2yBUdFmspZzFC+ns7gOb/AWZhVaBNDV0ZISd9tzK2HfvHCGpSijgYJvI1boBS3GfHFcuF5zIj2NxhCdZPNk201ax3G+mrxOz1e8oxlN17QJWIVD4jVH/P5IuO9XpJ/nCzHcbt4KHwTDgtqDmedl8mcbHUzXr2PSBJUOAtQ5CtrKicDulNd5t/Pt/chIh7XrfchEAFMcxdko50uBn/vV4YAOv96/1iTWKslSqLsMPV4qYSul9WOVMLBXbzQxlqa0Zj0oG9MGb/42dF0FSu/NvDLvqpqsDyzrPZAfN027JB72NhA5OP0THz3RXI3AROAbmuds3WZJOdrZUgtzMp5+7RFwAZisQNRlw94r1UDo1gQZshfejeAksHv+itj3+cKkCyFJKRQf0agYWUUjmzjVp9TLSQJaB10Od9o2w8Y5BBFTOYXcZj29oiyi+1kxx52TQOcA6K9tu5FIwgAi3pTlKhQztimG6dQ1IxZx28URgthbKoIDzOqDMbjDXJTjCZANI1Ovd4+zDn9wKhL5CC70rHWq+lMmyiUPmrwMfpFSp/20/s5wVbEhY/efMyGOtzFVQ2FBkEPIrMN2o/Jeqmc3g4be9afr8EJd2paRjnDmlyGBdFM1APGLxgD","page_age":"13 days ago"},{"type":"web_search_result","title":"List of prime ministers of Canada","url":"https://en.wikipedia.org/wiki/List_of_prime_ministers_of_Canada","encrypted_content":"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","page_age":null},{"type":"web_search_result","title":"Cabinet","url":"https://www.pm.gc.ca/en/cabinet","encrypted_content":"EqkGCioIFxgCIiRiMDYwN2ExYy1lNjE1LTQwMGUtOTkyNC1lN2E1NTZkMjJlOWYSDPeyKmYS/c4Tid+mfxoMjtZAS4RmXNqQc+aWIjAxDBAEHHouwrjj4oknqEpydSHFVH1Gt3y/lzpMrPkb2uzmyDy2ae8x/j0XTiMv2QkqrAXsOZMeTf0qn8JADzcTHVVn5b9sUPMi9Zk5beIHaz1UuAH+TzY4nPZ5QtLuXyW961n6NVT551LgroXhnIAcCXpqIjskNmbuZSsV85PMZfLDv+1HWwXlKDMPmN/ZeLGwGS0tNemIb+YAdrXAW1EZ1j2+BM38lHTzJRO64PpExO7wOXuock3u2ms3QAsdfIn2FkKVWU6/ozIjo6u77KlxB5oVpDwKUIfLn9sMObIS8ZamUWILfgaa/a4saKw5xLv/AtuqeRZqMFpbU0jwuO5A83b6rXgF9Tdo2oRUqaT0MHcCG9XD05ui0MbCPct/hUabYCfDP3QWF08RAHuH0uQ5s/nOURxtAD8pviCEffxx8bRoCyNSP7oZyU3f2ns29f1saSt5e2bnSSeSjyg6FQyAlJfwEnv0c5yZ76IY6O/Kw7CySkz1V1yFuF6g9TaAU9GfgwYtoq/M9XA1P7giYmqgpaIUw5YAbs11Jg0Ni1oB7Vvs5bRxRvay9mOLongDWP7/1hPEwE1ZNh2OTVvw493ZK2ATW1lEhmMsxDZtXLwhVdBTnlpkz/6BK1hX4M9u9Jo61cvQWgJ16VZ11ImKT2fUxSRvt9J6RXOGZhlqN5jodrquorIpMjjaUtSTcEfcCM+SZ0yl7VC7wM3OkW391v9WzgCZGcfiub0M31Q3xrB5KtscskWVzEunSAVhFMu0ycvA7wFuEzkpgR0TeTbtKGt8dG/PX08hZZNXw4BEuYspqVfntS3w+Wgd6cyJAIrivRiTzRwBn+1LLNnZSIm1RKVR2nfvcWAzxyCi62N/dVjowJvANdTkbqMSzIqAH8o38qXidBntNJlq5bHbnPAyGqxhZLBoX8pG8Zk4L5QKEe0Jq7KJImZOJQbhBI45x8C3q8EwW9CotgdMJavlL8sqQJsYAw==","page_age":"466 days ago"},{"type":"web_search_result","title":"Mark Carney","url":"https://en.wikipedia.org/wiki/Mark_Carney","encrypted_content":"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","page_age":"2 days ago"},{"type":"web_search_result","title":"Prime Minister Carney strengthens economic partnerships and attracts global investment at the G20 Leaders’ Summit","url":"https://www.pm.gc.ca/en/news/news-releases/2026/12/15/prime-minister-carney-strengthens-economic-partnerships-and-attracts","encrypted_content":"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","page_age":"11 days ago"},{"type":"web_search_result","title":"stephen harper canadas 22nd prime minister steps down","url":"https://globalnews.ca/news/2317806/stephen-harper-canadas-22nd-prime-minister-steps-down","encrypted_content":"ErQNCioIFxgCIiRiMDYwN2ExYy1lNjE1LTQwMGUtOTkyNC1lN2E1NTZkMjJlOWYSDExIiCUIq4dIijnrTRoMieEFcE2DYOMxUwT6IjB0mzrzuVSXPbWRMq+LmAiq0BGbp6A1pCAM1rqrBTQfBo7uQJYHx/AisxLuqijQSg4qtwzDoj+SZTCbNVoFc2gk0ugnoLBDjqaPxl90a0HYMcKYyv4kFKtdtkVnfKcc8eD8JAYTQC7PFXMALU7QAX4hnLxD8ezu0kjvTR/E1bdW/HFeAeBznXSSxqcFpRCrArrrAzjmdm4NiXyQS/q0cWahQ8ON+bQFlLwV2PHRlrgavdH8JoH0dbnJj55wxqzdJ5rfGqjIy5CWyBWijcumlQYaug6eDu7KlfcioqKRhhPL06uvgJSrqIsiBQmGLcwSijCTWeDaSbH9aiAWpRxoEXAvfKA2hN9zg0HtGL81EqLZZPuIMCvBK9JDfDrxMP0vaFdNxkCy0fZheHZkTP9IFBWXdpgLPwEtyolyzh+XxRC6bMs481qCz09/e3EFC7LmhEtWiZKi4zsF8Rj3rytnFEvbElgJxwzV/qmP/nAbdR+QcLq8g06QjA09KECte8QlgL2dKi7SQz35tNFR+2Otx/1d90oA1kyUW0GdpG7u9SrBV0uiV6IhMkRdyBj2pUGyisLZG63LGDyd4Jvo5cz/JBG7XYPsTe0t9mTdohpgMna3UnjSffYgkHFJdF+zqVkaCDbvGyFBb902Wqbv58Y1I0KyrtHD+f/TIzctsNc1f4g78VYZexWeMXiOchS6XCCfAe4OqeWV8vxF5t7CFsOgRKe9Tm4VTKw/xKKyw20QtFEtcd7j09Ah2ZCWwlDVepy5VDdc9w83HCbjpI+htR86/VPk+DK0AA1IQIs52jkYWyraY0u0CwO5j0XgrYuCpTuHgoRMg0TmC9+R4v5ZvOwZp/M68sgPahjgs1MqC4Wg7flAUiY0Q8HvQFngSnEMx9UC6qFlwl2U2KkVATgJ0IjG7C8uSAus/sJj3dS0+W/S+4TuKC/l7yQv68m7iHIW+53VjtzyKLj2fAANxr6pQ6ZbHfhGUdp6CaKUW+/1oxVFviyGxFrKy5S8ix2bz2FNGb7ogNsIaees+1vKWcZrfdCbm8y0Zyu9Ybm33uMalwYYX3u1sZdvppTyUGzM7aZ6ConNcRu9UglXqyBUlD564RIVFhHiDhxtzbiV8pBtKe2wJwFt69XQTrgFk+kN/JkltrXueTr/Ws64ZlzCCIzYjUcrAW4oCME75i0BDbfk9zNwbopnoB9D+yrrpJBQxp3HTPSHncb+AK3VPB8gY6nZrwM+OU37itTXyOiA/2toJcybbqe3CdfIn6tdie4udsLHuTz2aD23JkYZcxBoiYVslfyNRXh+YaQIzhFcyu+71+JakA0bM/jJwz+iE7uROyQhXp+pZSy1GVH30jeCzr9Ieo8fsWiJREYzXl7RV3bYesyab7ZncyPatWToOi/OU3zBNIXPWylN2TKbWAYTSH7ErpdqDOVQ666gf0ZbvDWRIixI2PGf85DuBi8mN2V/mUscbiU5UclEbBEIpqoCtbQ14SvNf499GuFvcKpQVVLHtJanS6PmE7bfzaYlHtYzQrRIMgZqNIHCGdQFpK7CNZ+brhLcvQZiI50+q2CafBwgXO84QNQKH3PZbob4IjaqO44HKk70SMPhndGI/LppLkiGp+fzvBbZj3QtbyBAQQsnmLkG85BNbamc9Xf5tOubU6u2uKU458ALCBc1MktbAaTthR97xqZx0i1W/82VbICJ9NEIc0YGajoFUVoIlCvi4Wqw11CbY6FY0mXQ1R5t0A9DB2/cqbrJ2oFLxKTZDepGN/wh+raaYAdCPPWjJGDc+zEuY4G8K14iNTGAW5BA6VZmLmra1jZREK/3I3+YOa8CV3PvtXp9eNSKDlj/nUQ0TP1mZfnH6XYd51QG9Ti8XbtroSm2n5V3E/ns3aeyRmyHaUsyyRi7DFWA4Z90If9/HV9QyofcgOwMgvB+F1f3z3bWpmEqlZcQz/sRw4i53ykMHT/wICL56pH+3FXEXMOupy2x9qqs5sh6fwVjQwbfcCSaGQ/5bSgEJDDfIe09OB5JyIo+nwR/Un3CWsX4LU3n0bb9kxV9aqRlfyb+os/Vb2NEPHTVYdDyDU/tp9NGoTIeTw15iIOz7B9S9CTtdLaWkBzZ8EYHiNPXkPmSJwfqqX51quApKLp2UMZvUs22goyIvDU3DPIyA/CGucUDre7kmTCREzHBPdNVbL30LAjilGuTGAM=","page_age":null},{"type":"web_search_result","title":"graphsearch.epfl.ch","url":"https://graphsearch.epfl.ch/en/concept/24135","encrypted_content":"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","page_age":null}],"caller":{"type":"direct"}}       }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":1          }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":2,"content_block":{"type":"thinking","thinking":"","signature":""}          }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":2,"delta":{"type":"thinking_delta","thinking":"I'm keeping the answer to just the name, with no citations, so I'll reply with only that.\n\n"}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":2,"delta":{"type":"signature_delta","signature":"CAQSowUKEAgkGAI4AUIIdGhpbmtpbmcSDBaGQ2WOgcqH3nvxIBoM3mjdthSCT6ogoxlVIjCg+XP32P78eHoytYh2PBx2O/h3jzPj7ar3vOBEIdywssvaSxU82Xlj5xCN7D5V4qIqwARb5YDqxnuIhPBi6vCIRu5T9CzKI8gbPgPLWQiWo24YrErMxhFX9mdEtnLNgEhsUxUoaBEGGIQD0fr5ovMN2x++4m7T1gmov7k8OW65s+MMt9ExM4Xiz0cjYjbB/GlUx3cikHuoutgRwcy2gwOm+TYYFIn+h3RmIrnMDSooCswsCo/MIiBKwsp0Z3WvnixohmY0hzqyeMfVgkUl7az2J98OkWVA2u6t/TcPDp14X0ma9HzbT55G9NTpZH8VXLW5ierfUUloiTR8CLKYQd5qw3HeN+cI3CxUW2Olh4gtTRsbfyLWP2YKbEVPUPxu0CRE8QjrXkTMnhDrjr2mEHD7WAD4dcP+5+0Di7QbQmxeXpZzvX0nHqS+7b3VFMCdJzf+tHu/DcJpOEGeTzO6lMtB+P/Itq3Ht1SzckeDjx4aglncbmRJGutDdRzlIDoYMH0hOAXK78812k6KZrH2SJJtinZAQaee5EJw6kmmcqXQ64C8NfGdmhdp6BuU0bxbvBnn7MflmmH4gSsI7NbhhgiqfM76Px7vkDC7oopsoMG41lqEE/ZGpx5ES+lkPYdlQktGkv24RLp7/KRFDGTaOJ0O+pG5BhNgvm0QpxuE94P54StQJ5rUm71zTWE4lYoLNn7RccO/ktvr1VIrzHn20qnynrd7JNCrX7n65GZAAzM9mSl3LW6FcZzkB5wzn1M2gHuTxPe+5gdYfrlaD3RAKaRcoMPSYsNiIz5qIqooyHYHB9UFu7/hMxT+bBjU+vxolpmFUhUYAQ=="}    }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":2          }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":3,"content_block":{"type":"text","text":""}              }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":"Mark"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":3,"delta":{"type":"text_delta","text":" Carney"}     }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":3           }
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":12939,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":84,"output_tokens_details":{"thinking_tokens":19},"server_tool_use":{"web_search_requests":1,"web_fetch_requests":0}}               }
+
+            event: message_stop
+            data: {"type":"message_stop"    }
+
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "9998000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:23Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:23Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:23Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "11998000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:23Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a70965153f8d7b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=72
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-efa7104fd2bc2385a5865baac55c146e-52a2a764d5b2759e-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 541ms

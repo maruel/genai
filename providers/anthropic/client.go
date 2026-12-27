@@ -1127,7 +1127,7 @@ func cacheModelData(m *Model) {
 		Thinking: modelThinkingData{
 			Enabled:  m.Capabilities.Thinking.Types.Enabled.Supported,
 			Adaptive: m.Capabilities.Thinking.Types.Adaptive.Supported,
-			Disabled: modelCanDisableThinking(m.ID),
+			Disabled: m.Capabilities.Thinking.Types.Disabled.Supported,
 		},
 		Effort: modelEffortData{
 			Low:    m.Capabilities.Effort.Low.Supported,
@@ -1137,17 +1137,6 @@ func cacheModelData(m *Model) {
 			Max:    m.Capabilities.Effort.Max.Supported,
 		},
 	})
-}
-
-func modelCanDisableThinking(id string) bool {
-	// Claude Fable 5 and Mythos models have adaptive thinking always on; Anthropic rejects disabled thinking.
-	// The Models API does not currently expose this bit.
-	switch id {
-	case "claude-fable-5", "claude-mythos-5", "claude-mythos-preview":
-		return false
-	default:
-		return true
-	}
 }
 
 var (

@@ -1,0 +1,78 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 687
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-opus-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"I wonder if the USA is a better country than Canada? Call the tool best_country to tell me which country is the best one."}]}],"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"},"tool_choice":{"type":"auto"},"tools":[{"description":"A tool to specify the best country","input_schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["USA","Canada"]}},"additionalProperties":false,"type":"object","required":["country"]},"name":"best_country"}]}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"model":"claude-opus-5-6","id":"msg_011CiSUdKqqwbLRrEuL5gkVp","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"I''m weighing whether to call the tool, since the question is subjective but the user has explicitly asked for a pick. Canada looks stronger on life expectancy and safety, while the US leads on income and innovation, so I''ll choose one and be clear that it''s a judgment call.\n\n","signature":"CAQSvwcKEAgkGAI4AUIIdGhpbmtpbmcSDBvvS6lgI75VQNLLNBoMeZ8A3BwamHJNVRFRIjDX6Q4kmyDSoxN+OCfF6P5N+fIQgEAfdQKmB4iFL1O4RJAWQDIV/+mDOcDnQSVj2eoq3AZswtdoGTnzajncfAaCDr2gZ5lHUwnxqkpenOvdMgboCm3LMT/ABOVQFbtN3AHHjOBrwSjje0QKvV2boxzF6cK8tbUKDvuKkUv1598SI7NxSQ2bTsHhzW9pAh52J6HsLU5YRmRCeTxKuXIdlwdL5WYz/G3D1FcNH9iWgLDvwIqYt010CG/FTHkrDt3cNYrGQFUpuhXDd57GQ5utSwzO7RZDFiNBsgoz1nGQpcOpbzdpbaHDy3BQYLDAkxe4WOXoVO1RWtGtDv7Vi5W3t6Elj1ExCcL+N28wufQwdgwONy7BgK2QUWleg13qKQtUq7mPD9vRy9RiimPEJrRBTYqZfaxoJzZRppSlYXBt4/vyEE6JJfryIWfDvdjZ5eqaRhrSiS10qVCB6DqyYxYXAKKC6AqdOgbIc7fw8/TJysUx7779xf9lqJjI6/K/KC0QkI5+kSCNMLW/qvDw2odMVYmmq6ItcLXn9usvexRjf0g3NRRaY4Eg7jqttwVu1Q5sDUZuc1+7Q+1PB1f+jnXvlglhhfDQtG1aR0XQBkE/O4FczReE86W/URYI2wzGuLRqRP74rwPvBW2UrPGbprDf47lALCGOtVjWqvqD0ta9uFdBKXat0YX7rkjqkHjXkXoKhEGOt0XJsnaQT0AdOwdBQFu2vg+laTy3D6PAmXlzUF/zw4/R5FtjVxw3v3S6PIdGowTj//UVeQJ8WQpfvq/aJPLBfbFxo2nbfzVwIo5ysdkRddL9O3b4V/3iO1XVSpx7l7i8k5zlByhLMOpYAyQtco2SO1/2+mbGT3eFME664xz8U+UU/EjOtARZUKaKDj67gu1ruPYkIw6QjaCV4cgsqzsj8ipYLBm9hEAnWXZEIURHOubJ1qwPRmVnGNRGGaMTkm+YBgiZcDu0Lg8GVpu69073FoHm5Yo+47mwbybNe0KN1rixNr6SzFIFHUyX5PuW7smODXHhDCmRUlDnrmKi1TzjkF2py75arYpkwV22fyE63+noUKaede1VVvq7aNuFcxL/myqd52KH4qtXziFm1ylpttR9Y6DS+ZP+PrJUubU2vYpwxquZW1XsvSEZTk4YCMXWm9rmF5aEd4xt2qjjHxnH/G1C85G+k82Ff1c+MmvZikm1hihbyxtko4gvM/YVDRgB"},{"type":"text","text":"There''s no objective \"best\" here, since it depends on what you value. The tool makes me pick one, so I''ll use broad quality-of-life measures such as life expectancy, safety and healthcare coverage, where Canada tends to do better. If I focused on income, economic scale or innovation, I''d pick the USA."},{"type":"tool_use","id":"toolu_01Tk3oNkccrNtG8JJ1YR1pdL","name":"best_country","input":{"country":"Canada"},"caller":{"type":"direct"}}],"container":null,"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":264,"output_tokens_details":{"thinking_tokens":116},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:57Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:59Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:56Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:57Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a70965e1aab97b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - application/json
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=3235
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-970c8844f703a3abd8e308dc0a3e38c5-ae64c596618e80be-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 3.28s

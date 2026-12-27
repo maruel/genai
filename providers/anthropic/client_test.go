@@ -100,7 +100,7 @@ func TestClient(t *testing.T) {
 				Thinking: modelThinkingData{
 					Enabled:  am.Capabilities.Thinking.Types.Enabled.Supported,
 					Adaptive: am.Capabilities.Thinking.Types.Adaptive.Supported,
-					Disabled: am.ID != "claude-fable-5" && am.ID != "claude-mythos-5" && am.ID != "claude-mythos-preview",
+					Disabled: am.Capabilities.Thinking.Types.Disabled.Supported,
 				},
 				Effort: modelEffortData{
 					Low:    am.Capabilities.Effort.Low.Supported,

@@ -1,0 +1,78 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 689
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-sonnet-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"I wonder if the USA is a better country than Canada? Call the tool best_country to tell me which country is the best one."}]}],"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"},"tool_choice":{"type":"auto"},"tools":[{"description":"A tool to specify the best country","input_schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"country":{"type":"string","enum":["USA","Canada"]}},"additionalProperties":false,"type":"object","required":["country"]},"name":"best_country"}]}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"model":"claude-sonnet-5-6","id":"msg_011CiSUasWGXTaUv2tXPCnMc","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"The user wants me to call the best_country tool, which needs me to pick a country as input. Since that pick is my own and not something the tool determines, I''ll call it and say clearly afterward that the result isn''t an objective verdict.\n\n","signature":"CAQSlggKEAgkGAI4AUIIdGhpbmtpbmcSDFPF2gJ7SYdPFo/sBRoMrUt7pIYQAlVh5z/UIjB9/R0oLv5HZwbrsfo7BWz1eY2PpqOq8paIJu2Ym/jtpSziQ6R7tLk1qy2dJ9sCK3Eqswcrn9JoIIbr3XxXDktD7K3mIj3qK0BGZJ1+rBiCL+Au8Br57MkYHXoxJrE9fKOuvH8g+l14Aq52gdcO1NUuqrJIL+Gb8ILS6/tRiXSXdrAxSAoE+nYqSsckW8knbDNt+86L+0XTkTlWtRuzMu8Wr8TNswaayyIGz1KbBBDjxrXGw91vNacYKhyJlVXALaq3VAE80N3TOfKfg7T+6ZQzLDRksNvk3mp1N49Khhf+Oar9HE945LOuqwtvo00v+syQu74qzAsEvV/SAPhrF9hw/9ZobCTw2udEk5tCukkyvoplgQUloX/yIs7tg/IRGhrLgVSUDXRyWZ4Q7MeCnhmb4x7m6zEuPpYnIbFAsuj+XeCbxN5VxwpHTa9oax9XlzHv33Th4J9Ou7Eq3yFw0qVwehbIy01OhdrzfpQygMhvUxzKeEZhgYypA8X/oV+S/Cd0a4iHuJRGE6f6/G/fjwt6OQSE8ALCp1eTMxGYEd2E5OcwhGmQPHOTiBOSrQah9EUOIEA9C7CY9XI40Ym6DQHodufKslP9ND2o+ymgZgfLmJaefVuo9LF8lxJQ2f4t2ZhJELcOLfeTLKBgcTFaVGpWg6MMMOLdXcKo2v5hwR9wVNFyA0e5me8/mp7lSyQwRmSWGRCx615YlXA1vyxkIJEkpKn2lmbJZSskl4rAnOVsCG9Lrfwx9iS8yftutzDWbkoU/QoAqHDE38cMDr7UdUxjlrWLV2Nos5d/gAwBUBtkb3wHu3KlUAZCNCUuSk9rhCSW0Uo7MeHBuVptWKy2ydGftaUZQwB6FIyvc3WZ+8aByAp4Qa1nN4kYMQHxx1+JWBFPQxUtjLkrZF6NiCgqJVWCKXN2XJLY4+XGCzbeKI4EYuS+LLft2YL8qS6zK7XlXI+67/WRG8PJmJLl4xWrv9NcdkCHm51TrhaBZVz3AHDu8JliGWpCSDjpONJeKYAoV1qfQkw+fyjYw2ql8386eit1wxNTsudldJlZNSpbPqpI4djhcFY2HYpj34BjzVU6UECbpqPdZUs3R6nM9IviHqDEpHdmNVqWsYIl0HV0HcuugDFlsRpFBZhc97iyErN/AG0wBAKAUyD2pqWELTN70ISKWLdA/fc0UYqJ6KqU18bXs7OeQ7v+dFi7Skm4vrB7f1cmfRhfs3wyVm2ijpnWB5jB4b3NfUFG2UJGVL7h8WkPGn968HI+hSDkpA8IqV9r0AqMuTqHZHtirgPni9NoRVWDLDBwm0lQENq8tywRtRjd3MebyDGA5xgB"},{"type":"tool_use","id":"toolu_01LvdKHJfzNH4d57qTJGTEyp","name":"best_country","input":{"country":"Canada"},"caller":{"type":"direct"}}],"container":null,"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":197,"output_tokens_details":{"thinking_tokens":147},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:23Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:25Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:23Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:23Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a70965118ab77b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - application/json
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=2543
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-e13820d608c9f79488e23fef27724201-4f90335e37d44f7b-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 2.595s

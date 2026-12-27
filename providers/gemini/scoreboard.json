@@ -421,7 +421,7 @@
       },
       "GenStream": {
         "reportTokenUsage": "true",
-        "reportFinishReason": "flaky",
+        "reportFinishReason": "true",
         "seed": true,
         "outOfOrder": "true",
         "tools": "true",
@@ -434,6 +434,7 @@
           "object": "true",
           "array": "true"
         },
+        "maxTokens": true,
         "stopSequence": true
       }
     },

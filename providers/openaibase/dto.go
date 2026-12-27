@@ -607,8 +607,11 @@ func (m *Model) Context() int64 {
 
 // ModelsResponse represents the response structure for OpenAI models listing.
 type ModelsResponse struct {
-	Object string  `json:"object"` // list
-	Data   []Model `json:"data"`
+	Object  string  `json:"object"` // list
+	Data    []Model `json:"data"`
+	FirstID string  `json:"first_id,omitzero"`
+	LastID  string  `json:"last_id,omitzero"`
+	HasMore bool    `json:"has_more,omitzero"`
 }
 
 // ToModels converts OpenAI models to [genai.Model] interfaces.

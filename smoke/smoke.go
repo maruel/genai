@@ -287,8 +287,10 @@ func exerciseGenTextOnly(ctx context.Context, cs *callState, prefix string) (*sc
 	if isBadError(ctxCheck, err) {
 		return f, err
 	}
-	// MaxTokens is reported as false if there's no returned output.
-	f.MaxTokens = err == nil && strings.Count(resp.String(), " ") < 20 && (resp.String() != "" || resp.Reasoning() != "")
+	// MaxTokens is reported as false if there's no returned output, unless the usage proves that hidden reasoning
+	// consumed the whole budget.
+	hidden := resp.Usage.FinishReason == genai.FinishedLength && resp.Usage.ReasoningTokens > 0
+	f.MaxTokens = err == nil && strings.Count(resp.String(), " ") < 20 && (resp.String() != "" || resp.Reasoning() != "" || hidden)
 	if err == nil {
 		if f.MaxTokens && isZeroUsage(&resp.Usage) {
 			if f.ReportTokenUsage != scoreboard.False {

@@ -1,0 +1,80 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 347
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-sonnet-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"Tell me what is written on https://perdu.com"}]}],"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"},"tools":[{"type":"web_fetch_20250910","name":"web_fetch"}]}
+        headers:
+            Anthropic-Beta:
+                - web-fetch-2025-09-10
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: '{"model":"claude-sonnet-5-6","id":"msg_011CiSUbLErSdCqC2y1mDCZR","type":"message","role":"assistant","content":[{"type":"server_tool_use","id":"srvtoolu_01MpHg2L3b3GegZMSd7U2d19","name":"web_fetch","input":{"url":"https://perdu.com"},"caller":{"type":"direct"}},{"type":"web_fetch_tool_result","tool_use_id":"srvtoolu_01MpHg2L3b3GegZMSd7U2d19","content":{"type":"web_fetch_result","url":"https://perdu.com","retrieved_at":"2026-12-27T01:37:24+00:00","content":{"type":"document","source":{"type":"text","media_type":"text/plain","data":"---\ntitle: Vous Etes Perdu ?\n---\n\n# Perdu sur l''Internet ?\n\n## Pas de panique, on va vous aider\n\n **`* <----- vous êtes ici`**"},"title":"Vous Etes Perdu ?"}},"caller":{"type":"direct"}},{"type":"thinking","thinking":"I''m planning to keep this short since the page is tiny, so I can quote it fully. I''ll provide both the content and a translation.\n\n","signature":"CAQSvwUKEAgkGAI4AUIIdGhpbmtpbmcSDIq06NoF29IGfMov9BoMR2tOSDTZMpZ+m8zxIjAXjIQ03xLuPPLlV/VISWi/M2osD5XoG57BUAyK8MQYJS4nTbsTHOn8x20+y0b8glgq3ATkcAnDaoQf8okWHHj2gKfcCHdWXTC7EXFhRU3A77oY2/CU0krKhzeXG2rfL72cmAKFzT6+34rBREz5wm2/EHOBodc3q2vhUiKsP/Mn4rxt7LbrddK26P1g6+Fm0MCv2s5vKrsO5+9WveN+nvXKPKq5AZ4hNupbhtE1Rli/cJ3KuRbTFEQ83qhQx+kb7zZDX8RgwIXXiN/oJS+cFAujMphTVWnMVLJC3X4Et/hiE9zV+6EI4Gs4YQsfUPdoNH64N3wdjWs48cEhAeBy7oytIM5B9a4t3gomap4RDxB4MA+gm6N3kyBgXB0ppgvxeugxtkuJsSMTSNHjF8imfQP0ywcLcN+oCp/eEmOoub2mWlV4vTvGuKTafRVLWcxvqSpOXQpS5mB/YN5A7ynk7iscDYnNmndzPgxaER/mqB+FI3EK85e/xpOnuymPvX7fXyx2m5u5V2RvGOx39jnzo5QyMRSeGYwGuF+htSN5IEm6ee/efVQWq3I2koZ5CAwcmoef/8c9+UiM7LJwGxSzK8UN9bZreEE7qo12MkCQUZHpkzU/riT1QnsyI7KXiBEkU1KZ7wbiRUVajX0FSUteTwM/4gwUq0UMt0yUxGRLpG03wWYdvw9hGD6mS64qJfattHDO7rXFBw1atXllP5RiVeQekHQwnwGEuks3B69cwcffpnMPf/X18BQ+UmydQ89Ivdf0Xojd9ucCPGLOrMoruQfUWurigf7Gv/8JB+pC1SD53VuyeXt3h2WIcs06Q4VhUaaSCv9X0MYJIqepfVcDEbNaC/SXoyjiVoeEDrxV2M2ZGAE="},{"type":"text","text":"The page at https://perdu.com is very short and in French:\n\n> **Vous Etes Perdu ?** *(page title)*\n>\n> **Perdu sur l''Internet ?**\n>\n> **Pas de panique, on va vous aider**\n>\n> **\\* <----- vous êtes ici**\n\nIn English:\n\n- **Page title:** \"Are you lost?\"\n- **Heading:** \"Lost on the Internet?\"\n- **Subheading:** \"Don''t panic, we''ll help you\"\n- **Marker:** \"\\* <----- you are here\"\n\nIt''s a joke page: it offers to help lost internet users, but the only \"help\" is a \"you are here\" marker like the ones on public maps."}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":2345,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":306,"output_tokens_details":{"thinking_tokens":32},"service_tier":"standard","inference_geo":"global","speed":"standard","server_tool_use":{"web_search_requests":0,"web_fetch_requests":1}},"diagnostics":null}'
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "9993000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:30Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:31Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:29Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "11993000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:30Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a70965389ba47b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - application/json
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=2523
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-f66b8ca9ebe4ba894c55ffd4c43a8f01-2998efce48e08d57-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 2.571s

@@ -1,0 +1,140 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 480
+        host: api.anthropic.com
+        body: |
+            {"model":"claude-sonnet-5-6","max_tokens":128000,"messages":[{"role":"user","content":[{"type":"text","text":"What fruit is it? Reply with only one word."},{"type":"image","cache_control":{"type":"ephemeral"},"source":{"type":"url","url":"https://raw.githubusercontent.com/maruel/genai/refs/heads/main/scoreboard/testdata/image.jpg"}}]}],"stream":true,"system":[{"type":"text","text":"Think step by step before answering."}],"thinking":{"display":"summarized","type":"adaptive"}}
+        headers:
+            Anthropic-Version:
+                - "2023-06-01"
+            Content-Type:
+                - application/json; charset=utf-8
+        url: https://api.anthropic.com/v1/messages
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: -1
+        uncompressed: true
+        body: |+
+            event: message_start
+            data: {"type":"message_start","message":{"model":"claude-sonnet-5-6","id":"msg_011CiSUbYkBZLV5qxmtjqwrr","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":168,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":6,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null} }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}          }
+
+            event: ping
+            data: {"type": "ping"}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Chec"}  }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"king the word"}           }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" \"Banana.\""}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" on its own,"}           }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" with"}          }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" n"}        }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"othing else to work"}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":" from"} }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"."}            }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"\n\n"}      }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"CAQS8QQKEAgkGAI4AUIIdGhpbmtpbmcSDFQsNIyOlSIUkvaQzhoMqmXfu60rBurt9LtAIjCqDJLF/c2YkVWQ3QSoXdshOEFpzAMtHS7dtghmh5+ooHoKVrwip7fjL4ReNN3CdnoqjgT1WsrmFOkAxIQYId1b5PrBHLfHH+pSlRMppDfgagiuiWQYo8zJMr6Ho9xg4EAhRkuPKZGpaRggt5QXjEFr9gliMEBRUG1alrOclGZPF7p/Z1LnMFa2CDV6J6OEltL9d5v61elIHV2BN9QcEnxqny3bYgXvsISKl474ngC22rt6L6Myt9x3l9FZ+hkewkUftzXQab3cH5qMwwkuCTDowWOwtcKwMpEmRcBaNkBajhD3xNFiIlzFv0R9CahK8Nr1+rTAYFlew0ZOHSxp+PvmZd7gu9Gt2IRknIrriuhkxJqnJsxEseHYgsMpydJj3HjP0fVmqqViCo68QDiX6nqv3NfBg8I4oYAz6yN629n2Ydp6VfRt66rRDOJaYrGQOYp/Ch8xjbMT2g8uEKIvGEAIfZis7EVvPhjicG/HEK8H9ftFA3W7bn4yqjjV2xd9DGURvzu/h8YRvN7C6wFxMgABxHp47VISz8eR5Cxsb9GJr7unPXtbBPKEBEpyubOV4ZYxL4kTHW+FSnWK2D4eEf4AdzyE+RKyBO33pmKCdcFJ213lmlojS5KJATGkFNZcx27DYQM27yR1K1b9HkH5caL4FCXHUAmeRjh6anIA1SfpEcG/uEUCj9lQJS06xNOrrgHAlgUfV8aJ66+caCaUBZx/aEJZ1JQpOx6V4XT1iQX1HZ7c52DAaDGKkNYFJfVEtvrkGAE="}             }
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":0      }
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}    }
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Banana"}}
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":1             }
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":168,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":11,"output_tokens_details":{"thinking_tokens":6}}               }
+
+            event: message_stop
+            data: {"type":"message_stop"             }
+
+        headers:
+            Accept-Encoding:
+                - gzip, identity
+            Anthropic-Ratelimit-Input-Tokens-Limit:
+                - "10000000"
+            Anthropic-Ratelimit-Input-Tokens-Remaining:
+                - "9997000"
+            Anthropic-Ratelimit-Input-Tokens-Reset:
+                - "2026-12-27T15:35:32Z"
+            Anthropic-Ratelimit-Output-Tokens-Limit:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Remaining:
+                - "2000000"
+            Anthropic-Ratelimit-Output-Tokens-Reset:
+                - "2026-12-27T15:35:32Z"
+            Anthropic-Ratelimit-Requests-Limit:
+                - "45000"
+            Anthropic-Ratelimit-Requests-Remaining:
+                - "44999"
+            Anthropic-Ratelimit-Requests-Reset:
+                - "2026-12-27T15:35:32Z"
+            Anthropic-Ratelimit-Tokens-Limit:
+                - "12000000"
+            Anthropic-Ratelimit-Tokens-Remaining:
+                - "11997000"
+            Anthropic-Ratelimit-Tokens-Reset:
+                - "2026-12-27T15:35:32Z"
+            Anthropic-Workspace-Id:
+                - wrkspc_01M16ySPkmBfNcXwnWXUdSUp
+            Cache-Control:
+                - no-cache
+            Cf-Cache-Status:
+                - DYNAMIC
+            Cf-Ray:
+                - a709654ae8e27b4f-YUL
+            Content-Security-Policy:
+                - default-src 'none'; frame-ancestors 'none'
+            Content-Type:
+                - text/event-stream; charset=utf-8
+            Server:
+                - cloudflare
+            Server-Timing:
+                - x-originResponse;dur=276
+            Strict-Transport-Security:
+                - max-age=31536000; includeSubDomains; preload
+            Traceresponse:
+                - 00-fabf5a7c8982bb8837ddd54b736d7c15-0e7c0f8672afb15f-01
+            Vary:
+                - Accept-Encoding
+            X-Robots-Tag:
+                - none
+        status: 200 OK
+        code: 200
+        duration: 661ms

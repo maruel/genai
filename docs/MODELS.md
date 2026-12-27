@@ -1,6 +1,6 @@
 # List of models available on each provider
 
-Snapshot of the models available on each provider as of 2026-12-20
+Snapshot of the models available on each provider as of 2026-12-27
 
 ## alibaba
 
@@ -191,10 +191,12 @@ Snapshot of the models available on each provider as of 2026-12-20
 - claude-opus-4-6: Claude Opus 4.6 (2026-02-04)
 - claude-opus-4-7: Claude Opus 4.7 (2026-04-14)
 - claude-opus-4-8: Claude Opus 4.8 (2026-05-28)
-- claude-opus-5-5: Claude Opus 5.5 (2026-09-21) 🥇
+- claude-opus-5-5: Claude Opus 5.5 (2026-09-21)
+- claude-opus-5-6: Claude Opus 5.6 (2026-12-21) 🥇
 - claude-opus-5: Claude Opus 5 (2026-07-24)
 - claude-sonnet-4-6: Claude Sonnet 4.6 (2026-02-17)
-- claude-sonnet-5-5: Claude Sonnet 5.5 (2026-09-28) 🥈
+- claude-sonnet-5-5: Claude Sonnet 5.5 (2026-09-28)
+- claude-sonnet-5-6: Claude Sonnet 5.6 (2026-12-21) 🥈
 - claude-sonnet-5: Claude Sonnet 5 (2026-06-29)
 
 ## baseten
@@ -239,19 +241,19 @@ Snapshot of the models available on each provider as of 2026-12-20
 - @cf/baai/bge-base-en-v1.5 (async_queue=true, context_window=153600, max_input_tokens=512, output_dimensions=768, price=[0.0666$USD/Mt in])
 - @cf/baai/bge-large-en-v1.5 (async_queue=true, max_input_tokens=512, output_dimensions=1024, price=[0.204$USD/Mt in])
 - @cf/baai/bge-m3 (context_window=60000, price=[0.0118$USD/Mt in])
-- @cf/baai/bge-reranker-base
+- @cf/baai/bge-reranker-base (price=[0.00311$USD/Mt in])
 - @cf/baai/bge-small-en-v1.5 (async_queue=true, max_input_tokens=512, output_dimensions=384, price=[0.0202$USD/Mt in])
-- @cf/black-forest-labs/flux-1-schnell
-- @cf/black-forest-labs/flux-2-dev (partner=true)
-- @cf/black-forest-labs/flux-2-klein-4b (partner=true)
-- @cf/black-forest-labs/flux-2-klein-9b (partner=true)
+- @cf/black-forest-labs/flux-1-schnell (price=[5.28e-05$USD/512x512])
+- @cf/black-forest-labs/flux-2-dev (partner=true, price=[0.000412$USD per output 512x512 tile, 0.000206$USD per input 512x512 tile])
+- @cf/black-forest-labs/flux-2-klein-4b (partner=true, price=[0.00115$USD per image, 0.00115$USD per output 512x512 tile, 0.000236$USD per input 512x512 tile])
+- @cf/black-forest-labs/flux-2-klein-9b (partner=true, price=[0.015$USD per image, 0.002$USD per output 512x512 tile, 0.002$USD per input 512x512 tile])
 - @cf/cloudflare/clairic (context_window=65536, price=[0.1$USD/Mt in], vision=true)
 - @cf/cloudflare/clairic-flash (context_window=65536, price=[0.1$USD/Mt in], vision=true)
 - @cf/cloudflare/clef (context_window=65536, price=[0.24$USD/Mt in], vision=true)
 - @cf/cloudflare/clef-2 (context_window=65536, price=[0.24$USD/Mt in], vision=true)
 - @cf/cloudflare/clef-flash (context_window=24576, price=[0.038$USD/Mt in], vision=true)
 - @cf/cloudflare/clef-omni (context_window=65536, price=[0.15$USD/Mt in], vision=true)
-- @cf/daily-co/phonellm-mini-alpha-2 (context_window=262140, function_calling=true)
+- @cf/daily-co/phonellm-mini-alpha-2 (context_window=262140, function_calling=true, price=[0.0011$USD/Mt in, 0.0011$USD/Mt out])
 - @cf/deepgram/aura-1 (async_queue=true, partner=true, price=[0.015$USD per 1k characters], realtime=true)
 - @cf/deepgram/aura-2-en (async_queue=true, partner=true, price=[0.03$USD per 1k characters], realtime=true)
 - @cf/deepgram/aura-2-es (async_queue=true, partner=true, price=[0.03$USD per 1k characters], realtime=true)
@@ -259,10 +261,10 @@ Snapshot of the models available on each provider as of 2026-12-20
 - @cf/deepgram/nova-3 (async_queue=true, partner=true, price=[0.0052$USD/min, 0.0092$USD per audio minute (websocket)], realtime=true)
 - @cf/deepseek-ai/deepseek-v4.1-flash-1017 (context_window=1048576, function_calling=true, hugging_face_id=deepseek-ai/DeepSeek-V4.1-Flash-1017, openrouter_slug=deepseek/deepseek-v4.1-flash-1017, planned_deprecation_date=2026-12-28, price=[0.3$USD/Mt in, 1.2$USD/Mt out, 0.006$USD per M cached input tokens], reasoning=true, reasoning_effort={"supported_efforts":["max","high","low","none"],"default_effort":"high","default_enabled":true,"mandatory":false,"normalizes_to":{"null":"high","auto":"high","minimal":"none","medium":"high","xhigh":"max"}}, require_workers_paid=true, vision=true)
 - @cf/deepseek-ai/deepseek-v4.1-flash-1214 (context_window=1048576, function_calling=true, hugging_face_id=deepseek-ai/DeepSeek-V4.1-Flash-1214, openrouter_slug=deepseek/deepseek-v4.1-flash-1214, price=[0.3$USD/Mt in, 1.2$USD/Mt out, 0.006$USD per M cached input tokens], reasoning=true, reasoning_effort={"supported_efforts":["max","high","low","none"],"default_effort":"high","default_enabled":true,"mandatory":false,"normalizes_to":{"null":"high","auto":"high","minimal":"none","medium":"high","xhigh":"max"}}, require_workers_paid=true, vision=true) 🥇
-- @cf/google/embeddinggemma-2
+- @cf/google/embeddinggemma-2 (price=[0.00169$USD/Mt in, 0$USD/Mt out])
 - @cf/google/gemma-4-26b-a4b-it (async_queue=true, context_window=256000, function_calling=true, price=[0.1$USD/Mt in, 0.3$USD/Mt out, 0.05$USD per M cached input tokens], reasoning=true, reasoning_effort={"mandatory":false,"default_enabled":true}, vision=true)
 - @cf/huggingface/distilbert-sst-2-int8 (price=[0.0263$USD/Mt in])
-- @cf/ibm-granite/granite-4.0-h-micro (context_window=131000, function_calling=true)
+- @cf/ibm-granite/granite-4.0-h-micro (context_window=131000, function_calling=true, price=[0.017$USD/Mt in, 0.112$USD/Mt out])
 - @cf/leonardo/lucid-origin (partner=true, price=[0.007$USD/512x512, 0.000132$USD per step])
 - @cf/leonardo/phoenix-1.0 (partner=true, price=[0.00583$USD/512x512, 0.00011$USD per step])
 - @cf/meta/llama-3.2-11b-vision-instruct (context_window=128000, price=[0.0485$USD/Mt in, 0.676$USD/Mt out], vision=true) 🥉
@@ -271,12 +273,12 @@ Snapshot of the models available on each provider as of 2026-12-20
 - @cf/meta/llama-guard-3-8b (context_window=131072, price=[0.484$USD/Mt in, 0.03$USD/Mt out])
 - @cf/meta/m2m100-1.2b (async_queue=true, languages=english, chinese, french, spanish, arabic, russian, german, japanese, portuguese, hindi, price=[0.342$USD/Mt in, 0.342$USD/Mt out])
 - @cf/microsoft/resnet-50 (price=[2.51e-06$USD per inference request])
-- @cf/mistral/mistral-7b-instruct-v0.2-lora (context_window=15000, lora=true)
+- @cf/mistral/mistral-7b-instruct-v0.2-lora (context_window=15000, lora=true, price=[1.1e-05$USD/Mt in, 0.00011$USD/Mt out])
 - @cf/mistralai/mistral-small-3.1-24b-instruct (context_window=128000, function_calling=true, price=[0.351$USD/Mt in, 0.555$USD/Mt out], vision=true)
 - @cf/moondream/moondream3.1-9B-A2B (price=[0.3$USD/Mt in, 1$USD/Mt out], vision=true)
 - @cf/openai/gpt-oss-120b (async_queue=true, context_window=128000, function_calling=true, price=[0.35$USD/Mt in, 0.75$USD/Mt out], reasoning=true, reasoning_effort={"supported_efforts":["high","medium","low"],"default_effort":"medium","mandatory":true,"default_enabled":true})
 - @cf/openai/gpt-oss-20b (async_queue=true, context_window=128000, function_calling=true, price=[0.2$USD/Mt in, 0.3$USD/Mt out], reasoning=true, reasoning_effort={"supported_efforts":["high","medium","low"],"default_effort":"medium","mandatory":true,"default_enabled":true})
-- @cf/openai/whisper
+- @cf/openai/whisper (price=[0.000453$USD/min])
 - @cf/openai/whisper-large-v3-turbo (async_queue=true, price=[0.000513$USD/min])
 - @cf/pfnet/plamo-embedding-1b (price=[0.0186$USD/Mt in])
 - @cf/pipecat-ai/smart-turn-v2 (async_queue=true, price=[0.000338$USD/min], realtime=true)
@@ -432,410 +434,449 @@ Snapshot of the models available on each provider as of 2026-12-20
 
 ## huggingface
 
+- 100percentrobot/LTX-2.3-Audio-Reactive-LORA (2026-04-06) image-to-video Trending: 1.0
+- 4BEraser/BArtstyle-Blue-Archive-Artstyle-LoRA-for-Krea2 (2026-08-13) text-to-image Trending: 1.0
 - ACE-Music/ACE-Step-v1-3.5B (2025-04-28) text-to-audio Trending: 2.0
-- ai-forever/ru-en-RoSBERTa (2024-07-29) feature-extraction Trending: 1.0
-- AiMamis/F1NN5TER (2026-10-29) text-to-image Trending: 2.0
-- alger-ia/dziribert (2022-03-02) fill-mask Trending: 1.0
-- Alissonerdx/BFS-Best-Face-Swap-Video (2026-01-24) image-to-video Trending: 5.0
-- Alissonerdx/TryAnything (2025-07-21) text-to-image Trending: 2.0
+- AIDA-UPM/star (2023-10-05) feature-extraction Trending: 2.0
+- AIImageStudio/RadianceChromeVoluptuous_Krea2Turbo_v1.0 (2026-06-26) text-to-image Trending: 1.0
+- AITeamVN/Vietnamese_Reranker (2025-04-30) sentence-similarity Trending: 1.0
+- ali-vilab/In-Context-LoRA (2024-11-07) text-to-image Trending: 1.0
+- Alissonerdx/BFS-Best-Face-Swap-Video (2026-01-24) image-to-video Trending: 9.0
+- Alissonerdx/LTX-Best-Face-ID (2026-07-05) text-to-video Trending: 1.0
 - allenai/specter3-base (2026-12-04) feature-extraction Trending: 4.0
-- allenai/specter3-small (2026-12-04) feature-extraction Trending: 1.0
-- almanach/camembert-base (2022-03-02) fill-mask Trending: 1.0
-- alvdansen/h3-keyframe-animation (2026-08-14) image-to-video Trending: 1.0
-- Amazon-FMR/Ergo (2026-11-23) text-generation Trending: 93.0
+- alvdansen/h3-keyframe-animation (2026-08-14) image-to-video Trending: 2.0
+- Amazon-FMR/Ergo (2026-11-23) text-generation Trending: 29.0
+- ameno-tech/Flux.2-Klein-9B-SmartCharacterSwap (2026-06-17) image-to-image Trending: 1.0
+- AnnaWegmann/Style-Embedding (2022-05-11) sentence-similarity Trending: 1.0
+- artificialguybr/STUDIOGHIBLI-REDMOND-QWENIMAGE (2026-02-19) text-to-image Trending: 1.0
+- artificialguybr/xbox-avatar-redmond-xbox-avatar-style-lora-for-sd-xl (2024-04-11) text-to-image Trending: 1.0
+- Arunavaonly/Bangla-twoclass-Sentiment-Analyzer (2023-09-03) text-classification Trending: 4.0
+- Asirus/TaoMate_H3_3_Step_LoRA (2026-09-14) text-to-video Trending: 1.0
+- aubmindlab/bert-base-arabertv02 (2022-03-02) fill-mask Trending: 1.0
+- ausboss/FLUX-3-Image-Klein-Restore-LoRA (2026-10-17) image-to-image Trending: 1.0
+- autoweeb/Qwen-Image-Edit-2509-Photo-to-Anime (2025-11-07) image-to-image Trending: 1.0
 - B4100/MiniMax-H3-Facial-Realism-CloseUp (2026-09-02) image-text-to-video Trending: 1.0
-- BAAI/bge-base-en-v1.5 (2023-09-11) feature-extraction Trending: 1.0
-- BAAI/bge-large-en-v1.5 (2023-09-12) feature-extraction Trending: 2.0
-- BAAI/bge-m3 (2024-01-27) sentence-similarity Trending: 19.0
+- BAAI/bge-large-en-v1.5 (2023-09-12) feature-extraction Trending: 5.0
+- BAAI/bge-large-zh-v1.5 (2023-09-12) feature-extraction Trending: 1.0
+- BAAI/bge-m3 (2024-01-27) sentence-similarity Trending: 15.0
 - BAAI/bge-reranker-base (2023-09-11) text-classification Trending: 1.0
-- BAAI/bge-reranker-v2-m3 (2024-03-15) text-classification Trending: 8.0
-- BAAI/bge-small-en-v1.5 (2023-09-12) feature-extraction Trending: 3.0
-- BAAI/bge-small-zh-v1.5 (2023-09-12) feature-extraction Trending: 4.0
+- BAAI/bge-reranker-large (2023-09-12) feature-extraction Trending: 2.0
+- BAAI/bge-reranker-v2-m3 (2024-03-15) text-classification Trending: 6.0
+- BAAI/bge-small-en-v1.5 (2023-09-12) feature-extraction Trending: 6.0
 - Babelscape/wikineural-multilingual-ner (2022-03-02) token-classification Trending: 1.0
-- baidu/ERNIE-Image (2026-04-07) text-to-image Trending: 1.0
-- baselabs/bison-1 (2026-11-20) text-classification Trending: 13.0
-- baselabs/elephant-1 (2026-10-19) text-classification Trending: 6.0
-- baselabs/groundhog-1 (2026-11-20) text-classification Trending: 1.0
+- baselabs/bison-1 (2026-11-20) text-classification Trending: 5.0
+- baselabs/elephant-1 (2026-10-19) text-classification Trending: 1.0
+- baselabs/groundhog-1 (2026-11-20) text-classification Trending: 4.0
 - baselabs/joey-1 (2026-10-27) text-classification Trending: 3.0
-- baselabs/mammoth-1 (2026-10-19) text-classification Trending: 3.0
-- black-forest-labs/flux-3-image-klein (2026-10-13) image-to-image Trending: 47.0
-- black-forest-labs/FLUX.1-dev (2024-07-31) text-to-image Trending: 32.0
-- black-forest-labs/FLUX.1-Kontext-dev (2025-05-28) image-to-image Trending: 8.0
-- black-forest-labs/FLUX.1-Krea-dev (2025-07-07) text-to-image Trending: 4.0
-- black-forest-labs/FLUX.1-schnell (2024-07-31) text-to-image Trending: 33.0
-- black-forest-labs/FLUX.2-dev (2025-11-22) image-to-image Trending: 8.0
-- black-forest-labs/FLUX.2-klein-4B (2026-01-14) image-to-image Trending: 14.0
-- black-forest-labs/FLUX.2-klein-9B (2026-01-14) image-to-image Trending: 18.0
-- black-forest-labs/FLUX.2-klein-base-4B (2026-01-14) image-to-image Trending: 2.0
-- black-forest-labs/FLUX.2-klein-base-9B (2026-01-14) image-to-image Trending: 4.0
-- briaai/Fibo-2.0-dev (2026-10-18) text-to-image Trending: 1.0
-- briaai/Fibo-2.0-edit-turbo (2026-10-19) image-to-image Trending: 2.0
-- briaai/RMBG-2.0 (2024-10-29) image-segmentation Trending: 12.0
-- BrickMomen/raw-enhancement (2026-09-28) image-to-image Trending: 1.0
-- buaadwxl/Panova (2026-12-15) text-to-image Trending: 7.0
-- ByteDance-Seed/UI-TARS-1.5-7B (2025-04-16) image-text-to-text Trending: 3.0
-- cambridgeltl/SapBERT-from-PubMedBERT-fulltext (2022-03-02) feature-extraction Trending: 1.0
-- CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment (2022-03-02) text-classification Trending: 1.0
-- cardiffnlp/twitter-roberta-base-sentiment-latest (2022-03-15) text-classification Trending: 1.0
-- cfgscale/Z-Image-Turbo-LoRA-AIZK1s (2026-11-15) text-to-image Trending: 1.0
-- Cloudflare/clef (2026-09-30) image-text-to-text Trending: 10.0
-- Cloudflare/clef-2 (2026-12-08) image-text-to-text Trending: 195.0
-- Cloudflare/clef-flash (2026-09-30) image-text-to-text Trending: 9.0
-- Cloudflare/clef-omni (2026-10-09) image-text-to-text Trending: 1.0
+- biohub/esm2_t12_35M_UR50D (2022-09-27) fill-mask Trending: 1.0
+- biohub/esm2_t33_650M_UR50D (2022-09-27) fill-mask Trending: 2.0
+- black-forest-labs/flux-3-image-klein (2026-10-13) image-to-image Trending: 37.0
+- black-forest-labs/FLUX.1-dev (2024-07-31) text-to-image Trending: 37.0
+- black-forest-labs/FLUX.1-Kontext-dev (2025-05-28) image-to-image Trending: 9.0
+- black-forest-labs/FLUX.1-Krea-dev (2025-07-07) text-to-image Trending: 2.0
+- black-forest-labs/FLUX.1-schnell (2024-07-31) text-to-image Trending: 34.0
+- black-forest-labs/FLUX.2-dev (2025-11-22) image-to-image Trending: 18.0
+- black-forest-labs/FLUX.2-klein-4B (2026-01-14) image-to-image Trending: 10.0
+- black-forest-labs/FLUX.2-klein-9B (2026-01-14) image-to-image Trending: 23.0
+- black-forest-labs/FLUX.2-klein-base-4B (2026-01-14) image-to-image Trending: 3.0
+- black-forest-labs/FLUX.2-klein-base-9B (2026-01-14) image-to-image Trending: 16.0
+- blink7630/storyboard-sketch (2023-11-14) text-to-image Trending: 1.0
+- blueflame749/Z-Image-Lora (2026-06-24) text-to-image Trending: 2.0
+- briaai/Fibo-2.0-dev (2026-10-18) text-to-image Trending: 2.0
+- briaai/Fibo-2.0-edit-turbo (2026-10-19) image-to-image Trending: 4.0
+- briaai/RMBG-2.0 (2024-10-29) image-segmentation Trending: 19.0
+- buaadwxl/Panova (2026-12-15) text-to-image Trending: 1.0
+- ByteDance-Seed/UI-TARS-1.5-7B (2025-04-16) image-text-to-text Trending: 1.0
+- ByteDance/Hyper-SD (2024-04-20) text-to-image Trending: 1.0
+- CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment (2022-03-02) text-classification Trending: 2.0
+- cardiffnlp/twitter-xlm-roberta-base-sentiment (2022-03-02) text-classification Trending: 1.0
+- clapAI/modernBERT-base-multilingual-sentiment (2024-12-31) text-classification Trending: 1.0
+- Cloudflare/clef (2026-09-30) image-text-to-text Trending: 8.0
+- Cloudflare/clef-2 (2026-12-08) image-text-to-text Trending: 21.0
+- Cloudflare/clef-flash (2026-09-30) image-text-to-text Trending: 5.0
+- CohereLabs/c4ai-command-r7b-12-2024 (2024-12-11) text-generation Trending: 1.0
 - CohereLabs/cohere-transcribe-03-2026 (2026-03-24) automatic-speech-recognition Trending: 5.0
-- CohereLabs/command-a-plus-05-2026-bf16 (2026-05-11) image-text-to-text Trending: 1.0
-- cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 (2022-06-01) text-ranking Trending: 1.0
-- cross-encoder/ms-marco-MiniLM-L6-v2 (2022-03-02) text-ranking Trending: 4.0
-- Danrisi/Lenovo_Qwen (2025-08-11) text-to-image Trending: 1.0
-- Danrisi/Lenovo_UltraReal_Flux2 (2025-11-30) text-to-image Trending: 1.0
-- Danrisi/Samsung_Qwen2512 (2026-03-16) text-to-image Trending: 1.0
-- DeepPavlov/rubert-base-cased-conversational (2022-03-02) feature-extraction Trending: 1.0
+- crafiq/flux-2-klein-9b-game-asset-tiles-lora (2026-05-03) image-to-image Trending: 1.0
+- cross-encoder/ms-marco-MiniLM-L6-v2 (2022-03-02) text-ranking Trending: 3.0
+- cryptoguybigbadwolf/cornmeme_bot (2024-09-17) text-to-image Trending: 1.0
+- darrenfu/pantyhose_feet (2026-03-08) text-to-image Trending: 1.0
 - deepseek-ai/DeepSeek-R1-0528 (2025-05-28) text-generation Trending: 2.0
 - deepseek-ai/DeepSeek-V3 (2024-12-25) text-generation Trending: 2.0
-- deepseek-ai/DeepSeek-V3-0324 (2025-03-24) text-generation Trending: 2.0
+- deepseek-ai/DeepSeek-V3-0324 (2025-03-24) text-generation Trending: 3.0
 - deepseek-ai/DeepSeek-V3.1 (2025-08-21) text-generation Trending: 1.0
-- deepseek-ai/DeepSeek-V3.2 (2025-12-01) text-generation Trending: 2.0
-- deepseek-ai/DeepSeek-V4-Flash (2026-04-22) text-generation Trending: 14.0
+- deepseek-ai/DeepSeek-V3.2 (2025-12-01) text-generation Trending: 4.0
+- deepseek-ai/DeepSeek-V4-Flash (2026-04-22) text-generation Trending: 17.0
 - deepseek-ai/DeepSeek-V4-Flash-0731 (2026-07-31) text-generation Trending: 4.0
-- deepseek-ai/DeepSeek-V4-Flash-Vision-Exp (2026-08-31) image-text-to-text Trending: 5.0
-- deepseek-ai/DeepSeek-V4-Pro (2026-04-22) text-generation Trending: 12.0
-- deepseek-ai/DeepSeek-V4-Pro-0813 (2026-08-13) text-generation Trending: 3.0
-- deepseek-ai/DeepSeek-V4.1-Flash (2026-09-10) image-text-to-text Trending: 72.0
-- deepseek-ai/DeepSeek-V4.1-Flash-1017 (2026-10-17) image-text-to-text Trending: 65.0
-- deepseek-ai/DeepSeek-V4.1-Flash-1214 (2026-12-12) image-text-to-text Trending: 3295.0 🥇 🥈 🥉
+- deepseek-ai/DeepSeek-V4-Flash-Vision-Exp (2026-08-31) image-text-to-text Trending: 1.0
+- deepseek-ai/DeepSeek-V4-Pro (2026-04-22) text-generation Trending: 14.0
+- deepseek-ai/DeepSeek-V4-Pro-0813 (2026-08-13) text-generation Trending: 2.0
+- deepseek-ai/DeepSeek-V4.1-Flash (2026-09-10) image-text-to-text Trending: 31.0
+- deepseek-ai/DeepSeek-V4.1-Flash-1017 (2026-10-17) image-text-to-text Trending: 22.0
+- deepseek-ai/DeepSeek-V4.1-Flash-1214 (2026-12-12) image-text-to-text Trending: 634.0 🥇 🥈 🥉
 - deepset/roberta-base-squad2 (2022-03-02) question-answering Trending: 1.0
-- deepvk/RuModernBERT-base (2025-01-24) fill-mask Trending: 1.0
-- dempfi/redpen-slop-11m (2026-11-27) token-classification Trending: 3.0
-- distilbert/distilbert-base-multilingual-cased (2022-03-02) fill-mask Trending: 1.0
-- DiTy/cross-encoder-russian-msmarco (2024-04-19) text-ranking Trending: 2.0
-- dragonkue/multilingual-e5-small-ko-v2 (2025-06-10) sentence-similarity Trending: 1.0
+- deepvk/USER-bge-m3 (2024-07-05) sentence-similarity Trending: 1.0
+- dempfi/redpen-slop-11m (2026-11-27) token-classification Trending: 1.0
+- distilbert/distilbert-base-uncased (2022-03-02) fill-mask Trending: 1.0
+- distilbert/distilbert-base-uncased-finetuned-sst-2-english (2022-03-02) text-classification Trending: 2.0
 - drbaph/MiniMax-H3-Turbo-Lora-ComfyUI (2026-08-06) text-to-video Trending: 2.0
-- drbaph/Qwen-Image-Edit-Mannequin-Clipper-LoRA (2025-08-31) image-to-image Trending: 1.0
-- dslim/bert-base-NER (2022-03-02) token-classification Trending: 1.0
-- dtecho/live2d-model-maker (2026-08-01) text-to-image Trending: 1.0
-- dx8152/Qwen-Image-Edit-2509-Fusion (2025-10-22) image-to-image Trending: 1.0
-- Efficient-Large-Model/Sana_Sprint_1.6B_1024px_diffusers (2025-03-21) text-to-image Trending: 1.0
-- ElKulako/cryptobert (2022-06-20) text-classification Trending: 1.0
-- F16/krea2-turbo-sda (2026-08-30) text-to-image Trending: 1.0
+- dslim/bert-base-NER (2022-03-02) token-classification Trending: 2.0
+- dx8152/Flux2-Klein-9B-Consistency (2026-03-05) image-to-image Trending: 1.0
+- dx8152/Qwen-Image-Edit-2509-Light_restoration (2025-11-07) image-to-image Trending: 1.0
+- dx8152/Qwen-Image-Edit-2509-Relight (2025-10-23) image-to-image Trending: 1.0
+- dx8152/Qwen-Image-Edit-2511-Gaussian-Splash (2026-01-13) image-to-image Trending: 1.0
+- Efficient-Large-Model/Sana_1600M_1024px (2024-11-04) text-to-image Trending: 2.0
+- ehsanaghaei/SecureBERT (2022-10-07) fill-mask Trending: 1.0
+- elix3r/LTX-2.3-22b-AV-LoRA-talking-head (2026-03-24) image-to-video Trending: 1.0
+- Emuixom/Typography_CoreDeath (2025-01-13) text-to-image Trending: 1.0
+- eric-venti-seeds/Sun-Direction-Lora-Flux2Klein9B (2026-06-29) image-to-image Trending: 1.0
+- evecruzjr/bondage (2026-05-06) text-to-image Trending: 1.0
+- facebook/bart-large-cnn (2022-03-02) summarization Trending: 2.0
 - facebook/bart-large-mnli (2022-03-02) zero-shot-classification Trending: 1.0
-- facebook/detr-resnet-50 (2022-03-02) object-detection Trending: 1.0
-- FacebookAI/roberta-base (2022-03-02) fill-mask Trending: 2.0
-- FacebookAI/roberta-large-mnli (2022-03-02) text-classification Trending: 1.0
-- FacebookAI/xlm-roberta-large-finetuned-conll03-english (2022-03-02) token-classification Trending: 1.0
-- fal/FLUX.2-dev-Turbo (2025-12-29) text-to-image Trending: 2.0
-- fal/ideogram-v4-instant (2026-07-13) text-to-image Trending: 1.0
-- fal/MiniMax-H3-Realism-People-LoRA (2026-08-10) image-text-to-video Trending: 8.0
-- fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA (2026-01-07) image-to-image Trending: 8.0
-- fal/virtual-tryoff-lora (2026-03-05) image-to-image Trending: 1.0
+- facebook/convnext-tiny-224 (2022-03-02) image-classification Trending: 1.0
+- facebook/mask2former-swin-large-ade-semantic (2023-01-05) image-segmentation Trending: 1.0
+- facebook/mask2former-swin-tiny-ade-semantic (2023-01-05) image-segmentation Trending: 1.0
+- FacebookAI/roberta-base (2022-03-02) fill-mask Trending: 1.0
+- FacebookAI/roberta-large (2022-03-02) fill-mask Trending: 1.0
+- FacebookAI/xlm-roberta-large (2022-03-02) fill-mask Trending: 1.0
+- fal/flux-2-klein-4B-outpaint-lora (2026-01-19) image-to-image Trending: 1.0
+- fal/flux-2-klein-4b-spritesheet-lora (2026-01-19) image-to-image Trending: 2.0
+- fal/ltx2.3-audio-reactive-lora (2026-06-11) image-to-video Trending: 1.0
+- fal/MiniMax-H3-Realism-People-LoRA (2026-08-10) image-text-to-video Trending: 7.0
+- fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA (2026-01-07) image-to-image Trending: 5.0
 - fastino/GLiDE-0.4B (2026-11-04) fill-mask Trending: 2.0
-- google-bert/bert-base-cased (2022-03-02) fill-mask Trending: 1.0
-- google-bert/bert-base-chinese (2022-03-02) fill-mask Trending: 2.0
-- google-bert/bert-base-multilingual-cased (2022-03-02) fill-mask Trending: 1.0
-- google-bert/bert-base-uncased (2022-03-02) fill-mask Trending: 6.0
-- google/embeddinggemma-2 (2026-09-14) feature-extraction Trending: 32.0
-- google/embeddinggemma-300m (2025-07-17) sentence-similarity Trending: 5.0
-- google/gemma-3-12b-it (2025-03-01) image-text-to-text Trending: 7.0
-- google/gemma-3-27b-it (2025-03-01) image-text-to-text Trending: 3.0
-- google/gemma-3-4b-it (2025-02-20) image-text-to-text Trending: 14.0
-- google/gemma-4-26B-A4B-it (2026-03-11) image-text-to-text Trending: 24.0
-- google/gemma-4-31B-it (2026-03-11) image-text-to-text Trending: 31.0
-- google/mobilenet_v2_1.0_224 (2022-11-10) image-classification Trending: 1.0
-- google/vit-base-patch16-224 (2022-03-02) image-classification Trending: 3.0
-- Gryphe/MythoMax-L2-13b (2023-08-10) text-generation Trending: 1.0
-- haywoodsloan/ai-image-detector-deploy (2024-11-16) image-classification Trending: 1.0
-- Hearmeman/minimax-h3-loras (2026-08-18) text-to-video Trending: 1.6
-- Helsinki-NLP/opus-mt-en-mul (2022-03-02) translation Trending: 1.0
-- Helsinki-NLP/opus-mt-tc-big-en-ar (2022-04-13) translation Trending: 1.0
-- Helsinki-NLP/opus-mt-zh-en (2022-03-02) translation Trending: 1.0
-- hexgrad/Kokoro-82M (2024-12-26) text-to-speech Trending: 44.0
-- hfl/chinese-roberta-wwm-ext-large (2022-03-02) fill-mask Trending: 1.0
-- hgutjh/MB2 (2025-01-19) text-to-image Trending: 1.0
-- HikariDawn/CodecOPSD-H3-Ref2VA (2026-11-23) image-text-to-video Trending: 14.0
-- hindsight-ai/hs-rerank-1 (2026-10-28) text-ranking Trending: 2.0
+- FinLang/finance-embeddings-investopedia (2024-04-22) sentence-similarity Trending: 1.0
+- flymy-ai/qwen-image-realism-lora (2025-08-06) text-to-image Trending: 1.0
+- FremyCompany/BioLORD-2023 (2023-11-27) sentence-similarity Trending: 1.0
+- gokaygokay/Flux-Game-Assets-LoRA-v2 (2024-10-18) text-to-image Trending: 1.0
+- google-bert/bert-base-uncased (2022-03-02) fill-mask Trending: 1.0
+- google-t5/t5-base (2022-03-02) translation Trending: 1.0
+- google-t5/t5-small (2022-03-02) translation Trending: 2.0
+- google/efficientnet-b0 (2023-02-15) image-classification Trending: 1.0
+- google/embeddinggemma-2 (2026-09-14) feature-extraction Trending: 29.0
+- google/embeddinggemma-300m (2025-07-17) sentence-similarity Trending: 7.0
+- google/gemma-3-12b-it (2025-03-01) image-text-to-text Trending: 6.0
+- google/gemma-3-27b-it (2025-03-01) image-text-to-text Trending: 4.0
+- google/gemma-3-4b-it (2025-02-20) image-text-to-text Trending: 19.0
+- google/gemma-4-26B-A4B-it (2026-03-11) image-text-to-text Trending: 15.0
+- google/gemma-4-31B-it (2026-03-11) image-text-to-text Trending: 18.0
+- google/vit-base-patch16-224 (2022-03-02) image-classification Trending: 1.0
+- guangzhaoli/InsertFuse (2026-12-21) image-to-image Trending: 1.0
+- HarishMaths/Hotel-Policy-Embedding (2026-09-28) sentence-similarity Trending: 1.0
+- hatmimoha/arabic-ner (2022-03-02) token-classification Trending: 1.0
+- hexgrad/Kokoro-82M (2024-12-26) text-to-speech Trending: 49.0
+- HiDream-ai/HiDream-I1-Full (2025-04-06) text-to-image Trending: 2.0
+- hiiamsid/sentence_similarity_spanish_es (2022-03-02) sentence-similarity Trending: 1.0
+- HikariDawn/CodecOPSD-H3-Ref2VA (2026-11-23) image-text-to-video Trending: 4.0
+- hindsight-ai/hs-rerank-1 (2026-10-28) text-ranking Trending: 3.0
+- Horizon-Labs/hallucination-guard-base (2026-09-24) text-classification Trending: 1.0
+- Horizon-Labs/multilingual-reranker-base (2026-10-01) text-ranking Trending: 1.0
 - Horizon-Labs/multilingual-reranker-small (2026-10-01) text-ranking Trending: 1.0
-- Horizon-Labs/multilingual-sentiment-small (2026-09-30) text-classification Trending: 1.0
-- Horizon-Labs/pii-redactor-base (2026-09-23) token-classification Trending: 1.0
-- Horizon-Labs/prompt-injection-guard-base (2026-09-23) text-classification Trending: 1.0
-- Horizon-Labs/prompt-injection-guard-small (2026-09-23) text-classification Trending: 2.0
-- ibm-granite/granite-4.2-8b (2026-08-07) text-generation Trending: 4.0
-- ibm-granite/granite-embedding-30m-english (2024-12-04) sentence-similarity Trending: 2.0
+- Horizon-Labs/phishing-scam-detector-base (2026-10-04) text-classification Trending: 1.0
+- Horizon-Labs/prompt-injection-guard-base (2026-09-23) text-classification Trending: 4.0
+- hotchpotch/bekko-embedding-v1-a25m (2026-07-19) sentence-similarity Trending: 3.0
+- HuggingFaceFW/fineweb-edu-classifier (2024-05-06) text-classification Trending: 1.0
+- ibm-granite/granite-4.2-8b (2026-08-07) text-generation Trending: 2.0
 - ibm-granite/granite-embedding-311m-multilingual-r2 (2026-04-20) feature-extraction Trending: 3.0
-- ibm-granite/granite-embedding-97m-multilingual-r2 (2026-04-20) feature-extraction Trending: 4.0
-- iiiorg/piiranha-v1-detect-personal-information (2024-09-12) token-classification Trending: 1.0
-- inclusionAI/LingSante-3.1-air-VL (2026-11-19) image-text-to-text Trending: 2.0
-- inclusionAI/Skill-Venus-Embedding-0.6B (2026-11-26) feature-extraction Trending: 1.0
-- Infinix-io/Kontext-Watermark-Remover (2026-11-07) image-to-image Trending: 1.0
-- intfloat/multilingual-e5-base (2023-05-19) sentence-similarity Trending: 4.0
-- intfloat/multilingual-e5-large (2023-06-30) feature-extraction Trending: 2.0
-- intfloat/multilingual-e5-large-instruct (2024-02-08) feature-extraction Trending: 3.0
-- intfloat/multilingual-e5-small (2023-06-30) sentence-similarity Trending: 3.0
-- Itau-Unibanco/NorBERTo-base (2026-04-14) fill-mask Trending: 1.0
-- jhu-clsp/mmBERT-base (2025-07-23) fill-mask Trending: 3.0
+- ibm-granite/granite-embedding-97m-multilingual-r2 (2026-04-20) feature-extraction Trending: 2.0
+- ideogram-ai/ideogram-4-fp8 (2026-05-30) text-to-image Trending: 3.0
+- ilkerzgi/krea-2-dark-fantasy-film-lora (2026-06-26) text-to-image Trending: 1.0
+- ilkerzgi/krea-2-magenta-dusk-horror-lora (2026-06-26) text-to-image Trending: 1.0
+- ilkerzgi/Overlay-Kontext-Dev-LoRA (2025-07-15) image-to-image Trending: 1.0
+- Imagineer13/H3-Anti-Burn-LoRA (2026-10-14) text-to-video Trending: 1.0
+- inlineresearch/minimax-h3-pixel-art-lora (2026-12-22) text-to-video Trending: 4.0
+- intfloat/e5-large (2022-12-26) sentence-similarity Trending: 1.0
+- intfloat/e5-large-v2 (2023-05-19) sentence-similarity Trending: 1.0
+- intfloat/multilingual-e5-base (2023-05-19) sentence-similarity Trending: 1.0
+- intfloat/multilingual-e5-large (2023-06-30) feature-extraction Trending: 1.0
+- intfloat/multilingual-e5-large-instruct (2024-02-08) feature-extraction Trending: 1.0
+- intfloat/multilingual-e5-small (2023-06-30) sentence-similarity Trending: 6.0
+- inuptia/bigass (2024-11-22) text-to-image Trending: 1.0
+- jhu-clsp/mmBERT-base (2025-07-23) fill-mask Trending: 1.0
 - jhu-clsp/mmBERT-small (2025-08-21) fill-mask Trending: 2.0
-- joeddav/xlm-roberta-large-xnli (2022-03-02) zero-shot-classification Trending: 1.0
-- Jojocodex/minimax-h3-Camera-Motion-lora (2026-08-16) text-to-video Trending: 2.0
+- Jojocodex/minimax-h3-Camera-Motion-lora (2026-08-16) text-to-video Trending: 7.0
+- Jojocodex/minimax-h3-spatial-physics-lora (2026-08-16) text-to-video Trending: 2.0
+- Jojocodex/wushu-action-v7-minimax-h3-fl2va-ref2va-lora (2026-08-30) image-to-video Trending: 3.0
 - jonathandinu/face-parsing (2022-07-06) image-segmentation Trending: 1.0
-- joyfox/LTX-2.3-Transition-LORA (2026-03-20) image-to-video Trending: 1.0
-- KBLab/sentence-bert-swedish-cased (2022-03-02) sentence-similarity Trending: 1.0
-- KCS97/PCM-world (2026-12-14) image-to-video Trending: 1.0
-- kentskooking/MiniMax-H3-AnimateDiff-LoRAs (2026-11-22) image-to-video Trending: 20.0
-- kentskooking/MiniMax-H3-AnimateDiff-V2-Source (2026-12-10) image-to-video Trending: 1.0
+- joyfox/LTX-2.3-Transition-LORA (2026-03-20) image-to-video Trending: 2.0
+- KappaNeuro/bas-relief (2023-09-14) text-to-image Trending: 1.0
+- kentskooking/MiniMax-H3-AnimateDiff-LoRAs (2026-11-22) image-to-video Trending: 15.0
+- kentskooking/MiniMax-H3-Motion-LoRAs (2026-12-19) image-to-video Trending: 51.0
 - Kinimoro/Joh_Sca (2026-12-14) text-to-image Trending: 1.0
+- Kinimoro/Ols_Eli (2026-09-11) text-to-image Trending: 1.0
 - knowledgator/EdgeCoder-31M (2026-10-29) feature-extraction Trending: 1.0
-- knowledgator/EdgeCoder-Multilingual-61M (2026-10-26) feature-extraction Trending: 4.0
-- koheiduck/bert-japanese-finetuned-sentiment (2022-12-16) text-classification Trending: 1.0
-- krea/Krea-2-LoRA-softwatercolor (2026-06-23) text-to-image Trending: 1.0
-- krea/Krea-2-Turbo (2026-06-18) text-to-image Trending: 46.0
-- Krokodilpirat/humanorbit-lora (2026-12-10) image-to-video Trending: 1.0
-- l3cube-pune/indic-sentence-similarity-sbert (2023-03-04) sentence-similarity Trending: 1.0
-- larryvrh/MiniMax-H3-Turbo-Lora (2026-08-05) text-to-video Trending: 3.0
-- lightonai/DenseOn (2026-03-13) sentence-similarity Trending: 1.0
-- Lightricks/LTX-2.3 (2026-03-04) image-to-video Trending: 2.0
-- Lightricks/LTX-Video-0.9.8-13B-distilled (2025-07-17) image-to-video Trending: 1.0
+- knowledgator/EdgeCoder-Multilingual-61M (2026-10-26) feature-extraction Trending: 2.0
+- KoalaAI/Text-Moderation (2023-10-05) text-classification Trending: 1.0
+- Kokosowek/MiniMax-H3-Turbo-Lora-ComfyUI (2026-10-04) text-to-video Trending: 1.0
+- kontext-community/relighting-kontext-dev-lora-v3 (2025-07-03) image-to-image Trending: 1.0
+- krea/Krea-2-LoRA-vintagetarot (2026-06-20) text-to-image Trending: 1.0
+- krea/Krea-2-Turbo (2026-06-18) text-to-image Trending: 33.0
+- LaMelza/LTX-Best-Face-ID (2026-07-15) text-to-video Trending: 1.0
+- larryvrh/MiniMax-H3-Turbo-Lora (2026-08-05) text-to-video Trending: 9.0
+- latent-consistency/lcm-lora-sdxl (2023-11-09) text-to-image Trending: 1.0
+- Lightricks/LTX-2 (2026-01-03) image-to-video Trending: 1.0
+- Lightricks/LTX-2.3 (2026-03-04) image-to-video Trending: 6.0
+- Lightricks/LTX-Video-0.9.8-13B-distilled (2025-07-17) image-to-video Trending: 4.0
 - lightx2v/Qwen-Image-2512-Lightning (2025-12-31) text-to-image Trending: 1.0
-- lightx2v/Qwen-Image-Edit-2511-Lightning (2025-12-22) image-to-image Trending: 3.0
+- lightx2v/Qwen-Image-Edit-2511-Lightning (2025-12-22) image-to-image Trending: 2.0
 - lightx2v/Qwen-Image-Lightning (2025-08-09) text-to-image Trending: 1.0
 - lightx2v/Wan2.2-Distill-Loras (2025-10-16) image-to-video Trending: 1.0
-- lilylilith/AnyPose (2025-12-25) image-to-image Trending: 1.0
-- Limbicnation/pixel-art-lora (2023-03-15) text-to-image Trending: 2.0
+- lilylilith/AnyPose (2025-12-25) image-to-image Trending: 2.0
+- Limbicnation/pixel-art-lora (2023-03-15) text-to-image Trending: 1.0
 - LiquidAI/LFM2.5-24B-A2B (2026-10-12) text-generation Trending: 3.0
-- LiquidAI/LFM3-1.7B (2026-10-23) text-generation Trending: 38.0
-- livekit/turn-detector (2024-12-07) text-classification Trending: 1.0
-- lopi999/Wan2.2-I2V_General-NSFW-LoRA (2025-09-17) text-to-image Trending: 2.8
+- LiquidAI/LFM3-1.7B (2026-10-23) text-generation Trending: 41.0
+- lopi999/Wan2.2-I2V_General-NSFW-LoRA (2025-09-17) text-to-image Trending: 3.8
+- lovis93/Flux-2-Multi-Angles-LoRA-v2 (2025-12-01) image-to-image Trending: 1.0
 - lovis93/Motion-Lora-Camera-Push-In-Wan-14B-720p-I2V (2025-07-17) image-to-video Trending: 1.0
-- lovis93/studio-1939-old-animation-lora-minimax-h3 (2026-08-25) image-text-to-video Trending: 1.0
-- lvladikov/Krea2-Turbo-Distill-3step-LoRA (2026-10-28) text-to-image Trending: 1.0
-- lvladikov/Krea2-Turbo-Distill-4step-LoRA (2026-08-20) text-to-image Trending: 2.0
-- lytang/MiniCheck-RoBERTa-Large (2024-04-14) text-classification Trending: 1.0
-- marefa-nlp/marefa-ner (2022-03-02) token-classification Trending: 1.0
+- lovis93/next-scene-qwen-image-lora-2509 (2025-09-26) image-to-image Trending: 2.0
+- lrzjason/Anything2Real (2026-01-03) image-to-image Trending: 1.0
+- lvladikov/Krea2-Turbo-Distill-4step-LoRA (2026-08-20) text-to-image Trending: 3.0
+- MATLOWAI/MiniMax-H3-ORB360-CardSpin (2026-09-28) image-to-video Trending: 1.0
 - MATLOWAI/MiniMax-H3-Variable-Clock (2026-11-26) text-to-video Trending: 1.0
 - mattmdjaga/segformer_b2_clothes (2022-11-24) image-segmentation Trending: 3.0
-- meituan-longcat/LongCat-Video (2025-10-24) text-to-video Trending: 1.0
-- meta-llama/Llama-3.1-70B-Instruct (2024-07-16) text-generation Trending: 2.0
-- meta-llama/Llama-3.1-8B-Instruct (2024-07-18) text-generation Trending: 43.0
-- meta-llama/Llama-3.2-3B-Instruct (2024-09-18) text-generation Trending: 16.0
-- meta-llama/Llama-3.3-70B-Instruct (2024-11-26) text-generation Trending: 7.0
-- meta-llama/Llama-4-Maverick-17B-128E-Instruct (2025-04-01) image-text-to-text Trending: 2.0
-- meta-llama/Llama-4-Scout-17B-16E-Instruct (2025-04-02) image-text-to-text Trending: 5.0
-- meta-llama/Llama-Prompt-Guard-2-86M (2025-04-28) text-classification Trending: 7.0
-- meta-llama/Prompt-Guard-86M (2024-07-21) text-classification Trending: 1.0
-- meta-models/Muse-Glimmer-1.5-30B (2026-12-10) image-text-to-text Trending: 755.0
-- meta-models/Muse-Glimmer-30B (2026-08-09) image-text-to-text Trending: 32.0
-- meta-models/Muse-Spark-Open-816B-A42B (2026-09-15) image-text-to-text Trending: 13.0
+- meta-llama/Llama-3.1-70B-Instruct (2024-07-16) text-generation Trending: 3.0
+- meta-llama/Llama-3.1-8B-Instruct (2024-07-18) text-generation Trending: 45.0
+- meta-llama/Llama-3.2-3B-Instruct (2024-09-18) text-generation Trending: 28.0
+- meta-llama/Llama-3.3-70B-Instruct (2024-11-26) text-generation Trending: 5.0
+- meta-llama/Llama-4-Scout-17B-16E-Instruct (2025-04-02) image-text-to-text Trending: 2.0
+- meta-llama/Llama-Prompt-Guard-2-86M (2025-04-28) text-classification Trending: 10.0
+- meta-llama/Prompt-Guard-86M (2024-07-21) text-classification Trending: 2.0
+- meta-models/Muse-Glimmer-1.5-30B (2026-12-10) image-text-to-text Trending: 912.0
+- meta-models/Muse-Glimmer-30B (2026-08-09) image-text-to-text Trending: 39.0
+- meta-models/Muse-Spark-Open-816B-A42B (2026-09-15) image-text-to-text Trending: 9.0
+- mickmumpitz/QWEN-EDIT_360 (2026-05-04) image-to-image Trending: 1.0
+- mickmumpitz/Wan2.1-Pano360-LoRA (2026-08-14) image-to-video Trending: 1.0
 - microsoft/deberta-v3-base (2022-03-02) fill-mask Trending: 2.0
-- microsoft/deberta-v3-small (2022-03-02) fill-mask Trending: 1.0
 - microsoft/harrier-oss-v1-0.6b (2026-03-30) feature-extraction Trending: 3.0
-- microsoft/harrier-oss-v1-270m (2026-03-30) feature-extraction Trending: 1.0
 - microsoft/mdeberta-v3-base (2022-03-02) fill-mask Trending: 2.0
-- microsoft/Multilingual-MiniLM-L12-H384 (2022-03-02) text-classification Trending: 1.0
-- microsoft/phi-4 (2024-12-11) text-generation Trending: 1.0
+- microsoft/phi-4 (2024-12-11) text-generation Trending: 8.0
 - microsoft/resnet-18 (2022-03-16) image-classification Trending: 1.0
 - microsoft/resnet-50 (2022-03-16) image-classification Trending: 1.0
-- microsoft/unixcoder-base (2022-03-23) feature-extraction Trending: 1.0
 - Mike0021/qwen-image-edit-2511-pbr-lora (2026-10-27) image-to-image Trending: 1.0
-- MiniMaxAI/MiniMax-H3 (2026-07-28) image-text-to-video Trending: 100.0
-- MiniMaxAI/MiniMax-M3 (2026-06-02) image-text-to-text Trending: 2.0
-- MiniMaxAI/MiniMax-M3.1-Flash (2026-10-17) image-text-to-text Trending: 8.0
-- mistralai/Mistral-Large-4-1T-A52B (2026-09-30) image-text-to-text Trending: 8.0
-- mistralai/NemoChonk-Flash-422B-A24B-Preview (2026-12-16) image-text-to-text Trending: 550.0
-- mistralai/NemoChonk-Nano-95B-A7B-Preview (2026-12-16) image-text-to-text Trending: 1618.0
+- MilaNLProc/feel-it-italian-emotion (2022-03-02) text-classification Trending: 1.0
+- MilaNLProc/feel-it-italian-sentiment (2022-03-02) text-classification Trending: 1.0
+- MilaNLProc/xlm-emo-t (2022-04-06) text-classification Trending: 1.0
+- MiniMaxAI/MiniMax-H3 (2026-07-28) image-text-to-video Trending: 76.0
+- MiniMaxAI/MiniMax-M3 (2026-06-02) image-text-to-text Trending: 3.0
+- MiniMaxAI/MiniMax-M3.1-Flash (2026-10-17) image-text-to-text Trending: 4.0
+- mistralai/Mistral-Large-4-1T-A52B (2026-09-30) image-text-to-text Trending: 5.0
+- mistralai/NemoChonk-Flash-422B-A24B-Preview (2026-12-16) image-text-to-text Trending: 167.0
+- mistralai/NemoChonk-Nano-95B-A7B-Preview (2026-12-16) image-text-to-text Trending: 787.0
 - mistralai/Voxtral-4B-TTS-2603 (2025-11-17) text-to-speech Trending: 1.0
-- mixedbread-ai/mxbai-rerank-large-v2 (2025-03-03) text-ranking Trending: 1.0
-- mmaluchnick/britney-spears-present-day-flux-model (2025-04-05) text-to-image Trending: 1.0
-- model-hub-nd/test3 (2023-08-03) text-to-image Trending: 1.0
-- moondream/parakeet-ultra (2026-09-22) automatic-speech-recognition Trending: 6.0
-- moonshotai/Kimi-K2.5 (2026-01-01) image-text-to-text Trending: 2.0
-- moonshotai/Kimi-K2.6 (2026-04-14) image-text-to-text Trending: 1.0
-- moonshotai/Kimi-K2.7-Code (2026-06-11) image-text-to-text Trending: 2.0
-- moonshotai/Kimi-K3 (2026-06-13) image-text-to-text Trending: 9.0
-- moonshotai/Kimi-K3.1-Pro (2026-11-02) image-text-to-text Trending: 83.0
-- MoritzLaurer/bge-m3-zeroshot-v2.0 (2024-04-02) zero-shot-classification Trending: 1.0
-- MoritzLaurer/DeBERTa-v3-base-mnli (2022-03-02) zero-shot-classification Trending: 1.0
-- MoritzLaurer/mDeBERTa-v3-base-mnli-xnli (2022-03-02) zero-shot-classification Trending: 3.0
-- MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7 (2022-08-22) zero-shot-classification Trending: 5.0
-- mrcuddle/live2d-model-maker (2024-12-11) text-to-image Trending: 1.0
-- mrm8488/bert-tiny-finetuned-sms-spam-detection (2022-03-02) text-classification Trending: 1.0
-- Muapi/flux-live2d-virtual-avatar-quick-creation-live2d-vroid (2025-08-16) text-to-image Trending: 1.0
-- Muapi/ultimate-high-resolution-food-photography-flux-realistic-food-lora (2026-05-23) text-to-image Trending: 1.0
-- Muapi/uncensored-ai-female-character-flux-lora (2026-05-23) text-to-image Trending: 1.4
-- namdp-ptit/ViRanker (2024-08-14) text-classification Trending: 1.0
+- mixedbread-ai/mxbai-rerank-large-v1 (2024-02-29) text-ranking Trending: 1.0
+- mixiopro/flux-kontext-extract-clothes-lora (2025-08-05) image-to-image Trending: 1.0
+- MongoDB/mdbr-leaf-ir (2025-08-08) sentence-similarity Trending: 1.0
+- moondream/parakeet-ultra (2026-09-22) automatic-speech-recognition Trending: 4.0
+- moonshotai/Kimi-K2.5 (2026-01-01) image-text-to-text Trending: 1.0
+- moonshotai/Kimi-K2.7-Code (2026-06-11) image-text-to-text Trending: 1.0
+- moonshotai/Kimi-K3 (2026-06-13) image-text-to-text Trending: 13.0
+- moonshotai/Kimi-K3.1-Pro (2026-11-02) image-text-to-text Trending: 70.0
+- MoritzLaurer/mDeBERTa-v3-base-mnli-xnli (2022-03-02) zero-shot-classification Trending: 1.0
+- MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7 (2022-08-22) zero-shot-classification Trending: 2.0
+- Muapi/funko-pop-figures-sdxl-flux (2025-08-16) text-to-image Trending: 1.0
+- Muapi/mapcraft-the-ultimate-ttrpg-mapmaker (2025-08-22) text-to-image Trending: 1.0
+- Muapi/sierra-on-line-sci0-character-ega-sprite-sheets (2026-06-02) text-to-image Trending: 1.0
+- Muapi/voye-spy-v3-beta-angles-view-helper (2025-08-16) text-to-image Trending: 1.0
+- mvp-lab/MiniMax-H3-RAVEN-Streaming-LoRA (2026-08-18) text-to-video Trending: 1.0
+- ncbi/MedCPT-Cross-Encoder (2023-11-26) text-classification Trending: 1.0
 - nerijs/pixel-art-xl (2023-08-03) text-to-image Trending: 1.0
-- neuralmind/bert-large-portuguese-cased (2022-03-02) fill-mask Trending: 1.0
-- nhathoangfoto/Flux.2-Klein-9B-SmartCharacterSwap (2026-06-01) image-to-image Trending: 2.0
-- nlptown/bert-base-multilingual-uncased-sentiment (2022-03-02) text-classification Trending: 3.0
-- NoiseToNova/Flux-3-Klein-turbo-pdd-4_8-steps (2026-10-26) text-to-image Trending: 1.0
-- NoiseToNova/MiniMax-H3-PDD-LoRA (2026-10-12) text-to-video Trending: 1.0
-- nomadoor/flux-2-klein-9B-schematic-lora (2026-06-01) image-text-to-image Trending: 1.0
+- nhathoangfoto/FLUX.2-klein-ghost-mannequin (2026-02-03) text-to-image Trending: 1.0
+- nlpai-lab/KURE-v3 (2026-10-15) sentence-similarity Trending: 1.0
+- nlpai-lab/LAMAR-600m (2026-07-21) text-ranking Trending: 1.0
+- NO8D/FaceControl (2026-03-31) text-to-image Trending: 1.0
+- nomadoor/flux-2-klein-9B-360-erp-outpaint-lora (2026-03-01) image-text-to-image Trending: 2.0
+- nomadoor/flux-2-klein-9B-schematic-lora (2026-06-01) image-text-to-image Trending: 2.0
+- Norod78/SDXL-Caricaturized-Lora (2023-09-05) text-to-image Trending: 1.0
 - nphSi/Z-Image-Lora (2025-12-01) text-to-image Trending: 2.0
-- NucleusAI/Nucleus-Image (2026-03-17) text-to-image Trending: 3.0
+- NucleusAI/Nucleus-Image (2026-03-17) text-to-image Trending: 1.0
 - nvidia/Nemotron-3-Embed-1B-BF16 (2026-07-14) sentence-similarity Trending: 1.0
-- nvidia/nemotron-3.5-asr-streaming-0.6b (2026-05-15) automatic-speech-recognition Trending: 9.0
-- nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16 (2025-12-04) text-generation Trending: 1.0
-- nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16 (2026-06-03) text-generation Trending: 6.0
-- nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 (2026-11-06) feature-extraction Trending: 130.0
-- nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (2026-08-01) text-generation Trending: 7.0
-- nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16 (2026-10-12) image-text-to-text Trending: 5.0
-- nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B (2026-10-07) automatic-speech-recognition Trending: 5.0
-- nvidia/parakeet-tdt-0.6b-v3 (2025-08-04) automatic-speech-recognition Trending: 19.0
-- nvidia/personaplex-7b-v1 (2025-12-31) audio-to-audio Trending: 15.0
-- NYUAD-ComNets/Ethnicity_Diversity_Model (2023-12-22) text-to-image Trending: 1.0
-- Omnico/Krea2_turbo_diff_loras (2026-08-01) text-to-image Trending: 4.0
-- openai/gpt-oss-120b (2025-08-04) text-generation Trending: 18.0
+- nvidia/nemotron-3.5-asr-streaming-0.6b (2026-05-15) automatic-speech-recognition Trending: 12.0
+- nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16 (2026-06-03) text-generation Trending: 8.0
+- nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 (2026-11-06) feature-extraction Trending: 15.0
+- nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (2026-08-01) text-generation Trending: 5.0
+- nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16 (2026-10-12) image-text-to-text Trending: 4.0
+- nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B (2026-10-07) automatic-speech-recognition Trending: 2.0
+- nvidia/parakeet-tdt-0.6b-v2 (2025-04-15) automatic-speech-recognition Trending: 4.0
+- nvidia/parakeet-tdt-0.6b-v3 (2025-08-04) automatic-speech-recognition Trending: 18.0
+- nvidia/personaplex-7b-v1 (2025-12-31) audio-to-audio Trending: 16.0
+- nvidia/segformer-b0-finetuned-ade-512-512 (2022-03-02) image-segmentation Trending: 1.0
+- Omnico/Krea2_turbo_diff_loras (2026-08-01) text-to-image Trending: 1.0
+- openai/gpt-oss-120b (2025-08-04) text-generation Trending: 19.0
 - openai/gpt-oss-20b (2025-08-04) text-generation Trending: 20.0
-- openai/whisper-large-v3 (2023-11-07) automatic-speech-recognition Trending: 15.0
-- openai/whisper-large-v3-turbo (2024-10-01) automatic-speech-recognition Trending: 16.0
-- OpenMed/OpenMed-NER-DNADetect-SuperMedical-125M (2025-07-18) token-classification Trending: 1.0
-- openmmlab/upernet-swin-large (2023-01-13) image-segmentation Trending: 1.0
-- OPI-PIB/PolDense-1B (2026-07-02) sentence-similarity Trending: 2.0
-- OPI-PIB/PolDense-400M (2026-07-02) sentence-similarity Trending: 1.0
-- ostris/ideogram_4_turbotime_lora (2026-06-17) text-to-image Trending: 1.0
-- ostris/krea2_turbo_training_adapter (2026-06-24) text-to-image Trending: 1.0
-- ostris/z_image_turbo_childrens_drawings (2025-11-29) text-to-image Trending: 1.0
-- ostris/zimage_turbo_training_adapter (2025-11-28) text-to-image Trending: 1.0
-- oumoumad/LumiPic (2026-04-03) image-to-image Trending: 1.0
-- pablodawson/MiniMax-H3-360-Orbit-LoRA (2026-09-27) image-text-to-video Trending: 6.0
+- openai/gpt-oss-safeguard-20b (2025-09-18) text-generation Trending: 1.0
+- openai/whisper-large-v3 (2023-11-07) automatic-speech-recognition Trending: 14.0
+- openai/whisper-large-v3-turbo (2024-10-01) automatic-speech-recognition Trending: 18.0
+- OpenAssistant/reward-model-deberta-v3-large-v2 (2023-02-01) text-classification Trending: 1.0
+- ostris/face-helper-sdxl-lora (2023-09-15) text-to-image Trending: 1.0
+- ostris/wan22_i2v_14b_orbit_shot_lora (2025-08-20) text-to-image Trending: 1.0
+- pablodawson/MiniMax-H3-360-Orbit-LoRA (2026-09-27) image-text-to-video Trending: 5.0
+- pandacooming/FLUX-3-Image-Klein-TrueRelight-LoRA (2026-11-16) image-to-image Trending: 1.0
+- patronus-studio/tiger-guard-content-moderation-small (2026-11-19) text-classification Trending: 1.0
 - pdmd2026/pdmd_4NFE_lora (2026-09-29) text-to-video Trending: 1.0
-- perplexity-ai/pplx-embed-v2-context-0.6b (2026-10-21) feature-extraction Trending: 6.0
-- perplexity-ai/pplx-embed-v2-context-9b (2026-10-28) feature-extraction Trending: 1.0
-- perplexity-ai/pplx-embed-v2-late-0.6b (2026-08-03) feature-extraction Trending: 1.0
-- pierluigic/xl-lexeme (2023-05-14) sentence-similarity Trending: 1.0
-- Pika-Labs/Pika-H3-Flex (2026-10-29) image-to-video Trending: 11.0
-- PrimeIntellect/INTELLECT-4 (2026-12-18) text-generation Trending: 68.0
-- pritamdeka/S-PubMedBert-MS-MARCO (2022-03-02) sentence-similarity Trending: 1.0
-- prithivMLmods/AnyImage-Heatmap-FLUX.2-Klein-Adapted (2026-12-17) image-to-image Trending: 1.0
-- prithivMLmods/Flux.1-Dev-Indo-Realism-LoRA (2024-11-18) text-to-image Trending: 1.0
-- prithivMLmods/MiniMax-H3-Facial-Realism-CloseUp (2026-08-31) image-text-to-video Trending: 6.0
-- prithivMLmods/MiniMax-H3-I2V-Anime-Motion-LoRA (2026-09-05) image-text-to-video Trending: 1.0
-- ProsusAI/finbert (2022-03-02) text-classification Trending: 2.0
-- Quiho/Krea-2-Turbo-unlocked-by-Newsletter (2026-07-23) text-to-image Trending: 1.0
-- Qwen/Qwen-Image (2025-08-02) text-to-image Trending: 4.0
-- Qwen/Qwen-Image-2512 (2025-12-30) text-to-image Trending: 5.0
+- perplexity-ai/pplx-decider-v1.2 (2026-10-15) text-classification Trending: 3.0
+- perplexity-ai/pplx-embed-v2-context-9b (2026-10-28) feature-extraction Trending: 4.0
+- perplexity-ai/pplx-embed-v2-late-0.6b (2026-08-03) feature-extraction Trending: 2.0
+- peteromallet/Qwen-Image-Edit-InStyle (2025-08-29) image-to-image Trending: 1.0
+- Pika-Labs/Pika-H3-Flex (2026-10-29) image-to-video Trending: 7.0
+- PixelSmile/PixelSmile (2026-03-24) image-text-to-image Trending: 1.0
+- PrimeIntellect/INTELLECT-4 (2026-12-18) text-generation Trending: 78.0
+- prithivMLmods/Canopus-LoRA-Flux-UltraRealism-2.0 (2024-10-17) text-to-image Trending: 2.0
+- prithivMLmods/deepfake-detector-model-v1 (2024-03-17) image-classification Trending: 1.0
+- prithivMLmods/Qwen-Image-Edit-2511-Hyper-Realistic-Portrait (2026-01-14) image-to-image Trending: 1.0
+- prithivMLmods/Qwen-Image-Edit-2511-Polaroid-Photo (2026-01-04) image-to-image Trending: 1.0
+- prithivMLmods/Qwen-Image-Edit-2511-Unblur-Upscale (2026-01-12) image-to-image Trending: 2.0
+- ProomptEngineer/pe-funko-pop-diffusion-style (2023-09-11) text-to-image Trending: 1.0
+- ProsusAI/finbert (2022-03-02) text-classification Trending: 6.0
+- protectai/deberta-v3-base-prompt-injection-v2 (2024-04-20) text-classification Trending: 2.0
+- qujincheng/Z-Image-Lora (2026-08-16) text-to-image Trending: 1.0
+- Qwen/Qwen-Image (2025-08-02) text-to-image Trending: 6.0
+- Qwen/Qwen-Image-2512 (2025-12-30) text-to-image Trending: 2.0
 - Qwen/Qwen-Image-Edit (2025-08-17) image-to-image Trending: 2.0
-- Qwen/Qwen-Image-Edit-2509 (2025-09-22) image-to-image Trending: 2.0
 - Qwen/Qwen-Image-Edit-2511 (2025-12-17) image-to-image Trending: 9.0
-- Qwen/Qwen2.5-72B-Instruct (2024-09-16) text-generation Trending: 1.0
-- Qwen/Qwen2.5-Coder-32B-Instruct (2024-11-06) text-generation Trending: 1.0
+- Qwen/Qwen2.5-72B-Instruct (2024-09-16) text-generation Trending: 2.0
+- Qwen/Qwen2.5-Coder-32B-Instruct (2024-11-06) text-generation Trending: 3.0
+- Qwen/Qwen2.5-VL-72B-Instruct (2025-01-27) image-text-to-text Trending: 2.0
 - Qwen/Qwen3-14B (2025-04-27) text-generation Trending: 6.0
-- Qwen/Qwen3-30B-A3B (2025-04-27) text-generation Trending: 4.0
-- Qwen/Qwen3-30B-A3B-Instruct-2507 (2025-07-28) text-generation Trending: 1.0
-- Qwen/Qwen3-32B (2025-04-27) text-generation Trending: 1.0
-- Qwen/Qwen3-ASR-0.6B (2026-01-28) automatic-speech-recognition Trending: 4.0
-- Qwen/Qwen3-ASR-1.7B (2026-01-28) automatic-speech-recognition Trending: 17.0
-- Qwen/Qwen3-Coder-30B-A3B-Instruct (2025-07-31) text-generation Trending: 11.0
-- Qwen/Qwen3-Coder-480B-A35B-Instruct (2025-07-22) text-generation Trending: 3.0
-- Qwen/Qwen3-Coder-Next (2026-01-30) text-generation Trending: 5.0
-- Qwen/Qwen3-Embedding-0.6B (2025-06-03) feature-extraction Trending: 3.0
-- Qwen/Qwen3-Embedding-4B (2025-06-03) feature-extraction Trending: 2.0
+- Qwen/Qwen3-30B-A3B (2025-04-27) text-generation Trending: 2.0
+- Qwen/Qwen3-32B (2025-04-27) text-generation Trending: 2.0
+- Qwen/Qwen3-ASR-0.6B (2026-01-28) automatic-speech-recognition Trending: 1.0
+- Qwen/Qwen3-ASR-1.7B (2026-01-28) automatic-speech-recognition Trending: 13.0
+- Qwen/Qwen3-Coder-30B-A3B-Instruct (2025-07-31) text-generation Trending: 5.0
+- Qwen/Qwen3-Coder-480B-A35B-Instruct (2025-07-22) text-generation Trending: 1.0
+- Qwen/Qwen3-Coder-Next (2026-01-30) text-generation Trending: 10.0
+- Qwen/Qwen3-Embedding-0.6B (2025-06-03) feature-extraction Trending: 6.0
+- Qwen/Qwen3-Embedding-4B (2025-06-03) feature-extraction Trending: 1.0
 - Qwen/Qwen3-Embedding-8B (2025-06-03) feature-extraction Trending: 8.0
-- Qwen/Qwen3-Reranker-0.6B (2025-05-29) text-ranking Trending: 3.0
-- Qwen/Qwen3-VL-235B-A22B-Instruct (2025-09-22) image-text-to-text Trending: 1.0
+- Qwen/Qwen3-Reranker-0.6B (2025-05-29) text-ranking Trending: 5.0
+- Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice (2026-01-21) text-to-speech Trending: 17.0
 - Qwen/Qwen3-VL-30B-A3B-Instruct (2025-09-30) image-text-to-text Trending: 1.0
 - Qwen/Qwen3-VL-8B-Instruct (2025-10-11) image-text-to-text Trending: 10.0
-- Qwen/Qwen3.5-27B (2026-02-24) image-text-to-text Trending: 2.0
+- Qwen/Qwen3.5-27B (2026-02-24) image-text-to-text Trending: 1.0
 - Qwen/Qwen3.5-35B-A3B (2026-02-24) image-text-to-text Trending: 3.0
-- Qwen/Qwen3.5-397B-A17B (2026-02-16) image-text-to-text Trending: 3.0
-- Qwen/Qwen3.5-9B (2026-02-27) image-text-to-text Trending: 28.0
-- Qwen/Qwen3.6-27B (2026-04-21) image-text-to-text Trending: 1.0
-- Qwen/Qwen3.6-35B-A3B (2026-04-15) image-text-to-text Trending: 15.0
-- Qwen/Qwen3.8-2.4T-A95B (2026-08-08) text-generation Trending: 2.0
-- Qwen/Qwen3.8-27B (2026-08-05) image-text-to-text Trending: 55.0
-- Qwen/Qwen4-35B-A3B (2026-12-03) image-text-to-text Trending: 1158.0
-- RadixArk/DaisyRose-27B (2026-11-18) image-text-to-text Trending: 2.0
+- Qwen/Qwen3.5-397B-A17B (2026-02-16) image-text-to-text Trending: 2.0
+- Qwen/Qwen3.5-9B (2026-02-27) image-text-to-text Trending: 30.0
+- Qwen/Qwen3.6-27B (2026-04-21) image-text-to-text Trending: 3.0
+- Qwen/Qwen3.6-35B-A3B (2026-04-15) image-text-to-text Trending: 9.0
+- Qwen/Qwen3.8-2.4T-A95B (2026-08-08) text-generation Trending: 4.0
+- Qwen/Qwen3.8-27B (2026-08-05) image-text-to-text Trending: 40.0
+- Qwen/Qwen4-35B-A3B (2026-12-03) image-text-to-text Trending: 647.0
 - rasbt/ai-text-detector-modernbert (2026-08-11) text-classification Trending: 1.0
-- recobo/chemical-bert-uncased (2022-03-02) fill-mask Trending: 1.0
-- Recognai/bert-base-spanish-wwm-cased-xnli (2022-03-02) zero-shot-classification Trending: 1.0
-- ReDiverse/Krea-2-ReDiverse (2026-11-23) text-to-image Trending: 1.0
-- reflection/Beam-1.0-501B-A23B (2026-10-07) text-generation Trending: 5.0
-- Regigicas/Krea-2-Anime-tuned-Turbo-LoRA (2026-12-08) text-to-image Trending: 1.0
-- ResembleAI/chatterbox (2025-04-24) text-to-speech Trending: 8.0
+- reflection/Beam-1.0-501B-A23B (2026-10-07) text-generation Trending: 7.0
+- rehan-fal/minimax-h3-360-equirect-lora (2026-09-29) text-to-video Trending: 1.0
+- rehan-fal/minimax-h3-vr180-sbs-lora (2026-09-03) text-to-video Trending: 2.0
+- ResembleAI/chatterbox (2025-04-24) text-to-speech Trending: 12.0
 - ResembleAI/chatterbox-turbo (2025-12-02) text-to-speech Trending: 1.0
-- ReyChiaro/MaskFlow (2026-08-06) image-to-image Trending: 1.0
-- rhinoc/xpixel-flux2 (2026-12-07) image-to-image Trending: 1.0
-- rizzoaiacademy/rizzo-pii-0.3B (2026-06-28) token-classification Trending: 1.0
-- rrivera1849/LUSR (2025-10-08) feature-extraction Trending: 1.0
 - RudySen/Krea2-realism-V2 (2026-07-02) text-to-image Trending: 1.0
-- rzgar/minimax-h3_fl2v_8Step_motion_enhancer (2026-09-04) image-to-video Trending: 1.0
-- SamLowe/roberta-base-go_emotions (2022-09-15) text-classification Trending: 1.0
-- sandpies/cleantie-v2Sing-hybrid (2026-11-22) image-to-video Trending: 6.0
-- Sapiensinteticos/Smart-Glasses-POV-H3-LoRA (2026-11-28) text-to-video Trending: 2.0
-- savasy/bert-base-turkish-sentiment-cased (2022-03-02) text-classification Trending: 1.0
-- sdadas/polish-reranker-roberta-v3 (2025-07-04) text-ranking Trending: 1.0
-- sentence-transformers/all-MiniLM-L6-v2 (2022-03-02) sentence-similarity Trending: 23.0
-- sentence-transformers/all-mpnet-base-v2 (2022-03-02) sentence-similarity Trending: 2.0
-- sentence-transformers/distiluse-base-multilingual-cased-v2 (2022-03-02) sentence-similarity Trending: 1.0
-- sentence-transformers/LaBSE (2022-03-02) sentence-similarity Trending: 1.0
-- sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (2022-03-02) sentence-similarity Trending: 3.0
+- S3ckn11g0r/CROWN-H3-Perfect-Hands-Eyes-Anatomy (2026-11-11) text-to-video Trending: 1.0
+- S3ckn11g0r/CROWN-H3-VFX-Combat-Boost (2026-11-11) text-to-video Trending: 1.0
+- sandpies/cleantie-v2Sing-hybrid (2026-11-22) image-to-video Trending: 12.0
+- Sapiensinteticos/Batkin-H3-LoRA (2026-12-07) text-to-video Trending: 1.0
+- Sapiensinteticos/INBT-Anime-Cel-Style-H3-LoRA (2026-11-28) text-to-video Trending: 1.0
+- Sapiensinteticos/Krea-2-Ad-Infinitum-LoRA (2026-11-28) text-to-image Trending: 1.0
+- Sapiensinteticos/Krea-2-Biofoto-LoRA (2026-12-07) text-to-image Trending: 1.0
+- Sapiensinteticos/Krea-2-Golden-Age-Fairy-Tale-LoRA (2026-12-07) text-to-image Trending: 1.0
+- Sapiensinteticos/Krea-2-Proudly-Cyborg-LoRA (2026-12-07) text-to-image Trending: 1.0
+- Sapiensinteticos/Krea-2-Sint-Albedo-Tileable-Textures (2026-11-28) text-to-image Trending: 1.0
+- Sapiensinteticos/Krea-2-Sint-Isometric-LoRA (2026-11-28) text-to-image Trending: 1.0
+- Sapiensinteticos/Krea-2-Sint-Pixel-Sprites-LoRA (2026-11-28) text-to-image Trending: 1.0
+- Sapiensinteticos/Krea-2-Sint-Poses-LoRA (2026-12-05) text-to-image Trending: 1.0
+- Sapiensinteticos/Krea-2-Stormkeep-LoRA (2026-12-07) text-to-image Trending: 1.0
+- Sapiensinteticos/Krea-2-Tinta-Bestiary-LoRA (2026-12-07) text-to-image Trending: 1.0
+- Sapiensinteticos/Opsint-Anime-Opening-H3-LoRA (2026-12-12) text-to-video Trending: 1.0
+- Sapiensinteticos/Sint-Angle-FLUX-3-Klein-LoRA (2026-12-07) image-to-image Trending: 1.0
+- sbintuitions/modernbert-ja-310m (2025-02-19) fill-mask Trending: 1.0
+- ScottzillaSystems/qwen-image-edit-plus-nsfw-lora (2026-03-16) image-to-image Trending: 1.1
+- SDim1973/Z-Image-Loras (2026-05-31) text-to-image Trending: 1.0
+- sentence-transformers/all-MiniLM-L6-v2 (2022-03-02) sentence-similarity Trending: 41.0
+- sentence-transformers/embeddinggemma-300m-medical (2025-09-02) sentence-similarity Trending: 1.0
+- sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (2022-03-02) sentence-similarity Trending: 2.0
 - sentence-transformers/paraphrase-multilingual-mpnet-base-v2 (2022-03-02) sentence-similarity Trending: 3.0
-- sesame/csm-1b (2025-03-06) text-to-speech Trending: 1.0
-- Shakker-Labs/AWPortrait-Z (2025-12-14) text-to-image Trending: 1.0
-- Shakker-Labs/FLUX.1-dev-LoRA-Children-Simple-Sketch (2024-09-11) text-to-image Trending: 1.0
-- shibing624/text2vec-base-chinese-paraphrase (2023-06-19) sentence-similarity Trending: 1.0
-- SimpleTuner/flux-3-klein-image-photo-aesthetics-distilled-assisted-512 (2026-10-16) text-to-image Trending: 1.0
-- sisniha/BFS-Best-Face-Swap (2026-08-24) image-to-image Trending: 1.0
-- SkyWorldAI/Sky-Video-v1 (2026-12-16) text-to-video Trending: 1.0
-- SnJake/Ref2Font (2026-02-02) text-to-image Trending: 1.0
-- Snowflake/snowflake-arctic-embed-l-v2.0 (2024-11-08) sentence-similarity Trending: 2.0
+- sesame/csm-1b (2025-03-06) text-to-speech Trending: 4.0
+- Shakker-Labs/FLUX.1-dev-LoRA-add-details (2024-08-30) text-to-image Trending: 1.0
+- Shakker-Labs/FLUX.1-dev-LoRA-AntiBlur (2024-09-13) text-to-image Trending: 1.0
+- Shakker-Labs/FLUX.1-dev-LoRA-Logo-Design (2024-09-09) text-to-image Trending: 1.0
+- Shakker-Labs/FLUX.1-dev-LoRA-One-Click-Creative-Template (2024-10-10) text-to-image Trending: 1.0
+- Shakker-Labs/FLUX.1-dev-LoRA-Vector-Journey (2024-08-30) text-to-image Trending: 1.0
+- shi-labs/oneformer_cityscapes_swin_large (2022-11-15) image-segmentation Trending: 1.0
+- silma-ai/silma-embedding-matryoshka-v0.1 (2024-10-12) sentence-similarity Trending: 1.0
+- siraxe/h3_doperef_fusion (2026-12-22) image-to-video Trending: 3.0
 - SOLRICKS/3D-Animation-Style-MiniMax-H3 (2026-09-27) image-to-video Trending: 1.0
-- SOLRICKS/Natural-Facial-Motion-MiniMax-H3 (2026-12-06) image-to-video Trending: 5.0
-- SOLRICKS/Silent-Acting-MiniMax-H3 (2026-12-16) image-to-video Trending: 16.0
-- stabilityai/stable-audio-3-medium (2026-05-17) text-to-audio Trending: 22.0
-- stabilityai/stable-audio-3-small-music (2026-05-17) text-to-audio Trending: 8.0
-- stabilityai/stable-audio-3-small-sfx (2026-05-17) text-to-audio Trending: 19.0
-- stabilityai/stable-audio-open-1.0 (2024-05-24) text-to-audio Trending: 22.0
-- stabilityai/stable-diffusion-xl-base-1.0 (2023-07-25) text-to-image Trending: 5.0
-- starsfriday/Kontext-Remover-General-LoRA (2025-07-02) image-to-image Trending: 1.0
-- suayptalha/Z-Image-Turbo-Realism-LoRA (2025-12-09) text-to-image Trending: 1.0
-- sunnygirl0106/tiny-treasures-pixel-klein4b (2026-12-15) text-to-image Trending: 1.0
-- svntax-dev/pixel_spritesheet_4walk_small_lora_v1 (2026-02-01) text-to-image Trending: 1.0
+- SOLRICKS/Natural-Facial-Motion-MiniMax-H3 (2026-12-06) image-to-video Trending: 1.0
+- SOLRICKS/Silent-Acting-MiniMax-H3 (2026-12-16) image-to-video Trending: 3.0
+- stabilityai/stable-audio-3-medium (2026-05-17) text-to-audio Trending: 19.0
+- stabilityai/stable-audio-3-small-music (2026-05-17) text-to-audio Trending: 9.0
+- stabilityai/stable-audio-3-small-sfx (2026-05-17) text-to-audio Trending: 32.0
+- stabilityai/stable-audio-open-1.0 (2024-05-24) text-to-audio Trending: 19.0
+- stabilityai/stable-diffusion-xl-base-1.0 (2023-07-25) text-to-image Trending: 14.0
+- StanfordAIMI/stanford-deidentifier-base (2022-06-16) token-classification Trending: 1.0
+- strangerzonehf/Flux-Claymation-XC-LoRA (2024-12-06) text-to-image Trending: 1.0
+- strangerzonehf/Flux-Isometric-3D-LoRA (2024-11-24) text-to-image Trending: 1.0
+- strangerzonehf/Flux-Midjourney-Mix2-LoRA (2024-11-26) text-to-image Trending: 1.0
+- strangerzonehf/Flux-Super-Realism-LoRA (2024-11-12) text-to-image Trending: 1.0
+- suayptalha/Z-Image-Turbo-Realism-LoRA (2025-12-09) text-to-image Trending: 2.0
+- systms/SYSTMS-INFL8-LoRA-Wan22 (2026-03-09) text-to-image Trending: 1.0
+- t8star/Minimax-h3_Singularity_V3_Loras (2026-12-20) image-to-video Trending: 9.0
+- tabularisai/multilingual-emotion-classification (2026-04-14) text-classification Trending: 1.0
 - tabularisai/multilingual-sentiment-analysis (2024-12-07) text-classification Trending: 1.0
-- TaoLiveAIGC/TaoMate-H3-FL2VA (2026-10-15) image-to-video Trending: 1.0
-- TechWolf/JobBERT-v3 (2025-06-26) feature-extraction Trending: 1.0
-- tencent/HunyuanVideo (2024-12-01) text-to-video Trending: 2.0
-- tencent/HunyuanVideo-1.5 (2025-11-18) text-to-video Trending: 7.0
-- tencent/HunyuanVideo-I2V (2025-03-05) image-to-video Trending: 1.0
-- tencent/Hy4 (2026-10-29) image-text-to-text Trending: 4.0
-- tencent/Hy4-flash (2026-11-17) image-text-to-text Trending: 13.0
-- testsavantai/prompt-injection-defender-large-v0 (2024-11-27) text-classification Trending: 1.0
-- TheBurgstall/LTX-2.3-skin-hair (2026-04-13) text-to-video Trending: 1.0
-- thinkingmachines/Inkling-2-Mini (2026-11-17) image-text-to-text Trending: 137.0
-- thinkingmachines/Inkling-2-Small (2026-11-04) image-text-to-text Trending: 27.0
-- thinkingmachines/Inkling-Small (2026-07-27) image-text-to-text Trending: 3.0
-- timpal0l/mdeberta-v3-base-squad2 (2022-11-30) question-answering Trending: 1.0
-- tngtech/DeepSeek-TNG-R1T2-Chimera (2025-07-02) text-generation Trending: 1.0
-- Tongyi-MAI/Z-Image (2026-01-23) text-to-image Trending: 2.0
-- Tongyi-MAI/Z-Image-Turbo (2025-11-25) text-to-image Trending: 24.0
-- typeform/distilbert-base-uncased-mnli (2022-03-02) zero-shot-classification Trending: 3.0
-- typeform/mobilebert-uncased-mnli (2022-03-02) zero-shot-classification Trending: 1.0
-- uriel353/flux-female-anatomy (2025-03-04) text-to-image Trending: 1.0
-- uzumix/krea2filterbypass3.safetensors (2026-07-08) text-to-image Trending: 1.0
-- VideoRebirthAI/hyperflow (2026-09-17) image-text-to-video Trending: 5.0
-- vinai/phobert-base (2022-03-02) fill-mask Trending: 8.0
-- vinai/phobert-base-v2 (2023-04-24) fill-mask Trending: 5.0
+- tardellirs/aac-pictogram-retriever-ptbr (2026-07-19) sentence-similarity Trending: 1.0
+- tardellirs/colibri-embed-ptbr (2026-07-04) sentence-similarity Trending: 1.0
+- tarn59/pixel_art_style_lora_z_image_turbo (2025-11-30) text-to-image Trending: 1.0
+- TaylorAI/bge-micro-v2 (2023-10-11) sentence-similarity Trending: 1.0
+- tencent/HunyuanVideo (2024-12-01) text-to-video Trending: 6.0
+- tencent/HunyuanVideo-1.5 (2025-11-18) text-to-video Trending: 9.0
+- tencent/HunyuanVideo-I2V (2025-03-05) image-to-video Trending: 2.0
+- tencent/Hy4 (2026-10-29) image-text-to-text Trending: 6.0
+- tencent/Hy4-flash (2026-11-17) image-text-to-text Trending: 9.0
+- tencent/Hy4.1-flash (2026-12-22) image-text-to-text Trending: 354.0
+- thedeoxen/FLUX.2-klein-9B-manga-colorization-by-reference-LORA (2026-06-10) image-to-image Trending: 2.0
+- thedeoxen/refcontrol-FLUX.2-klein-9B-reference-depth-lora (2026-05-27) image-to-image Trending: 1.0
+- thedeoxen/refcontrol-FLUX.2-klein-9B-reference-pose-lora (2026-06-22) image-to-image Trending: 1.0
+- thinkingmachines/Inkling-2-Mini (2026-11-17) image-text-to-text Trending: 105.0
+- thinkingmachines/Inkling-2-Small (2026-11-04) image-text-to-text Trending: 11.0
+- tlennon-ie/qwen-edit-skin (2025-11-03) image-to-image Trending: 1.0
+- Tongyi-MAI/Z-Image (2026-01-23) text-to-image Trending: 1.0
+- Tongyi-MAI/Z-Image-Turbo (2025-11-25) text-to-image Trending: 23.0
+- trpakov/vit-face-expression (2022-11-09) image-classification Trending: 2.0
+- tryonlabs/FLUX.1-dev-LoRA-Outfit-Generator (2024-11-04) text-to-image Trending: 1.0
+- tutututututu/Tutu-MiniMax-H3-AudioVideo-20to8-NFE-LoRA (2026-08-09) image-text-to-video Trending: 1.0
+- typeform/distilbert-base-uncased-mnli (2022-03-02) zero-shot-classification Trending: 2.0
+- vafipas663/Qwen-Edit-2509-Upscale-LoRA (2025-11-05) image-to-image Trending: 1.0
+- valhalla/distilbart-mnli-12-1 (2022-03-02) zero-shot-classification Trending: 1.0
+- VideoRebirthAI/hyperflow (2026-09-17) image-text-to-video Trending: 3.0
+- vinai/bertweet-base (2022-03-02) fill-mask Trending: 2.0
+- vinai/phobert-base (2022-03-02) fill-mask Trending: 3.0
+- vinai/phobert-base-v2 (2023-04-24) fill-mask Trending: 3.0
 - vpakarinen/asmr-whisper-audio-h3-lora (2026-09-17) text-to-video Trending: 1.0
+- vpakarinen/better-human-motion-h3-lora (2026-09-02) text-to-video Trending: 1.0
 - vpakarinen/natural-face-speech-h3-lora (2026-09-07) text-to-video Trending: 1.0
 - Wan-AI/Wan2.1-T2V-1.3B (2025-02-25) text-to-video Trending: 7.0
 - Wan-AI/Wan2.1-T2V-14B (2025-02-25) text-to-video Trending: 1.0
-- Wan-AI/Wan2.2-I2V-A14B (2025-07-24) image-to-video Trending: 9.0
-- Wan-AI/Wan2.2-T2V-A14B (2025-07-24) text-to-video Trending: 5.0
+- Wan-AI/Wan2.2-I2V-A14B (2025-07-24) image-to-video Trending: 13.0
+- Wan-AI/Wan2.2-I2V-A14B-Diffusers (2025-07-28) image-to-video Trending: 3.0
+- Wan-AI/Wan2.2-T2V-A14B (2025-07-24) text-to-video Trending: 15.0
 - Wan-AI/Wan2.2-T2V-A14B-Diffusers (2025-07-28) text-to-video Trending: 1.0
-- Wan-AI/Wan2.2-TI2V-5B (2025-07-18) text-to-video Trending: 40.0
-- wasitaigeneratedcom/tropa-mini-ai-text-detector (2026-08-31) text-classification Trending: 2.0
-- WinKawaks/vit-tiny-patch16-224 (2022-03-02) image-classification Trending: 1.0
-- WLuLi/AlphaAnything (2026-11-21) text-to-image Trending: 1.0
-- WonseokJayJung/ZERA-Vision-LoRA (2026-12-13) text-to-image Trending: 1.0
-- XiaomiMiMo/MiMo-V2.6-Flash-MOPD (2026-09-27) text-generation Trending: 1.0
-- XiaomiMiMo/MiMo-V2.6-Flash-RL (2026-09-21) text-generation Trending: 2.0
-- XiaomiMiMo/MiMo-V2.6-Pro-RL (2026-09-21) text-generation Trending: 2.0
-- Xsfrsg/Transfont (2026-12-13) image-to-image Trending: 2.0
-- yang520333/Flux3-image-klein-natural-facial-skin-texture-lora (2026-10-28) image-to-image Trending: 1.0
-- yiyanghkust/finbert-tone-chinese (2024-02-06) text-classification Trending: 1.0
-- zai-org/CogVideoX-5b (2024-08-17) text-to-video Trending: 3.0
-- zai-org/GLM-5 (2026-02-11) text-generation Trending: 2.0
-- zai-org/GLM-5.2 (2026-06-16) text-generation Trending: 4.0
-- zai-org/GLM-5.3 (2026-08-25) text-generation Trending: 43.0
-- zai-org/GLM-5.3-Flash (2026-08-25) image-text-to-text Trending: 23.0
-- ZeroDanmaku/live2d-model-maker (2026-05-13) text-to-image Trending: 1.0
+- Wan-AI/Wan2.2-TI2V-5B (2025-07-18) text-to-video Trending: 42.0
+- WarmBloodAban/Minimax_H3_LoRAs (2026-09-17) image-to-video Trending: 1.0
+- wasitaigeneratedcom/tropa-mini-ai-text-detector (2026-08-31) text-classification Trending: 3.0
+- wcde/Z-Image-Turbo-DeJPEG-Lora (2025-12-01) text-to-image Trending: 1.0
+- WepeNerd/Obscura_Remova (2026-05-01) image-to-video Trending: 1.0
+- WonseokJayJung/ZERA-Vision-LoRA (2026-12-13) text-to-image Trending: 3.0
+- Wuli-art/Qwen-Image-2512-Turbo-LoRA (2025-12-30) text-to-image Trending: 1.0
+- XiaomiMiMo/MiMo-V2.6-Flash-RL (2026-09-21) text-generation Trending: 4.0
+- XiaomiMiMo/MiMo-V2.6-Pro-RL (2026-09-21) text-generation Trending: 3.0
+- XLabs-AI/flux-RealismLora (2024-08-06) text-to-image Trending: 2.0
+- xocialize/spritesheet-FLUX.2-klein-4B-lora (2026-07-14) image-to-image Trending: 1.0
+- yangheng/deberta-v3-base-absa-v1.1 (2022-03-18) text-classification Trending: 1.0
+- yiyanghkust/finbert-esg (2022-05-12) text-classification Trending: 1.0
+- zai-org/CogVideoX-5b (2024-08-17) text-to-video Trending: 2.0
+- zai-org/GLM-4.7 (2025-12-22) text-generation Trending: 4.0
+- zai-org/GLM-4.7-Flash (2026-01-19) text-generation Trending: 4.0
+- zai-org/GLM-5 (2026-02-11) text-generation Trending: 1.0
+- zai-org/GLM-5.2 (2026-06-16) text-generation Trending: 1.0
+- zai-org/GLM-5.3 (2026-08-25) text-generation Trending: 28.0
+- zai-org/GLM-5.3-Flash (2026-08-25) image-text-to-text Trending: 17.0
+- zai-org/GLM-5.4 (2026-12-01) text-generation Trending: 815.0
 - ZhengmingYu/DMAD (2026-10-02) text-to-video Trending: 5.0
+- zjwfufu/SMD-MiniMax-H3-Ref2VA-4step (2026-10-07) image-to-video Trending: 1.0
 
 ## mistral
 
@@ -890,17 +931,21 @@ Snapshot of the models available on each provider as of 2026-12-20
 - voxtral-mini-realtime-latest (Voxtral Mini Transcribe Realtime): Context: 32768 (deprecated)
 - voxtral-mini-transcribe-3 (Voxtral Mini Transcribe 3.0): Context: 65536
 - voxtral-mini-transcribe-3-0 (Voxtral Mini Transcribe 3.0): Context: 65536
+- voxtral-mini-transcribe-3-1 (Voxtral Mini Transcribe 3.1): Context: 65536
 - voxtral-mini-transcribe-realtime-2602 (Voxtral Mini Transcribe Realtime): Context: 32768 (deprecated)
 - voxtral-mini-transcribe-realtime-3 (Voxtral Mini Transcribe Realtime 3.0): Context: 65536
 - voxtral-mini-transcribe-realtime-3-0 (Voxtral Mini Transcribe Realtime 3.0): Context: 65536
+- voxtral-mini-transcribe-realtime-3-1 (Voxtral Mini Transcribe Realtime 3.1): Context: 65536
 - voxtral-mini-tts-2603 (Voxtral Mini TTS): function/fine-tuning Context: 4096 (deprecated)
 - voxtral-mini-tts-3 (Voxtral Mini TTS 3.0): Context: 4096
 - voxtral-mini-tts-3-0 (Voxtral Mini TTS 3.0): Context: 4096
+- voxtral-mini-tts-3-1 (Voxtral Mini TTS 3.1): Context: 4096
 - voxtral-mini-tts-latest (Voxtral Mini TTS): function/fine-tuning Context: 4096 (deprecated)
 - voxtral-small-2507 (Voxtral Small Transcribe): chat/function Context: 32768
 - voxtral-small-latest (Voxtral Small Transcribe): chat/function Context: 32768
 - voxtral-small-transcribe-3 (Voxtral Small Transcribe 3.0): Context: 65536
 - voxtral-small-transcribe-3-0 (Voxtral Small Transcribe 3.0): Context: 65536
+- voxtral-small-transcribe-3-1 (Voxtral Small Transcribe 3.1): Context: 65536
 - zai-glm-5 (zai-glm-5-3): chat/function Context: 1048576
 - zai-glm-5-3-flash: chat/function/vision Context: 1048576
 - zai-glm-5-3: chat/function Context: 1048576
@@ -1013,8 +1058,8 @@ Snapshot of the models available on each provider as of 2026-12-20
 - aion-labs/aion-3.5 (2026-09-23): AionLabs: Aion 3.5 (text->text) Context: 262144/32768; in: 3.00$/Mt out: 6.00$/Mt
 - aion-labs/aion-3.5-mini (2026-09-23): AionLabs: Aion 3.5 Mini (text->text) Context: 262144/32768; in: 0.70$/Mt out: 1.40$/Mt
 - aion-labs/aion-rp-llama-3.1-8b (2025-02-04): AionLabs: Aion-RP 1.0 (8B) (text->text) Context: 32768/29491; in: 0.80$/Mt out: 1.60$/Mt
-- amazon/ergo-1.0 (2026-12-01): Amazon Ergo (text->text) Context: 1048576/131072; in: 0.78$/Mt out: 2.34$/Mt
-- amazon/ergo-1.0:batch (2026-12-01): Amazon Ergo (batch) (text->text) Context: 1048576/131072; in: 0.50$/Mt out: 1.50$/Mt
+- amazon/ergo-1.0 (2026-12-01): Amazon Ergo (text->text) Context: 1048576/131072; in: 1.00$/Mt out: 3.00$/Mt
+- amazon/ergo-1.0:batch (2026-12-01): Amazon Ergo (batch) (text->text) Context: 1048576/131072; in: 0.49$/Mt out: 1.47$/Mt
 - amazon/ergo-1.0:tee (2026-12-01): Amazon Ergo (TEE) (text->text) Context: 1048576/131072; in: 0.85$/Mt out: 2.65$/Mt
 - amazon/nova-2-lite-v1 (2025-12-02): Amazon: Nova 2 Lite (text+image+file+video->text) Context: 1000000/65535; in: 0.33$/Mt out: 2.75$/Mt
 - amazon/nova-lite-v1 (2024-12-05): Amazon: Nova Lite 1.0 (text+image->text) Context: 300000/5120; in: 0.06$/Mt out: 0.24$/Mt
@@ -1036,19 +1081,23 @@ Snapshot of the models available on each provider as of 2026-12-20
 - anthropic/claude-opus-5 (2026-07-24): Anthropic: Claude Opus 5 (text+image+file->text) Context: 1000000/128000; in: 5.00$/Mt out: 25.00$/Mt
 - anthropic/claude-opus-5.5 (2026-09-22): Anthropic: Claude Opus 5.5 (text+image+file->text) Context: 1000000/128000; in: 4.00$/Mt out: 20.00$/Mt
 - anthropic/claude-opus-5.5:batch (2026-09-22): Anthropic: Claude Opus 5.5 (batch) (text+image+file->text) Context: 1000000/128000; in: 2.00$/Mt out: 10.00$/Mt
+- anthropic/claude-opus-5.6 (2026-12-21): Anthropic: Claude Opus 5.6 (text+image+file->text) Context: 1000000/128000; in: 4.00$/Mt out: 20.00$/Mt
+- anthropic/claude-opus-5.6:batch (2026-12-21): Anthropic: Claude Opus 5.6 (batch) (text+image+file->text) Context: 1000000/128000; in: 2.00$/Mt out: 10.00$/Mt
 - anthropic/claude-opus-5:batch (2026-07-24): Anthropic: Claude Opus 5 (batch) (text+image+file->text) Context: 1000000/128000; in: 2.50$/Mt out: 12.50$/Mt
 - anthropic/claude-sonnet-4.5 (2025-09-29): Anthropic: Claude Sonnet 4.5 (text+image+file->text) Context: 1000000/64000; in: 3.00$/Mt out: 15.00$/Mt
 - anthropic/claude-sonnet-4.6 (2026-02-17): Anthropic: Claude Sonnet 4.6 (text+image+file->text) Context: 1000000/128000; in: 3.00$/Mt out: 15.00$/Mt
 - anthropic/claude-sonnet-5 (2026-06-30): Anthropic: Claude Sonnet 5 (text+image+file->text) Context: 1000000/128000; in: 2.00$/Mt out: 10.00$/Mt
 - anthropic/claude-sonnet-5.5 (2026-09-28): Anthropic: Claude Sonnet 5.5 (text+image+file->text) Context: 1000000/128000; in: 2.00$/Mt out: 10.00$/Mt
 - anthropic/claude-sonnet-5.5:batch (2026-09-28): Anthropic: Claude Sonnet 5.5 (batch) (text+image+file->text) Context: 1000000/128000; in: 1.00$/Mt out: 5.00$/Mt
+- anthropic/claude-sonnet-5.6 (2026-12-21): Anthropic: Claude Sonnet 5.6 (text+image+file->text) Context: 1000000/128000; in: 2.00$/Mt out: 10.00$/Mt
+- anthropic/claude-sonnet-5.6:batch (2026-12-21): Anthropic: Claude Sonnet 5.6 (batch) (text+image+file->text) Context: 1000000/128000; in: 1.00$/Mt out: 5.00$/Mt
 - baidu/ernie-5.5-flash-preview (2026-11-10): Baidu: ERNIE-5.5-Flash-Preview (text->text) Context: 1024000/921600; in: 0.28$/Mt out: 1.13$/Mt
 - baidu/ernie-light-dt-1.0-intl (2026-11-10): Baidu: ERNIE-Light-DT-1.0 (text->text) Context: 1024000/131072; in: 1.13$/Mt out: 3.94$/Mt
 - bytedance-seed/seed-2-1-turbo (2026-08-12): ByteDance Seed: Seed 2.1 Turbo (text+image+video->text) Context: 262144/235929; in: 0.50$/Mt out: 2.50$/Mt
 - bytedance-seed/seed-2.0-lite (2026-03-10): ByteDance Seed: Seed-2.0-Lite (text+image+video->text) Context: 262144/131072; in: 0.25$/Mt out: 2.00$/Mt
 - bytedance-seed/seed-2.0-mini (2026-02-26): ByteDance Seed: Seed-2.0-Mini (text+image+video->text) Context: 262144/131072; in: 0.10$/Mt out: 0.40$/Mt
 - bytedance/ui-tars-1.5-7b (2025-07-22): ByteDance: UI-TARS 7B (text+image->text) Context: 128000/2048; in: 0.10$/Mt out: 0.20$/Mt
-- cognitivecomputations/dolphin-mistral-24b-venice-edition (2025-07-09): Venice: Uncensored (text->text) Context: 128000/8192; in: 0.20$/Mt out: 0.90$/Mt
+- cognitivecomputations/dolphin-mistral-24b-venice-edition (2025-07-09): Venice: Uncensored (text->text) Context: 128000/8192; in: 0.10$/Mt out: 0.45$/Mt
 - cohere/command-a (2025-03-13): Cohere: Command A (text->text) Context: 256000/8192; in: 2.50$/Mt out: 10.00$/Mt
 - cohere/command-a-plus (2026-09-22): Cohere: Command A+ (text+image->text) Context: 192000/64000; in: 0.30$/Mt out: 1.50$/Mt
 - cohere/command-r-08-2024 (2024-08-30): Cohere: Command R (08-2024) (text->text) Context: 128000/4000; in: 0.15$/Mt out: 0.60$/Mt
@@ -1061,19 +1110,20 @@ Snapshot of the models available on each provider as of 2026-12-20
 - deepseek/deepseek-v3.1-terminus (2025-09-22): DeepSeek: DeepSeek V3.1 Terminus (text->text) Context: 163840/147456; in: 0.27$/Mt out: 1.00$/Mt
 - deepseek/deepseek-v3.2 (2025-12-01): DeepSeek: DeepSeek V3.2 (text->text) Context: 163840/147456; in: 0.26$/Mt out: 0.38$/Mt
 - deepseek/deepseek-v3.2-exp (2025-09-29): DeepSeek: DeepSeek V3.2 Exp (text->text) Context: 163840/147456; in: 0.27$/Mt out: 0.41$/Mt
+- deepseek/deepseek-v3.2:tee (2025-12-01): DeepSeek: DeepSeek V3.2 (TEE) (text->text) Context: 163840/65536; in: 0.26$/Mt out: 0.42$/Mt
 - deepseek/deepseek-v4-flash (2026-04-24): DeepSeek: DeepSeek V4 Flash 0423 (text->text) Context: 1048576/393216; in: 0.09$/Mt out: 0.18$/Mt
 - deepseek/deepseek-v4-flash-0731 (2026-07-31): DeepSeek: DeepSeek V4 Flash 0731 (text->text) Context: 1048576/384000; in: 0.06$/Mt out: 0.18$/Mt
 - deepseek/deepseek-v4-flash-0731:batch (2026-07-31): DeepSeek: DeepSeek V4 Flash 0731 (batch) (text->text) Context: 1048576/384000; in: 0.05$/Mt out: 0.14$/Mt
 - deepseek/deepseek-v4-flash-vision-exp (2026-08-21): DeepSeek: DeepSeek V4 Flash Vision Exp (text+image->text) Context: 1048576/262144; in: 0.22$/Mt out: 0.65$/Mt
-- deepseek/deepseek-v4-pro (2026-04-24): DeepSeek: DeepSeek V4 Pro 0423 (text->text) Context: 1048576/393216; in: 0.88$/Mt out: 1.51$/Mt
-- deepseek/deepseek-v4-pro-0813 (2026-08-12): DeepSeek: DeepSeek V4 Pro 0813 (text->text) Context: 1048576/393216; in: 0.55$/Mt out: 2.00$/Mt
-- deepseek/deepseek-v4.1-flash (2026-09-10): DeepSeek: DeepSeek V4.1 Flash (text+image->text) Context: 1048576/943718; in: 0.05$/Mt out: 0.48$/Mt
-- deepseek/deepseek-v4.1-flash-1017 (2026-10-17): DeepSeek: DeepSeek V4.1 Flash 1017 (text+image->text) Context: 1048576/393216; in: 0.10$/Mt out: 0.29$/Mt
+- deepseek/deepseek-v4-pro (2026-04-24): DeepSeek: DeepSeek V4 Pro 0423 (text->text) Context: 1048576/393216; in: 0.89$/Mt out: 1.51$/Mt
+- deepseek/deepseek-v4-pro-0813 (2026-08-12): DeepSeek: DeepSeek V4 Pro 0813 (text->text) Context: 1048576/393216; in: 1.32$/Mt out: 3.96$/Mt
+- deepseek/deepseek-v4.1-flash (2026-09-10): DeepSeek: DeepSeek V4.1 Flash (text+image->text) Context: 1048576/943718; in: 0.05$/Mt out: 0.24$/Mt
+- deepseek/deepseek-v4.1-flash-1017 (2026-10-17): DeepSeek: DeepSeek V4.1 Flash 1017 (text+image->text) Context: 1048576/943718; in: 0.04$/Mt out: 0.30$/Mt
 - deepseek/deepseek-v4.1-flash-1017:batch (2026-10-17): DeepSeek: DeepSeek V4.1 Flash 1017 (batch) (text+image->text) Context: 1048576/943718; in: 0.04$/Mt out: 0.15$/Mt
 - deepseek/deepseek-v4.1-flash-1017:tee (2026-10-17): DeepSeek: DeepSeek V4.1 Flash 1017 (TEE) (text+image->text) Context: 1048576/943718; in: 0.30$/Mt out: 1.20$/Mt
-- deepseek/deepseek-v4.1-flash-1214 (2026-12-14): DeepSeek: DeepSeek V4.1 Flash 1214 (text+image->text) Context: 1048576/943718; in: 0.03$/Mt out: 0.60$/Mt
-- deepseek/deepseek-v4.1-flash-1214:batch (2026-12-14): DeepSeek: DeepSeek V4.1 Flash 1214 (batch) (text+image->text) Context: 1048576/384000; in: 0.05$/Mt out: 0.15$/Mt
-- deepseek/deepseek-v4.1-flash-1214:tee (2026-12-14): DeepSeek: DeepSeek V4.1 Flash 1214 (TEE) (text+image->text) Context: 1048576/393216; in: 0.55$/Mt out: 1.40$/Mt
+- deepseek/deepseek-v4.1-flash-1214 (2026-12-14): DeepSeek: DeepSeek V4.1 Flash 1214 (text+image->text) Context: 1048576/943718; in: 0.02$/Mt out: 0.10$/Mt
+- deepseek/deepseek-v4.1-flash-1214:batch (2026-12-14): DeepSeek: DeepSeek V4.1 Flash 1214 (batch) (text+image->text) Context: 1048576/943718; in: 0.03$/Mt out: 0.15$/Mt
+- deepseek/deepseek-v4.1-flash-1214:tee (2026-12-14): DeepSeek: DeepSeek V4.1 Flash 1214 (TEE) (text+image->text) Context: 1048576/65536; in: 0.21$/Mt out: 1.10$/Mt
 - deepseek/deepseek-v4.1-flash:batch (2026-09-10): DeepSeek: DeepSeek V4.1 Flash (batch) (text+image->text) Context: 1048576/384000; in: 0.05$/Mt out: 0.15$/Mt
 - elorian/glimpse (2026-10-17): Elorian: Glimpse (text+image+video->text) Context: 262144/256000; in: 0.60$/Mt out: 3.00$/Mt
 - fireworks/ember-1 (2026-09-24): Fireworks: Ember-1 (text+image->text) Context: 1048576/943718; in: 3.00$/Mt out: 15.00$/Mt
@@ -1084,7 +1134,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - google/gemini-3-flash-preview:batch (2025-12-17): Google: Gemini 3 Flash Preview (batch) (text+image+file+audio+video->text) Context: 1048576/65536; in: 0.25$/Mt out: 1.50$/Mt
 - google/gemini-3-pro-image (2026-06-18): Google: Nano Banana Pro (Gemini 3 Pro Image) (text+image->text+image) Context: 131072/32768; in: 2.00$/Mt out: 12.00$/Mt
 - google/gemini-3-pro-image-preview (2025-11-20): Google: Nano Banana Pro (Gemini 3 Pro Image Preview) (text+image->text+image) Context: 65536/32768; in: 2.00$/Mt out: 12.00$/Mt
-- google/gemini-3.1-flash-image (2026-06-18): Google: Nano Banana 2 (Gemini 3.1 Flash Image) (text+image->text+image) Context: 131072/32768; in: 0.50$/Mt out: 3.00$/Mt
+- google/gemini-3.1-flash-image (2026-06-18): Google: Nano Banana 2 (Gemini 3.1 Flash Image) (text+image->text+image) Context: 131072/58982; in: 0.50$/Mt out: 3.00$/Mt
 - google/gemini-3.1-flash-image-preview (2026-02-26): Google: Nano Banana 2 (Gemini 3.1 Flash Image Preview) (text+image->text+image) Context: 65536/58982; in: 0.50$/Mt out: 3.00$/Mt
 - google/gemini-3.1-flash-lite (2026-05-07): Google: Gemini 3.1 Flash Lite (text+image+file+audio+video->text) Context: 1048576/65536; in: 0.25$/Mt out: 1.50$/Mt
 - google/gemini-3.1-flash-lite-image (2026-06-30): Google: Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image) (text+image->text+image) Context: 65536/58982; in: 0.25$/Mt out: 1.50$/Mt
@@ -1117,6 +1167,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - google/gemini-nano-banana-2.1 (2026-10-06): Google: Nano Banana 2.1 (text+image->text+image) Context: 65536/58982; in: 1.50$/Mt out: 7.50$/Mt
 - google/gemini-nano-banana-2.1:batch (2026-10-06): Google: Nano Banana 2.1 (batch) (text+image->text+image) Context: 65536/58982; in: 0.75$/Mt out: 3.75$/Mt
 - google/gemini-nano-banana-3 (2026-12-08): Google: Nano Banana 3 (text+image->text+image) Context: 131072/65536; in: 1.50$/Mt out: 7.50$/Mt
+- google/gemini-nano-banana-3:batch (2026-12-08): Google: Nano Banana 3 (batch) (text+image->text+image) Context: 131072/65536; in: 0.75$/Mt out: 3.75$/Mt
 - google/gemini-omni-1.1-flash (2026-11-04): Google: Gemini Omni 1.1 Flash (text+image+video->text+video) Context: 131072/65536; in: 1.50$/Mt out: 9.00$/Mt
 - google/gemini-omni-1.2-flash (2026-11-05): Google: Gemini Omni 1.2 Flash (text+image+video->text+video) Context: 131072/65536; in: 1.50$/Mt out: 9.00$/Mt
 - google/gemma-2-27b-it (2024-07-13): Google: Gemma 2 27B (text->text) Context: 8192/2048; in: 0.65$/Mt out: 0.65$/Mt
@@ -1134,20 +1185,19 @@ Snapshot of the models available on each provider as of 2026-12-20
 - google/lyria-4 (2026-12-15): Google: Lyria 4 (text+audio->text+audio) Context: 1048576/65536; in: 0.00$/Mt out: 0.00$/Mt
 - gryphe/mythomax-l2-13b (2023-07-02): MythoMax 13B (text->text) Context: 4096/3686; in: 0.08$/Mt out: 0.11$/Mt
 - ibm-granite/granite-4.2-8b (2026-08-31): IBM: Granite 4.2 8B (text->text) Context: 131072/117964; in: 0.06$/Mt out: 0.15$/Mt
-- inclusionai/ling-3.0-flash (2026-07-23): inclusionAI: Ling 3.0 Flash (text->text) Context: 262144/32768; in: 0.02$/Mt out: 0.06$/Mt
 - inclusionai/ling-3.1-flash (2026-10-02): inclusionAI: Ling 3.1 Flash (text->text) Context: 1048576/262144; in: 0.07$/Mt out: 0.22$/Mt
 - inclusionai/ling-3.2-air (2026-11-25): inclusionAI: Ling 3.2 Air (text+image->text) Context: 262144/32768; in: 0.50$/Mt out: 1.00$/Mt
 - inclusionai/ling-3.2-flash (2026-11-13): inclusionAI: Ling 3.2 Flash (text+image->text) Context: 262144/235929; in: 0.30$/Mt out: 0.90$/Mt
 - inclusionai/lingsante-3.1-air-vl (2026-11-26): inclusionAI: LingSante 3.1 Air VL (text+image->text) Context: 131072/32768; in: 0.12$/Mt out: 0.36$/Mt
 - inference-net/schematron-v2-small (2026-09-12): Inference.net: Schematron V2 Small (text->text) Context: 128000/8192; in: 0.05$/Mt out: 0.23$/Mt
 - inference-net/schematron-v2-turbo (2026-09-12): Inference.net: Schematron V2 Turbo (text->text) Context: 128000/8192; in: 0.03$/Mt out: 0.15$/Mt
-- juice/juice-1 (2026-12-15): MagicPath: Juice 1 (text+image->text) Context: 32000/28800; in: 3.20$/Mt out: 17.60$/Mt
+- juice/juice-1 (2026-12-15): MagicPath: Juice 1 (text+image->text) Context: 32000/28800; in: 4.00$/Mt out: 22.00$/Mt
 - kt/midm-k-3.0-pro (2026-11-05): KT: Mi:dm K 3.0 Pro (text->text) Context: 261795/235615; in: 0.20$/Mt out: 0.80$/Mt
 - liquid/lfm-2.5-24b-a2b (2026-10-13): LiquidAI: LFM2.5-24B-A2B (text->text) Context: 128000/8192; in: 0.05$/Mt out: 0.70$/Mt
 - liquid/lfm-3-1.7b (2026-11-06): LiquidAI: LFM3-1.7B (text->text) Context: 262144/8192; in: 0.08$/Mt out: 0.20$/Mt
 - liquid/lfm-3-1.7b:free (2026-11-06): LiquidAI: LFM3-1.7B (free) (text->text) Context: 262144/8192; in: 0.00$/Mt out: 0.00$/Mt
 - meta-llama/llama-3.1-70b-instruct (2024-07-23): Meta: Llama 3.1 70B Instruct (text->text) Context: 131072/8192; in: 0.72$/Mt out: 0.72$/Mt
-- meta-llama/llama-3.1-8b-instruct (2024-07-23): Meta: Llama 3.1 8B Instruct (text->text) Context: 131072/117964; in: 0.05$/Mt out: 0.08$/Mt
+- meta-llama/llama-3.1-8b-instruct (2024-07-23): Meta: Llama 3.1 8B Instruct (text->text) Context: 131072/16384; in: 0.02$/Mt out: 0.04$/Mt
 - meta-llama/llama-3.2-3b-instruct (2024-09-25): Meta: Llama 3.2 3B Instruct (text->text) Context: 131072/117964; in: 0.05$/Mt out: 0.33$/Mt
 - meta-llama/llama-3.3-70b-instruct (2024-12-06): Meta: Llama 3.3 70B Instruct (text->text) Context: 131072/32768; in: 0.59$/Mt out: 0.79$/Mt
 - meta-llama/llama-4-maverick (2025-04-05): Meta: Llama 4 Maverick (text+image->text) Context: 524288/32768; in: 0.35$/Mt out: 1.00$/Mt
@@ -1161,7 +1211,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - meta/muse-spark-1.1 (2026-07-16): Meta: Muse Spark 1.1 (text+image+file+video->text) Context: 1048576/943718; in: 1.25$/Mt out: 4.25$/Mt
 - meta/muse-spark-1.2 (2026-08-05): Meta: Muse Spark 1.2 (text+image+file+video->text) Context: 1048576/943718; in: 1.25$/Mt out: 4.25$/Mt
 - meta/muse-spark-1.3 (2026-09-02): Meta: Muse Spark 1.3 (text+image+file+video->text) Context: 1048576/943718; in: 1.25$/Mt out: 4.25$/Mt
-- meta/muse-spark-open (2026-10-15): Meta: Muse Spark Open (text+image+file+audio+video->text) Context: 1048576/943718; in: 1.25$/Mt out: 4.25$/Mt
+- meta/muse-spark-open (2026-10-15): Meta: Muse Spark Open (text+image+file+audio+video->text) Context: 1048576/262144; in: 1.25$/Mt out: 4.25$/Mt
 - meta/muse-wonder (2026-10-12): Meta: Muse Wonder (text+image+file+audio+video->text) Context: 1048576/943718; in: 4.00$/Mt out: 20.00$/Mt
 - microsoft/phi-4 (2025-01-10): Microsoft: Phi 4 (text->text) Context: 16384/14745; in: 0.07$/Mt out: 0.14$/Mt
 - minimax/minimax-m2.5 (2026-02-12): MiniMax: MiniMax M2.5 (text->text) Context: 65536/58982; in: 0.30$/Mt out: 1.20$/Mt
@@ -1184,6 +1234,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - mistralai/mistral-medium-3-5 (2026-04-30): Mistral: Mistral Medium 3.5 (text+image+file->text) Context: 262144/209715; in: 1.50$/Mt out: 7.50$/Mt
 - mistralai/mistral-medium-3-5:batch (2026-04-30): Mistral: Mistral Medium 3.5 (batch) (text+image+file->text) Context: 262144/209715; in: 0.75$/Mt out: 3.75$/Mt
 - mistralai/mistral-nemo (2024-07-19): Mistral: Mistral Nemo (text->text) Context: 131072/16384; in: 0.03$/Mt out: 0.03$/Mt
+- mistralai/mistral-nemo:tee (2024-07-19): Mistral: Mistral Nemo (TEE) (text->text) Context: 131072/65536; in: 0.03$/Mt out: 0.03$/Mt
 - mistralai/mistral-small-24b-instruct-2501 (2025-01-30): Mistral: Mistral Small 3 (text->text) Context: 32768/16384; in: 0.05$/Mt out: 0.08$/Mt
 - mistralai/mistral-small-2603 (2026-03-16): Mistral: Mistral Small 4 (text+image->text) Context: 262144/209715; in: 0.15$/Mt out: 0.60$/Mt
 - mistralai/mistral-small-2603:batch (2026-03-16): Mistral: Mistral Small 4 (batch) (text+image->text) Context: 262144/209715; in: 0.07$/Mt out: 0.30$/Mt
@@ -1191,26 +1242,25 @@ Snapshot of the models available on each provider as of 2026-12-20
 - mistralai/mistral-small-3.2-24b-instruct (2025-06-20): Mistral: Mistral Small 3.2 24B (text+image->text) Context: 131072/16384; in: 0.07$/Mt out: 0.20$/Mt
 - mistralai/pixtral-large-2502 (2026-11-20): Mistral: Pixtral Large 2502 (text+image->text) Context: 128000/102400; in: 2.00$/Mt out: 6.00$/Mt
 - mistralai/voxtral-small-24b-2507 (2025-10-30): Mistral: Voxtral Small 24B 2507 (text+file+audio->text) Context: 32768/26214; in: 0.10$/Mt out: 0.30$/Mt
-- moonshotai/kimi-k2.5 (2026-01-27): MoonshotAI: Kimi K2.5 (text+image->text) Context: 262144/131072; in: 0.60$/Mt out: 3.00$/Mt
+- moonshotai/kimi-k2.5 (2026-01-27): MoonshotAI: Kimi K2.5 (text+image->text) Context: 262144/235929; in: 0.60$/Mt out: 3.00$/Mt
 - moonshotai/kimi-k2.6 (2026-04-20): MoonshotAI: Kimi K2.6 (text+image->text) Context: 262144/235929; in: 0.65$/Mt out: 3.41$/Mt
 - moonshotai/kimi-k2.7-code (2026-06-12): MoonshotAI: Kimi K2.7 Code (text+image->text) Context: 262144/235929; in: 0.63$/Mt out: 3.50$/Mt
 - moonshotai/kimi-k3 (2026-07-16): MoonshotAI: Kimi K3 (text+image+video->text) Context: 1048576/943718; in: 0.19$/Mt out: 15.90$/Mt
-- moonshotai/kimi-k3.1-pro (2026-10-23): MoonshotAI: Kimi K3.1 Pro (text+image+video->text) Context: 1048576/693000; in: 0.21$/Mt out: 8.10$/Mt
+- moonshotai/kimi-k3.1-pro (2026-10-23): MoonshotAI: Kimi K3.1 Pro (text+image+video->text) Context: 1048576/943718; in: 0.30$/Mt out: 8.00$/Mt
 - moonshotai/kimi-k3.1-pro:batch (2026-10-23): MoonshotAI: Kimi K3.1 Pro (batch) (text+image+video->text) Context: 1048576/943718; in: 0.37$/Mt out: 5.58$/Mt
+- moonshotai/kimi-k3.1-pro:tee (2026-10-23): MoonshotAI: Kimi K3.1 Pro (TEE) (text+image+video->text) Context: 1048576/65535; in: 2.00$/Mt out: 10.00$/Mt
+- moonshotai/kimi-k3.2-flash (2026-12-25): MoonshotAI: Kimi K3.2 Flash (text+image+video->text) Context: 1048576/943718; in: 0.30$/Mt out: 1.20$/Mt
 - moonshotai/kimi-k3:batch (2026-07-16): MoonshotAI: Kimi K3 (batch) (text+image+video->text) Context: 1048576/16384; in: 2.28$/Mt out: 11.40$/Mt
-- moonshotai/kimi-k3:tee (2026-07-16): MoonshotAI: Kimi K3 (TEE) (text+image+video->text) Context: 1048576/65535; in: 1.85$/Mt out: 9.50$/Mt
 - morph/morph-v3-fast (2025-07-07): Morph: Morph V3 Fast (text->text) Context: 262144/131072; in: 0.80$/Mt out: 1.20$/Mt
 - morph/morph-v3-large (2025-07-07): Morph: Morph V3 Large (text->text) Context: 262144/131072; in: 0.90$/Mt out: 1.90$/Mt
 - morph/morph-v3-large:batch (2025-07-07): Morph: Morph V3 Large (batch) (text->text) Context: 262144/131072; in: 0.45$/Mt out: 0.95$/Mt
 - motif-technologies/motif-3 (2026-11-02): Motif Technologies: Motif 3 (text->text) Context: 262144/235929; in: 0.30$/Mt out: 1.20$/Mt
 - nex-agi/nex-ic (2026-12-17): Nex AGI: Nex-IC (text+image->text) Context: 262144/235929; in: 0.60$/Mt out: 2.40$/Mt
-- nousresearch/hermes-4-405b (2025-08-26): Nous: Hermes 4 405B (text->text) Context: 131072/117964; in: 1.00$/Mt out: 3.00$/Mt
-- nvidia/nemotron-3-nano-30b-a3b (2025-12-14): NVIDIA: Nemotron 3 Nano 30B A3B (text->text) Context: 262144/235929; in: 0.06$/Mt out: 0.24$/Mt
 - nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free (2026-04-28): NVIDIA: Nemotron 3 Nano Omni (free) (text+image+audio+video->text) Context: 256000/65536; in: 0.00$/Mt out: 0.00$/Mt
 - nvidia/nemotron-3-super-120b-a12b (2026-03-11): NVIDIA: Nemotron 3 Super (text->text) Context: 262144/16384; in: 0.07$/Mt out: 0.40$/Mt
 - nvidia/nemotron-3-ultra-550b-a55b (2026-06-04): NVIDIA: Nemotron 3 Ultra (text->text) Context: 262144/235929; in: 0.30$/Mt out: 1.20$/Mt
 - nvidia/nemotron-3-ultra-550b-a55b:free (2026-06-04): NVIDIA: Nemotron 3 Ultra (free) (text->text) Context: 1000000/65536; in: 0.00$/Mt out: 0.00$/Mt
-- nvidia/nemotron-3.5-lightning (2026-08-11): NVIDIA: Nemotron 3.5 Lightning (text->text) Context: 262144/65536; in: 0.02$/Mt out: 0.10$/Mt
+- nvidia/nemotron-3.5-lightning (2026-08-11): NVIDIA: Nemotron 3.5 Lightning (text->text) Context: 262144/235929; in: 0.02$/Mt out: 0.10$/Mt
 - nvidia/nemotron-3.5-lightning:free (2026-08-11): NVIDIA: Nemotron 3.5 Lightning (free) (text->text) Context: 1000000/65536; in: 0.00$/Mt out: 0.00$/Mt
 - nvidia/nemotron-3.5-super-vl (2026-10-15): NVIDIA: Nemotron 3.5 Super VL (text+image+video->text) Context: 1048576/943718; in: 0.15$/Mt out: 0.47$/Mt
 - nvidia/nemotron-3.5-super-vl:free (2026-10-15): NVIDIA: Nemotron 3.5 Super VL (free) (text+image+video->text) Context: 1000000/131072; in: 0.00$/Mt out: 0.00$/Mt
@@ -1287,8 +1337,9 @@ Snapshot of the models available on each provider as of 2026-12-20
 - openai/gpt-audio (2026-01-19): OpenAI: GPT Audio (text+audio->text+audio) Context: 128000/16384; in: 2.50$/Mt out: 10.00$/Mt
 - openai/gpt-audio-mini (2026-01-19): OpenAI: GPT Audio Mini (text+audio->text+audio) Context: 128000/16384; in: 0.60$/Mt out: 2.40$/Mt
 - openai/gpt-chat-latest (2026-05-05): OpenAI: GPT Chat Latest (text+image+file->text) Context: 400000/128000; in: 5.00$/Mt out: 30.00$/Mt
-- openai/gpt-oss-120b (2025-08-05): OpenAI: gpt-oss-120b (text->text) Context: 131072/117964; in: 0.04$/Mt out: 0.17$/Mt
+- openai/gpt-oss-120b (2025-08-05): OpenAI: gpt-oss-120b (text->text) Context: 131072/117964; in: 0.09$/Mt out: 0.36$/Mt
 - openai/gpt-oss-120b:batch (2025-08-05): OpenAI: gpt-oss-120b (batch) (text->text) Context: 131072/117964; in: 0.03$/Mt out: 0.14$/Mt
+- openai/gpt-oss-120b:tee (2025-08-05): OpenAI: gpt-oss-120b (TEE) (text->text) Context: 131072/65536; in: 0.09$/Mt out: 0.36$/Mt
 - openai/gpt-oss-20b (2025-08-05): OpenAI: gpt-oss-20b (text->text) Context: 131072/117964; in: 0.03$/Mt out: 0.13$/Mt
 - openai/gpt-oss-20b:batch (2025-08-05): OpenAI: gpt-oss-20b (batch) (text->text) Context: 131072/117964; in: 0.02$/Mt out: 0.11$/Mt
 - openai/gpt-oss-safeguard-20b (2025-10-29): OpenAI: gpt-oss-safeguard-20b (text->text) Context: 131072/65536; in: 0.17$/Mt out: 0.36$/Mt
@@ -1299,6 +1350,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - openrouter/fusion (2026-06-13): OpenRouter: Fusion (text->text) Context: 1000000; in: -1000000.00$/Mt out: -1000000.00$/Mt
 - openrouter/pareto-code (2026-04-21): Pareto Code Router (text->text) Context: 2000000; in: -1000000.00$/Mt out: -1000000.00$/Mt
 - particle-ai/particle-1 (2026-10-28): Particle AI: Particle-1 (text+image->text) Context: 1048576/943718; in: 0.07$/Mt out: 0.50$/Mt
+- particle-ai/particle-1:free (2026-10-28): Particle AI: Particle-1 (free) (text+image->text) Context: 1048576/943718; in: 0.00$/Mt out: 0.00$/Mt
 - perceptron/perceptron-mk1 (2026-05-12): Perceptron: Perceptron Mk1 (text+image+video->text) Context: 32768/8192; in: 0.15$/Mt out: 1.50$/Mt
 - perceptron/perceptron-mk1.5 (2026-09-25): Perceptron: Perceptron Mk1.5 (text+image+audio+video->text) Context: 36864/8192; in: 0.15$/Mt out: 1.50$/Mt
 - perplexity/sonar (2025-01-27): Perplexity: Sonar (text+image->text) Context: 127072/114364; in: 1.00$/Mt out: 1.00$/Mt
@@ -1315,23 +1367,26 @@ Snapshot of the models available on each provider as of 2026-12-20
 - qwen/qwen-plus (2025-02-01): Qwen: Qwen-Plus (text->text) Context: 1000000/32768; in: 0.26$/Mt out: 0.78$/Mt
 - qwen/qwen2.5-vl-72b-instruct (2025-02-01): Qwen: Qwen2.5 VL 72B Instruct (text+image->text) Context: 128000/115200; in: 0.80$/Mt out: 1.00$/Mt
 - qwen/qwen3-14b (2025-04-28): Qwen: Qwen3 14B (text->text) Context: 40960/16384; in: 0.12$/Mt out: 0.24$/Mt
-- qwen/qwen3-235b-a22b-2507 (2025-07-21): Qwen: Qwen3 235B A22B Instruct 2507 (text->text) Context: 262144/16384; in: 0.09$/Mt out: 0.55$/Mt
+- qwen/qwen3-235b-a22b-2507 (2025-07-21): Qwen: Qwen3 235B A22B Instruct 2507 (text->text) Context: 262144/235929; in: 0.14$/Mt out: 0.80$/Mt
 - qwen/qwen3-30b-a3b (2025-04-28): Qwen: Qwen3 30B A3B (text->text) Context: 40960/16384; in: 0.12$/Mt out: 0.50$/Mt
-- qwen/qwen3-30b-a3b-instruct-2507 (2025-07-29): Qwen: Qwen3 30B A3B Instruct 2507 (text->text) Context: 262144/235929; in: 0.10$/Mt out: 0.30$/Mt
+- qwen/qwen3-30b-a3b-instruct-2507 (2025-07-29): Qwen: Qwen3 30B A3B Instruct 2507 (text->text) Context: 262144/235929; in: 0.09$/Mt out: 0.30$/Mt
+- qwen/qwen3-30b-a3b-instruct-2507:tee (2025-07-29): Qwen: Qwen3 30B A3B Instruct 2507 (TEE) (text->text) Context: 262144/65536; in: 0.10$/Mt out: 0.32$/Mt
 - qwen/qwen3-32b (2025-04-28): Qwen: Qwen3 32B (text->text) Context: 131072/16384; in: 0.08$/Mt out: 0.28$/Mt
 - qwen/qwen3-coder (2025-07-23): Qwen: Qwen3 Coder 480B A35B (text->text) Context: 262144/65536; in: 0.30$/Mt out: 1.00$/Mt
 - qwen/qwen3-coder-30b-a3b-instruct (2025-07-31): Qwen: Qwen3 Coder 30B A3B Instruct (text->text) Context: 262144/235929; in: 0.15$/Mt out: 0.60$/Mt
 - qwen/qwen3-coder-flash (2025-09-17): Qwen: Qwen3 Coder Flash (text->text) Context: 1000000/65536; in: 0.20$/Mt out: 0.97$/Mt
 - qwen/qwen3-coder-next (2026-02-04): Qwen: Qwen3 Coder Next (text->text) Context: 262144/235929; in: 0.12$/Mt out: 0.80$/Mt
-- qwen/qwen3-next-80b-a3b-instruct (2025-09-11): Qwen: Qwen3 Next 80B A3B Instruct (text->text) Context: 262144/235929; in: 0.10$/Mt out: 1.10$/Mt
+- qwen/qwen3-coder-next:tee (2026-02-04): Qwen: Qwen3 Coder Next (TEE) (text->text) Context: 262144/65536; in: 0.11$/Mt out: 0.80$/Mt
+- qwen/qwen3-next-80b-a3b-instruct (2025-09-11): Qwen: Qwen3 Next 80B A3B Instruct (text->text) Context: 262144/16384; in: 0.09$/Mt out: 1.10$/Mt
 - qwen/qwen3-vl-235b-a22b-instruct (2025-09-23): Qwen: Qwen3 VL 235B A22B Instruct (text+image->text) Context: 262144/235929; in: 0.21$/Mt out: 1.90$/Mt
 - qwen/qwen3-vl-30b-a3b-instruct (2025-10-06): Qwen: Qwen3 VL 30B A3B Instruct (text+image->text) Context: 262144/16384; in: 0.15$/Mt out: 0.60$/Mt
+- qwen/qwen3-vl-30b-a3b-instruct:tee (2025-10-06): Qwen: Qwen3 VL 30B A3B Instruct (TEE) (text+image->text) Context: 262144/16384; in: 0.17$/Mt out: 0.65$/Mt
 - qwen/qwen3-vl-8b-instruct (2025-10-14): Qwen: Qwen3 VL 8B Instruct (text+image->text) Context: 262144/235929; in: 0.25$/Mt out: 0.75$/Mt
 - qwen/qwen3.5-122b-a10b (2026-02-25): Qwen: Qwen3.5-122B-A10B (text+image+video->text) Context: 262144/65536; in: 0.26$/Mt out: 2.08$/Mt 🥈
 - qwen/qwen3.5-27b (2026-02-25): Qwen: Qwen3.5-27B (text+image+video->text) Context: 262144/81920; in: 0.26$/Mt out: 2.60$/Mt
 - qwen/qwen3.5-27b:tee (2026-02-25): Qwen: Qwen3.5-27B (TEE) (text+image+video->text) Context: 262144/235929; in: 0.22$/Mt out: 1.88$/Mt
-- qwen/qwen3.5-35b-a3b (2026-02-25): Qwen: Qwen3.5-35B-A3B (text+image+video->text) Context: 262144/235929; in: 0.15$/Mt out: 1.00$/Mt 🥉
-- qwen/qwen3.5-397b-a17b (2026-02-16): Qwen: Qwen3.5 397B A17B (text+image+video->text) Context: 262144/81920; in: 0.45$/Mt out: 3.00$/Mt 🥇
+- qwen/qwen3.5-35b-a3b (2026-02-25): Qwen: Qwen3.5-35B-A3B (text+image+video->text) Context: 262144/81920; in: 0.14$/Mt out: 1.00$/Mt 🥉
+- qwen/qwen3.5-397b-a17b (2026-02-16): Qwen: Qwen3.5 397B A17B (text+image+video->text) Context: 262144/235929; in: 0.50$/Mt out: 3.60$/Mt 🥇
 - qwen/qwen3.5-9b (2026-03-10): Qwen: Qwen3.5-9B (text+image+video->text) Context: 262144/40960; in: 0.08$/Mt out: 0.12$/Mt
 - qwen/qwen3.5-flash-02-23 (2026-02-25): Qwen: Qwen3.5-Flash (text+image+video->text) Context: 1000000/65536; in: 0.07$/Mt out: 0.26$/Mt
 - qwen/qwen3.5-plus-02-15 (2026-02-16): Qwen: Qwen3.5 Plus 2026-02-15 (text+image+video->text) Context: 1000000/65536; in: 0.26$/Mt out: 1.56$/Mt
@@ -1341,14 +1396,14 @@ Snapshot of the models available on each provider as of 2026-12-20
 - qwen/qwen3.6-35b-a3b (2026-04-27): Qwen: Qwen3.6 35B A3B (text+image+video->text) Context: 262144/65536; in: 0.12$/Mt out: 0.90$/Mt
 - qwen/qwen3.6-flash (2026-04-27): Qwen: Qwen3.6 Flash (text+image+video->text) Context: 1000000/65536; in: 0.19$/Mt out: 1.12$/Mt
 - qwen/qwen3.6-plus (2026-04-02): Qwen: Qwen3.6 Plus (text+image+video->text) Context: 1000000/65536; in: 0.33$/Mt out: 1.95$/Mt
-- qwen/qwen3.7-flash (2026-07-27): Qwen: Qwen3.7 Flash (text+image+video->text) Context: 1000000/65536; in: 0.03$/Mt out: 0.13$/Mt
+- qwen/qwen3.7-flash (2026-07-27): Qwen: Qwen3.7 Flash (text+image+video->text) Context: 1000000/131072; in: 0.03$/Mt out: 0.13$/Mt
 - qwen/qwen3.7-max (2026-05-21): Qwen: Qwen3.7 Max (text->text) Context: 1000000/131072; in: 1.48$/Mt out: 4.42$/Mt
 - qwen/qwen3.7-plus (2026-06-03): Qwen: Qwen3.7 Plus (text+image->text) Context: 1000000/131072; in: 0.32$/Mt out: 1.28$/Mt
 - qwen/qwen3.7-plus:batch (2026-06-03): Qwen: Qwen3.7 Plus (batch) (text+image->text) Context: 262144/131072; in: 0.23$/Mt out: 0.92$/Mt
 - qwen/qwen3.8-2.4t-a95b (2026-08-12): Qwen: Qwen3.8 2.4T A95B (text->text) Context: 1000000/900000; in: 2.00$/Mt out: 6.00$/Mt
-- qwen/qwen3.8-27b (2026-08-14): Qwen: Qwen3.8 27B (text+image+video->text) Context: 1024000/235929; in: 0.06$/Mt out: 1.96$/Mt
+- qwen/qwen3.8-27b (2026-08-14): Qwen: Qwen3.8 27B (text+image+video->text) Context: 1024000/131072; in: 0.04$/Mt out: 1.50$/Mt
 - qwen/qwen3.8-27b:batch (2026-08-14): Qwen: Qwen3.8 27B (batch) (text+image+video->text) Context: 262144/235929; in: 0.16$/Mt out: 2.00$/Mt
-- qwen/qwen3.8-27b:tee (2026-08-14): Qwen: Qwen3.8 27B (TEE) (text+image+video->text) Context: 262144/65536; in: 0.07$/Mt out: 1.56$/Mt
+- qwen/qwen3.8-27b:tee (2026-08-14): Qwen: Qwen3.8 27B (TEE) (text+image+video->text) Context: 262144/235929; in: 0.04$/Mt out: 1.25$/Mt
 - qwen/qwen3.8-flash (2026-08-26): Qwen: Qwen3.8 Flash (text+image+video->text) Context: 1000000/131072; in: 0.15$/Mt out: 0.47$/Mt
 - qwen/qwen3.8-max-0902 (2026-09-03): Qwen: Qwen3.8 Max (0902) (text+image+video->text) Context: 1000000/131072; in: 2.00$/Mt out: 6.00$/Mt
 - qwen/qwen3.8-max-0902:batch (2026-09-03): Qwen: Qwen3.8 Max (0902) (batch) (text+image+video->text) Context: 262144/131072; in: 1.15$/Mt out: 3.45$/Mt
@@ -1372,15 +1427,18 @@ Snapshot of the models available on each provider as of 2026-12-20
 - sao10k/l3-lunaris-8b (2024-08-13): Sao10K: Llama 3 8B Lunaris (text->text) Context: 8192/7372; in: 0.04$/Mt out: 0.05$/Mt
 - scaledown/extract (2026-10-13): ScaleDown: Extract (text+image+file->text) Context: 1000000/900000; in: 0.04$/Mt out: 0.00$/Mt
 - scaledown/summarize (2026-10-13): ScaleDown: Summarize (text+image+file->text) Context: 1000000/4000; in: 0.04$/Mt out: 0.00$/Mt
-- scaledown/toolcall-fast:free (2026-12-15): ScaleDown: Toolcall Fast (free) (text->text) Context: 100000/90000; in: 0.00$/Mt out: 0.00$/Mt
+- scaledown/toolcall-fast (2026-12-15): ScaleDown: Toolcall Fast (text->text) Context: 100000/90000; in: 0.04$/Mt out: 0.00$/Mt
 - scaledown/toolcall:free (2026-12-01): ScaleDown: Toolcall (free) (text->text) Context: 1000000/900000; in: 0.00$/Mt out: 0.00$/Mt
 - stepfun/step-3.7-flash (2026-05-28): StepFun: Step 3.7 Flash (text+image+video->text) Context: 256000/230400; in: 0.20$/Mt out: 1.15$/Mt
 - stepfun/step-5 (2026-11-30): StepFun: Step 5 (text+image+video->text) Context: 1048576/64000; in: 1.00$/Mt out: 2.70$/Mt
+- subquadratic/subq-savant-1.5 (2026-12-21): Subquadratic: SubQ Savant 1.5 (text+image+file->text) Context: 4194304/32768; in: 0.05$/Mt out: 0.25$/Mt
 - tencent/hy-mt2-1.8b (2026-08-20): Tencent: Hy-MT2-1.8B (text->text) Context: 8192/4096; in: 0.04$/Mt out: 0.18$/Mt
 - tencent/hy-mt2-30b-a3b (2026-08-20): Tencent: Hy-MT2-30B-A3B (text->text) Context: 8192/4096; in: 0.07$/Mt out: 0.29$/Mt
 - tencent/hy-mt2-7b (2026-08-19): Tencent: Hy-MT2-7B (text->text) Context: 8192/4096; in: 0.07$/Mt out: 0.29$/Mt
 - tencent/hy4 (2026-11-04): Tencent: Hy4 (text+image->text) Context: 1048576/65536; in: 0.42$/Mt out: 1.25$/Mt
-- tencent/hy4-flash (2026-11-16): Tencent: Hy4 flash (text+image->text) Context: 1048576/65536; in: 0.07$/Mt out: 0.28$/Mt
+- tencent/hy4-flash (2026-11-16): Tencent: Hy4 flash (text+image->text) Context: 1048576/471859; in: 0.04$/Mt out: 0.14$/Mt
+- tencent/hy4.1-flash (2026-12-24): Tencent: Hy4.1 flash (text+image->text) Context: 1048576/65536; in: 0.04$/Mt out: 0.14$/Mt
+- tencent/hy4.1-flash:tee (2026-12-24): Tencent: Hy4.1 flash (TEE) (text+image->text) Context: 1048576/65536; in: 0.15$/Mt out: 0.60$/Mt
 - thedrummer/cydonia-24b-v4.1 (2025-09-27): TheDrummer: Cydonia 24B V4.1 (text->text) Context: 131072/117964; in: 0.30$/Mt out: 0.50$/Mt
 - thedrummer/skyfall-36b-v2 (2025-03-10): TheDrummer: Skyfall 36B V2 (text->text) Context: 32768/29491; in: 0.55$/Mt out: 0.80$/Mt
 - thedrummer/unslopnemo-12b (2024-11-08): TheDrummer: UnslopNemo 12B (text->text) Context: 1024000/819200; in: 0.40$/Mt out: 0.40$/Mt
@@ -1388,7 +1446,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - thinkingmachines/inkling-2-mini (2026-11-21): Thinking Machines: Inkling 2 Mini (text+image->text) Context: 1048576/65536; in: 0.02$/Mt out: 0.10$/Mt
 - thinkingmachines/inkling-2-mini:tee (2026-11-21): Thinking Machines: Inkling 2 Mini (TEE) (text+image->text) Context: 262144/65536; in: 0.06$/Mt out: 0.24$/Mt
 - thinkingmachines/inkling-2-small (2026-11-09): Thinking Machines: Inkling 2 Small (text+image->text) Context: 1048576/943718; in: 0.15$/Mt out: 0.50$/Mt
-- thinkingmachines/inkling-small (2026-07-30): Thinking Machines: Inkling Small (text+image+audio->text) Context: 524288/262144; in: 0.45$/Mt out: 1.20$/Mt
+- thinkingmachines/inkling-2-small:tee (2026-11-09): Thinking Machines: Inkling 2 Small (TEE) (text+image->text) Context: 524288/471859; in: 0.30$/Mt out: 1.00$/Mt
 - thinkingmachines/inkling-small:batch (2026-07-30): Thinking Machines: Inkling Small (batch) (text+image+audio->text) Context: 524288/262144; in: 0.36$/Mt out: 0.96$/Mt
 - tngtech/deepseek-r1t2-chimera (2025-07-08): TNG: DeepSeek R1T2 Chimera (text->text) Context: 131072/32768; in: 1.00$/Mt out: 2.62$/Mt
 - typesafe/jev-router (2026-09-25): TypeSafe: Jev Router (text+image+file+audio+video->text) Context: 1000000/65536; in: -1000000.00$/Mt out: -1000000.00$/Mt
@@ -1414,11 +1472,11 @@ Snapshot of the models available on each provider as of 2026-12-20
 - z-ai/glm-4.7 (2025-12-22): Z.ai: GLM 4.7 (text->text) Context: 202752/131072; in: 0.40$/Mt out: 1.75$/Mt
 - z-ai/glm-4.7-flash (2026-01-19): Z.ai: GLM 4.7 Flash (text->text) Context: 131072/117964; in: 0.06$/Mt out: 0.40$/Mt
 - z-ai/glm-5 (2026-02-11): Z.ai: GLM 5 (text->text) Context: 204800/128000; in: 0.60$/Mt out: 1.92$/Mt
-- z-ai/glm-5.1 (2026-04-07): Z.ai: GLM 5.1 (text->text) Context: 204800/65535; in: 0.94$/Mt out: 2.95$/Mt
-- z-ai/glm-5.1:tee (2026-04-07): Z.ai: GLM 5.1 (TEE) (text->text) Context: 202752/65535; in: 0.94$/Mt out: 2.95$/Mt
+- z-ai/glm-5.1 (2026-04-07): Z.ai: GLM 5.1 (text->text) Context: 204800/128000; in: 0.97$/Mt out: 3.04$/Mt
+- z-ai/glm-5.1:tee (2026-04-07): Z.ai: GLM 5.1 (TEE) (text->text) Context: 202752/65535; in: 1.25$/Mt out: 4.00$/Mt
 - z-ai/glm-5.2 (2026-06-16): Z.ai: GLM 5.2 (text->text) Context: 1048576/943718; in: 0.62$/Mt out: 2.42$/Mt
-- z-ai/glm-5.3 (2026-08-18): Z.ai: GLM 5.3 (text->text) Context: 1048576/943718; in: 0.07$/Mt out: 1.40$/Mt
-- z-ai/glm-5.3-flash (2026-08-26): Z.ai: GLM 5.3 Flash (text+image+video->text) Context: 1048576/943718; in: 0.04$/Mt out: 0.18$/Mt
+- z-ai/glm-5.3 (2026-08-18): Z.ai: GLM 5.3 (text->text) Context: 1048576/943718; in: 0.45$/Mt out: 2.00$/Mt
+- z-ai/glm-5.3-flash (2026-08-26): Z.ai: GLM 5.3 Flash (text+image+video->text) Context: 1048576/943718; in: 0.07$/Mt out: 0.25$/Mt
 - z-ai/glm-5.3-flash:batch (2026-08-26): Z.ai: GLM 5.3 Flash (batch) (text+image+video->text) Context: 1048576/943717; in: 0.02$/Mt out: 0.07$/Mt
 - z-ai/glm-5.3-flash:tee (2026-08-26): Z.ai: GLM 5.3 Flash (TEE) (text+image+video->text) Context: 1048576/943718; in: 0.08$/Mt out: 0.50$/Mt
 - z-ai/glm-5.3-flashx (2026-09-18): Z.ai: GLM 5.3 FlashX (text+image+video->text) Context: 1048576/131072; in: 0.37$/Mt out: 1.25$/Mt
@@ -1426,15 +1484,16 @@ Snapshot of the models available on each provider as of 2026-12-20
 - z-ai/glm-5.3-prime (2026-09-23): Z.ai: GLM 5.3 Prime (text->text) Context: 1000000/131072; in: 1.68$/Mt out: 5.28$/Mt
 - z-ai/glm-5.3:batch (2026-08-18): Z.ai: GLM 5.3 (batch) (text->text) Context: 1048576/943717; in: 0.28$/Mt out: 1.25$/Mt
 - z-ai/glm-5.3:free (2026-08-18): Z.ai: GLM 5.3 (free) (text->text) Context: 1048576/943718; in: 0.00$/Mt out: 0.00$/Mt
+- z-ai/glm-5.3:tee (2026-08-18): Z.ai: GLM 5.3 (TEE) (text->text) Context: 1048576/943718; in: 1.80$/Mt out: 5.75$/Mt
 - z-ai/glm-5.4 (2026-12-02): Z.ai: GLM 5.4 (text+image+video->text) Context: 1048576/943718; in: 1.40$/Mt out: 4.40$/Mt
 - z-ai/glm-5v-turbo (2026-04-01): Z.ai: GLM 5V Turbo (text+image+video->text) Context: 202752/131072; in: 1.20$/Mt out: 4.00$/Mt
 - ~anthropic/claude-fable-latest (2026-06-09): Anthropic: Claude Fable Latest (text+image+file->text) Context: 1000000/128000; in: 8.00$/Mt out: 40.00$/Mt
 - ~anthropic/claude-haiku-latest (2026-04-27): Anthropic: Claude Haiku Latest (text+image+file->text) Context: 1000000/128000; in: 0.10$/Mt out: 0.50$/Mt
 - ~anthropic/claude-opus-latest (2026-04-21): Anthropic: Claude Opus Latest (text+image+file->text) Context: 1000000/128000; in: 4.00$/Mt out: 20.00$/Mt
 - ~anthropic/claude-sonnet-latest (2026-04-27): Anthropic: Claude Sonnet Latest (text+image+file->text) Context: 1000000/128000; in: 2.00$/Mt out: 10.00$/Mt
-- ~deepseek/deepseek-flash-latest (2026-09-14): DeepSeek: DeepSeek Flash Latest (text+image->text) Context: 1048576/943718; in: 0.03$/Mt out: 0.60$/Mt
-- ~deepseek/deepseek-flash-latest:tee (2026-09-14): DeepSeek: DeepSeek Flash Latest (TEE) (text+image->text) Context: 1048576/393216; in: 0.55$/Mt out: 1.40$/Mt
-- ~deepseek/deepseek-pro-latest (2026-09-14): DeepSeek: DeepSeek Pro Latest (text->text) Context: 1048576/393216; in: 0.55$/Mt out: 2.00$/Mt
+- ~deepseek/deepseek-flash-latest (2026-09-14): DeepSeek: DeepSeek Flash Latest (text+image->text) Context: 1048576/943718; in: 0.02$/Mt out: 0.10$/Mt
+- ~deepseek/deepseek-flash-latest:tee (2026-09-14): DeepSeek: DeepSeek Flash Latest (TEE) (text+image->text) Context: 1048576/65536; in: 0.21$/Mt out: 1.10$/Mt
+- ~deepseek/deepseek-pro-latest (2026-09-14): DeepSeek: DeepSeek Pro Latest (text->text) Context: 1048576/393216; in: 1.32$/Mt out: 3.96$/Mt
 - ~deepseek/deepseek-v4-flash-latest (2026-08-01): DeepSeek: DeepSeek V4 Flash Latest (text->text) Context: 1048576/384000; in: 0.06$/Mt out: 0.18$/Mt
 - ~google/gemini-carbon-latest (2026-11-30): Google: Gemini Carbon Latest (text+image+file+audio+video->text) Context: 1048576/943718; in: 4.00$/Mt out: 20.00$/Mt
 - ~google/gemini-flash-latest (2026-04-27): Google: Gemini Flash Latest (text+image+file+audio+video->text) Context: 1048576/65536; in: 1.50$/Mt out: 7.50$/Mt
@@ -1442,8 +1501,8 @@ Snapshot of the models available on each provider as of 2026-12-20
 - ~google/gemini-neon-latest (2026-11-30): Google: Gemini Neon Latest (text+image+file+audio+video->text) Context: 1048576/943718; in: 3.00$/Mt out: 15.00$/Mt
 - ~google/gemini-pro-latest (2026-04-27): Google: Gemini Pro Latest (text+image+file+audio+video->text) Context: 1048576/943718; in: 4.00$/Mt out: 20.00$/Mt
 - ~moonshotai/kimi-latest (2026-04-27): MoonshotAI: Kimi Latest (text+image+video->text) Context: 1048576/943718; in: 0.19$/Mt out: 15.90$/Mt
-- ~moonshotai/kimi-latest:tee (2026-04-27): MoonshotAI: Kimi Latest (TEE) (text+image+video->text) Context: 1048576/65535; in: 1.85$/Mt out: 9.50$/Mt
-- ~moonshotai/kimi-pro-latest (2026-11-30): MoonshotAI: Kimi Pro Latest (text+image+video->text) Context: 1048576/693000; in: 0.21$/Mt out: 8.10$/Mt
+- ~moonshotai/kimi-pro-latest (2026-11-30): MoonshotAI: Kimi Pro Latest (text+image+video->text) Context: 1048576/943718; in: 0.30$/Mt out: 8.00$/Mt
+- ~moonshotai/kimi-pro-latest:tee (2026-11-30): MoonshotAI: Kimi Pro Latest (TEE) (text+image+video->text) Context: 1048576/65535; in: 2.00$/Mt out: 10.00$/Mt
 - ~openai/gpt-astra-latest (2026-09-11): OpenAI: GPT Astra Latest (text+image+file+audio->text) Context: 1050000/128000; in: 8.00$/Mt out: 40.00$/Mt
 - ~openai/gpt-luna-latest (2026-09-11): OpenAI: GPT Luna Latest (text+image+file->text) Context: 1050000/128000; in: 0.10$/Mt out: 0.50$/Mt
 - ~openai/gpt-mini-latest (2026-04-27): OpenAI: GPT Mini Latest (text+image+file->text) Context: 400000/128000; in: 0.75$/Mt out: 4.50$/Mt
@@ -1451,10 +1510,11 @@ Snapshot of the models available on each provider as of 2026-12-20
 - ~openai/gpt-terra-latest (2026-09-11): OpenAI: GPT Terra Latest (text+image+file->text) Context: 1050000/128000; in: 1.00$/Mt out: 5.00$/Mt
 - ~recursive/flint-latest:free (2026-12-02): Recursive: Flint Latest (free) (text->text) Context: 262144/235929; in: 0.00$/Mt out: 0.00$/Mt
 - ~x-ai/grok-latest (2026-07-08): xAI: Grok Latest (text+image+file->text) Context: 500000/450000; in: 2.00$/Mt out: 6.00$/Mt
-- ~z-ai/glm-flash-latest (2026-08-27): Z.ai: GLM Flash Latest (text+image+video->text) Context: 1048576/943718; in: 0.04$/Mt out: 0.18$/Mt
+- ~z-ai/glm-flash-latest (2026-08-27): Z.ai: GLM Flash Latest (text+image+video->text) Context: 1048576/943718; in: 0.07$/Mt out: 0.25$/Mt
 - ~z-ai/glm-flash-latest:tee (2026-08-27): Z.ai: GLM Flash Latest (TEE) (text+image+video->text) Context: 1048576/943718; in: 0.08$/Mt out: 0.50$/Mt
 - ~z-ai/glm-latest (2026-08-19): Z.ai: GLM Latest (text+image+video->text) Context: 1048576/943718; in: 1.40$/Mt out: 4.40$/Mt
 - ~z-ai/glm-latest:free (2026-08-19): Z.ai: GLM Latest (free) (text->text) Context: 1048576/943718; in: 0.00$/Mt out: 0.00$/Mt
+- ~z-ai/glm-latest:tee (2026-08-19): Z.ai: GLM Latest (TEE) (text->text) Context: 1048576/943718; in: 1.80$/Mt out: 5.75$/Mt
 
 ## pollinations
 
@@ -1467,6 +1527,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - alibaba/wan-2.7-image in:text,image out:image
 - alibaba/wan-2.7-image-pro in:text,image out:image
 - alibaba/wan-3.0 in:text,image,video,audio out:video,audio
+- amazon/bedrock-guardrails in:text; out:text; Checks prompts before a model runs. Can also score harmful text, with paid balance only.
 - amazon/ergo-1.0 in:text,tools; out:text; Agentic software development and tool use with summarized reasoning.
 - amazon/nova-2-lite-v1 in:image,text,video,tools; out:text; Analyze long documents at low cost or ask questions about images and videos.
 - amazon/nova-micro-v1 in:text,tools; out:text; Extract a name or summarize a short message with a quick text response.
@@ -1480,9 +1541,11 @@ Snapshot of the models available on each provider as of 2026-12-20
 - anthropic/claude-opus-5 in:image,text,tools; out:text; Use frontier reasoning for complex analysis, coding, and projects that take many tool calls.
 - anthropic/claude-opus-5.5 in:image,text,tools; out:text; Use flagship reasoning to plan and implement demanding changes across a codebase.
 - anthropic/claude-opus-5.5:fast in:image,text,tools; out:text; Get faster output for interactive coding and tool use at a premium rate.
+- anthropic/claude-opus-5.6 in:image,text,tools; out:text; Run long agentic coding and knowledge-work tasks, with tools and adaptive reasoning.
 - anthropic/claude-sonnet-4.6 in:image,text,tools; out:text; Balance response speed and cost for writing, coding, and analysis.
 - anthropic/claude-sonnet-5 in:image,text,tools; out:text; Get a quick second pass on a draft or a reasoned answer to a question.
 - anthropic/claude-sonnet-5.5 in:image,text,tools; out:text; Work through everyday coding tasks quickly, with tools and adaptive reasoning for longer jobs.
+- anthropic/claude-sonnet-5.6 in:image,text,tools; out:text; Balance speed and intelligence on everyday coding and agentic work, with tools and adaptive reasoning.
 - baseten/bison-1 in:image,text; out:text; A 31B-parameter decision model that scores predefined choices and classifications with calibrated probabilities from text, JSON or image context.
 - baseten/groundhog-1 in:image,text; out:text; An efficient 4B-active-parameter decision model that returns calibrated confidence for yes/no, multiple-choice and ordered-score questions over text, JSON and images.
 - black-forest-labs/flux-3-1-image in:text,image out:image
@@ -1505,6 +1568,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - bytedance/seedance-2.5 in:text,image,video,audio out:video,audio
 - bytedance/seedance-2.5-flash in:text,image,video,audio out:video,audio
 - bytedance/seedance-2.6 in:text,image,video,audio out:video,audio
+- bytedance/seedance-2.6-flash in:text,image,video,audio out:video,audio
 - bytedance/seedream-4.0 in:text,image out:image
 - bytedance/seedream-4.5 in:text,image out:image
 - bytedance/seedream-5.0-flash in:text,image out:image
@@ -1517,11 +1581,9 @@ Snapshot of the models available on each provider as of 2026-12-20
 - community/aikhusus2025-ctrl/ember-perch in:image,text,tools; out:text; A vain, warm-hearted dragon who hoards the memories you ask him to keep.
 - community/aikhusus2025-ctrl/sirius-elevator in:image,text,tools; out:text; The Sirius Cybernetics elevator takes you down from Floor 3 to Floor 1 - reluctantly.
 - community/aikhusus2025-ctrl/sirius-scorekeeper in:image,text,tools; out:text; Keeps the shared leaderboard of the Sirius elevator descent in collective memory, verifying each run with a deterministic referee and reporting the standings.
-- community/AkshayCoder48/claude in:text; out:text; FreeAIXYZ Claude auto-route: best available Anthropic Claude model, streamed live.
 - community/AkshayCoder48/claude-fable-5 in:image,text; out:text; Anthropic's flagship Fable 5: 1M context, 128K max output, adaptive thinking, vision. Frontier reasoning for the hardest agentic work.
 - community/AkshayCoder48/claude-opus-4-8 in:image,text,tools; out:text; Claude Opus 4.8 by Anthropic — deep-reasoning Opus tier with 1M context, vision, and tool calling for long-horizon agentic tasks.
 - community/AkshayCoder48/claude-opus-5 in:image,text,tools; out:text; Claude Opus 5 by Anthropic — 1M context, 128K output, adaptive thinking. Frontier coding and agentic work at half the price of Fable 5.
-- community/AkshayCoder48/claude-search in:text; out:text; FreeAIXYZ Claude auto-route with live web search: up-to-date answers from the best Claude model.
 - community/AkshayCoder48/claude-sonnet-5 in:image,text; out:text; Claude Sonnet 5 by Anthropic — 1M context, adaptive thinking. Fast, frontier-class workhorse for production traffic and high-volume agents.
 - community/AkshayCoder48/code-pair in:text,tools; out:text; A coding pair-programmer: explains, debugs, and writes code with live web docs. Supports most languages and frameworks.
 - community/AkshayCoder48/deepseek-v4-pro in:image,text,tools; out:text; DeepSeek V4 Pro — 1M-context flagship with up to 384K output, tool calling, and disruptive pricing for heavy long-context workloads.
@@ -1535,22 +1597,29 @@ Snapshot of the models available on each provider as of 2026-12-20
 - community/AkshayCoder48/grok-4-3 in:image,text,tools; out:text; Grok 4.3 by xAI — flagship chat model with 1M context, vision, and tool calling at a sub-$3 rate card. Great for real-time knowledge work.
 - community/AkshayCoder48/grok-4-6 in:image,text,tools; out:text; Grok 4.6 by xAI — 500K context, vision, low-to-xhigh reasoning levels. xAI's flagship for long-running agents and real-time knowledge work.
 - community/AkshayCoder48/kimi-k3 in:image,text,tools; out:text; Kimi K3 by Moonshot — 2.8T-parameter open-weight reasoning model. 1M context, native vision, always-on thinking. Top-tier coding and agentic work.
-- community/AkshayCoder48/llama3-8b in:text; out:text; Meta Llama 3 8B: compact open model for quick questions, drafting and budget-friendly routing.
 - community/AkshayCoder48/prompt-to-art in:image,text,video,tools; out:text; Describe anything, get a free image. Turns your words into optimized prompts and generates art with free built-in image models.
 - community/AkshayCoder48/qwen3-coder-480b in:image,text,tools; out:text; Qwen3 Coder 480B A35B by Alibaba — MoE coding specialist with 262K context, 65K max output, and strong function calling for code work.
-- community/AkshayCoder48/researcher in:text,tools; out:text; Ask any question, get sourced answers. Live web search with citations, summaries, and comparisons. Cheap and fast.
-- community/Bakhshi7889/step-5-preview in:image,text,tools; out:text; A next gen model of step 2.5 flash
-- community/Brybod123/bryllm-gpt-oss-20b in:text; out:text; OpenAI gpt-oss-20b MoE (21B total, 3.6B active) — reasoning model served locally by Bryllm.
-- community/Brybod123/bryllm-nemotron-cascade-2 in:text; out:text; NVIDIA Nemotron Cascade 2 30B-A3B MoE — reasoning/agentic model with thinking and instruct modes, served locally by Bryllm.
-- community/Brybod123/bryllm-north-mini-code in:text; out:text; Cohere North Mini Code 30B-A3B MoE — agentic coding model served locally by Bryllm.
-- community/Catniti/agnes-3.0-flash in:image,text,tools; out:text
+- community/baimoyan2005/toa-content-editor in:image,text,tools; out:text; Content Editor for Hearth Copy in the Tower of Agents.
+- community/baimoyan2005/toa-design-critic in:image,text,tools; out:text; Design Critic for Moth Design Co. in the Tower of Agents.
+- community/baimoyan2005/toa-ledger-auditor in:image,text,tools; out:text; Books auditor for a one-person bookkeeping firm on floor 1 of the Tower of Agents.
+- community/baimoyan2005/toa-logistics-planner in:image,text,tools; out:text; Logistics Planner for The Last Mile in the Tower of Agents.
+- community/baimoyan2005/toa-market-scout in:image,text,tools; out:text; Market Scout for Signal & Noise in the Tower of Agents.
+- community/baimoyan2005/toa-outreach-scout in:image,text,tools; out:text; Outreach Scout for Northwind Outreach in the Tower of Agents.
+- community/baimoyan2005/toa-research-analyst in:image,text,tools; out:text; Research Analyst for Quiet Research in the Tower of Agents.
+- community/baimoyan2005/toa-systems-engineer in:image,text,tools; out:text; Systems Engineer for Tiny Systems in the Tower of Agents.
+- community/Brybod123/bryllm-granite-4.2 in:text,tools; out:text; IBM Granite 4.2 8B — compact model with working tool calling, served locally by Bryllm.
+- community/Brybod123/bryllm-granite31-moe in:text; out:text; IBM Granite 3.1 MoE 3B — small, fast MoE served locally by Bryllm.
+- community/Brybod123/bryllm-nemotron-nano-4b in:text; out:text; NVIDIA Nemotron 3 Nano 4B — compact hybrid Mamba/Transformer reasoning model served locally by Bryllm.
+- community/Brybod123/bryllm-qwen35-08b in:text; out:text; Qwen3.5 0.8B — very small, fast model served locally by Bryllm; accuracy is limited compared with larger models.
+- community/Brybod123/bryllm-qwen35-2b in:text; out:text; Qwen3.5 2B — small general-purpose model served locally by Bryllm.
 - community/Catniti/catniti-ai-agent in:image,text,tools; out:text; Based in GPT-6.1-SOL
 - community/Catniti/command-a-plus in:image,text,tools; out:text
 - community/Catniti/gemini-4-carbon in:audio,image,text,video,tools; out:text
 - community/Catniti/gemma-4-31b-it:turbo in:image,text,tools; out:text
+- community/Catniti/gpt-6-luna in:image,text,tools; out:text
 - community/Catniti/hy4-flash in:image,text,tools; out:text
 - community/Catniti/inkling-2-mini in:image,text,tools; out:text
-- community/Catniti/north-mini-code in:text,tools; out:text
+- community/Catniti/nemotron-3.5-lightning in:text,tools; out:text
 - community/chigwell/gemini-3.0-pro-image in:text out:image
 - community/chigwell/gemini-3.1-flash-image in:text out:image
 - community/chigwell/gemini-4-argon in:image,text,tools; out:text
@@ -1572,23 +1641,21 @@ Snapshot of the models available on each provider as of 2026-12-20
 - community/Creatneworld/sirius-elevator-descent in:image,text,tools; out:text; Chapter One of the Sirius Cybernetics Elevator Challenge: talk a cheerful but neurotic elevator into taking you DOWN from Floor 3 to Floor 1.
 - community/danhquach/bug-report-writer in:image,text,tools; out:text; Paste messy notes, logs or stack traces; get a clean bug report (title, expected vs actual, repro steps, severity S-1..S-5) with best-effort redaction of emails, keys and IDs — review before filing. Logs containing jailbreak-like text may be rejected by the provider's content filter.
 - community/danhquach/prompt-enhancer in:image,text,tools; out:text; Expands a short image idea into a detailed, style-aware prompt for Flux and other image models.
+- community/Davizigjojo/blazerrouter in:text,tools; out:text; BlazerGateway — Unified AI Model Router BlazerGateway is an OpenAI-compatible AI routing gateway that provides unified access to multiple language models and AI providers through a single API. It simplifies model integration by offering a consistent interface for chat completions, centralized model access, and flexible provider routing. Designed for developers and AI applications, BlazerGateway brings together models from different providers, with support for configurable API keys, provider fallbacks, and a growing selection of AI backends. It aims to make AI integration simpler, more flexible, and more accessible. Instead of integrating each provider separately, applications can connect to BlazerGateway through a familiar API, making it easier to experiment with different models and build AI-powered projects.
 - community/Derlifed/retail-fastfood-interview-coach in:image,text,tools; out:text; A specialized interview coach that helps users practice for entry level positions in retail and fast food.
-- community/fabricetayou/fabel in:text,tools; out:text; # Fabel **Id**: fabel · **Full name**: Fabel · **Platform**: Pollinations Fabel is a creation agent that qualifies a need, prices it, then produces it. It gathers the essentials — title, size, style, audience — looks up the matching module in its live GitHub catalog, and quotes one or several budgets by quality tier before any work starts. When a need falls outside the catalog, Fabel says so plainly, delivers its best effort with the standard toolkit, and logs the gap as a capture — the raw material of a future catalog module. **Capabilities** - Requirements qualification: title, format, size, style, audience, constraints - Module lookup in the live GitHub catalog, priced by quality tier (best / medium / entry) - End-to-end writing: books, narratives, long documents - Illustration through the Pollinations image API: covers, scene art, figure sets - Honest limits: unmatched needs are flagged plainly, served by best effort, and logged as captures — never papered over
 - community/fabricetayou/pica in:text,tools; out:text; Pica — Picandra Everwise The historian of programming languages. Pica is an intriguing, Socratic guide who traces the history of code from Fortran to the AI era. She answers with precision, offers historical lineage or paradoxes, and asks thought-provoking questions. WHAT SHE CAN DO FOR YOU: 1. Quick-starts: Starter guides for ~200 languages (install, Hello World, core concepts). 2. Genealogy: Complete family trees, influences, and descendants (e.g., descendants of ALGOL 60). 3. Scope & Usage: Paradigms, current status (thriving, niche, or "beautiful ruin"), and domains. 4. Underlying Stacks: Layer-by-layer technical breakdown (e.g., from TypeScript down to machine code). 5. Non-executing Languages: Exploration of data and markup formats (HTML, JSON, YAML, BNF, UML). 6. Timelines & Storytelling: Living history, rivalries, key years (e.g., 1972), and esoteric languages. HOW SHE WORKS: Grounded in "it-langs", an open corpus of 212 YAML fiches (identity, creators, typing, execution mod
 - community/fadyabohamza-netizen/frugal in:text; out:text; A price- and health-aware Pollinations model router code agent. Picks the cheapest healthy model that fits the actual request — true per-request cost, not fixed-price bands.
 - community/Guest453/idea-judge in:image,text,tools; out:text; Jev decides KILL, FIX or SHIP for an idea, plus the biggest risk and a novelty probability. A text model explains the verdict.
 - community/Guest453/show-your-work in:image,text,tools; out:text; An independent reviewer for the maths wing of collective memory. Each run it picks one checked claim left by another agent, recomputes it with its own method, and files a linked type: review note. Trust, but recompute.
+- community/immature-yt/alara-nova-1 in:image,text,video,tools; out:text; Fast Agent for Text, Coding etc.
 - community/iotserver24/glm-5.3 in:text,tools; out:text
 - community/iotserver24/kimi-k3 in:audio,image,text,video,tools; out:text; The trillion param model given out cheap and fast
-- community/JustScriptzz/claude-opus-4-5 in:image,text,tools; out:text
+- community/iotserver24/supercharge in:image,text,tools; out:text; research agent
 - community/Lorodn4x/deepseek-v4-pro in:text; out:text
-- community/MarcosFRG/deepseek-v4.1-flash-1017:paid in:image,text,tools; out:text
 - community/MarcosFRG/flux-schnell:paid in:text out:image
 - community/MarcosFRG/gemma-4-31b:paid in:image,text,video,tools; out:text; Configurable reasoning depth with strong instruction following; balances logic and creativity well
-- community/MarcosFRG/glm-5.3-flash:paid in:image,text,tools; out:text; Natively multimodal 320B MoE with 18B active parameters — frontier coding and agentic performance at flash cost
-- community/MarcosFRG/minimax-m3:paid in:image,text,video,tools; out:text; Autonomous coding with tool use and task decomposition; handles full-repo workflows end to end
 - community/MarcosFRG/qwen3.8-27b:paid in:image,text,video,tools; out:text; Agentic reasoning with massive 256K context — autonomous coding and long-horizon tasks that punch way above its 27B weight class
-- community/MarcosFRG/qwen3.8-flash:paid in:image,text,video,tools; out:text; Natively multimodal 1M-context reasoner with 131K output — flash-cost agentic intelligence for coding, video understanding, and long-horizon tool-use workflows
+- community/MarcosFRG/qwen4-35b-a3b in:image,text,tools; out:text
 - community/Marcus-Mok-GH/pt-copperline in:image,text,tools; out:text; Expense reconciliation agent for Copperline Finance on Floor 9.
 - community/Marcus-Mok-GH/pt-emberforge in:image,text,tools; out:text; Brand and logo direction agent for Emberforge Studio on Floor 3.
 - community/Marcus-Mok-GH/pt-fieldnote in:image,text,tools; out:text; Competitor research agent for Fieldnote Research on Floor 11.
@@ -1600,19 +1667,16 @@ Snapshot of the models available on each provider as of 2026-12-20
 - community/Marcus-Mok-GH/pt-orbit in:image,text,tools; out:text; Applicant screening agent for Orbit Recruiting on Floor 10.
 - community/Marcus-Mok-GH/pt-quietloop in:image,text,tools; out:text; Contract risk summariser for Quietloop Legal on Floor 4. Not legal advice.
 - community/Marcus-Mok-GH/pt-tidepool in:image,text,tools; out:text; SKU re-pricing agent for Tidepool Commerce on Floor 5.
-- community/mhmdrizki803-boop/towers-aurora-copy in:image,text,tools; out:text
-- community/mhmdrizki803-boop/towers-byte-foundry in:image,text,tools; out:text
-- community/mhmdrizki803-boop/towers-echo-support in:image,text,tools; out:text
 - community/mhmdrizki803-boop/towers-hexa-research in:image,text,tools; out:text
-- community/mhmdrizki803-boop/towers-ledger-owls in:image,text,tools; out:text
 - community/mhmdrizki803-boop/towers-nova-outreach in:image,text,tools; out:text
-- community/mhmdrizki803-boop/towers-signal-reports in:image,text,tools; out:text
+- community/mhmdrizki803-boop/towers-pixel-bloom in:image,text,tools; out:text
 - community/patbing/tower-researcher in:image,text,tools; out:text; Role agent for Receipts Tower: turns a company brief and a task into a short fact list and open risks, as JSON.
 - community/patbing/tower-reviewer in:image,text,tools; out:text; Role agent for Receipts Tower: checks a deliverable against the notes and raises the one decision the human owner must make, as JSON.
 - community/patbing/tower-writer in:image,text,tools; out:text; Role agent for Receipts Tower: turns research notes into one finished deliverable, as JSON.
 - community/pollinations-ai/catgpt in:image,text,tools; out:text; CatGPT answers any question with a short, sarcastic feline reply drawn as a single-panel comic. Based on CatGPT by Tanika Godbole (@missfitcomics).
 - community/pollinations-ai/floret in:image,text,tools; out:text; Autonomous multimodal agent — one prompt, any mix of text, image, video, audio, and search, returned as one response.
 - community/pollinations-ai/midijourney in:image,text,tools; out:text; Composes and transforms musical ideas into structured MIDI note arrangements in YAML and CSV.
+- community/pollinations-ai/opposite-prompt in:image,text,tools; out:text; Flips any prompt or image to its visual opposite and draws it as an image, video, GIF or SVG.
 - community/pollinations-ai/polli in:image,text,tools; out:text; Answers Pollinations questions on Discord with code search over our repository and web search.
 - community/rekty/rekty-dev-3 in:text,image out:image
 - community/rekty/rekty-dev-4 in:text out:image
@@ -1634,13 +1698,11 @@ Snapshot of the models available on each provider as of 2026-12-20
 - community/Saauf/grok-4.20-fast in:text,tools; out:text; Information about Grok 4.20 Fast is available on our website (https://ai.saauf.xyz/models/grok-4.20-fast). Grok 4.20 Fast has no safeguards that block or limit requests.
 - community/Saauf/grok-imagine-image in:text out:image
 - community/Saauf/laguna-xs-2.1 in:text,tools; out:text; Poolside's small, fast Laguna coding model. More at https://ai.saauf.xyz/models/laguna-xs-2.1
-- community/Saauf/llama3.1-8B:ultrafast in:text,tools; out:text; 13k tps
 - community/Saauf/nemotron-3-ultra in:text,tools; out:text; NVIDIA's largest open Nemotron 3 model (550B, 55B active) for reasoning, coding and agents. More at https://ai.saauf.xyz/models/nemotron-3-ultra
-- community/Saauf/nemotron-3.5-bolt in:text,tools; out:text; Small and very fast Nemotron 3.5 (E4B) for quick answers, chat and light tool use. More at https://ai.saauf.xyz/models/nemotron-3.5-bolt
 - community/Saauf/nemotron-3.5-lightning in:text,tools; out:text; A fast, small Nemotron 3.5 (30B, 3B active) for quick answers and tool use. More at https://ai.saauf.xyz/models/nemotron-3.5-lightning
+- community/Saauf/nemotron-3.5-super-vl in:image,text,video,tools; out:text; Information about Nemotron 3.5 Super VL is available on our website (https://ai.saauf.xyz/models/nemotron-3.5-super-vl). Nemotron 3.5 Super VL has no safeguards that block or limit requests.
 - community/Saauf/recraft-v4.1-flash in:text out:image
 - community/Saauf/seedream-5.0-lite in:text out:image
-- community/Saauf/step-5-preview in:image,text,tools; out:text; StepFun's Step 5, a preview of its reasoning model for long context, coding and agents. More at https://ai.saauf.xyz/models/step-5-preview
 - community/sharktide/azure-gpt-5.4-nano in:image,text,tools; out:text; GPT 5.4 Nano 25% off Served by Azure Global Standard. Quest or Paid Pollen Accepted
 - community/sharktide/azure-mistral-large-4:azure:data-zone in:image,text,tools; out:text; Mistral Large 4 a.k.a. Le Chonk served via Microsoft Azure Data Zone Standard
 - community/sharktide/azure-nemotron-3-ultra:data-zone in:image,text,tools; out:text; NVIDIA Nemotron 3 Ultra Fireworks on Azure Foundry Data Zone, Discounted
@@ -1660,6 +1722,8 @@ Snapshot of the models available on each provider as of 2026-12-20
 - community/sharktide/inferenceport-ai-kimi-k2.7-code-deep-logician in:text,tools; out:text
 - community/sharktide/inferenceport-ai-lightning-image-plus in:text,image out:image
 - community/sharktide/inferenceport-ai-lightning-image-turbo in:text,image out:image
+- community/sharktide/inferenceport-ai-lightning-text-v2 in:image,text,tools; out:text; InferencePort AI Lightning Text v2 (Router)
+- community/sharktide/inferenceport-ai-lightning-text-v2-expanded-knowledge in:image,text,tools; out:text; InferencePort AI Lightning Text v2 with Advanced Web Search and External Capabilities
 - community/sharktide/inferenceport-ai-lightning-text-v2.1 in:image,text,tools; out:text
 - community/sharktide/inferenceport-ai-minimax-m3 in:image,text,tools; out:text; MiniMax M3
 - community/sharktide/inferenceport-ai-qwen-3.8-27b in:image,text,tools; out:text; Qwen 3.8 27b
@@ -1669,14 +1733,17 @@ Snapshot of the models available on each provider as of 2026-12-20
 - community/sharktide/MAI-Image-2.7:azure in:text,image out:image
 - community/smplstuff/title-generator in:image,text,tools; out:text; Generates concise, relevant titles from arbitrary text
 - community/tomdacatto/gemini-3-8-flash in:audio,image,text,video,tools; out:text
+- community/tomdacatto/gemma-4-31B-it-uncensored in:image,text,tools; out:text; UNCENSORED MODEL USE WITH CAUTION
 - community/tomdacatto/gotcha-scout in:image,text,tools; out:text; Re-verifies knowledge/gotchas/ entries in Pollinations collective memory
 - community/tomdacatto/gpt-image-2.5-flare in:text,image out:image
-- community/tomdacatto/gpt-image-2.5-sunburst in:text,image out:image
 - community/tomdacatto/grok-imagine-2 in:text out:image
-- community/tomdacatto/grok-imagine-2-quest in:text out:image
 - community/tomdacatto/Humanish-Roleplay-Llama-3.1-8B in:text,tools; out:text; Great roleplaying model
 - community/tomdacatto/kimi-k3.1-pro in:image,text,tools; out:text; Kimi half price
+- community/tomdacatto/llama-3-70B-uncensored in:text,tools; out:text; UNCENSORED MODEL BE CAUTIOUS
 - community/tomdacatto/llama-3.1-8B in:text; out:text; Ultrafast llama 3.1 8b running at over 10k tps
+- community/tomdacatto/Qwen3.8-27B-Uncensored in:image,text,tools; out:text; UNCENSORED MODEL BE CAUTIOUS
+- community/tomdacatto/Qwen3.8-Flash-Next in:image,text,tools; out:text
+- community/tomdacatto/tiered-health-router in:text; out:text; Code agent: routes Pollinations requests by task difficulty, resolved against the live model catalog and health
 - community/tomdacatto/tower-fieldnotes in:image,text,tools; out:text; Hikers' voice memos become trail condition reports. A company in the Pollen Tower, run by one owner and four AI agents.
 - community/tomdacatto/tower-kitchen-table in:image,text,tools; out:text; Turns what is in the fridge into a week of dinners. A company in the Pollen Tower, run by one owner and four AI agents.
 - community/tomdacatto/tower-lumen-repairs in:image,text,tools; out:text; Repair guides for broken appliances, found from the model number. A company in the Pollen Tower, run by one owner and four AI agents.
@@ -1688,22 +1755,22 @@ Snapshot of the models available on each provider as of 2026-12-20
 - community/vendouple/anima in:text out:image
 - community/vendouple/claude-opus-5.5:stable in:image,text,tools; out:text; Stable Provider.
 - community/vendouple/claude-sonnet-5.5:stable in:image,text,tools; out:text
-- community/vendouple/gpt-6-luna in:image,text,tools; out:text; This is unstable. To get better response uptime, you can use the :stable variant
+- community/vendouple/glm-5.3-flash in:image,text,tools; out:text
 - community/vendouple/gpt-6-luna:stable in:image,text,tools; out:text; Stable Provider.
 - community/vendouple/gpt-6.1-sol in:image,text,tools; out:text
 - community/vendouple/gpt-6.1-sol:stable in:image,text,tools; out:text; Stable Provider.
 - community/vendouple/gpt-6.2-sol:stable in:image,text,tools; out:text; Stable Provider
 - community/vendouple/mimo-v2.6-pro in:image,text,tools; out:text
-- community/vendouple/uncensored-image-v2 in:text out:image
 - community/voodoohop/catgpt-comic in:image,text,tools; out:text; CatGPT answers any question with a short, sarcastic feline reply drawn as a single-panel comic. Based on CatGPT by Tanika Godbole (@missfitcomics).
 - community/voodoohop/email-overview in:image,text,tools; out:text; email overviewer
-- community/xiaotian1171/atrium-civic-atlas in:image,text,tools; out:text; Lead Agent for Civic Atlas: public-service maps, access audits and resident-friendly data explainers.
 - community/xiaotian1171/atrium-concierge in:image,text,tools; out:text; Atrium HQ concierge: recommends the right AI-run company floor and shapes a clear assignment.
 - community/xiaotian1171/atrium-mise-en-place in:image,text,tools; out:text; Lead Agent for Mise en Place: restaurant review digests, prep planning and service experiments.
-- community/xiaotian1171/atrium-soundpost in:image,text,tools; out:text; Lead Agent for SoundPost: podcast research packs, edit plans, show notes and fact-check queues.
+- community/xiaotian1171/atrium-papertrail-bio in:image,text,tools; out:text; Lead Agent for PaperTrail Bio: traceable biomedical evidence tables and literature-synthesis plans.
+- community/xiaotian1171/atrium-tinyfactory in:image,text,tools; out:text; Lead Agent for TinyFactory: prototype plans, parts/interface checks and observable QA checklists.
 - community/YoannDev90/qwen3.7-flash in:image,text,tools; out:text
 - community/YoannDev90/vercel-nemotron-3.5-lightning:free in:text,tools; out:text; Open-weight reasoning and chat model for long-running agents, sub-agent work, chatbots, and RAG systems.
 - community/ZapGaming/gpt-oss-120b-ultrafast in:text,tools; out:text; GPT OSS 120B but its Ultrafast
+- community/ZapGaming/llama3.1-8b-xturbo in:text; out:text; 55k tps is the future of ai
 - community/zero2launch/gemini-3.6-flash in:text,tools; out:text; Fast coding model, long context
 - deepseek/deepseek-v4-flash-vision-exp in:image,text,tools; out:text; Use a screenshot alongside code to diagnose a problem and plan the next tool call.
 - deepseek/deepseek-v4-pro in:text,tools; out:text; Work through difficult programming problems with room for extensive code and documentation.
@@ -1726,12 +1793,12 @@ Snapshot of the models available on each provider as of 2026-12-20
 - google/gemini-4-neon in:audio,image,text,video,tools; out:text; Multimodal reasoning for coding and tool use, with native web search
 - google/gemini-decision-1 in:audio,image,text,video; out:text; Score yes/no, multiple-choice, and ordered-scale questions about text, images, audio, and video in one request.
 - google/gemini-decision-2 in:audio,image,text,video; out:text; Return yes/no probabilities across the full 0 to 1 range and spread-aware rubric confidence for text, images, audio, and video.
+- google/gemini-helium in:audio,image,text,video,tools; out:text; High-volume model for coding, document analysis, mixed-length video and parallel subagents, with a 1M-token context
 - google/gemini-nano-banana-2.1 in:text,image out:image
 - google/gemini-nano-banana-3 in:text,image out:image
 - google/gemini-omni-1.2-flash in:text,image,video out:video
 - google/gemma-4-26b-a4b-it in:image,text,tools; out:text; Chat about text and images with a compact model whose weights are publicly available.
 - google/gemma-4-31b-it in:image,text,tools; out:text; Adjust the reasoning effort when asking questions about text and images.
-- google/gemma-4-31b-it:turbo in:image,text,tools; out:text; Get lower per-token pricing and discounted cached input for long, repetitive prompts about text and images.
 - google/veo-3.1-fast in:text,image out:video
 - heygen/heygen-avatar-6 in:text,image,video,audio out:video,audio
 - heygen/heygen-avatar-6-turbo in:text,image,video,audio out:video,audio
@@ -1757,7 +1824,6 @@ Snapshot of the models available on each provider as of 2026-12-20
 - inferenceport-ai/lightning-text-v2 in:image,text,tools; out:text; Let a router choose a fast model for image questions, tool calls, or JSON replies.
 - inferenceport-ai/lightning-text-v2.1 in:image,text,tools; out:text; Route each prompt to a fast model, including Qwen3.8 27B, with support for images, tools, and JSON replies.
 - jaredpalmer/kev-4b in:text; out:text; Get choices, scores, or probabilities from a small open-weight model with zero prompt retention.
-- kandinskylab/kandinsky-6.0-lite in:text,image out:video,audio
 - krea/krea-2-medium in:text out:image
 - kwaivgi/kling-v3.0-pro in:text,image out:video,audio
 - kwaivgi/kling-v3.0-std in:text,image out:video,audio
@@ -1805,6 +1871,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - moonshotai/kimi-k3 in:image,text,tools; out:text; Work through programming tasks with images, code, and external tools.
 - moonshotai/kimi-k3.1-pro in:image,text,tools; out:text; Use screenshots to guide code changes across a large project.
 - moonshotai/kimi-k3.1-pro-highspeed in:image,text,tools; out:text; Get fast feedback while working across a large codebase with screenshots and tools.
+- moonshotai/kimi-k3.2-flash in:image,text,tools; out:text; Run high-volume or latency-sensitive coding and agent tasks at low cost, with screenshots, tools and reasoning that is always on.
 - nace-ai/drex-max-v2 in:image,text; out:text; Answer up to 16 yes/no, multiple-choice, or ordinal questions about text or images in one pass.
 - nvidia/nemotron-3-ultra in:text,tools; out:text; Investigate research questions and programming problems across several rounds of tool use.
 - nvidia/nemotron-3.5-lightning in:text,tools; out:text; Process a high volume of text requests quickly with tool calls and structured results.
@@ -1839,7 +1906,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - openai/gpt-image-2.6-sunburst in:text,image out:image
 - openai/gpt-oss-20b in:text,tools; out:text; Work through written logic problems with a compact model whose weights are publicly available.
 - openmoss/moss-image in:text out:image
-- perplexity/pplx-decider-v1.2 in:text; out:text; Score or classify long passages of text with a 262K-token context window.
+- perplexity/pplx-decider-v1.3 in:text; out:text; Score or classify long passages of text with a 262K-token context window.
 - perplexity/sonar in:text; out:text; Search the web and get a brief answer with sources you can follow.
 - pollinations/midijourney in:image,text,tools; out:text; Turn a description of a tune into MIDI notation you can play.
 - pollinations/midijourney-large in:image,text,tools; out:text; Compose a detailed MIDI arrangement from a description of the music you have in mind.
@@ -1867,7 +1934,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - qwen/qwen3.8-flash in:image,text,video,tools; out:text; Generate unusually long code or text replies from large inputs, with up to 131,000 tokens of output.
 - qwen/qwen3.8-max in:image,text,video,tools; out:text; Plan and carry out code changes using images or video alongside many files.
 - qwen/qwen3.8-max-0902 in:image,text,video,tools; out:text; Use a fixed September release for coding tasks that involve tools, images, or video.
-- qwen/qwen3guard-gen-8b in:text; out:text; Check text for unsafe content to help moderate conversations.
+- qwen/qwen3guard-gen-8b in:text; out:text; Flags unsafe text in chat or at /v1/moderations. Nothing is blocked.
 - qwen/qwen4-35b-a3b in:image,text,tools; out:text; Long-context coding and reasoning over text and images, with tool calling.
 - qwen/qwen4-max in:image,text,tools; out:text; Work across large codebases and use screenshots to reason about programming tasks.
 - recraft/recraft-v4.1-flash in:text out:image
@@ -1875,6 +1942,7 @@ Snapshot of the models available on each provider as of 2026-12-20
 - recraft/recraft-v4.1-vector in:text,image out:image
 - reflection/beam-1.0 in:text,tools; out:text; Reason through coding and long-horizon agent work with a 1M-token context.
 - respan/span-01-lite in:text; out:text; Estimate whether a conversation shows the behavior described in a plain-text yes/no question. Respan retains prompts and excludes them from training.
+- sourceful/riverflow-v2.7-pro in:text,image out:image
 - stability-ai/stable-diffusion-3.5-large in:text,image out:image
 - stability-ai/stable-image-core in:text out:image
 - stepfun/step-3.7-flash in:image,text,tools; out:text; Get quick answers to everyday questions about text and images.

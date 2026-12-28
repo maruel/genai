@@ -8,9 +8,9 @@ investigate more efficiently. Only then look at the online documentation to conf
 1. **Create package structure**:
    ```
    providers/newprovider/
-   ├── client.go          # Main client implementation
-   ├── client_test.go     # Unit tests
-   └── testdata/          # Recorded HTTP interactions
+   ├── client.go               # Main client implementation
+   ├── client_external_test.go # Unit tests
+   └── testdata/               # Recorded HTTP interactions
    ```
 
 2. **Implement required interfaces**: For a new `Client`, implement the relevant interfaces from the `genai`
@@ -166,7 +166,7 @@ After updating any `scoreboard.json`, run `go generate ./...` to regenerate the 
    ```
 
    The empty marker requests qualification. Do not copy capability fields or add a temporary `Qualify`
-   option to `client_test.go`. Use one model per scenario to test each model.
+   option to `client_external_test.go`. Use one model per scenario to test each model.
 3. Record and generate its capabilities:
 
    ```bash

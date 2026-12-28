@@ -33,7 +33,7 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `providers/AGENTS_INDEX.md`: All providers and provider development guide
 - `pyproject.toml`: Python development environment and tool configuration.
 - `realtime.go`: Stateful realtime conversation contracts independent of provider transports.
-- `realtime_test.go`: Tests for portable realtime options and input validation.
+- `realtime_external_test.go`: Tests for portable realtime options and input validation.
 - `scoreboard/scoreboard.go`: scoreboard schema: Model, Wire, Modality, Functionality, TriState, decision, embedding, realtime functionality
 - `scoreboard/scoreboard_test.go`: Tests for the sectioned scoreboard.
 - `scoreboard/sections.go`: Section row types: chat, embed, systemone and realtime.

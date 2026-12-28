@@ -32,11 +32,11 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `myrecorder/myrecorder_test.go`: Tests for the myrecorder package.
 - `print_bodies.py`: Print the request and response bodies of an interaction file.
 - `realtime/conn.go`: realtime WebSocket Conn: cancellable dial, bounded reads, writes, close and handshake errors
-- `realtime/conn_test.go`: Tests cleanup failures on actual WebSocket upgrades.
+- `realtime/conn_external_test.go`: Tests cleanup failures on actual WebSocket upgrades.
 - `realtime/input.go`: Input checks shared by realtime providers.
-- `realtime/input_test.go`: Tests for the option, input and tool declaration checks.
+- `realtime/input_external_test.go`: Tests for the option, input and tool declaration checks.
 - `realtime/language.go`: Language mapping for providers that take an ISO-639-1 code.
-- `realtime/language_test.go`: Tests for the ISO-639-1 input language mapping.
+- `realtime/language_external_test.go`: Tests for the ISO-639-1 input language mapping.
 - `realtime/peer.go`: WebRTC peers whose provider answers one offer.
 - `realtime/receivers.go`: Lets a session's Close wait until Receive delivered the provider's last events.
 - `realtime/receivers_test.go`: Tests for the wait of Close on running Receive iterations.
@@ -53,6 +53,6 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `sse/stream.go`: Response-body cleanup and prefetching for streamed JSON events.
 - `sse/stream_test.go`: Tests for stream shutdown and response-body ownership.
 - `transcribe/transcribe.go`: batch transcription: BCP 47 language tag reduction to service codes
-- `transcribe/transcribe_test.go`: Tests for language reduction to service codes.
+- `transcribe/transcribe_external_test.go`: Tests for language reduction to service codes.
 - `wirecheck/wirecheck.go`: DTO schema drift: Go struct JSON members vs upstream object schema diff
 - `wirecheck/wirecheck_test.go`: Tests for the DTO and upstream schema comparison.

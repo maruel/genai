@@ -133,10 +133,10 @@ This means a Vertex AI provider can reuse nearly all Gemini provider code.
 
 ```
 providers/vertexai/
-    client.go          # New(), Client, URL builder, auth transport
-    client_test.go     # Unit tests
-    testdata/          # Recorded HTTP interactions
-    scoreboard.json    # Feature matrix
+    client.go               # New(), Client, URL builder, auth transport
+    client_external_test.go # Unit tests
+    testdata/               # Recorded HTTP interactions
+    scoreboard.json         # Feature matrix
 ```
 
 ### Core Components

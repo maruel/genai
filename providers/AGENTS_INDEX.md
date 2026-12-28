@@ -9,7 +9,7 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `baseten/AGENTS_INDEX.md`: Baseten: chat completions client, wire types
 - `bfl/AGENTS.md`: Black Forest Labs
 - `bfl/client.go`: Black Forest Labs client: FLUX image generation, async jobs, result polling
-- `bfl/client_test.go`: Tests for the Black Forest Labs provider client.
+- `bfl/client_external_test.go`: Tests for the Black Forest Labs provider client.
 - `bfl/dto.go`: Wire types for the Black Forest Labs REST API.
 - `cerebras/AGENTS_INDEX.md`: Cerebras: chat completions client, wire types
 - `claudecode/AGENTS_INDEX.md`: Claude Code: claude CLI subprocess, NDJSON wire types, SDK schema check
@@ -40,5 +40,5 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `typesafe/AGENTS_INDEX.md`: TypeSafe: Jev System One decisions client, wire types
 - `xiaomi/AGENTS.md`: Xiaomi MiMo
 - `xiaomi/client.go`: Xiaomi MiMo client: OpenAI-compatible chat, reasoning, audio model, model listing
-- `xiaomi/client_test.go`: Tests for the Xiaomi MiMo provider client.
+- `xiaomi/client_external_test.go`: Tests for the Xiaomi MiMo provider client.
 - `xiaomi/dto.go`: Wire types for the Xiaomi MiMo OpenAI-compatible chat completion API.

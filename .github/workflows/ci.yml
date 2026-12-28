@@ -73,6 +73,8 @@ jobs:
         if: always() && matrix.os == 'ubuntu-latest'
       - run: make verify
         if: always() && matrix.os == 'ubuntu-latest'
+      - run: make lint-variants
+        if: always() && matrix.os == 'ubuntu-latest'
       - name: "Check: go generate doesn't modify files"
         if: always()
         run: |

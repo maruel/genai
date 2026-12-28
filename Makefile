@@ -5,7 +5,7 @@
 
 GCL := custom-gcl$(if $(filter Windows_NT,$(OS)),.exe)
 
-.PHONY: help test fix verify git-hooks
+.PHONY: help test fix verify lint-variants git-hooks
 
 # Build the linter with its plugins.
 $(GCL): .custom-gcl.yml Makefile go.mod
@@ -29,6 +29,11 @@ verify: $(GCL)
 	@python3 scripts/update_agents_file_index.py --check
 	@python3 -m unittest discover -s providers/claudecode -p 'test_*.py'
 
+# verify lints the Linux build. This lints the _windows.go files. It stays out of
+# verify to keep it fast; CI runs it after verify.
+lint-variants: $(GCL)
+	@GOOS=windows ./$(GCL) run --show-stats=false ./...
+
 fix: $(GCL)
 	@go mod tidy
 	@# The standalone fixer can move methods across files.
@@ -50,7 +55,8 @@ help:
 	@echo 'genai - Go library for talking to LLM providers'
 	@echo ''
 	@echo 'Available targets:'
-	@printf '  %-14s - %s\n' 'make fix' 'Apply every autofix, then refresh the file index'
-	@printf '  %-14s - %s\n' 'make verify' 'Static gate: gofmt, ruff, shfmt, licenses, binaries, docs'
-	@printf '  %-14s - %s\n' 'make test' 'Run Go tests with coverage'
-	@printf '  %-14s - %s\n' 'make git-hooks' 'Install git hooks'
+	@printf '  %-18s - %s\n' 'make fix' 'Apply every autofix, then refresh the file index'
+	@printf '  %-18s - %s\n' 'make verify' 'Static gate: gofmt, ruff, shfmt, licenses, binaries, docs'
+	@printf '  %-18s - %s\n' 'make lint-variants' 'Lint the Windows Go files that verify skips (CI runs it)'
+	@printf '  %-18s - %s\n' 'make test' 'Run Go tests with coverage'
+	@printf '  %-18s - %s\n' 'make git-hooks' 'Install git hooks'

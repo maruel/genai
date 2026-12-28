@@ -1995,7 +1995,7 @@ type AgentMessageModeration struct {
 
 // AgentMessageDisplay describes how a client presents a moderated message.
 type AgentMessageDisplay struct {
-	// Mode selects the versioned display format emitted since Codex 0.171.0.
+	// Mode selects the versioned display format.
 	Mode    AgentMessageDisplayMode `json:"mode,omitzero"`
 	Version uint8                   `json:"version,omitzero"`
 	// Annotation and [TrustedContacts] belong to the show mode.

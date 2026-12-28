@@ -1223,9 +1223,12 @@ func (f InitializeFeedbackMode) IsZero() bool { return f.Kind == "" }
 
 // InitializeWorkInFlight reports the work a revived CLI still owns.
 type InitializeWorkInFlight struct {
-	BackgroundTasks int  `json:"background_tasks"`
-	SessionCrons    int  `json:"session_crons"`
-	Busy            bool `json:"busy"`
+	BackgroundTasks int `json:"background_tasks"`
+	SessionCrons    int `json:"session_crons"`
+	// SessionCronList holds the SessionCrons jobs. Runtime CLI field not
+	// declared by SDK 0.3.358.
+	SessionCronList []HookSessionCron `json:"session_cron_list,omitzero"`
+	Busy            bool              `json:"busy"`
 }
 
 // AgentInfo is an available subagent.
@@ -1264,7 +1267,6 @@ type AccountInfo struct {
 }
 
 // ControlInterruptResponse is the success payload of an interrupt request.
-// Older CLIs send an empty payload.
 type ControlInterruptResponse struct {
 	// StillQueued lists the UUIDs of async user messages that survive the
 	// interrupt and will run unless cancelled. Ignore unknown UUIDs.

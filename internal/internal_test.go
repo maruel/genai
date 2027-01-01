@@ -8,6 +8,7 @@ package internal
 
 import (
 	"encoding/json/v2"
+	"mime"
 	"strings"
 	"testing"
 )
@@ -20,12 +21,35 @@ func TestMimeByExt(t *testing.T) {
 		want string
 	}{
 		{".aac", "audio/aac"},
+		{".csv", "text/csv; charset=utf-8"},
 		{".flac", "audio/flac"},
+		{".gif", "image/gif"},
+		{".htm", "text/html; charset=utf-8"},
+		{".html", "text/html; charset=utf-8"},
+		{".jfif", "image/jpeg"},
+		{".jpeg", "image/jpeg"},
+		{".jpg", "image/jpeg"},
+		{".json", "application/json"},
+		{".m4a", "audio/mp4"},
+		{".md", "text/markdown"},
+		{".mp3", "audio/mpeg"},
+		{".mp4", "video/mp4"},
+		{".oga", "audio/ogg"},
+		{".ogg", "audio/ogg"},
+		{".opus", "audio/ogg"},
+		{".pdf", "application/pdf"},
+		{".PDF", "application/pdf"},
+		{".png", "image/png"},
+		{".txt", "text/plain; charset=utf-8"},
 		{".wav", "audio/wav"},
 		{".webm", "video/webm"},
-		{".md", "text/markdown"},
+		{".webp", "image/webp"},
 	}
 	for _, tt := range tests {
+		// Stands in for an operating system that declares another type.
+		if err := mime.AddExtensionType(tt.ext, "application/x-wrong"); err != nil {
+			t.Fatal(err)
+		}
 		if got := MimeByExt(tt.ext); got != tt.want {
 			t.Errorf("MimeByExt(%q) = %q, want %q", tt.ext, got, tt.want)
 		}

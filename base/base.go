@@ -825,9 +825,10 @@ func SimulateStream(ctx context.Context, c genai.Provider, msgs genai.Messages, 
 	return fnFragments, fnFinish
 }
 
-// MimeByExt wraps mime.TypeByExtension.
+// MimeByExt returns the MIME type for an extension, in any case.
 //
-// It overrides audio entries because they vary surprisingly a lot across OSes!
+// Common formats that providers accept have a fixed type, because those of the operating system vary. The others come
+// from [mime.TypeByExtension].
 func MimeByExt(ext string) string {
 	return internal.MimeByExt(ext)
 }

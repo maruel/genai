@@ -9,3 +9,7 @@
 - `websocketrecord` replay keeps reading after it closes a connection, until the
   client closes too, for up to 5 seconds. A client that closes while it answers a
   ping no longer fails its close handshake with a connection reset on Windows.
+- `base.MimeByExt` and `Doc.MIMEType` return a fixed type for PDF, JSON, text,
+  CSV, HTML, common image, M4A, MP3, MP4, and Ogg files, in any case of the
+  extension. Before, the operating system decided, such as the Windows registry,
+  and a provider could refuse the document.

@@ -136,24 +136,52 @@ func SameOriginRedirect(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
-// MimeByExt returns the mime type for the given extension.
+// MimeByExt returns the mime type for the given extension, in any case.
 //
-// It works around OS-specific bugs for audio and markdown.
+// Providers refuse a document whose type they do not expect, and [mime] prefers
+// the types of the operating system, which differ between systems and which any
+// program can change in the Windows registry. Common formats that providers
+// accept have a fixed type here. A library does not change the table of [mime],
+// which belongs to the program.
 func MimeByExt(ext string) string {
-	switch ext {
+	switch strings.ToLower(ext) {
 	case ".aac":
 		return "audio/aac"
+	case ".csv":
+		return "text/csv; charset=utf-8"
 	case ".flac":
 		return "audio/flac"
-	case ".wav":
-		return "audio/wav"
-	case ".webm":
-		// Go 1.26 builtin has "audio/webm" which is incorrect for the video
-		// container format. Override to match the IANA registry.
-		return "video/webm"
+	case ".gif":
+		return "image/gif"
+	case ".htm", ".html":
+		return "text/html; charset=utf-8"
+	case ".jfif", ".jpeg", ".jpg":
+		return "image/jpeg"
+	case ".json":
+		return "application/json"
+	case ".m4a":
+		return "audio/mp4"
 	case ".md":
 		// It is the case on linux but it is blank on macOS (!?)
 		return "text/markdown"
+	case ".mp3":
+		return "audio/mpeg"
+	case ".mp4":
+		return "video/mp4"
+	case ".oga", ".ogg", ".opus":
+		return "audio/ogg"
+	case ".pdf":
+		return "application/pdf"
+	case ".png":
+		return "image/png"
+	case ".txt":
+		return "text/plain; charset=utf-8"
+	case ".wav":
+		return "audio/wav"
+	case ".webm":
+		return "video/webm"
+	case ".webp":
+		return "image/webp"
 	default:
 		return mime.TypeByExtension(ext)
 	}

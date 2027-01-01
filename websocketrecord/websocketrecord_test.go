@@ -612,9 +612,11 @@ func TestRecorder(t *testing.T) {
 						if _, _, err := c.Read(t.Context()); err != nil {
 							t.Fatal(err)
 						}
-						if err := c.Close(websocket.StatusNormalClosure, ""); err != nil {
-							t.Fatal(err)
-						}
+						// The pong to the drain ping can reach the closed server socket and
+						// reset the connection before the client reads the close reply, which
+						// Windows then discards. The error from Recorder.Close carries the
+						// status received, which stopped checks.
+						_ = c.Close(websocket.StatusNormalClosure, "")
 					},
 					want:    `websocketrecord: %s:3: client stopped before sending binary (4 bytes) "\x00\x01\x02\xff": `,
 					stopped: websocket.StatusNormalClosure,

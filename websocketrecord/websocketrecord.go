@@ -45,6 +45,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -65,6 +66,10 @@ import (
 // drainTimeout bounds how long Close waits for recording connections to end
 // before it cancels them.
 const drainTimeout = 2 * time.Second
+
+// lingerTimeout bounds how long a replayed connection waits for the client to
+// close once the replay ends. It matches the wait of [websocket.Conn.Close].
+const lingerTimeout = 5 * time.Second
 
 // NormalizeFunc rewrites a WebSocket payload before recording and comparison.
 //
@@ -438,7 +443,7 @@ func (r *Recorder) load() error {
 
 func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 	subprotocols := parseSubprotocols(req.Header)
-	accept := func() *websocket.Conn {
+	accept := func(w http.ResponseWriter) *websocket.Conn {
 		c, err := websocket.Accept(w, req, &websocket.AcceptOptions{InsecureSkipVerify: true, Subprotocols: subprotocols})
 		if err != nil {
 			return nil
@@ -452,11 +457,14 @@ func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 	if r.replay {
 		// Close waits for the verdict; Add runs before the hijack, as below.
 		r.wg.Add(1)
-		c := accept()
+		h := lingerHijacker{ResponseWriter: w}
+		c := accept(&h)
 		if c == nil {
 			r.wg.Done()
 			return
 		}
+		var until time.Time
+		defer func() { h.conn.finish(until) }()
 		// CloseNow, which runs first, ends the pings.
 		var pings sync.WaitGroup
 		defer pings.Wait()
@@ -470,16 +478,18 @@ func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 		r.mu.Unlock()
 		r.wg.Done()
 		if code == websocket.StatusAbnormalClosure {
-			// The server dropped the connection; the deferred CloseNow does too.
+			// The server dropped the connection; the deferred calls do too.
 			return
 		}
+		// The close handshake below and the linger share this deadline. Neither
+		// delays the test: Recorder.Close waits for the verdict above, and httptest
+		// stops tracking a connection once the handler hijacks it.
+		until = time.Now().Add(lingerTimeout)
 		if code != 0 {
 			// Close waits up to 5 s for the peer's close handshake, which a client
-			// that reads on demand never completes during a replayed run. The wait
-			// does not delay the test: Recorder.Close waits for the verdict above, and
-			// httptest stops tracking a connection once the handler hijacks it.
-			// CloseNow would end the wait, but it can drop the close frame and leave
-			// the client with an abnormal close.
+			// that reads on demand never completes during a replayed run. CloseNow
+			// would end the wait, but it can drop the close frame and leave the client
+			// with an abnormal close.
 			_ = c.Close(code, reason)
 		}
 		return
@@ -504,7 +514,7 @@ func (r *Recorder) handle(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	defer func() { _ = u.CloseNow() }()
-	c := accept()
+	c := accept(w)
 	if c == nil {
 		return
 	}
@@ -750,6 +760,58 @@ func (r *Recorder) upstreamURL(req *http.Request) (string, error) {
 	}
 	u.RawQuery = q.Encode()
 	return u.String(), nil
+}
+
+// lingerHijacker hands the hijacked connection over as a [lingerConn].
+type lingerHijacker struct {
+	http.ResponseWriter
+
+	conn *lingerConn
+}
+
+// Hijack implements [http.Hijacker].
+func (h *lingerHijacker) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	c, rw, err := http.NewResponseController(h.ResponseWriter).Hijack()
+	if err != nil {
+		return nil, nil, err
+	}
+	hc, ok := c.(halfCloser)
+	if !ok {
+		return nil, nil, errors.Join(fmt.Errorf("websocketrecord: %T cannot close its write side", c), c.Close())
+	}
+	h.conn = &lingerConn{halfCloser: hc}
+	return h.conn, rw, nil
+}
+
+// halfCloser is a connection that can end its writes and keep reading.
+type halfCloser interface {
+	net.Conn
+	CloseWrite() error
+}
+
+// lingerConn splits the end of a connection in two: [lingerConn.Close] ends the
+// writes, and [lingerConn.finish] releases the socket.
+//
+// coder/websocket closes the socket right after its close reply. A client frame
+// that is unread or still in transit then, such as the pong to the drain ping,
+// resets the connection, and the client can lose the close reply.
+type lingerConn struct {
+	halfCloser
+}
+
+// Close sends the end of the stream and unblocks pending I/O. It does not wait
+// for the client. The owner must call [lingerConn.finish] afterwards.
+func (c *lingerConn) Close() error {
+	return errors.Join(c.SetDeadline(time.Unix(1, 0)), c.CloseWrite())
+}
+
+// finish discards what the client sends until the client closes or the deadline
+// until passes, then closes the socket. A zero until closes it at once.
+func (c *lingerConn) finish(until time.Time) {
+	if time.Now().Before(until) && c.SetReadDeadline(until) == nil {
+		_, _ = io.Copy(io.Discard, c.halfCloser)
+	}
+	_ = c.halfCloser.Close()
 }
 
 func parseSubprotocols(h http.Header) []string {

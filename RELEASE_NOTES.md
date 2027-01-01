@@ -6,3 +6,6 @@
   adds the log, with facts about the host, to each request to the official API. To
   keep the upload, pass a `--patch` in `dsh.ProviderOption.ExtraArgs` with a file that
   contains `[{"id":"session-log-deepseek","disabled":false}]`.
+- `websocketrecord` replay keeps reading after it closes a connection, until the
+  client closes too, for up to 5 seconds. A client that closes while it answers a
+  ping no longer fails its close handshake with a connection reset on Windows.

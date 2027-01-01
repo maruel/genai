@@ -7,10 +7,13 @@
 package websocketrecord
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -467,6 +470,61 @@ func TestRecorder(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+		t.Run("late_pong", func(t *testing.T) {
+			t.Parallel()
+
+			// A raw client controls the frame order: its pong follows the close reply.
+			path := filepath.Join(t.TempDir(), "test")
+			if err := os.WriteFile(path+".ndjson", nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			rec := newRecorder(t, path, "")
+			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, rec.URL(), http.NoBody)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Connection", "Upgrade")
+			req.Header.Set("Upgrade", "websocket")
+			req.Header.Set("Sec-WebSocket-Version", "13")
+			req.Header.Set("Sec-WebSocket-Key", "AAAAAAAAAAAAAAAAAAAAAA==")
+			var d net.Dialer
+			c, err := d.DialContext(t.Context(), "tcp", req.URL.Host)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = c.Close() })
+			if err := req.Write(c); err != nil {
+				t.Fatal(err)
+			}
+			br := bufio.NewReader(c)
+			resp, err := http.ReadResponse(br, req) //nolint:bodyclose // The upgraded connection has no body.
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp.StatusCode != http.StatusSwitchingProtocols {
+				t.Fatalf("status %d", resp.StatusCode)
+			}
+			// Client frames carry a mask, here zero.
+			if _, err := c.Write([]byte{0x88, 0x82, 0, 0, 0, 0, 0x03, 0xe8}); err != nil {
+				t.Fatal(err)
+			}
+			got, err := io.ReadAll(br)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := []byte{0x88, 0x02, 0x03, 0xe8}; !bytes.Equal(got, want) {
+				t.Fatalf("close reply %x, want %x", got, want)
+			}
+			// A reset caused by the first pong fails the second one.
+			for range 2 {
+				if _, err := c.Write([]byte{0x8a, 0x80, 0, 0, 0, 0}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := rec.Close(); err != nil {
+				t.Fatal(err)
+			}
+		})
 		t.Run("peer_never_closes", func(t *testing.T) {
 			t.Parallel()
 
@@ -612,11 +670,9 @@ func TestRecorder(t *testing.T) {
 						if _, _, err := c.Read(t.Context()); err != nil {
 							t.Fatal(err)
 						}
-						// The pong to the drain ping can reach the closed server socket and
-						// reset the connection before the client reads the close reply, which
-						// Windows then discards. The error from Recorder.Close carries the
-						// status received, which stopped checks.
-						_ = c.Close(websocket.StatusNormalClosure, "")
+						if err := c.Close(websocket.StatusNormalClosure, ""); err != nil {
+							t.Fatal(err)
+						}
 					},
 					want:    `websocketrecord: %s:3: client stopped before sending binary (4 bytes) "\x00\x01\x02\xff": `,
 					stopped: websocket.StatusNormalClosure,

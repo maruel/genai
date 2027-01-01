@@ -13,6 +13,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/maruel/genai/internal"
 	"github.com/maruel/genai/scoreboard"
 )
 
@@ -106,7 +107,7 @@ func TestSpeech(t *testing.T) {
 func TestDecodePCM16WAV(t *testing.T) {
 	t.Parallel()
 
-	raw, err := EncodePCM16WAV([]byte{0, 0, 1, 0, 255, 255}, 16000)
+	raw, err := internal.EncodePCM16WAV([]byte{0, 0, 1, 0, 255, 255}, 16000, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,12 +169,6 @@ func TestDecodePCM16WAV(t *testing.T) {
 	})
 }
 
-func TestEncodePCM16WAV(t *testing.T) {
-	t.Parallel()
-
-	testEncodePCM16(t, EncodePCM16WAV, DecodePCM16WAV)
-}
-
 func TestDecodePCM16FLAC(t *testing.T) {
 	t.Parallel()
 
@@ -232,18 +227,12 @@ func TestDecodePCM16FLAC(t *testing.T) {
 func TestEncodePCM16FLAC(t *testing.T) {
 	t.Parallel()
 
-	testEncodePCM16(t, EncodePCM16FLAC, DecodePCM16FLAC)
-}
-
-// testEncodePCM16 checks that decode reverses encode and that encode rejects
-// invalid input.
-func testEncodePCM16(t *testing.T, encode func([]byte, int) ([]byte, error), decode func([]byte) ([]byte, int, error)) {
 	pcm := []byte{0, 0, 1, 0, 255, 255}
-	raw, err := encode(pcm, 16000)
+	raw, err := EncodePCM16FLAC(pcm, 16000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, rate, err := decode(raw)
+	got, rate, err := DecodePCM16FLAC(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -263,7 +252,7 @@ func testEncodePCM16(t *testing.T, encode func([]byte, int) ([]byte, error), dec
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if _, err := encode(tc.pcm, tc.rate); err == nil {
+			if _, err := EncodePCM16FLAC(tc.pcm, tc.rate); err == nil {
 				t.Fatal("accepted invalid input")
 			}
 		})

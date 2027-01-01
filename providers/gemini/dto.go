@@ -25,6 +25,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"mime"
 	"reflect"
 	"slices"
 	"strconv"
@@ -938,13 +939,11 @@ func (c *Content) To(out *genai.Message) error {
 			continue
 		}
 		if part.InlineData.MimeType != "" {
-			ext, err := internal.ExtByMime(part.InlineData.MimeType)
+			doc, err := generatedDoc(part.InlineData.MimeType, part.InlineData.Data)
 			if err != nil {
 				return &internal.BadError{Err: err}
 			}
-			r := genai.Reply{
-				Doc: genai.Doc{Filename: "content" + ext, Src: &bb.BytesBuffer{D: part.InlineData.Data}},
-			}
+			r := genai.Reply{Doc: doc}
 			addThoughtSignature(part, &r)
 			out.Replies = append(out.Replies, r)
 			continue
@@ -1000,6 +999,47 @@ func (c *Content) To(out *genai.Message) error {
 		return &internal.BadError{Err: fmt.Errorf("implement support for part %#v", part)}
 	}
 	return nil
+}
+
+// isL16 tells whether a MIME type is raw audio samples without a container.
+func isL16(mimeType string) bool {
+	t, _, _ := strings.Cut(mimeType, ";")
+	return strings.EqualFold(strings.TrimSpace(t), "audio/l16")
+}
+
+// generatedDoc returns the document for generated content.
+//
+// Speech models return audio/l16 from a stream, and some of them always do.
+// Only its type has the sample rate, which a document cannot keep, so the
+// samples become a WAV. They are little-endian, unlike what RFC 2586 specifies:
+// observed on 2027-01-01 with gemini-3.1-flash-tts-preview.
+func generatedDoc(mimeType string, data []byte) (genai.Doc, error) {
+	if !isL16(mimeType) {
+		ext, err := internal.ExtByMime(mimeType)
+		if err != nil {
+			return genai.Doc{}, err
+		}
+		return genai.Doc{Filename: "content" + ext, Src: &bb.BytesBuffer{D: data}}, nil
+	}
+	_, params, err := mime.ParseMediaType(mimeType)
+	if err != nil {
+		return genai.Doc{}, fmt.Errorf("invalid mime type %q: %w", mimeType, err)
+	}
+	rate, err := strconv.Atoi(params["rate"])
+	if err != nil {
+		return genai.Doc{}, fmt.Errorf("invalid sample rate in mime type %q: %w", mimeType, err)
+	}
+	channels := 1
+	if c := params["channels"]; c != "" {
+		if channels, err = strconv.Atoi(c); err != nil {
+			return genai.Doc{}, fmt.Errorf("invalid channel count in mime type %q: %w", mimeType, err)
+		}
+	}
+	wav, err := internal.EncodePCM16WAV(data, rate, channels)
+	if err != nil {
+		return genai.Doc{}, fmt.Errorf("mime type %q: %w", mimeType, err)
+	}
+	return genai.Doc{Filename: "content.wav", Src: &bb.BytesBuffer{D: wav}}, nil
 }
 
 func addThoughtSignature(p *Part, r *genai.Reply) {

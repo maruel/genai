@@ -283,6 +283,113 @@ func TestSignatureOnlyStreamReplay(t *testing.T) {
 	}
 }
 
+func TestContent(t *testing.T) {
+	t.Parallel()
+
+	t.Run("To", func(t *testing.T) {
+		t.Parallel()
+
+		t.Run("raw audio", func(t *testing.T) {
+			t.Parallel()
+
+			t.Run("valid", func(t *testing.T) {
+				t.Parallel()
+
+				// No recording has stereo audio, an uppercase type or an omitted channel count.
+				for _, tc := range []struct {
+					mimeType       string
+					channels, rate byte
+				}{
+					{"audio/L16;codec=pcm;rate=100", 1, 100},
+					{"audio/l16; rate=200; channels=2", 2, 200},
+				} {
+					c := Content{Parts: []Part{{InlineData: Blob{MimeType: tc.mimeType, Data: []byte{1, 0, 2, 0}}}}}
+					var m genai.Message
+					if err := c.To(&m); err != nil {
+						t.Fatal(err)
+					}
+					_, b, err := m.Replies[0].Doc.Read(1 << 20)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if b[22] != tc.channels || b[24] != tc.rate {
+						t.Errorf("%s: got %d channels at %d Hz", tc.mimeType, b[22], b[24])
+					}
+				}
+			})
+			t.Run("error", func(t *testing.T) {
+				t.Parallel()
+
+				for _, tc := range []struct{ name, mimeType, want string }{
+					{"parameter", "audio/l16; rate", `invalid mime type "audio/l16; rate": mime: invalid media parameter`},
+					{"no rate", "audio/l16", `invalid sample rate in mime type "audio/l16": strconv.Atoi: parsing "": invalid syntax`},
+					{"channels", "audio/l16; rate=100; channels=x", `invalid channel count in mime type "audio/l16; rate=100; channels=x": strconv.Atoi: parsing "x": invalid syntax`},
+					{"half sample", "audio/l16; rate=100", `mime type "audio/l16; rate=100": WAV data must contain complete PCM16 samples`},
+				} {
+					t.Run(tc.name, func(t *testing.T) {
+						t.Parallel()
+
+						c := Content{Parts: []Part{{InlineData: Blob{MimeType: tc.mimeType, Data: []byte{1}}}}}
+						if err := c.To(&genai.Message{}); err == nil || err.Error() != tc.want {
+							t.Fatalf("got %v, want %s", err, tc.want)
+						}
+					})
+				}
+			})
+		})
+	})
+}
+
+func TestProcessStream(t *testing.T) {
+	t.Parallel()
+
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
+		replies, finish := ProcessStream(func(yield func(ChatStreamChunkResponse) bool) {
+			half := Part{InlineData: Blob{MimeType: "audio/l16; rate=100", Data: []byte{1}}}
+			yield(ChatStreamChunkResponse{Candidates: []ResponseCandidate{{Content: Content{Parts: []Part{half}}}}})
+		})
+		for r := range replies {
+			t.Errorf("got %+v", r)
+		}
+		const want = `mime type "audio/l16; rate=100": WAV data must contain complete PCM16 samples`
+		if _, _, err := finish(); err == nil || err.Error() != want {
+			t.Fatalf("got %v, want %s", err, want)
+		}
+	})
+	t.Run("raw audio between text", func(t *testing.T) {
+		t.Parallel()
+
+		audio := Part{InlineData: Blob{MimeType: "audio/l16; rate=100", Data: []byte{1, 0}}}
+		replies, finish := ProcessStream(func(yield func(ChatStreamChunkResponse) bool) {
+			for _, p := range []Part{{Text: "a"}, audio, audio, {Text: "b"}} {
+				if !yield(ChatStreamChunkResponse{Candidates: []ResponseCandidate{{Content: Content{Parts: []Part{p}}}}}) {
+					return
+				}
+			}
+		})
+		var got []string
+		for r := range replies {
+			if r.Doc.IsZero() {
+				got = append(got, r.Text)
+				continue
+			}
+			mimeType, b, err := r.Doc.Read(1 << 20)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, mimeType, string(b[40:]))
+		}
+		if _, _, err := finish(); err != nil {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff([]string{"a", "audio/wav", "\x04\x00\x00\x00\x01\x00\x01\x00", "b"}, got); diff != "" {
+			t.Fatal(diff)
+		}
+	})
+}
+
 func TestPart(t *testing.T) {
 	t.Parallel()
 

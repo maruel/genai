@@ -20,3 +20,8 @@
   charset, such as `text/plain` instead of `text/plain; charset=utf-8`, because a
   provider can compare types exactly.
   - Update code that compares the result with a type that has a charset.
+- gemini's `ChatResponse.ToResult` and `ProcessStream` return the raw `audio/l16`
+  speech of models such as `gemini-3.1-flash-tts-preview` as `content.wav`. Before,
+  they failed because that type has no file extension. `ProcessStream` returns the
+  audio when it ends, as one document.
+- `smoke.EncodePCM16WAV` is removed: nothing but its tests used it.

@@ -1563,11 +1563,29 @@ func (c *Client) SystemOneRaw(ctx context.Context, in *SystemOneRequest, out *Sy
 //
 // A chunk whose [ChatResponse.PromptFeedback] has a block reason ends the
 // stream with an error naming the reason and message.
+//
+// Raw audio samples become one WAV document when they end, because its header
+// holds their size. [Client.InteractionStreamRaw] has no such delay.
 func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[genai.Reply], finish func() (genai.Usage, [][]genai.Logprob, error)) {
 	var finalErr error
 	u := genai.Usage{}
 
 	return func(yield func(genai.Reply) bool) {
+			var speech Part
+			flushSpeech := func() bool {
+				if speech.InlineData.MimeType == "" {
+					return true
+				}
+				doc, err := generatedDoc(speech.InlineData.MimeType, speech.InlineData.Data)
+				if err != nil {
+					finalErr = &internal.BadError{Err: err}
+					return false
+				}
+				r := genai.Reply{Doc: doc}
+				addThoughtSignature(&speech, &r)
+				speech = Part{}
+				return yield(r)
+			}
 			for pkt := range chunks {
 				if err := pkt.PromptFeedback.blocked(); err != nil {
 					pkt.UsageMetadata.To(&u)
@@ -1623,6 +1641,17 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 
 				for i := range pkt.Candidates[0].Content.Parts {
 					part := &pkt.Candidates[0].Content.Parts[i]
+					if part.InlineData.MimeType != speech.InlineData.MimeType && !flushSpeech() {
+						return
+					}
+					if isL16(part.InlineData.MimeType) {
+						speech.InlineData.MimeType = part.InlineData.MimeType
+						speech.InlineData.Data = append(speech.InlineData.Data, part.InlineData.Data...)
+						if len(part.ThoughtSignature) != 0 {
+							speech.ThoughtSignature = part.ThoughtSignature
+						}
+						continue
+					}
 					if len(part.ThoughtSignature) != 0 {
 						f.Opaque = map[string]any{"signature": part.ThoughtSignature}
 					}
@@ -1632,13 +1661,12 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 						f.Text += part.Text
 					}
 					if part.InlineData.MimeType != "" || len(part.InlineData.Data) != 0 {
-						ext, err := internal.ExtByMime(part.InlineData.MimeType)
+						doc, err := generatedDoc(part.InlineData.MimeType, part.InlineData.Data)
 						if err != nil {
 							finalErr = &internal.BadError{Err: err}
 							return
 						}
-						f.Doc.Filename = "content" + ext
-						f.Doc.Src = &bb.BytesBuffer{D: part.InlineData.Data}
+						f.Doc = doc
 					}
 					if part.FunctionCall.ID != "" || part.FunctionCall.Name != "" {
 						f.Opaque = nil
@@ -1689,6 +1717,7 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 					f = genai.Reply{}
 				}
 			}
+			flushSpeech()
 		}, func() (genai.Usage, [][]genai.Logprob, error) {
 			return u, nil, finalErr
 		}

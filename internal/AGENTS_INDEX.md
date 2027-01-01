@@ -54,5 +54,7 @@ Generated from first-line comments by `scripts/update_agents_file_index.py`. Do 
 - `sse/stream_test.go`: Tests for stream shutdown and response-body ownership.
 - `transcribe/transcribe.go`: batch transcription: BCP 47 language tag reduction to service codes
 - `transcribe/transcribe_external_test.go`: Tests for language reduction to service codes.
+- `wav.go`: WAV encoding of raw PCM samples
+- `wav_test.go`: Tests for WAV encoding.
 - `wirecheck/wirecheck.go`: DTO schema drift: Go struct JSON members vs upstream object schema diff
 - `wirecheck/wirecheck_test.go`: Tests for the DTO and upstream schema comparison.

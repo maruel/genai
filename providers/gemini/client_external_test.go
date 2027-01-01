@@ -1776,6 +1776,66 @@ func TestClient(t *testing.T) {
 		})
 	})
 
+	t.Run("raw speech", func(t *testing.T) {
+		t.Parallel()
+
+		request := func() *gemini.ChatRequest {
+			req := &gemini.ChatRequest{Contents: []gemini.Content{{Role: "user", Parts: []gemini.Part{{Text: "Say: hello."}}}}}
+			req.GenerationConfig.ResponseModalities = []gemini.Modality{gemini.ModalityAudio}
+			req.GenerationConfig.SpeechConfig.VoiceConfig.PrebuiltVoiceConfig.VoiceName = "Kore"
+			return req
+		}
+		check := func(t *testing.T, m *genai.Message) {
+			if len(m.Replies) != 1 || m.Replies[0].Doc.Filename != "content.wav" {
+				t.Fatalf("got %+v", m.Replies)
+			}
+			_, b, err := m.Replies[0].Doc.Read(1 << 20)
+			if err != nil {
+				t.Fatal(err)
+			}
+			pcm, rate, err := smoke.DecodePCM16WAV(b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if seconds := float64(len(pcm)) / 2 / float64(rate); rate != 24000 || seconds < 0.2 || seconds > 5 {
+				t.Fatalf("got %g s at %d Hz", seconds, rate)
+			}
+		}
+		t.Run("GenSyncRaw", func(t *testing.T) {
+			t.Parallel()
+
+			var resp gemini.ChatResponse
+			c := internaltest.AssertType[*gemini.Client](t, getClient(t, "gemini-3.1-flash-tts-preview"))
+			if err := c.GenSyncRaw(t.Context(), request(), &resp); err != nil {
+				t.Fatal(err)
+			}
+			res, err := resp.ToResult()
+			if err != nil {
+				t.Fatal(err)
+			}
+			check(t, &res.Message)
+		})
+		t.Run("GenStreamRaw", func(t *testing.T) {
+			t.Parallel()
+
+			c := internaltest.AssertType[*gemini.Client](t, getClient(t, "gemini-3.1-flash-tts-preview"))
+			chunks, finishRaw := c.GenStreamRaw(t.Context(), request())
+			replies, finish := gemini.ProcessStream(chunks)
+			var m genai.Message
+			for r := range replies {
+				if err := m.Accumulate(&r); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, _, err := finish(); err != nil {
+				t.Fatal(err)
+			}
+			if err := finishRaw(); err != nil {
+				t.Fatal(err)
+			}
+			check(t, &m)
+		})
+	})
 	t.Run("InteractionRaw", func(t *testing.T) {
 		t.Parallel()
 

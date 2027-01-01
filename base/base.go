@@ -828,7 +828,7 @@ func SimulateStream(ctx context.Context, c genai.Provider, msgs genai.Messages, 
 // MimeByExt returns the MIME type for an extension, in any case.
 //
 // Common formats that providers accept have a fixed type, because those of the operating system vary. The others come
-// from [mime.TypeByExtension].
+// from [mime.TypeByExtension]. The type has no parameter, such as a charset.
 func MimeByExt(ext string) string {
 	return internal.MimeByExt(ext)
 }

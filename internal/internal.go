@@ -143,18 +143,22 @@ func SameOriginRedirect(req *http.Request, via []*http.Request) error {
 // program can change in the Windows registry. Common formats that providers
 // accept have a fixed type here. A library does not change the table of [mime],
 // which belongs to the program.
+//
+// The type has no parameter, unlike those of [mime], which adds a charset to
+// each text type: a provider can compare types exactly, and nothing here checks
+// how a document is encoded.
 func MimeByExt(ext string) string {
 	switch strings.ToLower(ext) {
 	case ".aac":
 		return "audio/aac"
 	case ".csv":
-		return "text/csv; charset=utf-8"
+		return "text/csv"
 	case ".flac":
 		return "audio/flac"
 	case ".gif":
 		return "image/gif"
 	case ".htm", ".html":
-		return "text/html; charset=utf-8"
+		return "text/html"
 	case ".jfif", ".jpeg", ".jpg":
 		return "image/jpeg"
 	case ".json":
@@ -162,7 +166,6 @@ func MimeByExt(ext string) string {
 	case ".m4a":
 		return "audio/mp4"
 	case ".md":
-		// It is the case on linux but it is blank on macOS (!?)
 		return "text/markdown"
 	case ".mp3":
 		return "audio/mpeg"
@@ -175,7 +178,7 @@ func MimeByExt(ext string) string {
 	case ".png":
 		return "image/png"
 	case ".txt":
-		return "text/plain; charset=utf-8"
+		return "text/plain"
 	case ".wav":
 		return "audio/wav"
 	case ".webm":
@@ -183,7 +186,8 @@ func MimeByExt(ext string) string {
 	case ".webp":
 		return "image/webp"
 	default:
-		return mime.TypeByExtension(ext)
+		t, _, _ := strings.Cut(mime.TypeByExtension(ext), ";")
+		return t
 	}
 }
 

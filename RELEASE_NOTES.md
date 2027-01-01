@@ -16,3 +16,7 @@
 - gemini names a generated file by its usual extension, such as `content.jpg` and
   `content.mp4`. Before, the name depended on the operating system, which could
   make it `content.jfif` and `content.f4v`.
+- `base.MimeByExt`, `Doc.MIMEType` and `Doc.Read` return text types without a
+  charset, such as `text/plain` instead of `text/plain; charset=utf-8`, because a
+  provider can compare types exactly.
+  - Update code that compares the result with a type that has a charset.

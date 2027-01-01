@@ -21,11 +21,11 @@ func TestMimeByExt(t *testing.T) {
 		want string
 	}{
 		{".aac", "audio/aac"},
-		{".csv", "text/csv; charset=utf-8"},
+		{".csv", "text/csv"},
 		{".flac", "audio/flac"},
 		{".gif", "image/gif"},
-		{".htm", "text/html; charset=utf-8"},
-		{".html", "text/html; charset=utf-8"},
+		{".htm", "text/html"},
+		{".html", "text/html"},
 		{".jfif", "image/jpeg"},
 		{".jpeg", "image/jpeg"},
 		{".jpg", "image/jpeg"},
@@ -40,7 +40,7 @@ func TestMimeByExt(t *testing.T) {
 		{".pdf", "application/pdf"},
 		{".PDF", "application/pdf"},
 		{".png", "image/png"},
-		{".txt", "text/plain; charset=utf-8"},
+		{".txt", "text/plain"},
 		{".wav", "audio/wav"},
 		{".webm", "video/webm"},
 		{".webp", "image/webp"},
@@ -53,6 +53,13 @@ func TestMimeByExt(t *testing.T) {
 		if got := MimeByExt(tt.ext); got != tt.want {
 			t.Errorf("MimeByExt(%q) = %q, want %q", tt.ext, got, tt.want)
 		}
+	}
+	// The mime package adds a charset to it.
+	if err := mime.AddExtensionType(".x-text", "text/x-text"); err != nil {
+		t.Fatal(err)
+	}
+	if got := MimeByExt(".x-text"); got != "text/x-text" {
+		t.Errorf("got %q for a type that only the system declares", got)
 	}
 }
 

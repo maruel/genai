@@ -1019,7 +1019,7 @@ func (d *Doc) Validate() error {
 }
 
 // MIMEType returns the mime type the filename or URL declares, or an empty string
-// when the extension is unknown.
+// when the extension is unknown. The type has no parameter, such as a charset.
 func (d *Doc) MIMEType() string {
 	// genai cannot depend on base as it would cause a circular import.
 	if m := internal.MimeByExt(filepath.Ext(d.GetFilename())); m != "" {

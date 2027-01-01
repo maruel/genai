@@ -30,6 +30,7 @@ import (
 	"sync"
 	"testing"
 	"testing/iotest"
+	"testing/synctest"
 	"time"
 
 	"github.com/coder/websocket"
@@ -1075,22 +1076,45 @@ func TestClient(t *testing.T) {
 		t.Run("KeepaliveTimeout", func(t *testing.T) {
 			t.Parallel()
 
-			release := make(chan struct{})
-			endpoint := livePeer(t, func(_ context.Context, _ *websocket.Conn, _ map[string]any) { <-release })
-			t.Cleanup(func() { close(release) })
-			s, err := liveClient(t).ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: endpoint, PingInterval: 10 * time.Millisecond, PingTimeout: 20 * time.Millisecond})
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { _ = s.Close() })
-			ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
-			t.Cleanup(cancel)
-			next, stop := iter.Pull2(s.Receive(ctx))
-			_, recvErr, _ := next()
-			stop()
-			if recvErr == nil || !strings.Contains(recvErr.Error(), "keepalive failed") {
-				t.Fatalf("keepalive: %v", recvErr)
-			}
+			// The fake clock only advances once every goroutine waits, so the
+			// keepalive cannot expire while the session connects.
+			synctest.Test(t, func(t *testing.T) {
+				srv := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					ws, err := websocket.Accept(w, r, nil)
+					if err != nil {
+						t.Error(err)
+						return
+					}
+					t.Cleanup(func() { _ = ws.CloseNow() })
+					if _, _, err := ws.Read(r.Context()); err != nil {
+						t.Error(err)
+						return
+					}
+					// It reads nothing more, so it answers no ping.
+					realtimetest.Write(t, r.Context(), ws, `{"setupComplete":{"sessionId":"live-test"}}`)
+				}))
+				c, err := gemini.New(t.Context(), genai.ProviderOptionAPIKey("test-live-key"), genai.ProviderOptionModel("gemini-3.8-live"), genai.ProviderOptionModalities{genai.ModalityAudio}, genai.ProviderOptionTransportWrapper(func(http.RoundTripper) http.RoundTripper {
+					return srv.Client().Transport
+				}))
+				if err != nil {
+					t.Fatal(err)
+				}
+				start := time.Now()
+				s, err := c.ConnectRealtime(t.Context(), &gemini.RealtimeOption{Endpoint: "ws://example.com", PingInterval: 30 * time.Second, PingTimeout: 10 * time.Second})
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = s.Close() })
+				next, stop := iter.Pull2(s.Receive(t.Context()))
+				_, recvErr, _ := next()
+				stop()
+				if recvErr == nil || !strings.Contains(recvErr.Error(), "keepalive failed") {
+					t.Fatalf("keepalive: %v", recvErr)
+				}
+				if d := time.Since(start); d != 40*time.Second {
+					t.Errorf("failed after %s, want the interval and the timeout", d)
+				}
+			})
 		})
 		t.Run("BinaryJSON", func(t *testing.T) {
 			t.Parallel()

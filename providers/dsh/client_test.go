@@ -690,48 +690,6 @@ func TestProviderOption(t *testing.T) {
 	})
 }
 
-func TestGenOption(t *testing.T) {
-	t.Parallel()
-
-	t.Run("unsupported", func(t *testing.T) {
-		t.Parallel()
-
-		_, err := parseOpts([]genai.GenOption{
-			genai.GenOptionSeed(1),
-			&genai.GenOptionText{
-				Temperature: 0.5, TopP: 0.5, MaxTokens: 10, TopLogprobs: 2,
-				TopK: 2, Stop: []string{"stop"}, ReplyAsJSON: true, DecodeAs: &struct{}{},
-			},
-			&genai.GenOptionTools{},
-			genai.GenOptionPollInterval(time.Millisecond),
-			&genai.GenOptionAudio{},
-			&genai.GenOptionImage{},
-			&genai.GenOptionVideo{},
-		})
-		uerr, ok := errors.AsType[*base.ErrNotSupported](err)
-		if !ok {
-			t.Fatalf("expected ErrNotSupported, got %v", err)
-		}
-		want := []string{
-			"GenOptionSeed",
-			"GenOptionText.Temperature", "GenOptionText.TopP", "GenOptionText.MaxTokens", "GenOptionText.TopLogprobs",
-			"GenOptionText.TopK", "GenOptionText.Stop", "GenOptionText.ReplyAsJSON",
-			"GenOptionText.DecodeAs",
-			"GenOptionTools", "GenOptionPollInterval", "GenOptionAudio", "GenOptionImage", "GenOptionVideo",
-		}
-		if !slices.Equal(uerr.Options, want) {
-			t.Errorf("options: got %v, want %v", uerr.Options, want)
-		}
-	})
-	t.Run("empty_text", func(t *testing.T) {
-		t.Parallel()
-
-		if _, err := parseOpts([]genai.GenOption{&genai.GenOptionText{}}); err != nil {
-			t.Fatalf("empty GenOptionText: %v", err)
-		}
-	})
-}
-
 type nopWriteCloser struct {
 	io.Writer
 }
@@ -763,6 +721,36 @@ func TestParseOpts(t *testing.T) {
 					t.Errorf("native effort = %q, want %q", string(got.effort), tc.want)
 				}
 			})
+		}
+	})
+	t.Run("unsupported", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := parseOpts([]genai.GenOption{
+			genai.GenOptionSeed(1),
+			&genai.GenOptionText{
+				Temperature: 0.5, TopP: 0.5, MaxTokens: 10, TopLogprobs: 2,
+				TopK: 2, Stop: []string{"stop"}, ReplyAsJSON: true, DecodeAs: &struct{}{},
+			},
+			&genai.GenOptionTools{},
+			genai.GenOptionPollInterval(time.Millisecond),
+			&genai.GenOptionAudio{},
+			&genai.GenOptionImage{},
+			&genai.GenOptionVideo{},
+		})
+		uerr, ok := errors.AsType[*base.ErrNotSupported](err)
+		if !ok {
+			t.Fatalf("expected ErrNotSupported, got %v", err)
+		}
+		want := []string{
+			"GenOptionSeed",
+			"GenOptionText.Temperature", "GenOptionText.TopP", "GenOptionText.MaxTokens", "GenOptionText.TopLogprobs",
+			"GenOptionText.TopK", "GenOptionText.Stop", "GenOptionText.ReplyAsJSON",
+			"GenOptionText.DecodeAs",
+			"GenOptionTools", "GenOptionPollInterval", "GenOptionAudio", "GenOptionImage", "GenOptionVideo",
+		}
+		if !slices.Equal(uerr.Options, want) {
+			t.Errorf("options: got %v, want %v", uerr.Options, want)
 		}
 	})
 }

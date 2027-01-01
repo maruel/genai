@@ -41,9 +41,10 @@
 //
 // # System prompt
 //
-// ACP has no system prompt field. The provider sets GenOptionText.SystemPrompt
-// in the profile patch genai.patch.yml, which it writes to the temporary
-// working directory and passes with --patch. Consequences:
+// ACP has no system prompt field. The provider sets
+// [genai.GenOptionText.SystemPrompt] in the profile patch genai.patch.yml, which
+// it writes to the temporary working directory and passes with --patch.
+// Consequences:
 //
 //   - The prompt replaces only dsh's harness identity and persona. dsh still
 //     appends its first-party guidance and runtime context, and the agent
@@ -52,7 +53,7 @@
 //     {{model}}. An unknown or malformed reference fails the call; dsh has no
 //     escape syntax. A lone "{{" without a later "}}" stays literal.
 //   - dsh reads launcher flags such as --patch only before the first app
-//     argument. A leading --patch in ProviderOption.ExtraArgs applies after
+//     argument. A leading --patch in [ProviderOption.ExtraArgs] applies after
 //     the provider's patch; one that targets the system-prompt entry replaces
 //     the system prompt.
 //   - The patch file is visible to the agent's tools in its working

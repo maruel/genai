@@ -795,6 +795,11 @@ type halfCloser interface {
 // coder/websocket closes the socket right after its close reply. A client frame
 // that is unread or still in transit then, such as the pong to the drain ping,
 // resets the connection, and the client can lose the close reply.
+//
+// TODO: Delete [lingerConn], [lingerHijacker], [halfCloser] and [lingerTimeout]
+// once coder/websocket reads until the client closes after its close reply. The
+// late_pong test must pass without them. The library closes at once in
+// https://github.com/coder/websocket/blob/v1.8.17/read.go#L399-L402.
 type lingerConn struct {
 	halfCloser
 }

@@ -41,9 +41,9 @@
 //
 // # System prompt
 //
-// ACP has no system prompt field. For GenOptionText.SystemPrompt, the provider
-// writes the profile patch genai.patch.yml to the temporary working directory
-// and passes it with --patch. Consequences:
+// ACP has no system prompt field. The provider sets GenOptionText.SystemPrompt
+// in the profile patch genai.patch.yml, which it writes to the temporary
+// working directory and passes with --patch. Consequences:
 //
 //   - The prompt replaces only dsh's harness identity and persona. dsh still
 //     appends its first-party guidance and runtime context, and the agent
@@ -57,6 +57,16 @@
 //     the system prompt.
 //   - The patch file is visible to the agent's tools in its working
 //     directory.
+//
+// # Session log upload
+//
+// By default, dsh adds its session log, with facts about the host, to each
+// request to DeepSeek's official API. The model does not need it, so the
+// provider's patch disables that entry ([PatchIDSessionLogDeepSeek]). To keep
+// the upload, pass a leading --patch in [ProviderOption.ExtraArgs] with a file
+// that contains:
+//
+//	[{"id":"session-log-deepseek","disabled":false}]
 //
 // # Bare
 //
@@ -115,7 +125,7 @@ type ProviderOption struct {
 	// makes, such as file edits and shell commands.
 	DangerouslySkipPermissions bool
 	// ExtraArgs are appended to the `dsh --profile acp` command line, after the
-	// --patch that carries GenOptionText.SystemPrompt.
+	// provider's --patch.
 	ExtraArgs []string
 
 	_ struct{}
@@ -395,25 +405,22 @@ func (c *Client) ensureBin() error {
 }
 
 // start launches the ACP subprocess in a fresh temporary directory and returns
-// the ACP session working directory. The profile patches for the selected
-// model, call options, and bare mode are written there.
+// the ACP session working directory. The profile patches are written there.
 func (c *Client) start(ctx context.Context, co callOpts) (in io.WriteCloser, out io.ReadCloser, stop func() error, cwd string, err error) {
 	dir, err := os.MkdirTemp("", "genai-dsh-*")
 	if err != nil {
 		return nil, nil, nil, "", fmt.Errorf("create temp dir: %w", err)
 	}
-	patch := ""
-	if p := c.patches(co); len(p) != 0 {
-		patch = filepath.Join(dir, "genai.patch.yml")
-		if err := writePatch(patch, p); err != nil {
-			return nil, nil, nil, "", errors.Join(err, os.RemoveAll(dir))
-		}
+	patch := filepath.Join(dir, "genai.patch.yml")
+	if err := writePatch(patch, c.patches(co)); err != nil {
+		return nil, nil, nil, "", errors.Join(err, os.RemoveAll(dir))
 	}
 	s := cli.NewStarter(c.bin, dir, nil)
 	if c.starterWrapper != nil {
 		s = c.starterWrapper(s)
 	}
-	stdin, stdout, wait, err := s(ctx, c.args(patch))
+	args := append([]string{"--profile", "acp", "--patch", patch}, c.opts.ExtraArgs...)
+	stdin, stdout, wait, err := s(ctx, args)
 	if err != nil {
 		return nil, nil, nil, "", errors.Join(err, os.RemoveAll(dir))
 	}
@@ -422,22 +429,11 @@ func (c *Client) start(ctx context.Context, co callOpts) (in io.WriteCloser, out
 	}, dir, nil
 }
 
-// args returns the command-line arguments for the ACP profile. A non-empty
-// patch adds that profile patch file.
-func (c *Client) args(patch string) []string {
-	args := []string{"--profile", "acp"}
-	if patch != "" {
-		args = append(args, "--patch", patch)
-	}
-	return append(args, c.opts.ExtraArgs...)
-}
-
 // bareDisabled lists the acp profile entries that bare mode disables: every
 // built-in tool, instruction file loading, skills, and MCP resources. The IDs
-// come from `dsh --profile acp --dump-config` at the release pinned in
-// AGENTS.md. dsh rejects a patch for a missing ID ("patch: entry ... not
-// found"), so a release that renames an entry fails bare calls until this
-// list is updated.
+// come from `dsh --profile acp --dump-config` at the release pinned in the
+// acp/dto.go header. dsh skips a patch for a missing ID, so a release that
+// renames an entry silently enables it again until this list is updated.
 var bareDisabled = []PatchID{
 	PatchIDAgentInstructions,
 	PatchIDMCPResources,
@@ -459,10 +455,10 @@ var bareDisabled = []PatchID{
 	PatchIDToolWorkingDirectory,
 }
 
-// patches returns the profile patches for the selected model, call options,
-// and bare mode.
+// patches returns the profile patches that stop the session log upload and
+// apply the selected model, call options, and bare mode.
 func (c *Client) patches(co callOpts) []Patch {
-	var out []Patch
+	out := []Patch{{ID: PatchIDSessionLogDeepSeek, Disabled: true}}
 	if provider, model, ok := strings.Cut(c.model, "/"); ok {
 		// Patching the acp plugin's initial route lets initialize evaluate
 		// promptCapabilities.image against the requested model (such as

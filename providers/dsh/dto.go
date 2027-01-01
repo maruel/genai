@@ -47,6 +47,7 @@ const (
 	PatchIDCompactionBasic         PatchID = "compaction-basic"
 	PatchIDMCPResources            PatchID = "mcp-resources"
 	PatchIDSandboxPolicy           PatchID = "sandbox-policy"
+	PatchIDSessionLogDeepSeek      PatchID = "session-log-deepseek"
 	PatchIDSessionPersistenceJSONL PatchID = "session-persistence-jsonl"
 	PatchIDSkill                   PatchID = "skill"
 	PatchIDSkillFilesystem         PatchID = "skill-filesystem"

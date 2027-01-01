@@ -97,18 +97,21 @@ func TestClient(t *testing.T) {
 	t.Run("patches", func(t *testing.T) {
 		t.Parallel()
 
-		t.Run("default_model", func(t *testing.T) {
+		t.Run("session_log_upload_disabled", func(t *testing.T) {
+			// Opt-out: no call uploads the session log. Recordings do not hold the patch.
 			t.Parallel()
 
 			c, err := New(t.Context())
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := c.patches(callOpts{}); len(got) != 0 {
-				t.Errorf("patches = %#v, want empty", got)
+			got := c.patches(callOpts{})
+			if len(got) != 1 || got[0].ID != "session-log-deepseek" || !got[0].Disabled {
+				t.Errorf("patches = %#v, want only the disabled session log upload", got)
 			}
 		})
 		t.Run("selected_model", func(t *testing.T) {
+			// The initial route is the selected model. Recordings do not hold the patch.
 			t.Parallel()
 
 			c, err := New(t.Context(), genai.ProviderOptionModel("deepseek-official/deepseek-flash"))
@@ -116,15 +119,16 @@ func TestClient(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := c.patches(callOpts{})
-			if len(got) != 1 || got[0].ID != PatchIDACP {
-				t.Fatalf("patches = %#v, want single acp patch", got)
+			if len(got) != 2 || got[1].ID != PatchIDACP {
+				t.Fatalf("patches = %#v, want session log + acp patches", got)
 			}
-			cfg, ok := got[0].Config.(*ACPConfig)
+			cfg, ok := got[1].Config.(*ACPConfig)
 			if !ok || cfg.Provider != "deepseek-official" || cfg.Model != "deepseek-flash" {
-				t.Errorf("acp config = %#v, want deepseek-official/deepseek-flash", got[0].Config)
+				t.Errorf("acp config = %#v, want deepseek-official/deepseek-flash", got[1].Config)
 			}
 		})
 		t.Run("selected_model_with_system_prompt", func(t *testing.T) {
+			// A system prompt keeps the selected route. Recordings do not hold the patch.
 			t.Parallel()
 
 			c, err := New(t.Context(), genai.ProviderOptionModel("deepseek-official/deepseek-flash"))
@@ -132,11 +136,12 @@ func TestClient(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := c.patches(callOpts{systemPrompt: "be brief"})
-			if len(got) != 2 || got[0].ID != PatchIDACP || got[1].ID != PatchIDSystemPrompt {
-				t.Fatalf("patches = %#v, want acp + system-prompt patches", got)
+			if len(got) != 3 || got[1].ID != PatchIDACP || got[2].ID != PatchIDSystemPrompt {
+				t.Fatalf("patches = %#v, want session log + acp + system-prompt patches", got)
 			}
 		})
 		t.Run("web_options", func(t *testing.T) {
+			// Opt-out: search without fetch turns fetch off. Recordings do not hold the patch.
 			t.Parallel()
 
 			c, err := New(t.Context())
@@ -144,12 +149,12 @@ func TestClient(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := c.patches(callOpts{web: &genai.GenOptionWeb{Search: true, Fetch: false}})
-			if len(got) != 1 || got[0].ID != PatchIDToolWeb {
-				t.Fatalf("patches = %#v, want single tool-web patch", got)
+			if len(got) != 2 || got[1].ID != PatchIDToolWeb {
+				t.Fatalf("patches = %#v, want session log + tool-web patches", got)
 			}
-			cfg, ok := got[0].Config.(*ToolWebConfig)
+			cfg, ok := got[1].Config.(*ToolWebConfig)
 			if !ok || cfg.Search == nil || !*cfg.Search || cfg.Fetch == nil || *cfg.Fetch {
-				t.Errorf("tool-web config = %#v, want search=true fetch=false", got[0].Config)
+				t.Errorf("tool-web config = %#v, want search=true fetch=false", got[1].Config)
 			}
 		})
 		t.Run("bare_with_web", func(t *testing.T) {

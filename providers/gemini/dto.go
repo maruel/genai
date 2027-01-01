@@ -25,7 +25,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"mime"
 	"reflect"
 	"slices"
 	"strconv"
@@ -939,29 +938,23 @@ func (c *Content) To(out *genai.Message) error {
 			continue
 		}
 		if part.InlineData.MimeType != "" {
-			exts, err := mime.ExtensionsByType(part.InlineData.MimeType)
+			ext, err := internal.ExtByMime(part.InlineData.MimeType)
 			if err != nil {
-				return &internal.BadError{Err: fmt.Errorf("failed to get extension for mime type %q: %w", part.InlineData.MimeType, err)}
-			}
-			if len(exts) == 0 {
-				return fmt.Errorf("mime type %q has no extension", part.InlineData.MimeType)
+				return &internal.BadError{Err: err}
 			}
 			r := genai.Reply{
-				Doc: genai.Doc{Filename: "content" + exts[0], Src: &bb.BytesBuffer{D: part.InlineData.Data}},
+				Doc: genai.Doc{Filename: "content" + ext, Src: &bb.BytesBuffer{D: part.InlineData.Data}},
 			}
 			addThoughtSignature(part, &r)
 			out.Replies = append(out.Replies, r)
 			continue
 		}
 		if part.FileData.MimeType != "" {
-			exts, err := mime.ExtensionsByType(part.FileData.MimeType)
+			ext, err := internal.ExtByMime(part.FileData.MimeType)
 			if err != nil {
-				return &internal.BadError{Err: fmt.Errorf("failed to get extension for mime type %q: %w", part.FileData.MimeType, err)}
+				return &internal.BadError{Err: err}
 			}
-			if len(exts) == 0 {
-				return &internal.BadError{Err: fmt.Errorf("mime type %q has no extension", part.FileData.MimeType)}
-			}
-			r := genai.Reply{Doc: genai.Doc{Filename: "content" + exts[0], URL: part.FileData.FileURI}}
+			r := genai.Reply{Doc: genai.Doc{Filename: "content" + ext, URL: part.FileData.FileURI}}
 			addThoughtSignature(part, &r)
 			out.Replies = append(out.Replies, r)
 			continue

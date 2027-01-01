@@ -187,6 +187,65 @@ func MimeByExt(ext string) string {
 	}
 }
 
+// ExtByMime returns the extension to give to a file of a MIME type.
+//
+// [MimeByExt] returns the same type for the extensions that are fixed here. The
+// operating system can declare several for a type, and [mime.ExtensionsByType]
+// sorts them, so that its first one can be unusual, such as .jfif for a JPEG.
+// Another type gets that first one, or an error when the system declares none.
+func ExtByMime(mimeType string) (string, error) {
+	t, _, err := mime.ParseMediaType(mimeType)
+	if err != nil {
+		return "", fmt.Errorf("invalid mime type %q: %w", mimeType, err)
+	}
+	switch t {
+	case "application/json":
+		return ".json", nil
+	case "application/pdf":
+		return ".pdf", nil
+	case "audio/aac":
+		return ".aac", nil
+	case "audio/flac":
+		return ".flac", nil
+	case "audio/mp4":
+		return ".m4a", nil
+	case "audio/mpeg":
+		return ".mp3", nil
+	case "audio/ogg":
+		return ".ogg", nil
+	case "audio/wav":
+		return ".wav", nil
+	case "image/gif":
+		return ".gif", nil
+	case "image/jpeg":
+		return ".jpg", nil
+	case "image/png":
+		return ".png", nil
+	case "image/webp":
+		return ".webp", nil
+	case "text/csv":
+		return ".csv", nil
+	case "text/html":
+		return ".html", nil
+	case "text/markdown":
+		return ".md", nil
+	case "text/plain":
+		return ".txt", nil
+	case "video/mp4":
+		return ".mp4", nil
+	case "video/webm":
+		return ".webm", nil
+	}
+	exts, err := mime.ExtensionsByType(t)
+	if err != nil {
+		return "", err
+	}
+	if len(exts) == 0 {
+		return "", fmt.Errorf("mime type %q has no extension", mimeType)
+	}
+	return exts[0], nil
+}
+
 // PageCursor is a position in a paginated listing.
 type PageCursor struct {
 	// Param is the query parameter that carries Value. It is empty for the first page.

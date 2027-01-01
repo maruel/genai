@@ -22,7 +22,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"mime"
 	"net/url"
 	"slices"
 	"strconv"
@@ -2610,52 +2609,7 @@ func (c *Content) FromRequest(in *genai.Request) error {
 		return nil
 	}
 	if !in.Doc.IsZero() {
-		// https://platform.openai.com/docs/guides/images?api-mode=chat&format=base64-encoded#image-input-requirements
-		mimeType, data, err := in.Doc.Read(10 * 1024 * 1024)
-		if err != nil {
-			return err
-		}
-		// OpenAI require a mime-type to determine if image, sound or PDF.
-		if mimeType == "" {
-			return fmt.Errorf("unspecified mime type for URL %q", in.Doc.URL)
-		}
-		switch {
-		case strings.HasPrefix(mimeType, "image/"):
-			c.Type = ContentInputImage
-			c.Detail = "auto" // TODO: Make it configurable.
-			if in.Doc.URL == "" {
-				c.ImageURL = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
-			} else {
-				c.ImageURL = in.Doc.URL
-			}
-			// text/plain, text/markdown
-		case strings.HasPrefix(mimeType, "text/"):
-			// OpenAI responses API doesn't support text documents as attachment.
-			c.Type = ContentInputText
-			if in.Doc.URL != "" {
-				return fmt.Errorf("%s documents must be provided inline, not as a URL", mimeType)
-			}
-			c.Text = string(data)
-		default:
-			if in.Doc.URL != "" {
-				return fmt.Errorf("URL to %s file not supported", mimeType)
-			}
-			filename := in.Doc.GetFilename()
-			if filename == "" {
-				exts, err := mime.ExtensionsByType(mimeType)
-				if err != nil {
-					return err
-				}
-				if len(exts) == 0 {
-					return fmt.Errorf("unknown extension for mime type %s", mimeType)
-				}
-				filename = "content" + exts[0]
-			}
-			c.Type = ContentInputFile
-			c.Filename = filename
-			c.FileData = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
-		}
-		return nil
+		return c.fromDoc(&in.Doc)
 	}
 	return errors.New("unknown Request type")
 }
@@ -2671,54 +2625,48 @@ func (c *Content) FromReply(in *genai.Reply) error {
 		return nil
 	}
 	if !in.Doc.IsZero() {
-		// https://platform.openai.com/docs/guides/images?api-mode=chat&format=base64-encoded#image-input-requirements
-		mimeType, data, err := in.Doc.Read(10 * 1024 * 1024)
-		if err != nil {
-			return err
-		}
-		// OpenAI require a mime-type to determine if image, sound or PDF.
-		if mimeType == "" {
-			return fmt.Errorf("unspecified mime type for URL %q", in.Doc.URL)
-		}
-		switch {
-		case strings.HasPrefix(mimeType, "image/"):
-			c.Type = ContentInputImage
-			c.Detail = "auto" // TODO: Make it configurable.
-			if in.Doc.URL == "" {
-				c.ImageURL = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
-			} else {
-				c.ImageURL = in.Doc.URL
-			}
-			// text/plain, text/markdown
-		case strings.HasPrefix(mimeType, "text/"):
-			// OpenAI responses API doesn't support text documents as attachment.
-			c.Type = ContentInputText
-			if in.Doc.URL != "" {
-				return fmt.Errorf("%s documents must be provided inline, not as a URL", mimeType)
-			}
-			c.Text = string(data)
-		default:
-			if in.Doc.URL != "" {
-				return fmt.Errorf("URL to %s file not supported", mimeType)
-			}
-			filename := in.Doc.GetFilename()
-			if filename == "" {
-				exts, err := mime.ExtensionsByType(mimeType)
-				if err != nil {
-					return err
-				}
-				if len(exts) == 0 {
-					return fmt.Errorf("unknown extension for mime type %s", mimeType)
-				}
-				filename = "content" + exts[0]
-			}
-			c.Type = ContentInputFile
-			c.Filename = filename
-			c.FileData = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
-		}
-		return nil
+		return c.fromDoc(&in.Doc)
 	}
 	return &internal.BadError{Err: errors.New("unknown Reply type")}
+}
+
+// fromDoc sets the content to a document.
+func (c *Content) fromDoc(d *genai.Doc) error {
+	// https://platform.openai.com/docs/guides/images?api-mode=chat&format=base64-encoded#image-input-requirements
+	mimeType, data, err := d.Read(10 * 1024 * 1024)
+	if err != nil {
+		return err
+	}
+	// OpenAI require a mime-type to determine if image, sound or PDF.
+	if mimeType == "" {
+		return fmt.Errorf("unspecified mime type for URL %q", d.URL)
+	}
+	switch {
+	case strings.HasPrefix(mimeType, "image/"):
+		c.Type = ContentInputImage
+		c.Detail = "auto" // TODO: Make it configurable.
+		if d.URL == "" {
+			c.ImageURL = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
+		} else {
+			c.ImageURL = d.URL
+		}
+		// text/plain, text/markdown
+	case strings.HasPrefix(mimeType, "text/"):
+		// OpenAI responses API doesn't support text documents as attachment.
+		c.Type = ContentInputText
+		if d.URL != "" {
+			return fmt.Errorf("%s documents must be provided inline, not as a URL", mimeType)
+		}
+		c.Text = string(data)
+	default:
+		if d.URL != "" {
+			return fmt.Errorf("URL to %s file not supported", mimeType)
+		}
+		c.Type = ContentInputFile
+		c.Filename = d.GetFilename()
+		c.FileData = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
+	}
+	return nil
 }
 
 // APIError represents an API error in the response.

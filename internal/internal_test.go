@@ -56,6 +56,69 @@ func TestMimeByExt(t *testing.T) {
 	}
 }
 
+func TestExtByMime(t *testing.T) {
+	t.Parallel()
+
+	t.Run("valid", func(t *testing.T) {
+		t.Parallel()
+
+		tests := []struct {
+			mimeType string
+			want     string
+		}{
+			{"application/json", ".json"},
+			{"application/pdf", ".pdf"},
+			{"audio/aac", ".aac"},
+			{"audio/flac", ".flac"},
+			{"audio/mp4", ".m4a"},
+			{"audio/mpeg", ".mp3"},
+			{"audio/ogg", ".ogg"},
+			{"audio/wav", ".wav"},
+			{"image/gif", ".gif"},
+			{"image/jpeg", ".jpg"},
+			{"image/png", ".png"},
+			{"image/webp", ".webp"},
+			{"text/csv", ".csv"},
+			{"text/html", ".html"},
+			{"text/markdown", ".md"},
+			{"Text/Plain; charset=utf-8", ".txt"},
+			{"video/mp4", ".mp4"},
+			{"video/webm", ".webm"},
+		}
+		for _, tt := range tests {
+			// Stands in for an operating system that declares another extension, which sorts first.
+			if err := mime.AddExtensionType(".0-wrong", tt.mimeType); err != nil {
+				t.Fatal(err)
+			}
+			if got, err := ExtByMime(tt.mimeType); err != nil || got != tt.want {
+				t.Errorf("ExtByMime(%q) = %q, %v, want %q", tt.mimeType, got, err, tt.want)
+			}
+		}
+		if err := mime.AddExtensionType(".x-declared", "application/x-declared"); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := ExtByMime("application/x-declared"); err != nil || got != ".x-declared" {
+			t.Errorf("got %q, %v for a type that only the system declares", got, err)
+		}
+	})
+	t.Run("error", func(t *testing.T) {
+		t.Parallel()
+
+		tests := []struct {
+			mimeType string
+			want     string
+		}{
+			{"", `invalid mime type "": mime: no media type`},
+			{"application/x-undeclared", `mime type "application/x-undeclared" has no extension`},
+		}
+		for _, tt := range tests {
+			if _, err := ExtByMime(tt.mimeType); err == nil || err.Error() != tt.want {
+				t.Errorf("ExtByMime(%q) = %v, want %q", tt.mimeType, err, tt.want)
+			}
+		}
+	})
+}
+
 func TestTypeName(t *testing.T) {
 	t.Parallel()
 

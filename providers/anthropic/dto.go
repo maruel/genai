@@ -671,7 +671,8 @@ func (c *Content) FromRequest(in *genai.Request) error {
 			if in.Doc.URL != "" {
 				return fmt.Errorf("%s documents must be provided inline, not as a URL", mimeType)
 			}
-			// In particular, the API refuses "text/plain; charset=utf-8" or "text/markdown". WTF.
+			// The API only accepts "text/plain". It refuses "text/plain; charset=utf-8" and "text/markdown", as tested on
+			// 2027-01-01.
 			c.Source.MediaType = "text/plain"
 			c.Source.Type = SourceText
 			c.Source.Data = string(data)
@@ -820,7 +821,8 @@ func (c *Content) FromReply(in *genai.Reply) (bool, error) {
 			if in.Doc.URL != "" {
 				return false, fmt.Errorf("%s documents must be provided inline, not as a URL", mimeType)
 			}
-			// In particular, the API refuses "text/plain; charset=utf-8" or "text/markdown". WTF.
+			// The API only accepts "text/plain". It refuses "text/plain; charset=utf-8" and "text/markdown", as tested on
+			// 2027-01-01.
 			c.Source.MediaType = "text/plain"
 			c.Source.Type = SourceText
 			c.Source.Data = string(data)

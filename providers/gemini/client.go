@@ -1632,16 +1632,12 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 						f.Text += part.Text
 					}
 					if part.InlineData.MimeType != "" || len(part.InlineData.Data) != 0 {
-						exts, err := mime.ExtensionsByType(part.InlineData.MimeType)
+						ext, err := internal.ExtByMime(part.InlineData.MimeType)
 						if err != nil {
-							finalErr = &internal.BadError{Err: fmt.Errorf("failed to get extension for mime type %q: %w", part.InlineData.MimeType, err)}
+							finalErr = &internal.BadError{Err: err}
 							return
 						}
-						if len(exts) == 0 {
-							finalErr = &internal.BadError{Err: fmt.Errorf("mime type %q has no extension", part.InlineData.MimeType)}
-							return
-						}
-						f.Doc.Filename = "content" + exts[0]
+						f.Doc.Filename = "content" + ext
 						f.Doc.Src = &bb.BytesBuffer{D: part.InlineData.Data}
 					}
 					if part.FunctionCall.ID != "" || part.FunctionCall.Name != "" {
@@ -1661,16 +1657,12 @@ func ProcessStream(chunks iter.Seq[ChatStreamChunkResponse]) (replies iter.Seq[g
 						return
 					}
 					if part.FileData.MimeType != "" || part.FileData.FileURI != "" {
-						exts, err := mime.ExtensionsByType(part.FileData.MimeType)
+						ext, err := internal.ExtByMime(part.FileData.MimeType)
 						if err != nil {
-							finalErr = &internal.BadError{Err: fmt.Errorf("failed to get extension for mime type %q: %w", part.FileData.MimeType, err)}
+							finalErr = &internal.BadError{Err: err}
 							return
 						}
-						if len(exts) == 0 {
-							finalErr = &internal.BadError{Err: fmt.Errorf("mime type %q has no extension", part.FileData.MimeType)}
-							return
-						}
-						f.Doc.Filename = "content" + exts[0]
+						f.Doc.Filename = "content" + ext
 						f.Doc.URL = part.FileData.FileURI
 					}
 					if part.ExecutableCode.Language != "" || part.ExecutableCode.Code != "" {

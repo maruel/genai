@@ -19,7 +19,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"mime"
 	"net/url"
 	"strconv"
 	"strings"
@@ -1094,65 +1093,7 @@ func (c *Content) FromRequest(in *genai.Request) error {
 		return nil
 	}
 	if !in.Doc.IsZero() {
-		// https://platform.openai.com/docs/guides/images?api-mode=chat&format=base64-encoded#image-input-requirements
-		mimeType, data, err := in.Doc.Read(10 * 1024 * 1024)
-		if err != nil {
-			return err
-		}
-		// OpenAI require a mime-type to determine if image, sound or PDF.
-		if mimeType == "" {
-			return fmt.Errorf("unspecified mime type for URL %q", in.Doc.URL)
-		}
-		switch {
-		case strings.HasPrefix(mimeType, "image/"):
-			c.Type = ContentImageURL
-			if in.Doc.URL == "" {
-				c.ImageURL.URL = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
-			} else {
-				c.ImageURL.URL = in.Doc.URL
-			}
-		case mimeType == "audio/mpeg":
-			if in.Doc.URL != "" {
-				return errors.New("URL to audio file not supported")
-			}
-			c.Type = ContentInputAudio
-			c.InputAudio.Data = data
-			c.InputAudio.Format = "mp3"
-		case mimeType == "audio/wav":
-			if in.Doc.URL != "" {
-				return errors.New("URL to audio file not supported")
-			}
-			c.Type = ContentInputAudio
-			c.InputAudio.Data = data
-			c.InputAudio.Format = "wav"
-			// text/plain, text/markdown
-		case strings.HasPrefix(mimeType, "text/"):
-			// OpenAI chat API doesn't support text documents as attachment.
-			c.Type = ContentText
-			if in.Doc.URL != "" {
-				return fmt.Errorf("%s documents must be provided inline, not as a URL", mimeType)
-			}
-			c.Text = string(data)
-		default:
-			if in.Doc.URL != "" {
-				return fmt.Errorf("URL to %s file not supported", mimeType)
-			}
-			filename := in.Doc.GetFilename()
-			if filename == "" {
-				exts, err := mime.ExtensionsByType(mimeType)
-				if err != nil {
-					return err
-				}
-				if len(exts) == 0 {
-					return fmt.Errorf("unknown extension for mime type %s", mimeType)
-				}
-				filename = "content" + exts[0]
-			}
-			c.Type = ContentFile
-			c.File.Filename = filename
-			c.File.FileData = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
-		}
-		return nil
+		return c.fromDoc(&in.Doc)
 	}
 	return errors.New("unknown Request type")
 }
@@ -1168,65 +1109,7 @@ func (c *Content) FromReply(in *genai.Reply) error {
 		return nil
 	}
 	if !in.Doc.IsZero() {
-		// https://platform.openai.com/docs/guides/images?api-mode=chat&format=base64-encoded#image-input-requirements
-		mimeType, data, err := in.Doc.Read(10 * 1024 * 1024)
-		if err != nil {
-			return err
-		}
-		// OpenAI require a mime-type to determine if image, sound or PDF.
-		if mimeType == "" {
-			return fmt.Errorf("unspecified mime type for URL %q", in.Doc.URL)
-		}
-		switch {
-		case strings.HasPrefix(mimeType, "image/"):
-			c.Type = ContentImageURL
-			if in.Doc.URL == "" {
-				c.ImageURL.URL = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
-			} else {
-				c.ImageURL.URL = in.Doc.URL
-			}
-		case mimeType == "audio/mpeg":
-			if in.Doc.URL != "" {
-				return errors.New("URL to audio file not supported")
-			}
-			c.Type = ContentInputAudio
-			c.InputAudio.Data = data
-			c.InputAudio.Format = "mp3"
-		case mimeType == "audio/wav":
-			if in.Doc.URL != "" {
-				return errors.New("URL to audio file not supported")
-			}
-			c.Type = ContentInputAudio
-			c.InputAudio.Data = data
-			c.InputAudio.Format = "wav"
-			// text/plain, text/markdown
-		case strings.HasPrefix(mimeType, "text/"):
-			// OpenAI chat API doesn't support text documents as attachment.
-			c.Type = ContentText
-			if in.Doc.URL != "" {
-				return fmt.Errorf("%s documents must be provided inline, not as a URL", mimeType)
-			}
-			c.Text = string(data)
-		default:
-			if in.Doc.URL != "" {
-				return fmt.Errorf("URL to %s file not supported", mimeType)
-			}
-			filename := in.Doc.GetFilename()
-			if filename == "" {
-				exts, err := mime.ExtensionsByType(mimeType)
-				if err != nil {
-					return err
-				}
-				if len(exts) == 0 {
-					return &internal.BadError{Err: fmt.Errorf("unknown extension for mime type %s", mimeType)}
-				}
-				filename = "content" + exts[0]
-			}
-			c.Type = ContentFile
-			c.File.Filename = filename
-			c.File.FileData = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
-		}
-		return nil
+		return c.fromDoc(&in.Doc)
 	}
 	return &internal.BadError{Err: errors.New("unknown Reply type")}
 }
@@ -1252,6 +1135,58 @@ func (c *Content) To(out *genai.Reply) error {
 		return fmt.Errorf("unsupported content type %q", c.Type)
 	default:
 		return fmt.Errorf("unsupported content type %q", c.Type)
+	}
+	return nil
+}
+
+// fromDoc sets the content to a document.
+func (c *Content) fromDoc(d *genai.Doc) error {
+	// https://platform.openai.com/docs/guides/images?api-mode=chat&format=base64-encoded#image-input-requirements
+	mimeType, data, err := d.Read(10 * 1024 * 1024)
+	if err != nil {
+		return err
+	}
+	// OpenAI require a mime-type to determine if image, sound or PDF.
+	if mimeType == "" {
+		return fmt.Errorf("unspecified mime type for URL %q", d.URL)
+	}
+	switch {
+	case strings.HasPrefix(mimeType, "image/"):
+		c.Type = ContentImageURL
+		if d.URL == "" {
+			c.ImageURL.URL = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
+		} else {
+			c.ImageURL.URL = d.URL
+		}
+	case mimeType == "audio/mpeg":
+		if d.URL != "" {
+			return errors.New("URL to audio file not supported")
+		}
+		c.Type = ContentInputAudio
+		c.InputAudio.Data = data
+		c.InputAudio.Format = "mp3"
+	case mimeType == "audio/wav":
+		if d.URL != "" {
+			return errors.New("URL to audio file not supported")
+		}
+		c.Type = ContentInputAudio
+		c.InputAudio.Data = data
+		c.InputAudio.Format = "wav"
+		// text/plain, text/markdown
+	case strings.HasPrefix(mimeType, "text/"):
+		// OpenAI chat API doesn't support text documents as attachment.
+		c.Type = ContentText
+		if d.URL != "" {
+			return fmt.Errorf("%s documents must be provided inline, not as a URL", mimeType)
+		}
+		c.Text = string(data)
+	default:
+		if d.URL != "" {
+			return fmt.Errorf("URL to %s file not supported", mimeType)
+		}
+		c.Type = ContentFile
+		c.File.Filename = d.GetFilename()
+		c.File.FileData = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
 	}
 	return nil
 }

@@ -13,3 +13,6 @@
   CSV, HTML, common image, M4A, MP3, MP4, and Ogg files, in any case of the
   extension. Before, the operating system decided, such as the Windows registry,
   and a provider could refuse the document.
+- gemini names a generated file by its usual extension, such as `content.jpg` and
+  `content.mp4`. Before, the name depended on the operating system, which could
+  make it `content.jfif` and `content.f4v`.
